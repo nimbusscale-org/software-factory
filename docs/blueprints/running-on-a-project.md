@@ -40,7 +40,7 @@ in its CLAUDE.md.
 - **Factory plugin.** The Claude Code plugin that holds the factory's standards.
 
 SFE is in the technical spec's Terms, and factory version in the functional spec's, since FR-33
-names it. Phase 4 adds factory plugin to the technical spec's Terms, and phase 2 adds project
+names it. Phase 4 adds factory plugin to the functional spec's Terms, and phase 2 adds project
 contract.
 
 ## The order
@@ -245,7 +245,7 @@ ignore list names `plugin/`, since the standards' example IDs aren't this repo's
 The spec changes this phase makes:
 
 - AD-14, which says how the factory's standards reach each session.
-- Factory plugin in the technical spec's Terms.
+- Factory plugin in the functional spec's Terms.
 
 ## Phase 5. A user for each role
 

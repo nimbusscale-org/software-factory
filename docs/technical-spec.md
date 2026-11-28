@@ -8,7 +8,6 @@ the code are comments there instead.
 ## T-SEC-1. Terms
 
 - **Doc standards.** The rules a project's docs are written and checked by.
-- **Factory plugin.** The Claude Code plugin that holds the factory's standards.
 - **Project contract.** What a project's repo must hold for the factory to run on it.
 - **Result schema.** The shape of a role's result.
 - **Review copy.** The copy of the reviewed work that the quality reviewer works in.
@@ -323,6 +322,44 @@ and FR-13, which need the statuses on the board.
 tell the two apart. Neither the Terraform GitHub provider nor the Pulumi one built from it has
 resources for this kind of board, so a tool like Pulumi would need custom code making the same API
 calls, plus its own state to keep.
+
+**TD-15.** Each repo the init script sets up has a GitHub Actions workflow that runs
+`actions/add-to-project` on each new issue. This meets FR-51.
+
+*Why:* nimbusscale-org is on GitHub Free, which allows one built-in "Auto-add to project" workflow
+per board, and each one adds the issues of one repo. So on one board across repos, only one repo's
+issues would be added on their own. A paid plan allows 5, set by hand. The Action costs nothing and
+is committed code, which fits the board being set up by code (TD-14).
+
+**TD-16.** The GitHub Actions workflow TD-15 calls for writes to the board with a GitHub App's
+token, which it makes on each run from the App's ID and private key. This meets FR-51.
+
+*Why:* the token expires within an hour, and no personal token gets copied into the repos. A token
+from the App adds an issue to the board, and the issue lands in Backlog.
+
+**TD-17.** The App whose token TD-16 calls for is `nimbusscale-sfe-board`, an App of its own that
+belongs to nimbusscale-org, apart from the App the factory acts as. Its only permissions are the
+organization's projects, read and write, and issues, read. This meets FR-51.
+
+*Why:* its key is stored in GitHub, where every GitHub Actions workflow in a repo can read it. With
+only these permissions, someone who gets the key can add issues to the board, but can't push code
+or open PRs. The App the factory acts as needs much wider permissions, such as writing code and PRs.
+
+**TD-18.** The App TD-17 names is installed on all of nimbusscale-org's repos. This meets FR-51.
+
+*Why:* the init script then doesn't have to add each repo to the App's install, which takes a
+user's token.
+
+**TD-19.** The ID and private key of the App TD-17 names are an organization variable and an
+organization secret, both open to all of nimbusscale-org's repos. This meets FR-51.
+
+*Why:* on GitHub Free, a public repo can read the organization's secrets and variables, so the init
+script saves nothing in each repo.
+
+**TD-20.** The init script sets up only the repo it runs on, and leaves the board's own settings
+and its owner's issue types to the code TD-14 names. This meets FR-52 and FR-53.
+
+*Why:* the issue types belong to the organization that owns the board, not to a repo.
 
 ## T-SEC-9. The review command
 

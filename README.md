@@ -24,6 +24,16 @@ code or the check's config.
   it's missing, and sets the labels on each repo linked to the board. `--check` lists how GitHub
   differs and changes nothing. Run it from the repo root. It uses the GitHub CLI's login, which
   needs the `project` scope. The settings it can't set are in `board/manual-settings.md`.
+- `uv run init-repo <owner/name>` sets up a project's repo for the factory. It links the repo to the
+  board and sets its labels. It opens a PR, from the branch `factory/init`, that adds the factory
+  plugin to `.claude/settings.json`, the workflow `.github/workflows/add-to-board.yml` that adds
+  each new issue to the board, and the specs and `Makefile` the project contract needs, when the
+  repo lacks them. It leaves a part that's already set up as it is. While its PR is open, a second
+  run adds to that PR. It refuses a repo with no commits, since its PR needs a branch to go
+  into. `--check` lists what it would set up and changes nothing. Run it from this
+  repo's root. It uses the GitHub CLI's login, which needs the `project` scope. The workflow reads
+  the board App's ID from the organization variable `SFE_BOARD_APP_ID`, and its private key from
+  the organization secret `SFE_BOARD_APP_PRIVATE_KEY`.
 
 ## Running the factory
 
@@ -105,13 +115,13 @@ the plugin, so a session on any machine can install it from this repo on GitHub.
 from `/factory/plugin` in the SFE.
 
 A project asks for the plugin in its `.claude/settings.json`, so each person's session in the
-project offers to install it:
+project offers to install it. `uv run init-repo` adds these entries:
 
 ```json
 {
   "extraKnownMarketplaces": {
     "software-factory": {
-      "source": { "source": "github", "repo": "nimbusscale/software-factory" }
+      "source": { "source": "github", "repo": "nimbusscale-org/software-factory" }
     }
   },
   "enabledPlugins": { "software-factory@software-factory": true }
@@ -119,4 +129,4 @@ project offers to install it:
 ```
 
 To install it by hand, run `/plugin install software-factory --marketplace
-nimbusscale/software-factory` in Claude Code.
+nimbusscale-org/software-factory` in Claude Code.
