@@ -29,7 +29,8 @@ code or the check's config.
   plugin to `.claude/settings.json`, the workflow `.github/workflows/add-to-board.yml` that adds
   each new issue to the board, and the specs and `Makefile` the project contract needs, when the
   repo lacks them. It leaves a part that's already set up as it is. While its PR is open, a second
-  run adds to that PR. `--check` lists what it would set up and changes nothing. Run it from this
+  run adds to that PR. It refuses a repo with no commits, since its PR needs a branch to go
+  into. `--check` lists what it would set up and changes nothing. Run it from this
   repo's root. It uses the GitHub CLI's login, which needs the `project` scope. The workflow reads
   the board App's ID from the organization variable `SFE_BOARD_APP_ID`, and its private key from
   the organization secret `SFE_BOARD_APP_PRIVATE_KEY`.

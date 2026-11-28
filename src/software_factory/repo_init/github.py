@@ -12,6 +12,7 @@ from software_factory.github.pull_request import (
     PullRequest,
 )
 from software_factory.github.repo_labels import label_changes
+from software_factory.repo_init.files import InitError
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -56,7 +57,8 @@ class OpenPullRequests(Reply):
 
 
 class RepoToSetUp(LinkedRepo):
-    default_branch_ref: BranchRef
+    # None for a repo with no commits.
+    default_branch_ref: BranchRef | None
     # The boards the repo is linked to.
     projects_v2: NodeIds
     # The init script's PR, when it's open.
@@ -82,7 +84,22 @@ async def read_repo(graphql: GraphQL, repo: Repo) -> RepoToSetUp:
         "head": INIT_BRANCH,
     }
     reply = await ask(graphql, READ_REPO_TO_SET_UP, variables, ReadRepoToSetUpReply)
+    # Checked first, so a repo the script can't open a PR on is refused before any
+    # change.
+    base_branch(reply.repository)
     return reply.repository
+
+
+def base_branch(found: RepoToSetUp) -> str:
+    """The branch the init script's PR goes into (FR-58)."""
+    if found.default_branch_ref is None:
+        message = (
+            f"{found.name_with_owner} has no commits, so there's no branch for the init"
+            " script's PR to go into. Push a first commit, such as a README, then run"
+            " this again."
+        )
+        raise InitError(message)
+    return found.default_branch_ref.name
 
 
 async def github_changes(graphql: GraphQL, found: RepoToSetUp) -> list[Change]:
@@ -110,7 +127,7 @@ async def open_pull_request(
     """Meets FR-58. The init branch has to be pushed first."""
     variables: dict[str, JsonValue] = {
         "repositoryId": found.id,
-        "base": found.default_branch_ref.name,
+        "base": base_branch(found),
         "head": INIT_BRANCH,
         "title": "Set up the repo for the software factory",
         "body": body,

@@ -38,6 +38,8 @@ class FakeInitGitHub(FakeBoardOwner):
     pull_requests: list[FakePullRequest] = field(default_factory=list)
     # The numbers of the PRs that are merged or closed.
     closed: set[int] = field(default_factory=set)
+    # None for a repo with no commits.
+    default_branch: str | None = "main"
 
     def __post_init__(self) -> None:
         if not self.boards:
@@ -80,7 +82,11 @@ class FakeInitGitHub(FakeBoardOwner):
             raise BadRequestError(str(node))
         node.update(
             {
-                "defaultBranchRef": {"name": "main"},
+                "defaultBranchRef": (
+                    None
+                    if self.default_branch is None
+                    else {"name": self.default_branch}
+                ),
                 "projectsV2": {"nodes": linked},
                 "pullRequests": {"nodes": open_ones},
             }

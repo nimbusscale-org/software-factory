@@ -19,7 +19,12 @@ from software_factory.repo_init.command import (
     init_repo,
 )
 from software_factory.repo_init.fake_init_github import REPO_NAME, FakeInitGitHub
-from software_factory.repo_init.files import MAKEFILE, SETTINGS_FILE, WORKFLOW_FILE
+from software_factory.repo_init.files import (
+    MAKEFILE,
+    SETTINGS_FILE,
+    WORKFLOW_FILE,
+    InitError,
+)
 
 REPO_ROOT = Path(__file__).parents[3]
 INIT_BRANCH = "factory/init"
@@ -173,9 +178,11 @@ def test_check_lists_what_it_would_set_up_and_changes_nothing(remote: Path) -> N
     # FR-57.
     assert f"{REPO_NAME} isn't linked to the board. It gets linked." in result.lines
     assert f"{REPO_NAME} has no label 'factory'. It gets created." in result.lines
-    assert f"{SETTINGS_FILE} doesn't turn on the factory plugin. It gets added." in (
-        result.lines
+    expected = (
+        f"{SETTINGS_FILE} doesn't name the factory plugin's marketplace or turn on the"
+        " factory plugin. It gets added."
     )
+    assert expected in result.lines
     assert f"{WORKFLOW_FILE} is missing. It gets added." in result.lines
     assert f"{SPECS[0]} is missing. It gets added." in result.lines
     assert any(line.startswith(f"{MAKEFILE} is missing.") for line in result.lines)
@@ -191,7 +198,10 @@ def test_parts_already_set_up_are_left_as_they_are(remote: Path, author: Path) -
     commit_file(author, SPECS[0], "# Functional spec\n\nDust Law's own.\n")
     commit_file(author, MAKEFILE, "setup:\n\tnpm ci\ncheck:\n\tnpm test\n")
     (author / ".claude").mkdir()
-    own_settings = {"permissions": {"ask": ["Edit(/Makefile)"]}}
+    own_settings = {
+        "permissions": {"ask": ["Edit(/Makefile)"]},
+        "extraKnownMarketplaces": {"software-factory": {"autoUpdate": True}},
+    }
     commit_file(author, SETTINGS_FILE, json.dumps(own_settings))
     run_git("push", "--quiet", "origin", "main", cwd=author)
     github = FakeInitGitHub()
@@ -209,6 +219,7 @@ def test_parts_already_set_up_are_left_as_they_are(remote: Path, author: Path) -
     assert not {"CreateLabel", "UpdateLabel", "DeleteLabel"} & set(github.operations)
     settings = json.loads(file_on(remote, INIT_BRANCH, SETTINGS_FILE) or "")
     assert settings["permissions"] == own_settings["permissions"]
+    assert settings["extraKnownMarketplaces"]["software-factory"]["autoUpdate"] is True
     # FR-54.
     assert file_on(remote, INIT_BRANCH, SPECS[1]) is not None
 
@@ -251,3 +262,55 @@ def test_check_command_fails_when_the_repo_differs(
     assert exit_info.value.code == 1
     assert "It gets linked." in capsys.readouterr().out
     assert set(github.operations) <= READS
+
+
+def test_repo_with_no_commits_is_refused_before_any_change(remote: Path) -> None:
+    github = FakeInitGitHub(default_branch=None)
+
+    with pytest.raises(InitError, match="has no commits") as error:
+        init(github, remote)
+
+    # FR-58.
+    assert "Push a first commit" in str(error.value)
+    assert github.operations == ["ReadRepoToSetUp"]
+
+
+def test_settings_that_arent_utf_8_stop_the_script_with_a_reason(
+    remote: Path, author: Path
+) -> None:
+    (author / ".claude").mkdir()
+    (author / SETTINGS_FILE).write_bytes('{"name": "Lo\xefc"}'.encode("latin-1"))
+    run_git("add", "--all", cwd=author)
+    run_git("commit", "--quiet", "--message", "Add settings", cwd=author)
+    run_git("push", "--quiet", "origin", "main", cwd=author)
+    github = FakeInitGitHub()
+
+    # Bug: a settings file that wasn't UTF-8 crashed the script with a traceback.
+    with pytest.raises(InitError, match="isn't UTF-8"):
+        init(github, remote)
+    assert not set(github.operations) - READS
+
+
+def test_command_says_the_setup_waits_on_the_open_pr(
+    remote: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    github = FakeInitGitHub()
+    init(github, remote)
+
+    async def local_remote(_: Repo) -> Remote:
+        return Remote(str(remote))
+
+    monkeypatch.setattr(command, "gh_graphql", github)
+    monkeypatch.setattr(command, "github_remote", local_remote)
+    monkeypatch.setattr("sys.argv", ["init-repo", REPO_NAME, "--check"])
+    monkeypatch.chdir(REPO_ROOT)
+
+    command.main()
+
+    # Bug: while the init script's PR was open, the script said the repo was set up,
+    # though nothing had reached its default branch.
+    out = capsys.readouterr().out
+    assert "take effect once it's merged" in out
+    assert "is set up for the factory" not in out

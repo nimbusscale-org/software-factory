@@ -145,9 +145,14 @@ def main() -> None:
     except (InitError, GitHubError, GitError) as error:
         sys.exit(str(error))
     sys.stdout.writelines(f"{line}\n" for line in result.lines)
-    if not result.lines:
-        sys.stdout.write(f"{repo} is set up for the factory.\n")
     if result.pull_request is not None:
-        sys.stdout.write(f"The init script's PR is {result.pull_request.url}\n")
+        # Its files count as set up (FR-56), but they reach the default branch, and
+        # take effect, only once the PR merges.
+        sys.stdout.write(
+            f"The init script's files are in its PR, {result.pull_request.url}. They"
+            " take effect once it's merged.\n"
+        )
+    elif not result.lines:
+        sys.stdout.write(f"{repo} is set up for the factory.\n")
     if check and result.lines:
         sys.exit(1)

@@ -17,8 +17,10 @@ MAKEFILE = "Makefile"
 
 MARKETPLACE = "software-factory"
 PLUGIN = "software-factory@software-factory"
+# The marketplace entry's `source`. The entry's other keys are the repo's own.
 MARKETPLACE_SOURCE: JsonValue = {
-    "source": {"source": "github", "repo": "nimbusscale-org/software-factory"}
+    "source": "github",
+    "repo": "nimbusscale-org/software-factory",
 }
 
 # Meets FR-51, TD-15, TD-16, TD-17 and TD-19. BOARD_URL is replaced with the board's.
@@ -98,21 +100,24 @@ def file_changes(repo: Path, templates: Path) -> list[FileChange]:
 
 
 def settings_change(repo: Path) -> FileChange | None:
-    """Meets FR-50. Keeps every other setting the file has."""
+    """Meets FR-50. Keeps every other setting the file has (FR-56)."""
     settings = read_settings(repo / SETTINGS_FILE)
     marketplaces = json_object(settings.get("extraKnownMarketplaces", {}))
+    marketplace = json_object(marketplaces.get(MARKETPLACE, {}))
     plugins = json_object(settings.get("enabledPlugins", {}))
-    if (
-        marketplaces.get(MARKETPLACE) == MARKETPLACE_SOURCE
-        and plugins.get(PLUGIN) is True
-    ):
+    missing = []
+    if marketplace.get("source") != MARKETPLACE_SOURCE:
+        missing.append("name the factory plugin's marketplace")
+    if plugins.get(PLUGIN) is not True:
+        missing.append("turn on the factory plugin")
+    if not missing:
         return None
     settings["extraKnownMarketplaces"] = {
         **marketplaces,
-        MARKETPLACE: MARKETPLACE_SOURCE,
+        MARKETPLACE: {**marketplace, "source": MARKETPLACE_SOURCE},
     }
     settings["enabledPlugins"] = {**plugins, PLUGIN: True}
-    line = f"{SETTINGS_FILE} doesn't turn on the factory plugin. It gets added."
+    line = f"{SETTINGS_FILE} doesn't {' or '.join(missing)}. It gets added."
     return FileChange(SETTINGS_FILE, json.dumps(settings, indent=2) + "\n", line)
 
 
@@ -121,6 +126,9 @@ def read_settings(path: Path) -> dict[str, JsonValue]:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
         return {}
+    except UnicodeDecodeError as error:
+        message = f"The repo's {SETTINGS_FILE} isn't UTF-8: {error}"
+        raise InitError(message) from error
     try:
         settings: JsonValue = json.loads(text)
     except json.JSONDecodeError as error:
@@ -143,7 +151,8 @@ def workflow_change(repo: Path) -> FileChange | None:
     path = repo / WORKFLOW_FILE
     if not path.exists():
         line = f"{WORKFLOW_FILE} is missing. It gets added."
-    elif path.read_text(encoding="utf-8") != text:
+    # As bytes, so a file that isn't UTF-8 differs, rather than stopping the script.
+    elif path.read_bytes() != text.encode():
         line = f"{WORKFLOW_FILE} differs from the init script's. It gets replaced."
     else:
         return None
