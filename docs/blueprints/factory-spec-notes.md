@@ -1281,11 +1281,56 @@ the issue was written.**
 - Raised in: #21, closed once the specs settled that the workflow runs every review.
 - Likely home: `TR`.
 
+## Reviewers in a round
+
+**Whether the code does what the docs say is the purpose reviewer's check. The doc reviewer checks
+only whether the specs follow the doc standards.**
+- Why: the specs are the project's design, and the purpose reviewer already checks that the work
+  follows it. Joe: "I thought that checking that the code does what the docs say is actually the
+  purpose reviewer." It also lets the doc reviewer skip a round that changes no spec, as the next
+  entry says. If the doc reviewer kept this check, skipping it would leave a code change that
+  makes a spec item wrong with no reviewer to catch it. The doc standards' review checks still
+  include it, since they also serve the doc curator and interactive sessions. The doc reviewer's
+  prompt leaves it out.
+- Decided in: an interactive session about how the doc reviewer and the purpose reviewer split
+  the work.
+- Likely home: `FR`, with the purpose reviewer (#141).
+
+**Which reviewers run in a round depends on what the round changes. The purpose reviewer runs in
+every round. The quality reviewer runs when the round changes code. The doc reviewer runs when the
+round changes the functional spec or the technical spec, or changes a blueprint's `status` to
+`retired`. A round that changes only docs skips the quality reviewer, and one that changes only
+code skips the doc reviewer.**
+- Why: a reviewer with nothing in its scope to check costs a run and finds nothing. The doc
+  reviewer skips a change to an active blueprint, since the blueprint standards are mostly front
+  matter and links, and the doc check script checks those in every change. Retiring is the
+  exception. Before a blueprint is archived, each fact that new code could break has to move into
+  the technical spec. A retirement that moves nothing changes no spec, so the rule would miss
+  exactly that case. Joe raised the retirement trigger: "I get that that should also trigger a
+  technical and functional spec change, but it doesn't necessarily." The workflow can see the
+  status change in the diff, so no agent has to judge whether the doc reviewer runs.
+- Decided in: the same session.
+- Likely home: `FR`, with the purpose reviewer (#141).
+
+**Whether a change to a prompt or a skill file counts as code for this isn't confirmed yet.**
+- Why it matters: they're Markdown, but they're text the app's agents read. The quality reviewer's
+  rubric checks that text (F2, NF2, N3), so Claude proposed counting them as code. Joe didn't say.
+- Raised in: the same session.
+- Likely home: `FR`.
+
+**Who checks code comments in a round that changes only code isn't decided yet.**
+- Why it matters: the doc standards' review checks cover code comments, through "Checking
+  comments" in `code-comments.md`. The quality reviewer's rubric has no label for them. If the doc
+  reviewer skips code-only rounds, no reviewer checks a comment a code change adds or leaves wrong.
+- Raised in: the same session.
+- Likely home: `FR`.
+
 ## Decision reviewer
 
-**A choice in the work that breaks a rule a doc or a standard already settles is a purpose
-reviewer's finding. It goes back to the implementer, who fixes it or declines it, like any other
-finding. A new choice that nothing settles is the decision reviewer's. It flags the choice for the
+**A choice in the work that breaks a rule a doc or one of the factory's standards already settles,
+such as the test standards, is a purpose reviewer's finding. A spec that breaks the doc standards
+is the doc reviewer's finding. Either finding goes back to the implementer, who fixes it or
+declines it, like any other finding. A new choice that nothing settles is the decision reviewer's. It flags the choice for the
 owner, and it doesn't go back to the implementer. The two reviewers stay separate.**
 - Why: a rule that's written down settles what the work should do, so the implementer can fix
   the work without the owner. A new choice is settled only by the owner. If the implementer and a

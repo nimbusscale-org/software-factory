@@ -189,9 +189,9 @@ road-trip-agent's `design/review-rubric.md`. It keeps the skill's angles A to C,
 checks each candidate against the code, then labels it. It changes the skill in these ways:
 
 - **It checks fit for use only:** whether the code works. It leaves out the skill's angle D and its
-  reading of the task and the design docs. Whether the work meets its acceptance criteria and
-  follows the project's design is the purpose reviewer's check, and whether the code does what the
-  docs say is the doc reviewer's. The rubric says which facts it still reads the docs for.
+  reading of the task and the design docs. Whether the work meets its acceptance criteria, follows
+  the project's design and does what the docs say is the purpose reviewer's check. The rubric says
+  which facts it still reads the docs for.
 - **Its result lists every dropped candidate,** with the reason, in a field the result schema
   requires, even when the list is empty. Road-trip-agent's reviewer dropped candidates it judged
   false without returning them, though its skill said to, so nobody could check those calls. A
