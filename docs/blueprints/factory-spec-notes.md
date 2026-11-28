@@ -1289,8 +1289,9 @@ Free plan, not to the personal account `nimbusscale`.**
   owns. A personal account's board takes a classic token, which reaches everything the account can.
   On an organization, an App can give each run a token that expires within an hour and reaches only
   the repos it's given. The factory's PRs and comments then come from the App, not from the owner,
-  so the owner can approve them. The add-to-project Action can use the App too, so no personal
-  token gets copied into each repo. Joe: "I don't see a lot of downside to moving to an org."
+  so the owner can approve them. The add-to-project Action can use an App of its own too, so no
+  personal token gets copied into each repo. Joe: "I don't see a lot of downside to moving to an
+  org."
 - Decided in: #154, in an interactive session that worked on #151.
 - Likely home: `AD`.
 
@@ -1374,20 +1375,38 @@ label.**
 - Likely home: `FR`, with #10.
 
 **Each repo on the board has a GitHub Action, `actions/add-to-project`, that adds its new issues to
-the board. The Action uses a board token saved as a secret in the repo.**
+the board. It writes to the board with a token from the GitHub App `nimbusscale-sfe-board`, which
+the workflow makes on each run from the App's ID and private key. The App belongs to nimbusscale-org
+and is installed on all its repos. Its only permissions are the organization's projects, read and
+write, and issues, read. Its ID is the organization variable `SFE_BOARD_APP_ID`, and its private key
+is the organization secret `SFE_BOARD_APP_PRIVATE_KEY`. Both are open to all the organization's
+repos.**
 - Why: nimbusscale-org is on GitHub Free, which allows one "Auto-add to project" workflow per
   board, and each one adds issues from one repo. GitHub's docs: "GitHub Free: 1". So on one board
   across repos, only one repo's issues would be added on their own. A paid plan allows 5, set by
   hand. The Action costs nothing and is committed code, which fits the board being set up by code.
-- Still to check, once the board belongs to the organization: whether the board token can be a
-  GitHub App's token. On a personal account's board, a classic token with the `project` scope
-  works, and a private repo's issues need the `repo` scope too.
-- Decided in: #136.
+- Why an App's token: it expires within an hour, and no personal token gets copied into the repos.
+  A token from the App added a test issue to the board, and the issue landed in Backlog.
+- Why an App of its own, apart from the App the factory acts as: its key is stored in GitHub, where
+  every workflow in a repo can read it. With only these permissions, someone who gets the key can
+  add issues to the board, but can't push code or open PRs. The App the factory acts as needs much
+  wider permissions, such as writing code and PRs.
+- Why all repos: init doesn't have to add each repo to the App's install, which takes a user's
+  token.
+- Why an organization secret and variable: on GitHub Free, a public repo can read the
+  organization's secrets and variables, so init saves nothing in each repo.
+- Still to check: how a private repo gets the key. On GitHub Free, a private repo can't read the
+  organization's secrets, so it needs the key as a repo secret, and init doesn't have the key. Both
+  repos on the board are public.
+- Still to check: whether `actions/add-to-project` takes the App's token. Its README names only
+  personal access tokens. The App's token adds an issue to the board with the GraphQL mutation
+  `addProjectV2ItemById`, which the workflow can call itself if the Action won't take the token.
+- Decided in: #136. The App and where its key is kept are from #151, in an interactive session.
 - Likely home: `TD`, with the init script.
 
 **A repo joins the factory by running the factory's init script in it. Init adds the factory's
-plugin to the repo's `.claude/settings.json`, adds the Action and its secret, sets the repo's labels,
-links the repo to the board, and sets up what the project contract needs. It doesn't add the repo's
+plugin to the repo's `.claude/settings.json`, adds the Action, sets the repo's labels, links the
+repo to the board, and sets up what the project contract needs. It doesn't add the repo's
 issues to the board. It's idempotent: a part of the repo that's already set up is left as it is,
 not set up again or failed on. It has a check mode, and adds its files through a PR.**
 - Why: Joe: "That would include adding the plugin so that we don't end up having this dependency
