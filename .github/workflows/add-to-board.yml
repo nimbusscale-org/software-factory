@@ -1,0 +1,26 @@
+# Adds each new issue in this repo to the software factory's board. The factory's init
+# script writes this file, and writes it again when it differs.
+name: Add to board
+
+on:
+  issues:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  add-to-board:
+    runs-on: ubuntu-latest
+    steps:
+      - id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.SFE_BOARD_APP_ID }}
+          private-key: ${{ secrets.SFE_BOARD_APP_PRIVATE_KEY }}
+      # The Action's README names only personal access tokens. It takes the App's token
+      # too, since all it does is read the board and add the issue with
+      # addProjectV2ItemById, which the App's token can do.
+      - uses: actions/add-to-project@v2
+        with:
+          project-url: https://github.com/orgs/nimbusscale-org/projects/2
+          github-token: ${{ steps.token.outputs.token }}
