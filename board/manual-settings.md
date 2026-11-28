@@ -4,8 +4,8 @@ A how-to doc: the settings of the factory's board that GitHub's API can't set, a
 on GitHub. `uv run set-up-board` sets every other setting, from `board.toml` next to this file and
 the factory's config.
 
-The API sets a view's name, layout, filter and visible fields, but not how it's grouped, sorted or
-sliced. It can delete a built-in workflow, but can't turn one on or off, or choose the status it
+The API sets a view's name, layout, filter and visible fields, but not what its columns are, or how
+it's grouped, sorted or sliced. It can't set the order of the views either. It can delete a built-in workflow, but can't turn one on or off, or choose the status it
 sets. These settings rarely change, so they're set by hand, or by an agent working in a browser.
 
 The board is at `https://github.com/orgs/<owner>/projects/<number>`, with the owner and number in
@@ -23,12 +23,15 @@ confirm. GitHub keeps a change to a view only once it's saved.
 |---|---|---|---|---|---|
 | Factory | Status | none | none | none | Type |
 | Mine | Status | none | none | none | Type |
-| All | (a table) | none | none | Repository | Type |
+| All | Status | none | none | none | Type |
 
-Factory and Mine show their issues as columns, one for each status. All lists every issue, with a
-list of repos beside it to pick from. Each view also shows each issue's type. Add the Type field
+Each view shows its issues as columns, one for each status. All shows every issue, and Factory and
+Mine split them by the `factory` label. Each view also shows each issue's type. Add the Type field
 from Fields in the View menu. GitHub's API can't see the Type field, so `board.toml` can't list it,
 and when `uv run set-up-board` changes a view's fields, Type has to be added to that view again.
+
+Then drag the All tab to the first place in the row of tabs, so the board opens on it. GitHub
+opens a board on its first view, and its API can't set the order of the views.
 
 ## Built-in workflows
 

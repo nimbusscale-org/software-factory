@@ -8,9 +8,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 type StatusKey = Literal[
     "backlog",
     "ready",
+    "needs_attention",
     "in_development",
     "in_review",
-    "needs_attention",
     "done",
 ]
 
