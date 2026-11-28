@@ -292,3 +292,10 @@ repo it would set up, and change nothing.
 it through a PR.
 
 *Why:* `main` is protected, so the init script's files can reach it only through a PR.
+
+**FR-59.** When the init script adds a `Makefile` to a project's repo, the init script shall tell
+the owner that the `Makefile`'s `check` target does nothing until the project gives it its checks.
+
+**FR-60.** Where a project's repo is private, when the init script runs on the repo, the init script
+shall warn the owner that, on GitHub Free, the repo's GitHub Actions workflows can't read the
+organization's secrets, so the issues opened in the repo won't be added to the board.
