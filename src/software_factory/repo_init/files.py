@@ -1,0 +1,167 @@
+"""The files the init script adds or changes in a project's repo."""
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from software_factory.config import factory_config
+from software_factory.loop.contract import SPECS
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+SETTINGS_FILE = ".claude/settings.json"
+WORKFLOW_FILE = ".github/workflows/add-to-board.yml"
+MAKEFILE = "Makefile"
+
+MARKETPLACE = "software-factory"
+PLUGIN = "software-factory@software-factory"
+MARKETPLACE_SOURCE: JsonValue = {
+    "source": {"source": "github", "repo": "nimbusscale-org/software-factory"}
+}
+
+# Meets FR-51, TD-15, TD-16, TD-17 and TD-19. BOARD_URL is replaced with the board's.
+WORKFLOW = """\
+# Adds each new issue in this repo to the software factory's board. The factory's init
+# script writes this file, and writes it again when it differs.
+name: Add to board
+
+on:
+  issues:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  add-to-board:
+    runs-on: ubuntu-latest
+    steps:
+      - id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.SFE_BOARD_APP_ID }}
+          private-key: ${{ secrets.SFE_BOARD_APP_PRIVATE_KEY }}
+      # The Action's README names only personal access tokens. It takes the App's token
+      # too, since all it does is read the board and add the issue with
+      # addProjectV2ItemById, which the App's token can do.
+      - uses: actions/add-to-project@v2
+        with:
+          project-url: BOARD_URL
+          github-token: ${{ steps.token.outputs.token }}
+"""
+
+# A new repo has no code yet, so there's nothing for these targets to build or check.
+# They pass, so a run can start (FR-36, FR-37).
+NEW_MAKEFILE = """\
+# The targets the software factory runs before it starts a run on this repo. setup
+# builds the project's environment, and check runs the project's checks. Each does
+# nothing until the project gives it commands.
+.PHONY: setup check
+
+setup:
+
+check:
+"""
+
+
+class InitError(Exception):
+    """The repo can't be set up. The message says why, in words for the owner."""
+
+
+@dataclass(frozen=True)
+class FileChange:
+    # The file's path in the repo.
+    path: str
+    text: str
+    # What differs, for the owner.
+    line: str
+
+
+def file_changes(repo: Path, templates: Path) -> list[FileChange]:
+    """The files that make the checkout at `repo` set up for the factory.
+
+    A file the repo already has is left as it is (FR-56), apart from the two files the
+    init script writes: the settings get only the factory plugin's entries, and the
+    GitHub Actions workflow is written whole.
+    """
+    changes = [settings_change(repo), workflow_change(repo)]
+    # Meets FR-54. A spec starts from its template, as the project contract allows.
+    for path in SPECS.values():
+        if not (repo / path).exists():
+            text = read_template(templates / Path(path).name)
+            changes.append(FileChange(path, text, f"{path} is missing. It gets added."))
+    if not (repo / MAKEFILE).exists():
+        line = f"{MAKEFILE} is missing. It gets added, with setup and check targets."
+        changes.append(FileChange(MAKEFILE, NEW_MAKEFILE, line))
+    return [change for change in changes if change is not None]
+
+
+def settings_change(repo: Path) -> FileChange | None:
+    """Meets FR-50. Keeps every other setting the file has."""
+    settings = read_settings(repo / SETTINGS_FILE)
+    marketplaces = json_object(settings.get("extraKnownMarketplaces", {}))
+    plugins = json_object(settings.get("enabledPlugins", {}))
+    if (
+        marketplaces.get(MARKETPLACE) == MARKETPLACE_SOURCE
+        and plugins.get(PLUGIN) is True
+    ):
+        return None
+    settings["extraKnownMarketplaces"] = {
+        **marketplaces,
+        MARKETPLACE: MARKETPLACE_SOURCE,
+    }
+    settings["enabledPlugins"] = {**plugins, PLUGIN: True}
+    line = f"{SETTINGS_FILE} doesn't turn on the factory plugin. It gets added."
+    return FileChange(SETTINGS_FILE, json.dumps(settings, indent=2) + "\n", line)
+
+
+def read_settings(path: Path) -> dict[str, JsonValue]:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return {}
+    try:
+        settings: JsonValue = json.loads(text)
+    except json.JSONDecodeError as error:
+        message = f"The repo's {SETTINGS_FILE} isn't valid JSON: {error}"
+        raise InitError(message) from error
+    return json_object(settings)
+
+
+def json_object(value: JsonValue) -> dict[str, JsonValue]:
+    if not isinstance(value, dict):
+        message = f"The repo's {SETTINGS_FILE} has {value!r} where an object goes."
+        raise InitError(message)
+    return value
+
+
+def workflow_change(repo: Path) -> FileChange | None:
+    board = factory_config().board
+    url = f"https://github.com/orgs/{board.owner}/projects/{board.number}"
+    text = WORKFLOW.replace("BOARD_URL", url)
+    path = repo / WORKFLOW_FILE
+    if not path.exists():
+        line = f"{WORKFLOW_FILE} is missing. It gets added."
+    elif path.read_text(encoding="utf-8") != text:
+        line = f"{WORKFLOW_FILE} differs from the init script's. It gets replaced."
+    else:
+        return None
+    return FileChange(WORKFLOW_FILE, text, line)
+
+
+def read_template(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except FileNotFoundError as error:
+        message = (
+            f"There's no template at {path}. Run this from the factory repo's root."
+        )
+        raise InitError(message) from error
+
+
+def write(repo: Path, changes: list[FileChange]) -> None:
+    for change in changes:
+        path = repo / change.path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(change.text, encoding="utf-8")

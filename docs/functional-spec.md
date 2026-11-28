@@ -10,6 +10,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Dropped candidate.** A possible problem that the quality reviewer looked into and didn't report
   as a finding, such as one whose claim turned out to be false.
 - **Factory.** The app this spec describes, which does a project's work from its issues and docs.
+- **Factory plugin.** The Claude Code plugin that holds the factory's standards.
 - **Factory version.** The version of the factory that a run uses, named for the commit of the
   factory's repo it's built from.
 - **Finding.** A problem that the quality reviewer reports in a review.
@@ -20,6 +21,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Implementer.** The agent that makes a run's changes and handles the findings.
 - **Important finding.** A finding about a problem, not a minor one, that the reviewed work adds,
   makes worse or exposes again.
+- **Init script.** The factory's script that sets up a project's repo for the factory.
 - **Issue.** A GitHub issue in a project's repo.
 - **Nit.** A finding about a minor problem that the reviewed work adds, such as code that could be
   cleaner, or a crash that only an unlikely input causes.
@@ -250,3 +252,43 @@ FR-9 has the implementer do.
 **FR-49.** When the review command's review ends, the review command shall post a comment on the
 PR that lists what FR-25, FR-30 and FR-31 list for a run, from its review, with the findings it
 printed in place of the ones the implementer got.
+
+## F-SEC-8. Joining a repo to the factory
+
+**FR-50.** When the init script runs on a project's repo, the init script shall add the factory
+plugin to the repo's `.claude/settings.json`.
+
+*Why:* the owner sets a repo up in one step, not by adding the plugin and then doing the rest. A
+Claude Code plugin can't run anything when it's installed, so the plugin alone can't set the repo
+up. A hook that checks at the start of every session would run in every session in every repo, for
+a step that happens once.
+
+**FR-51.** Where the init script has set up a project's repo, when an issue is opened in the repo,
+the factory shall add the issue to the board.
+
+**FR-52.** When the init script runs on a project's repo, the init script shall give the repo the
+factory's labels, in place of GitHub's default labels.
+
+**FR-53.** When the init script runs on a project's repo, the init script shall link the repo to
+the board.
+
+**FR-54.** When the init script runs on a project's repo, the init script shall add each file that
+the repo lacks and that FR-35, FR-36 and FR-37 need for a run to start.
+
+**FR-55.** The init script shall add no issue to the board.
+
+*Why:* the init script is meant for a new repo. In a repo that already has issues, nobody knows what
+state they're in, and they may need other work before the factory can take them, such as being
+rewritten in the shapes the GitHub standards give. Sorting them out is done in an interactive
+session.
+
+**FR-56.** Where a part of a project's repo is already set up as F-SEC-8 asks, when the init script
+runs on the repo, the init script shall leave that part as it is, without failing on it.
+
+**FR-57.** When the init script runs in its check mode, the init script shall list each part of the
+repo it would set up, and change nothing.
+
+**FR-58.** When the init script adds or changes a file in a project's repo, the init script shall do
+it through a PR.
+
+*Why:* `main` is protected, so the init script's files can reach it only through a PR.
