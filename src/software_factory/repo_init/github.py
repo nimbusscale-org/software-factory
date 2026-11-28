@@ -1,5 +1,6 @@
 """What the init script reads and changes on GitHub for a project's repo."""
 
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from software_factory.github.api import GraphQL, Reply, Repo, ask
@@ -17,18 +18,25 @@ from software_factory.repo_init.files import InitError
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-# The branch the init script's PR comes from. One name, so a second run finds the PR
-# that's still open, and adds to it in place of opening another.
-INIT_BRANCH = "factory/init"
+# What the name of each of the init script's branches starts with, so a second run
+# finds the init script's PR that's still open, and adds to it in place of opening
+# another.
+INIT_BRANCH_PREFIX = "factory/init-"
 
+# A new repo, which the init script is for, has few PRs, so the init script's open PR
+# is among the newest 100.
 READ_REPO_TO_SET_UP = """
-query ReadRepoToSetUp($owner: String!, $name: String!, $head: String!) {
+query ReadRepoToSetUp($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
-    id nameWithOwner
+    id nameWithOwner isPrivate
     defaultBranchRef { name }
     labels(first: 100) { nodes { id name color description } }
     projectsV2(first: 100) { nodes { id } }
-    pullRequests(headRefName: $head, states: OPEN, first: 1) { nodes { id number url } }
+    pullRequests(
+      states: OPEN, first: 100, orderBy: {field: CREATED_AT, direction: DESC}
+    ) {
+      nodes { id number url headRefName isCrossRepository }
+    }
   }
 }
 """
@@ -52,16 +60,22 @@ class NodeIds(Reply):
     nodes: list[NodeId]
 
 
+class OpenPullRequest(PullRequest):
+    head_ref_name: str
+    # True for a PR from a fork, whose branch isn't in the repo.
+    is_cross_repository: bool
+
+
 class OpenPullRequests(Reply):
-    nodes: list[PullRequest]
+    nodes: list[OpenPullRequest]
 
 
 class RepoToSetUp(LinkedRepo):
+    is_private: bool
     # None for a repo with no commits.
     default_branch_ref: BranchRef | None
     # The boards the repo is linked to.
     projects_v2: NodeIds
-    # The init script's PR, when it's open.
     pull_requests: OpenPullRequests
 
 
@@ -81,13 +95,31 @@ async def read_repo(graphql: GraphQL, repo: Repo) -> RepoToSetUp:
     variables: dict[str, JsonValue] = {
         "owner": repo.owner,
         "name": repo.name,
-        "head": INIT_BRANCH,
     }
     reply = await ask(graphql, READ_REPO_TO_SET_UP, variables, ReadRepoToSetUpReply)
     # Checked first, so a repo the script can't open a PR on is refused before any
     # change.
     base_branch(reply.repository)
     return reply.repository
+
+
+def init_branch_name(started_at: datetime) -> str:
+    """A branch named for the time the init script started, so each of its PRs gets a
+    new branch (TD-21)."""
+    return f"{INIT_BRANCH_PREFIX}{started_at.astimezone(UTC):%Y%m%d-%H%M%S}"
+
+
+def open_init_pull_request(found: RepoToSetUp) -> OpenPullRequest | None:
+    """The init script's PR, when one is open."""
+    return next(
+        (
+            pull_request
+            for pull_request in found.pull_requests.nodes
+            if pull_request.head_ref_name.startswith(INIT_BRANCH_PREFIX)
+            and not pull_request.is_cross_repository
+        ),
+        None,
+    )
 
 
 def base_branch(found: RepoToSetUp) -> str:
@@ -122,13 +154,13 @@ async def github_changes(graphql: GraphQL, found: RepoToSetUp) -> list[Change]:
 
 
 async def open_pull_request(
-    graphql: GraphQL, found: RepoToSetUp, body: str
+    graphql: GraphQL, found: RepoToSetUp, branch: str, body: str
 ) -> PullRequest:
-    """Meets FR-58. The init branch has to be pushed first."""
+    """Meets FR-58. The branch has to be pushed first."""
     variables: dict[str, JsonValue] = {
         "repositoryId": found.id,
         "base": base_branch(found),
-        "head": INIT_BRANCH,
+        "head": branch,
         "title": "Set up the repo for the software factory",
         "body": body,
     }

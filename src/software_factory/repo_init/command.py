@@ -11,6 +11,7 @@ import shutil
 import sys
 import tempfile
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -19,8 +20,10 @@ from software_factory.git.working_copy import Remote
 from software_factory.github.api import GitHubError, GraphQL, Repo, gh_graphql
 from software_factory.repo_init.files import InitError, file_changes, write
 from software_factory.repo_init.github import (
-    INIT_BRANCH,
+    RepoToSetUp,
     github_changes,
+    init_branch_name,
+    open_init_pull_request,
     open_pull_request,
     read_repo,
 )
@@ -38,6 +41,7 @@ class InitRequest:
     # The folder that holds the spec templates.
     templates: Path
     check: bool
+    started_at: datetime
 
 
 @dataclass(frozen=True)
@@ -46,6 +50,10 @@ class InitResult:
     lines: list[str]
     # The init script's PR, when one is open.
     pull_request: PullRequest | None
+    # What the owner needs to know that the init script can't set up, a line each.
+    # Unlike `lines`, these don't fail the check mode, since running the init script
+    # doesn't clear them.
+    warnings: list[str]
 
 
 async def init_repo(graphql: GraphQL, request: InitRequest) -> InitResult:
@@ -55,15 +63,24 @@ async def init_repo(graphql: GraphQL, request: InitRequest) -> InitResult:
     """
     found = await read_repo(graphql, request.repo)
     changes = await github_changes(graphql, found)
-    pull_request = next(iter(found.pull_requests.nodes), None)
+    warnings = repo_warnings(found)
+    open_one = open_init_pull_request(found)
+    pull_request: PullRequest | None = open_one
+    branch = (
+        init_branch_name(request.started_at)
+        if open_one is None
+        else open_one.head_ref_name
+    )
     with tempfile.TemporaryDirectory(prefix="init-") as folder:
         clone = Path(folder) / "repo"
-        await clone_on_init_branch(request.remote, clone, pr_is_open=bool(pull_request))
+        await clone_on_init_branch(
+            request.remote, clone, branch, pr_is_open=bool(open_one)
+        )
         files = file_changes(clone, request.templates)
         lines = [line for change in changes for line in change.lines]
         lines.extend(change.line for change in files)
         if request.check:
-            return InitResult(lines, pull_request)
+            return InitResult(lines, pull_request, warnings)
         for change in changes:
             await change.apply()
         if files:
@@ -73,23 +90,34 @@ async def init_repo(graphql: GraphQL, request: InitRequest) -> InitResult:
             )
             await git("add", "--all", cwd=clone)
             await git("commit", "--quiet", "--message", message, cwd=clone)
-            # No open PR means any init branch left on GitHub is from a closed one.
-            force = () if pull_request else ("--force",)
+            # Never with --force (TD-21).
             await git(
-                *("push", "--quiet", *force, "origin", INIT_BRANCH),
+                *("push", "--quiet", "origin", branch),
                 cwd=clone,
                 token=request.remote.token,
             )
             if pull_request is None:
                 body = message.partition("\n\n")[2] + "\n"
-                pull_request = await open_pull_request(graphql, found, body)
-    return InitResult(lines, pull_request)
+                pull_request = await open_pull_request(graphql, found, branch, body)
+    return InitResult(lines, pull_request, warnings)
+
+
+def repo_warnings(found: RepoToSetUp) -> list[str]:
+    """Meets FR-60."""
+    if not found.is_private:
+        return []
+    warning = (
+        f"{found.name_with_owner} is private. On GitHub Free, a private repo's GitHub"
+        " Actions workflows can't read the organization's secrets, so its add-to-board"
+        " workflow can't add new issues to the board."
+    )
+    return [warning]
 
 
 async def clone_on_init_branch(
-    remote: Remote, clone: Path, *, pr_is_open: bool
+    remote: Remote, clone: Path, branch: str, *, pr_is_open: bool
 ) -> None:
-    """Clones the repo on the init branch.
+    """Clones the repo on `branch`.
 
     While the init script's PR is open, the branch is the PR's, so the files it holds
     count as set up, and a second run doesn't add them again (FR-56). Otherwise it's a
@@ -101,7 +129,7 @@ async def clone_on_init_branch(
         token=remote.token,
     )
     create = () if pr_is_open else ("--create",)
-    await git("switch", "--quiet", *create, INIT_BRANCH, cwd=clone)
+    await git("switch", "--quiet", *create, branch, cwd=clone)
 
 
 async def github_remote(repo: Repo) -> Remote:
@@ -140,11 +168,14 @@ def main() -> None:
         parser.error(str(error))
     try:
         remote = asyncio.run(github_remote(repo))
-        request = InitRequest(repo, remote, TEMPLATES, check=check)
+        request = InitRequest(
+            repo, remote, TEMPLATES, check=check, started_at=datetime.now(UTC)
+        )
         result = asyncio.run(init_repo(gh_graphql, request))
     except (InitError, GitHubError, GitError) as error:
         sys.exit(str(error))
     sys.stdout.writelines(f"{line}\n" for line in result.lines)
+    sys.stdout.writelines(f"Warning: {line}\n" for line in result.warnings)
     if result.pull_request is not None:
         # Its files count as set up (FR-56), but they reach the default branch, and
         # take effect, only once the PR merges.

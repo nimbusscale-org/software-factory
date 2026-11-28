@@ -42,7 +42,7 @@ jobs:
       - id: token
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ vars.SFE_BOARD_APP_ID }}
+          client-id: ${{ vars.SFE_BOARD_APP_CLIENT_ID }}
           private-key: ${{ secrets.SFE_BOARD_APP_PRIVATE_KEY }}
       # The Action's README names only personal access tokens. It takes the App's token
       # too, since all it does is read the board and add the issue with
@@ -94,7 +94,11 @@ def file_changes(repo: Path, templates: Path) -> list[FileChange]:
             text = read_template(templates / Path(path).name)
             changes.append(FileChange(path, text, f"{path} is missing. It gets added."))
     if not (repo / MAKEFILE).exists():
-        line = f"{MAKEFILE} is missing. It gets added, with setup and check targets."
+        # Meets FR-59.
+        line = (
+            f"{MAKEFILE} is missing. It gets added, with setup and check targets. Its"
+            " check target does nothing until the project gives it its checks."
+        )
         changes.append(FileChange(MAKEFILE, NEW_MAKEFILE, line))
     return [change for change in changes if change is not None]
 

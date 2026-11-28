@@ -15,7 +15,7 @@ jobs:
       - id: token
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ vars.SFE_BOARD_APP_ID }}
+          client-id: ${{ vars.SFE_BOARD_APP_CLIENT_ID }}
           private-key: ${{ secrets.SFE_BOARD_APP_PRIVATE_KEY }}
       # The Action's README names only personal access tokens. It takes the App's token
       # too, since all it does is read the board and add the issue with

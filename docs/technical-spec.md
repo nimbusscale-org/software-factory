@@ -332,7 +332,7 @@ issues would be added on their own. A paid plan allows 5, set by hand. The Actio
 is committed code, which fits the board being set up by code (TD-14).
 
 **TD-16.** The GitHub Actions workflow TD-15 calls for writes to the board with a GitHub App's
-token, which it makes on each run from the App's ID and private key. This meets FR-51.
+token, which it makes on each run from the App's client ID and private key. This meets FR-51.
 
 *Why:* the token expires within an hour, and no personal token gets copied into the repos. A token
 from the App adds an issue to the board, and the issue lands in Backlog.
@@ -350,7 +350,7 @@ or open PRs. The App the factory acts as needs much wider permissions, such as w
 *Why:* the init script then doesn't have to add each repo to the App's install, which takes a
 user's token.
 
-**TD-19.** The ID and private key of the App TD-17 names are an organization variable and an
+**TD-19.** The client ID and private key of the App TD-17 names are an organization variable and an
 organization secret, both open to all of nimbusscale-org's repos. This meets FR-51.
 
 *Why:* on GitHub Free, a public repo can read the organization's secrets and variables, so the init
@@ -360,6 +360,13 @@ script saves nothing in each repo.
 and its owner's issue types to the code TD-14 names. This meets FR-52 and FR-53.
 
 *Why:* the issue types belong to the organization that owns the board, not to a repo.
+
+**TD-21.** Each of the init script's PRs comes from a branch of its own, made from the default
+branch when the init script has no PR open, so the init script never force pushes. While the init
+script's PR is open, the init script adds its commits to that PR's branch. This meets FR-58.
+
+*Why:* force pushing isn't good practice, so it's used very sparingly. With a new branch for each
+of the init script's PRs, nothing is ever overwritten, so no force push is needed.
 
 ## T-SEC-9. The review command
 

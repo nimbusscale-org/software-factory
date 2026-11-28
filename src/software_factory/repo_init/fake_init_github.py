@@ -40,6 +40,7 @@ class FakeInitGitHub(FakeBoardOwner):
     closed: set[int] = field(default_factory=set)
     # None for a repo with no commits.
     default_branch: str | None = "main"
+    private: bool = False
 
     def __post_init__(self) -> None:
         if not self.boards:
@@ -73,10 +74,15 @@ class FakeInitGitHub(FakeBoardOwner):
         linked: list[JsonValue] = [
             {"id": board.id} for board in self.boards if repo in board.repos
         ]
-        head = text(variables, "head")
+        # Newest first, as the init script asks.
         open_ones: list[JsonValue] = [
-            pull_request_json(p) for p in self.open_pull_requests if p.head == head
-        ][:1]
+            {
+                **pull_request_json(p),
+                "headRefName": p.head,
+                "isCrossRepository": False,
+            }
+            for p in reversed(self.open_pull_requests)
+        ]
         node = repo_json(repo)
         if not isinstance(node, dict):
             raise BadRequestError(str(node))
@@ -87,6 +93,7 @@ class FakeInitGitHub(FakeBoardOwner):
                     if self.default_branch is None
                     else {"name": self.default_branch}
                 ),
+                "isPrivate": self.private,
                 "projectsV2": {"nodes": linked},
                 "pullRequests": {"nodes": open_ones},
             }
@@ -128,6 +135,6 @@ class FakeInitGitHub(FakeBoardOwner):
         return repo, found
 
 
-def pull_request_json(pull_request: FakePullRequest) -> JsonValue:
+def pull_request_json(pull_request: FakePullRequest) -> dict[str, JsonValue]:
     url = f"https://github.com/{REPO_NAME}/pull/{pull_request.number}"
     return {"id": pull_request.id, "number": pull_request.number, "url": url}
