@@ -266,6 +266,10 @@ a step that happens once.
 **FR-51.** Where the init script has set up a project's repo, when an issue is opened in the repo,
 the factory shall add the issue to the board.
 
+*Accepted gap:* on GitHub Free, a private repo's workflows can't read the organization's secrets,
+so the factory can't add the repo's issues to the board. This is accepted because the init script
+warns the owner when it sets up a private repo (FR-60).
+
 **FR-52.** When the init script runs on a project's repo, the init script shall give the repo the
 factory's labels, in place of GitHub's default labels.
 
