@@ -1281,6 +1281,33 @@ the issue was written.**
 - Raised in: #21, closed once the specs settled that the workflow runs every review.
 - Likely home: `TR`.
 
+## Decision reviewer
+
+**A choice in the work that breaks a rule a doc or a standard already settles is a purpose
+reviewer's finding. It goes back to the implementer, who fixes it or declines it, like any other
+finding. A new choice that nothing settles is the decision reviewer's. It flags the choice for the
+owner, and it doesn't go back to the implementer. The two reviewers stay separate.**
+- Why: a rule that's written down settles what the work should do, so the implementer can fix
+  the work without the owner. A new choice is settled only by the owner. If the implementer and a
+  reviewer pass it back and forth, one agent's guess replaces another's, and it still isn't
+  settled. For example, a run gave a new repo a `Makefile` whose `check` target does nothing, so a
+  run can start. A reviewer would rather make `check` fail until the project adds its checks.
+  Both are reasonable, and only the owner can pick. One reviewer checks the work against what's
+  already decided and loops back. The other finds what isn't decided yet and hands it to the
+  owner. Folding them into one would blur "this breaks a rule, fix it" with "this needs the
+  owner". Joe agreed to the split.
+- Decided in: an interactive session that reviewed #160's decisions on open points.
+- Likely home: `FR`, with the decision reviewer and the purpose reviewer (#141).
+
+**Whether the decision reviewer finds new choices on its own, works from the implementer's list of
+decisions on open points (FR-20), or does both, isn't decided yet.**
+- Why it matters: the ideation doc has the decision reviewer find choices from the diff, the issue
+  and the docs, without the implementer's reasons. Working that way, it also catches choices the
+  implementer made without listing them. The implementer's list names the choices it knew it was
+  making, with what was unclear.
+- Raised in: the same session. It's settled when the decision reviewer is designed.
+- Likely home: `FR`.
+
 ## The factory board
 
 **The factory's repos and its board belong to the GitHub organization `nimbusscale-org`, on the
