@@ -25,6 +25,6 @@ fields = ["Title", "Repository", "Labels", "Linked pull requests", "Sub-issues p
 
 [[views]]
 name = "All"
-layout = "TABLE_LAYOUT"
+layout = "BOARD_LAYOUT"
 filter = ""
-fields = ["Title", "Status", "Repository", "Labels", "Linked pull requests", "Parent issue"]
+fields = ["Title", "Repository", "Labels", "Linked pull requests", "Sub-issues progress"]

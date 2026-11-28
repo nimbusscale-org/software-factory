@@ -1323,22 +1323,24 @@ Free plan, not to the personal account `nimbusscale`.**
 - Likely home: `AD`.
 
 **One board holds the issues of every project the factory runs on, both the ones the factory works
-and the ones the owner works by hand. The `factory` label on an issue says the factory may take it,
-and the board's views split the two kinds of work. A project the factory doesn't run on has its own
-board.**
+and the ones the owner works by hand. The `factory` label on an issue says the factory may take it.
+The board opens on a view of every issue, with a column for each status. Its Factory and Mine views
+split the two kinds of work by the label. A project the factory doesn't run on has its own board.**
 - Why: Joe wants one place to see what's being worked on in every repo, "regardless of what repo is
   using the factory". He also wants each issue on one board, not two. Splitting the boards by the
   label puts issues on both, since a board's auto-add only ever adds an issue and never removes
   one, so adding the label later leaves the issue on the manual board too. On one board, adding or
   removing the label moves the issue between views, with the same status. A board has one Status
   field, so every project on it uses the factory's statuses. A project that needs other statuses
-  can't share the board.
+  can't share the board. The board opens on the view of every issue because the owner switching
+  between Factory and Mine to see everything got lost between the two. Factory and Mine stay, for
+  looking at one kind of work.
 - Decided in: #8, in an interactive session that planned #8, #64, #115 and #134. The label's name
-  is from #136.
+  is from #136. The view of every issue that the board opens on is from #162.
 - Likely home: `FR` for the board, which changes the functional spec's terms Board and Project; `AD`
   for one board across projects.
 
-**The board's statuses are Backlog, Ready, In development, In review, Needs attention and Done. In
+**The board's statuses are Backlog, Ready, Needs attention, In development, In review and Done. In
 development means someone is working on the issue, the owner or the factory. The `factory` label
 says which: on an issue in In development, it means a run is going. So the label comes off an issue
 when the owner takes it back. Ready means the issue is ready to start. A new issue starts in
@@ -1350,12 +1352,18 @@ Backlog.**
   label AND the status, but it should just be the label." The label also says who takes an issue,
   so Ready doesn't have to. A new issue starts in Backlog so the factory never starts on one the
   owner hasn't looked at: an issue only reaches Ready when the owner moves it.
+  Needs attention comes right after Ready because the owner watches the board's first columns,
+  where their own next steps are, and can miss a column near the end. Joe: "if it's earlier in the
+  board, then it's where like I'm going to be focusing on." An issue also leaves Needs attention for
+  Ready or In development once the owner sorts it out, so it sits next to the columns it goes back
+  to.
 - Left out: Triage, and Waiting to merge from the ideation doc. Joe is the only user, and Backlog
   plus the `agent-created` label cover new ideas. Waiting to merge is for a PR that passes every
   check but is held, such as when auto-merge is off. Until auto-merge exists, In review already
   means the PR waits on the owner. Either can be added when it's needed.
 - Decided in: #136. Each status's description and color are in the comment on #137. In progress
-  was dropped for In development alone in an interactive session on 2026-11-27.
+  was dropped for In development alone in an interactive session on 2026-11-27. Needs attention
+  moved after Ready in #162.
 - Likely home: the statuses in the factory's config (#137), with each status's description saying
   what it means.
 
