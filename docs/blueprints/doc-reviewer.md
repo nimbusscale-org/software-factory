@@ -106,9 +106,9 @@ that adds it to a line of code that isn't a comment.
 ## Phase 3. The doc reviewer role
 
 Add the doc reviewer as a role, built like the quality reviewer in
-`src/software_factory/roles/quality_reviewer.py`. Write into it five entries under "The doc
+`src/software_factory/roles/quality_reviewer.py`. Write into it six entries under "The doc
 reviewer" in the notes: what it checks in a blueprint, V1 for an item it can't check from the repo,
-its tools and shell, its result, and its turn cap. Phase 2 builds the entry on the history check,
+its tools and shell, its result, its effort and its turn cap. Phase 2 builds the entry on the history check,
 and phases 4 and 5 build the rest.
 
 ### Its prompt
@@ -153,7 +153,7 @@ from the doc check script that the doc reviewer decides isn't a problem is a dro
 
 ### Its role definition
 
-- **Model:** Opus (AD-8).
+- **Model:** Opus (AD-8), with the effort the notes' entry on its effort gives.
 - **Tools:** Read, Grep, Glob and Bash. No tool that edits.
 - **Permission rules:** the shell runs only `Bash(git diff:*)` and
   `Bash(python3 /factory/plugin/skills/standards/check_docs.py:*)` (TR-28). Today a role's allowed

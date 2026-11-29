@@ -1491,6 +1491,13 @@ the run (TR-2), the workflow stops the other reviewers in the round.**
 - Decided in: #173.
 - Likely home: a comment where the workflow starts the reviewers together.
 
+**The doc reviewer's effort is `high`, as the implementer's and the quality reviewer's are.**
+- Why: Joe: "Make it work, then make it better approach," as AD-8 has every role use Opus. Its
+  checks are careful reading, such as finding a condition a rewrite dropped, and a lower effort is
+  more likely to miss one.
+- Decided in: #173.
+- Likely home: the doc reviewer's role definition, which its view file shows (CS-6).
+
 **The doc reviewer's turn cap is a setting of its own, with a default of 100, as the other roles'
 are (FR-6). #174 tunes every role's default from real runs.**
 - Decided in: #173.
