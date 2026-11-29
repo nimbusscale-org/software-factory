@@ -257,10 +257,12 @@ Have the implementer and the quality reviewer carry out TR-29, as phase 3 has th
   TR-29 names, such as a command it runs to settle a candidate that fails to run. A test that runs
   and fails because of the change stays a candidate.
 - **Each view file** is written again with `uv run write-role-views` (CS-6).
+- **The review command** already ends without a review on a reviewer's `"stopped"` result, since
+  it ends on every `RoleFailedError`. A test shows it for TR-29 and FR-64.
 
 Done when a run whose implementer hands back `"stopped"` ends with the issue in Needs attention and
-its comment giving the reason, the same for the quality reviewer, and `bash tools/check-code.sh`
-passes.
+its comment giving the reason, the same for the quality reviewer, the review command ends and says
+why when a reviewer hands back `"stopped"`, and `bash tools/check-code.sh` passes.
 
 ## Retiring this blueprint
 

@@ -177,11 +177,11 @@ workflow shall end the run.
 
 **TR-29.** When a role can't do a step its task needs because the factory or the SFE doesn't work
 as expected, such as a tool call its permission rules refuse or a command it's told to run failing
-to run, the workflow shall end the run.
+to run, the workflow shall end the run, or the review command's review, that the role is part of.
 
-*Why:* a problem that's only logged or written in a PR is seldom seen, so the run would go on as if
-the role had done its task. Ending the run moves the issue to Needs attention (FR-13), which stops
-the work until the owner finds out what's wrong.
+*Why:* a problem that's only logged or written in a PR is seldom seen, so the work would go on as
+if the role had done its task. Ending a run moves the issue to Needs attention (FR-13), and ending
+the review command says why (FR-64), so the work stops until someone finds out what's wrong.
 
 **TD-1.** Each role hands back its result as the Agent SDK's structured output, with the role's
 result schema as its schema. This meets TR-1.
@@ -431,4 +431,4 @@ it have in a run's first round, with the body of the issue the PR closes in plac
 body of the run's issue, or no issue's body when the PR closes no issue or more than one.
 
 **TR-27.** When the project setup fails in the quality reviewer's review copy, the review command
-shall end without a review, and say why.
+shall end without a review.
