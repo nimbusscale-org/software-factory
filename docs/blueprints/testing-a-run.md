@@ -143,6 +143,11 @@ branch named `acceptance/issue-<number>`.
 *Accepted gap:* the acceptance branch stays after the issue's PR merges, until a person deletes it.
 A second run on the issue needs it until then, and nothing in the loop acts on a merge.
 
+*Accepted gap:* an acceptance branch holds only test files, so a test keeps the data it needs in
+its own file. A test that needs a lot of data can run into a project's limit on a file's length,
+such as this repo's 300 lines. Acceptance tests check from the outside, so they rarely need much
+data.
+
 *Accepted gap:* a test already in the repo isn't locked, even when it checks an item the issue
 lists. Say an issue reworks code that an existing test checks. The implementer can change that
 test, and only the diff shows it to the quality reviewer. Locking existing files the planning
