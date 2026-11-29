@@ -148,8 +148,8 @@ Then, for each candidate:
 3. **Label it.** Go down the rubric's table, and give it the first of your labels that fits. A D
    label fits only when it clearly fits. When you're unsure, keep going down the table.
 4. **Mark it.** Give it the mark the rubric's "From a label to a mark" gives its label. Only D1
-   and a note about older code drop a candidate. A note about code the change added is a nit,
-   even when it seems too small or too unlikely to matter.
+   and a note about an older problem drop a candidate. A note about code the change added is a
+   nit, even when it seems too small or too unlikely to matter.
 
 A candidate whose label or mark drops it still goes in your result, in the list of dropped
 candidates, with the reason. So does one you drop in step 2. Don't leave any candidate out of your
