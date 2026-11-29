@@ -9,8 +9,9 @@ A blueprint, written to build from before the code exists. Once the code is buil
 and the status above says so.
 
 It plans the build of the doc reviewer, and the changes that let a round run more than one
-reviewer. Each phase below is built as its own task issue. Where this blueprint and a spec
-disagree, the spec wins.
+reviewer. It also plans TR-29 for the implementer and the quality reviewer, since phase 3 builds it
+for the doc reviewer. Each phase below is built as its own task issue. Where this blueprint and a
+spec disagree, the spec wins.
 
 ## Why the change
 
@@ -19,17 +20,17 @@ them. The quality reviewer checks only whether the code works. The specs now nam
 the quality reviewer and the doc reviewer, and give the rules they share: FR-61, FR-62, FR-63,
 FR-27, AD-15, CS-8, CS-9, TR-21, TR-28, TD-12, TD-22 and TD-23.
 
-The decisions whose home is the code or the standards are in `docs/blueprints/factory-spec-notes.md`,
-under three headings: "Reviewers in a round", "The review rubric" and "The doc reviewer". Each
-phase below names the entries it builds. When a phase writes an entry into its home, it deletes
-the entry from the notes in the same change.
+The decisions whose home is the code or the standards are in
+`docs/blueprints/factory-spec-notes.md`, under three headings: "Reviewers in a round", "The review
+rubric" and "The doc reviewer". Each phase below names the entries it builds. When a phase writes
+an entry into its home, it deletes the entry from the notes in the same change.
 
 ## The order
 
 Phases 1, 2 and 4 can be built in any order. Phase 3 needs phase 1, since the doc reviewer's prompt
 names labels the rubric defines. It also needs phase 2, since TR-28 lets the doc reviewer run the
 doc check script but not the pipeline the history check for comments uses today. Phase 5 needs
-phases 3 and 4.
+phases 3 and 4. Phase 6 needs none of the others.
 
 ```mermaid
 flowchart LR
@@ -37,6 +38,7 @@ flowchart LR
     P2[2. The history check for comments] --> P3
     P3 --> P5[5. Both reviewers in a round]
     P4[4. One shape for findings] --> P5
+    P6[6. Every role stops when the factory fails it]
 ```
 
 ## Phase 1. The shared rubric
@@ -148,8 +150,9 @@ built the same way (TD-2). It has these steps:
 `DocReviewerResult`, a Pydantic model whose fields are all required (CS-8). It holds `status`,
 `reason`, `findings`, `to_check`, `questions` and `dropped`, as the notes' entry gives them. Each
 item in `to_check` and `questions` gets the mark of a finding to check. Each item in `dropped` has
-the fields of the quality reviewer's `DroppedCandidate`, and the model can be shared. Each SIGNAL line
-from the doc check script that the doc reviewer decides isn't a problem is a dropped candidate.
+the fields of the quality reviewer's `DroppedCandidate`, and the model can be shared. Each SIGNAL
+line from the doc check script that the doc reviewer decides isn't a problem is a dropped
+candidate.
 
 ### Its role definition
 
@@ -211,8 +214,8 @@ In each round, in `src/software_factory/loop/rounds.py`:
 3. **Give each reviewer only its own earlier findings** (TR-21), marked as TR-10 and TR-20 say.
    `Kept` keeps each finding's reviewer, so `reviewer_message` can pick them.
 4. **Stop the others when one ends the run.** When a reviewer's result ends the run (TR-2, FR-7),
-   or TR-24 ends it, the workflow stops the other reviewers in the round. A comment where the workflow starts them says why, from the notes'
-   entry. The agent list holds an entry for each reviewer it stopped, which says the workflow
+   or TR-24 ends it, the workflow stops the other reviewers in the round. A comment where the
+   workflow starts them says why, from the notes' entry. The agent list holds an entry for each reviewer it stopped, which says the workflow
    stopped it (FR-46).
 5. **Number the findings** across the round, the quality reviewer's first, then the doc reviewer's
    (TD-12). Within the doc reviewer's, its `findings` come first, then its `to_check`, then its
@@ -230,12 +233,38 @@ In the review command, in `src/software_factory/review/review.py`:
 - **Number, print and post** across both reviewers' findings (FR-48, FR-49). The comment's opening
   line and the message for no important finding name the reviewers, not the quality reviewer.
 
-Then retire this blueprint, as `blueprints.md` says, and delete from the notes each entry under
-"The doc reviewer" that's still there.
+Then delete from the notes each entry under "The doc reviewer" that's still there.
 
 Done when a run on an issue whose work changes a spec opens a PR whose comment shows the doc
 reviewer's findings, or that it found none. The run folder's file holds both reviewers' reviews for
 each round, and `bash tools/check-code.sh` passes.
+
+## Phase 6. Every role stops when the factory fails it
+
+Have the implementer and the quality reviewer carry out TR-29, as phase 3 has the doc reviewer do.
+
+- **The implementer's result** gains `status` and `reason`, as the quality reviewer's result has
+  them. `status` is `"done"` or `"stopped"`. When it's `"stopped"`, `reason` says which step it
+  couldn't do and what failed, such as the refused tool call or what the command printed. The
+  implementer's `ends_run` ends the run on a `"stopped"` result, in the first answer and in every
+  round's answer. The run then ends as TR-2's does: the run's work goes on a branch (FR-34), and
+  the issue moves to Needs attention with the reason (FR-13, FR-14).
+- **The implementer's prompt,** `src/software_factory/prompts/implementer.md`, says to stop in
+  each case TR-29 names, such as `make check` not running at all. It says a check that runs and
+  fails because of the work, such as a failing test, isn't a reason to stop, since fixing it is
+  part of the work.
+- **The quality reviewer's prompt** widens its `"stopped"` from a diff it can't get to every case
+  TR-29 names, such as a command it runs to settle a candidate that fails to run. A test that runs
+  and fails because of the change stays a candidate.
+- **Each view file** is written again with `uv run write-role-views` (CS-6).
+
+Done when a run whose implementer hands back `"stopped"` ends with the issue in Needs attention and
+its comment giving the reason, the same for the quality reviewer, and `bash tools/check-code.sh`
+passes.
+
+## Retiring this blueprint
+
+The phase that lands last retires this blueprint, as `blueprints.md` says.
 
 ## Outside this blueprint
 
