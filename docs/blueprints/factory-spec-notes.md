@@ -1491,6 +1491,17 @@ the run (TR-2), the workflow stops the other reviewers in the round.**
 - Decided in: #173.
 - Likely home: a comment where the workflow starts the reviewers together.
 
+**The doc reviewer answers "stopped" when it can't get the diff, or when the doc check script fails
+to run, and says what the command printed. Either one ends the run, as the quality reviewer's
+"stopped" does.**
+- Why: a review without the script misses everything only code finds, such as an ID that doesn't
+  resolve, so it would look clean when it isn't. Joe: "errors should be not silently dropped, or
+  even if it's logged, it's still technically silent ... It's not going to be seen till after the
+  fact. So if something doesn't work on the production line, you know, in the SFE, that issue
+  should stop production."
+- Decided in: #173.
+- Likely home: the doc reviewer's prompt.
+
 **The doc reviewer's effort is `high`, as the implementer's and the quality reviewer's are.**
 - Why: Joe: "Make it work, then make it better approach," as AD-8 has every role use Opus. Its
   checks are careful reading, such as finding a condition a rewrite dropped, and a lower effort is

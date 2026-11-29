@@ -106,10 +106,10 @@ that adds it to a line of code that isn't a comment.
 ## Phase 3. The doc reviewer role
 
 Add the doc reviewer as a role, built like the quality reviewer in
-`src/software_factory/roles/quality_reviewer.py`. Write into it six entries under "The doc
+`src/software_factory/roles/quality_reviewer.py`. Write into it seven entries under "The doc
 reviewer" in the notes: what it checks in a blueprint, V1 for an item it can't check from the repo,
-its tools and shell, its result, its effort and its turn cap. Phase 2 builds the entry on the
-history check, and phases 4 and 5 build the rest.
+its tools and shell, its result, when it stops, its effort and its turn cap. Phase 2 builds the
+entry on the history check, and phases 4 and 5 build the rest.
 
 ### Its prompt
 
@@ -123,7 +123,7 @@ built the same way (TD-2). It has these steps:
    project has, as the quality reviewer's prompt says.
 2. **Get the diff,** with `git diff HEAD`, and run the doc check script with
    `python3 /factory/plugin/skills/standards/check_docs.py docs HEAD`. It answers `"stopped"` when
-   it can't get the diff, as the quality reviewer does.
+   it can't get the diff or the script fails to run, as the notes' entry on stopping says.
 3. **Do the checks** in `reviewing.md`, and in "Checking comments" in `code-comments.md`, on the
    review diff. It leaves out every check of whether the code does what the docs say, such as
    grepping the docs for the names of the code the change touched. That's the purpose reviewer's
