@@ -100,40 +100,56 @@ def reviewer_names() -> str:
     return f"{', '.join(names[:-1])} and {names[-1]}"
 
 
-async def run_reviewers(
-    review_context: ReviewContext, message: Callable[[str], str]
-) -> list[Review]:
+async def run_reviewers[KeptT](
+    review_context: ReviewContext,
+    message: Callable[[str], str],
+    keep: Callable[[list[Review]], KeptT],
+) -> KeptT:
     """Runs every reviewer on the review diff, each in a review copy of its own (TD-23).
 
     `message` gives the message that starts the reviewer it's given the name of. Each
-    reviewer starts in a new session (TR-6). Hands back each review in the order of
-    REVIEWERS.
+    reviewer starts in a new session (TR-6). Hands each review that ended to `keep`,
+    in the order of REVIEWERS, and hands back what `keep` hands back.
     """
+    ended: dict[str, Review] = {}
     # The reviewers run at the same time (TD-22). When one reviewer ends the run, or
     # the review command's review, the task group stops the other reviewers, since
     # the run is over and their work can't be used.
     try:
         async with asyncio.TaskGroup() as group:
-            tasks = [
-                group.create_task(review_in_copy(review_context, reviewer, message))
-                for reviewer in REVIEWERS
-            ]
-    except ExceptionGroup as ended:
+            for reviewer in REVIEWERS:
+                group.create_task(
+                    review_in_copy(review_context, reviewer, message, ended)
+                )
+    except ExceptionGroup as group_error:
         # When two reviewers end it together, the first one's reason is enough to end
         # it.
-        error = ended.exceptions[0]
+        error = group_error.exceptions[0]
     else:
-        return [task.result() for task in tasks]
+        return keep(in_order(ended))
+    # A review that ended before another reviewer ended the run is kept too, so the
+    # run folder still holds it (FR-63).
+    keep(in_order(ended))
     # Raised outside the except block, since a raise in it needs a `from`, which would
     # replace the error's own cause.
     raise error
 
 
+def in_order(ended: dict[str, Review]) -> list[Review]:
+    return [ended[r.name] for r in REVIEWERS if r.name in ended]
+
+
 async def review_in_copy(
-    review_context: ReviewContext, reviewer: Reviewer, message: Callable[[str], str]
-) -> Review:
+    review_context: ReviewContext,
+    reviewer: Reviewer,
+    message: Callable[[str], str],
+    ended: dict[str, Review],
+) -> None:
+    """Runs the reviewer, and adds its review to `ended` by the reviewer's name."""
     async with review_copy(review_context.repo, review_context.diff) as path:
-        return await reviewer.review(
+        # Added before the review copy is removed, since the task group can stop the
+        # task while it's being removed.
+        ended[reviewer.name] = await reviewer.review(
             review_context.runner,
             message(reviewer.name),
             path,

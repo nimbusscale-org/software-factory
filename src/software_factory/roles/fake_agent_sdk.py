@@ -64,6 +64,8 @@ class Timing:
     started: asyncio.Event | None = None
     # Waited for before the role sends its messages.
     waits_for: asyncio.Event | None = None
+    # Set once the role's caller has read all its messages.
+    ended: asyncio.Event | None = None
     # A role that hangs sends its messages and never ends, until it's stopped.
     hangs: bool = False
 
@@ -141,6 +143,15 @@ class FakeQuery:
         return query(prompt=prompt, options=options, transport=transport)
 
 
+async def read_to_the_end(
+    messages: AsyncIterator[Message], ended: asyncio.Event | None
+) -> AsyncIterator[Message]:
+    async for message in messages:
+        yield message
+    if ended is not None:
+        ended.set()
+
+
 def role_name(options: ClaudeAgentOptions) -> str:
     """The name of the role whose prompt the options' system prompt holds."""
     roles = (
@@ -199,7 +210,8 @@ class ScriptedQuery:
             raise ValueError(message)
         turn = self.turns.pop(place)
         transport = ReplayTransport(turn.play(Path(options.cwd)), timing=turn.timing)
-        return query(prompt=prompt, options=options, transport=transport)
+        messages = query(prompt=prompt, options=options, transport=transport)
+        return read_to_the_end(messages, turn.timing.ended)
 
     def prompts_of(self, role: str) -> list[str]:
         return [call.prompt for call in self.calls if call.role == role]

@@ -75,12 +75,21 @@ class RoleRunner:
         except ClaudeSDKError as error:
             sdk_error = error
         except asyncio.CancelledError:
-            # The workflow stopped the role before it ended, and the list still shows
-            # it ran (FR-46).
+            # The workflow stopped the role, and the list still shows it ran (FR-46).
+            # A role that already sent its result gets the entry its result gives,
+            # since the stop came only while the SDK was closing the session.
             if self._agent_list is not None:
-                add_entry(
-                    self._agent_list, stopped_entry(definition.name, resumed=resumed)
+                entry = (
+                    stopped_entry(definition.name, resumed=resumed)
+                    if result_message is None
+                    else agent_list_entry(
+                        definition.name,
+                        resumed=resumed,
+                        result_message=result_message,
+                        sdk_error=None,
+                    )
                 )
+                add_entry(self._agent_list, entry)
             raise
         if self._agent_list is not None:
             entry = agent_list_entry(

@@ -28,7 +28,6 @@ if TYPE_CHECKING:
     from software_factory.git.working_copy import Remote
     from software_factory.github.api import GraphQL, Repo
     from software_factory.github.pull_request import NumberedFinding
-    from software_factory.loop.reviewers import Review as ReviewerReview
     from software_factory.review.pull_request import PullRequestToReview
     from software_factory.roles.run import RoleRunner
 
@@ -117,13 +116,10 @@ async def review_pull_request(
                     " to review."
                 )
                 raise ReviewEndedError(message)
-            reviews = await review_clone(clone, pull_request, services.runner)
+            findings = await review_clone(clone, pull_request, services)
             head = clone.diff.end
     except REVIEW_ENDING_ERRORS as error:
         raise ReviewEndedError(str(error)) from error
-    # The IDs of a run's first round, so the comment and the printed findings
-    # name each finding the way a run's would (TD-12).
-    findings = keep_reviews(services.review_list, 1, reviews)
     given = findings_to_give(findings)
     comment = (
         f"The factory's reviewers, {reviewer_names()}, reviewed this PR at"
@@ -146,13 +142,26 @@ async def review_pull_request(
 
 
 async def review_clone(
-    clone: PullRequestClone, pull_request: PullRequestToReview, runner: RoleRunner
-) -> list[ReviewerReview]:
-    """Runs every reviewer on the PR's review diff, each in a review copy of its own."""
+    clone: PullRequestClone,
+    pull_request: PullRequestToReview,
+    services: ReviewServices,
+) -> list[NumberedFinding]:
+    """Runs every reviewer on the PR's review diff, each in a review copy of its own.
+
+    Keeps each review in the review list, and hands back the reviews' findings.
+    """
     # From where the head branched off, so the PR's own changes don't set how it's
     # reviewed.
     settings = project_settings(await settings_file_at(clone.path, clone.diff.start))
     # Meets TR-26: no earlier findings, as in a run's first round.
     message = reviewer_message(pull_request.issue_body(), [], (), ())
-    review_context = ReviewContext(runner, clone.path, clone.diff, settings.turn_caps)
-    return await run_reviewers(review_context, lambda _: message)
+    review_context = ReviewContext(
+        services.runner, clone.path, clone.diff, settings.turn_caps
+    )
+    # The IDs of a run's first round, so the comment and the printed findings name
+    # each finding the way a run's would (TD-12).
+    return await run_reviewers(
+        review_context,
+        lambda _: message,
+        lambda reviews: keep_reviews(services.review_list, 1, reviews),
+    )

@@ -15,7 +15,9 @@ from software_factory.github.fake_github import (
 from software_factory.loop.conftest import (
     ISSUE_BODY,
     ISSUE_NUMBER,
+    DocReview,
     SeenReviewCopies,
+    doc_finding,
     doc_reviewer_turn,
     finding,
     push_files,
@@ -347,3 +349,32 @@ def test_pr_with_no_changes_ends_without_a_review(author: Path, remote: Path) ->
     # Bug: a merged PR got an empty review that said there was nothing to fix.
     assert roles.turns
     assert not github.comments
+
+
+def test_review_that_ended_is_kept_when_the_other_reviewer_stops(
+    author: Path, remote: Path, tmp_path: Path
+) -> None:
+    doc_review_ended = asyncio.Event()
+    roles = ScriptedQuery(
+        [
+            stopped_reviewer_turn(
+                "`python -c` printed: python: command not found.",
+                Timing(waits_for=doc_review_ended),
+            ),
+            doc_reviewer_turn(
+                DocReview(findings=[doc_finding("nit", "The item is vague.")]),
+                timing=Timing(ended=doc_review_ended),
+            ),
+        ]
+    )
+    review_list = tmp_path / "reviews.jsonl"
+
+    with pytest.raises(ReviewEndedError):
+        start_review(open_pull_request(author), roles, remote, review_list)
+
+    [review] = [json.loads(line) for line in review_list.read_text().splitlines()]
+    # FR-63.
+    assert (review["reviewer"], review["finding_ids"]) == (
+        "doc reviewer",
+        {"R1-1": "/findings/0"},
+    )

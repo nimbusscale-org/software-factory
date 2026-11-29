@@ -146,7 +146,10 @@ async def review(
         diff,
         context.settings.turn_caps,
     )
-    reviews = await run_reviewers(review_context, message)
-    findings = keep_reviews(context.review_list, round_number, reviews)
+    findings = await run_reviewers(
+        review_context,
+        message,
+        lambda reviews: keep_reviews(context.review_list, round_number, reviews),
+    )
     kept.findings.extend(findings)
     return findings
