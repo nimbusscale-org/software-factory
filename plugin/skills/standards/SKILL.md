@@ -15,9 +15,9 @@ folder this file is in.
 
 Four files here aren't about docs, and the list below leaves them out. `project-contract.md` says
 what a project's repo must hold for the factory to run on it. `github.md` is about GitHub work, and
-CLAUDE.md points to it on its own. `review-rubric.md` is the rubric the quality reviewer labels its
-findings with, and the quality reviewer's prompt points to it. `tests.md` is about a project's
-tests. Whoever writes or changes a test reads it, and CLAUDE.md points to it on its own. The
+CLAUDE.md points to it on its own. `review-rubric.md` is the rubric every reviewer labels its
+findings with, and each reviewer's prompt points to it. `tests.md` is about a project's tests.
+Whoever writes or changes a test reads it, and CLAUDE.md points to it on its own. The
 implementer's and the quality reviewer's prompts point to it too.
 
 ## What to read for your task

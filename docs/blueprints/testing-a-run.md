@@ -18,9 +18,10 @@ write. A spec item is one such place. A test written before the work is another.
 agent writes after its own code copies its expected values from that code. When the agent
 misreads the issue, the code and the test are wrong in the same way, and the test passes.
 
-The loop now lets the implementer write any tests it likes. The review rubric's F6 label then asks
-for more of them. In the check of the quality reviewer, F6 was 25 of its 32 important findings. So
-the review rounds mostly ask the implementer for another test of the code it just wrote.
+The loop now lets the implementer write any tests it likes. The review rubric's label for a
+missing test then asks for more of them. In the check of the quality reviewer, that label was 25 of
+its 32 important findings. So the review rounds mostly ask the implementer for another test of the
+code it just wrote.
 
 The phases below make tests point back to the specs, cut the default rounds, try mutation testing
 as a check on the tests, and add acceptance tests that are written before the work.
@@ -61,8 +62,8 @@ a rule.
 Then:
 
 - **The implementer's prompt** points to `tests.md` in its steps for doing the work.
-- **The review rubric's F6 and N2,** the labels for a missing test, are removed. Whether each spec
-  item and bug fix the work calls for has a test is the purpose reviewer's check, since it's part
+- **The review rubric's labels for a missing test** are removed. Whether each spec item and bug
+  fix the work calls for has a test is the purpose reviewer's check, since it's part
   of whether the work meets the issue. The quality reviewer doesn't read the specs to know which
   items apply. A new note label, N5, is for a test the change adds or changes that names no rule.
   It's a note, not a fix, so a test with no rule shows in the PR without costing a round.
@@ -175,4 +176,4 @@ The spec changes this phase makes:
   them in the project's repo and locked, since a role's shell can read any file on the machine
   until roles run in containers. Hidden tests come after that.
 - **The quality reviewer check,** `docs/research/quality-reviewer-check/README.md`. Its finding 8
-  is the count of F6 findings above.
+  is the count of findings for a missing test above.

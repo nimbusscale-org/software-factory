@@ -48,6 +48,10 @@ gives you the skill's folder when it loads. Then read `review-rubric.md` in that
 Read tool, in full. Don't search it with `grep` instead. It's the only rule for choosing a label.
 It also defines "normal use", each label's limits, and how a label gives a finding its mark.
 
+Every reviewer labels its findings with the rubric, and each one looks for its own labels. Yours
+are V1, D1, F1, F2, F3, F4, F5, NF1, NF2, NF3, NF4, N1, N3, N4 and N5. Use only those. The rubric's
+other labels are for the docs and code comments, which another reviewer checks.
+
 Then read `tests.md` in the skill's folder in full, the same way. It says how a test names the
 rule it checks, which the rubric's N5 depends on.
 
@@ -141,8 +145,8 @@ Then, for each candidate:
      owner already has it.
    - **Not marked:** check whether the change since fixed it. If the problem is still there, keep
      it, and say in the finding that the earlier fix didn't cover it.
-3. **Label it.** Go down the rubric's table, and give it the first label that fits. A D label fits
-   only when it clearly fits. When you're unsure, keep going down the table.
+3. **Label it.** Go down the rubric's table, and give it the first of your labels that fits. A D
+   label fits only when it clearly fits. When you're unsure, keep going down the table.
 4. **Mark it.** Give it the mark the rubric's "From a label to a mark" gives its label. Only D1
    and a note about older code drop a candidate. A note about code the change added is a nit,
    even when it seems too small or too unlikely to matter.
