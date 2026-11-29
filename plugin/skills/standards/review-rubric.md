@@ -1,35 +1,54 @@
 # Review rubric
 
-The rubric the quality reviewer labels each finding with. The label decides whether the finding is
-fixed in the run, and it gives the finding its mark (FR-27). The rubric describes kinds of
-findings, not real cases, so a finding can be labeled with it without pointing to one. It works for
-any project. Where a label hangs on a fact about one project, such as who reads the app's text or
-what its threat model is, the rubric points to the project's own docs.
+The rubric every reviewer labels each finding with (AD-15). Each reviewer's prompt names the labels
+it looks for, and the reviewer uses only those. The label decides whether the finding is fixed in
+the run, and it gives the finding its mark (FR-27). The rubric describes kinds of findings, not
+real cases, so a finding can be labeled with it without pointing to one. It works for any project.
+Where a label hangs on a fact about one project, such as who reads the app's text or what its
+threat model is, the rubric points to the project's own docs.
+
+`reviewing.md` in this folder holds the steps for checking a doc change. This rubric says how each
+finding from those steps is labeled and marked. The steps stay in `reviewing.md` because people's
+own sessions and the doc curator use them too, and those don't mark findings.
 
 The quality reviewer checks whether the code is fit for use: whether it works. Other reviewers
 check the rest. The purpose reviewer checks whether the work meets each acceptance criterion in its
 issue, follows the project's design and does what the docs say. That includes whether each spec
-item and each bug fix the work calls for has a test. The doc reviewer checks whether the specs
-and code comments follow the doc standards. So no label here covers the task, the docs, code comments or a missing test, and the
-quality reviewer doesn't judge the code against the docs. It reads the project's docs only for the
-two facts F2 and F4 need: which agents the app runs, and its threat model.
+item and each bug fix the work calls for has a test. The doc reviewer checks whether the specs, the
+blueprints and the code comments follow the doc standards. So no label here covers the task, a
+missing test, or whether the code does what the docs say.
+
+The quality reviewer doesn't look at the doc standards, and doesn't judge the code against the
+docs. Code comments are part of the docs, so checking a comment means checking the specs as well,
+and a comment can't be checked on its own. The quality reviewer reads the project's docs only for
+the two facts F2 and F4 need: which agents the app runs, and its threat model.
+
+Every reviewer's labels are in this one file. When reviewers get confused by labels that aren't
+theirs, such as the doc reviewer raising a label about tests, the file is split into one rubric for
+each reviewer.
 
 ## The labels
 
-**Each finding gets one label: the first one in the table that fits.** A finding that would meet a
-fix label but doesn't meet its condition gets the matching NF label. Other findings below the bar
-get an N label. D1 drops the finding from the review, so it fits only when it clearly fits.
-When you're unsure, treat it as not fitting, and keep going down the table.
+**Each finding gets one label: the first one in the table that fits.** A finding about the code
+that would meet a fix label but doesn't meet its condition gets the matching NF label. Other
+findings below the bar get an N label. D1 drops the finding from the review, so it fits only when
+it clearly fits. When you're unsure, treat it as not fitting, and keep going down the table.
 
 | Label | Kind | Rule |
 |---|---|---|
 | V1 | Check | The label depends on a fact the reviewer can't check from the repo, and that fact decides whether it's a fix |
-| D1 | Dropped | The claim about the code is false |
+| V2 | Check | The change writes a rule or a reason that nothing in the issue or the docs settles |
+| D1 | Dropped | The claim is false |
 | F1 | Fix | The app does the wrong thing, crashes, or hangs, in normal use |
 | F2 | Fix | Text the app's agents read says something false, in normal use |
 | F3 | Fix | Data is lost or corrupted, in normal use |
 | F4 | Fix | A security hole within the project's threat model |
 | F5 | Fix | A test is wrong |
+| F6 | Fix | Something the source settled is missing from the docs, or changed |
+| F7 | Fix | A builder can't tell from the docs what to build or test |
+| F8 | Fix | Facts and items don't match one to one |
+| F9 | Fix | A code comment says something false, or only repeats what the code says |
+| F10 | Fix | A fact whose home is a spec is written only somewhere else |
 | NF1 | Note | The app does the wrong thing, crashes, or hangs, but not in normal use |
 | NF2 | Note | Text the app's agents read says something false, but not in normal use |
 | NF3 | Note | Data is lost or corrupted, but not in normal use |
@@ -38,8 +57,10 @@ When you're unsure, treat it as not fitting, and keep going down the table.
 | N3 | Note | Text the app's agents read is unclear, or says something twice, or is an error message with the wrong reason for a failure |
 | N4 | Note | Advice about code that isn't written yet |
 | N5 | Note | A test the change adds or changes names no rule |
+| N6 | Note | The docs break a standard, but nothing different would get built |
+| N7 | Note | A code comment breaks a comment standard, but says nothing false |
 
-F5 has no NF label. Normal use doesn't apply to it.
+F5 to F10 have no NF label. Normal use is about the app, so it doesn't apply to them.
 
 ## Check first
 
@@ -54,30 +75,46 @@ open. V1 applies only when all of these hold:
   copy would settle it, the reviewer runs it.
 - The answer decides whether it's a fix. A finding that's a note either way gets its note label.
 
+**V2: the change writes a rule or a reason that nothing in the issue or the docs settles, so only
+the owner can decide it.** For example, a made-up number, such as 30 minutes for "shortly before
+the slot starts". Or a vague word in place of one the source never defines, such as "every public
+item that fits it" for "eligible public content". Or a Why the implementer made up. It's a finding
+to check: the implementer doesn't get it, and the owner decides it once the run's PR is open. The
+implementer can't settle such a rule either. If it cut the guess from the spec, the code would
+still hold it, and the two would disagree. A new choice that nothing settles goes to the owner,
+not back and forth between agents.
+
 ## Dropped
 
 A dropped finding isn't sent to anyone in the run. It goes in the result's list of dropped
 candidates, with the reason, so the owner can check the call.
 
-- **D1: the claim about the code is false.** For example, the finding describes a failure that the
-  code's own checks make impossible. The failure has to be impossible with the code as it stands.
-  A claim that's true only for an unlikely input, such as a setting no one would choose, isn't
-  false, and gets an NF label. Neither is one that only code not yet written would prevent.
+- **D1: the claim is false.** It covers a claim about a doc as well as one about the code. For
+  example, the finding describes a failure that the code's own checks make impossible. The failure
+  has to be impossible with the code as it stands. A claim that's true only for an unlikely input,
+  such as a setting no one would choose, isn't false, and gets an NF label. Neither is one that
+  only code not yet written would prevent.
 
-  **D1 needs proof.** The proof is a check in the code that refuses the failure case, such as a
-  guard, a type or a schema, or a run of the code on the failure case that shows it doesn't fail.
-  An argument about how values relate, such as "this time is always later than that one", isn't
-  proof on its own. When the claim depends on values like that, run the code to settle it. A doc
-  isn't proof either. When a doc puts the case outside the app's use, the case is not normal use,
-  and gets an NF label. When a doc asks for the behavior the finding faults, the finding keeps its
-  label, and the implementer can decline it. When you can't prove the claim false, it isn't D1, and it gets the next
-  label that fits.
+  **D1 needs proof.** For a claim about the code, the proof is a check in the code that refuses
+  the failure case, such as a guard, a type or a schema, or a run of the code on the failure case
+  that shows it doesn't fail. An argument about how values relate, such as "this time is always
+  later than that one", isn't proof on its own. When the claim depends on values like that, run
+  the code to settle it. A doc isn't proof of a claim about the code either. When a doc puts the
+  case outside the app's use, the case is not normal use, and gets an NF label. When a doc asks for
+  the behavior the finding faults, the finding keeps its label, and the implementer can decline
+  it.
 
-Two kinds of finding the reviewer can't settle get their usual label, and the implementer can
-decline them. One is about work that a code comment puts off to another issue. The reviewer can't
-read other issues, so it can't check that one holds the work. The other is about code that does
-what the project's docs ask, since the reviewer doesn't judge the code against the docs. The
-implementer declines it by naming the issue or the doc item.
+  For a claim about a doc, the proof is the doc's own text, quoted. For example, the doc check
+  script flags "no longer" as possible history, and the line is a requirement's While, such as
+  "While the user no longer has access". The quote of the While is the proof.
+
+  When you can't prove the claim false, it isn't D1, and it gets the next label that fits.
+
+Two kinds of finding the quality reviewer can't settle get their usual label, and the implementer
+can decline them. One is about work that a code comment puts off to another issue. The reviewer
+can't read other issues, so it can't check that one holds the work. The other is about code that
+does what the project's docs ask, since the quality reviewer doesn't judge the code against the
+docs. The implementer declines it by naming the issue or the doc item.
 
 ## Normal use
 
@@ -94,7 +131,8 @@ meant to be called.
 
 ## Fix labels
 
-A finding is fixed in the run when its label is a fix label. That's "the bar".
+A finding is fixed in the run when its label is a fix label. That's "the bar". "Doc labels" says
+where the bar is for the docs and code comments.
 
 **F1: the app does the wrong thing, crashes, or hangs, in normal use.** "Wrong" means different
 from what the code says it does, such as in a function's name, its docstring or the message it
@@ -147,6 +185,52 @@ Notes are below the bar. They aren't fixed in the run.
   test names the spec item or the bug it checks, and that a test with no rule to name isn't
   written. A test that names a rule but can't catch a break in it is F5.
 
+## Doc labels
+
+F6 to F10, N6 and N7 are the labels for the docs and code comments.
+
+**A doc problem is a fix when an agent building only from the docs would build or test something
+different from what's meant.** It's a note when the docs only read worse, or break a standard's
+shape. Doc labels have no NF labels, since normal use is about the app.
+
+### Doc fix labels
+
+**F6: something the source settled is missing from the docs, or changed.** This is "Nothing was
+dropped" in `reviewing.md`. F6 covers only what the source settled. A rule or a reason that nothing
+settles is V2.
+
+**F7: a builder can't tell from the docs what to build or test.** It covers a requirement that
+can't be tested from its own text, two names for one thing, a word with two meanings, a requirement
+with no ID, a rule in a plain line under a requirement, and an ID or a link that doesn't resolve. A
+requirement with no ID is here since a test can't name it. A rule in a plain line is here since a
+builder can miss a rule that isn't in a requirement's text.
+
+**F8: facts and items don't match one to one: one fact in two items, or two facts in one item.**
+It covers "One item for each fact" in `reviewing.md`, a term that states a rule, and a copy of a
+fact whose home is somewhere else. One fact in two items is a fix because an agent may read any
+doc, so the two copies can drift apart and cause a bug. Duplicate code is often scoped
+differently, but docs are all at the same scope. Two facts in one item is a fix because a later
+change that drops one of the facts may delete the whole item and lose the other. "Nothing was
+dropped" should catch that loss, but the shape makes the mistake likely.
+
+**F9: a code comment says something false, or only repeats what the code says.** A comment that
+repeats the code is one fact in two places, as in F8, and it turns false once the code changes.
+`code-comments.md` calls it a problem in the change, not a matter of taste.
+
+**F10: a fact whose home is a spec is written only somewhere else.** For example, a requirement
+written only in a blueprint, or a fact new code could break left in a retired blueprint. Work that
+reads the spec never sees a fact written only somewhere else, so it builds without it. The other
+way round is N6: a fact in a spec whose home is the code reads worse, but nothing different gets
+built.
+
+### Doc notes
+
+- **N6: the docs break a standard, but nothing different would get built.** It covers history, a
+  rewrite past its scope, a citation in Terms or a scenario that doesn't earn its place, a Why that
+  fails its tests, and an item in a spec whose home is somewhere else, such as a fact with no other
+  option.
+- **N7: a code comment breaks a comment standard, but says nothing false,** such as history.
+
 ## From a label to a mark
 
 Each finding the reviewer keeps gets the mark FR-27 asks for, from its label and from whether the
@@ -158,9 +242,14 @@ unchanged line that the change only fails to fix was there before the change.
 |---|---|---|
 | A fix label | Important finding | Pre-existing finding |
 | A note label | Nit | Dropped |
-| V1 | Finding to check | Finding to check |
+| V1 or V2 | Finding to check | Finding to check |
 
-A note about a problem that was there before is dropped, with "a note about older code" as its
-reason. A note about a problem the change caused is always a nit, however small or unlikely it is.
-Among the labels, only D1 and a note about older code drop a candidate. The quality reviewer's
+A note about a problem that was there before is dropped, with "a note about an older problem" as
+its reason. A note about a problem the change caused is always a nit, however small or unlikely it
+is. A note about a doc or a code comment is a nit like a note about the code. So it reaches the
+implementer only in a round with an important finding (FR-23), and otherwise waits in the PR's
+comment (FR-25). If a doc note always went to the implementer, it would be no different from a fix.
+A note that turns out to matter moves to a fix label, and the route for notes stays the same.
+
+Among the labels, only D1 and a note about an older problem drop a candidate. Each reviewer's
 prompt also drops a candidate that an earlier round already raised.
