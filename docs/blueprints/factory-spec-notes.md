@@ -1284,13 +1284,13 @@ the issue was written.**
 ## Reviewers in a round
 
 **Whether the code does what the docs say is the purpose reviewer's check. The doc reviewer checks
-only whether the specs and the code comments follow the doc standards.**
+only whether the specs, the blueprints and the code comments follow the doc standards.**
 - Why: the specs are the project's design, and the purpose reviewer already checks that the work
   follows it. Joe: "I thought that checking that the code does what the docs say is actually the
   purpose reviewer." The doc standards' review checks still include it, since they also serve the
   doc curator and interactive sessions. The doc reviewer's prompt leaves it out.
 - Decided in: an interactive session about how the doc reviewer and the purpose reviewer split
-  the work. Code comments were added in #173.
+  the work. Code comments and blueprints were added in #173.
 - Likely home: `FR`, with the purpose reviewer (#141).
 
 **The purpose reviewer runs in every round. The quality reviewer runs when the round changes code,
@@ -1339,7 +1339,7 @@ shape. Docs have no NF labels, since normal use is about the app.**
 - Decided in: #173.
 - Likely home: the review rubric.
 
-**The doc labels are F6 to F9, N6 and N7:**
+**The doc labels are F6 to F10, N6 and N7:**
 - **F6:** something the source settled is missing or changed. This is "Nothing was dropped" in
   `reviewing.md`.
 - **F7:** a builder can't tell from the docs what to build or test: a requirement that can't be
@@ -1351,9 +1351,11 @@ shape. Docs have no NF labels, since normal use is about the app.**
   It covers "One item for each fact", a term that states a rule, and a copy of a fact whose home is
   somewhere else.
 - **F9:** a code comment says something false, or only repeats what the code says.
+- **F10:** a fact whose home is a spec is written only somewhere else, such as a requirement in a
+  blueprint, or a fact new code could break left in a retired blueprint.
 - **N6:** the docs break a standard, but nothing different would get built: history, a rewrite past
   its scope, a citation in Terms or a scenario that doesn't earn its place, a Why that fails its
-  tests, or an item in the wrong doc.
+  tests, or an item in a spec whose home is somewhere else, such as a fact with no other option.
 - **N7:** a code comment breaks a comment standard, but says nothing false, such as history.
 - Why F8 is a fix: Joe: "duplicated docs is worse than duplicate code. Duplicate code is often
   scoped differently, where docs are generally at the same 'scope', meaning there is not a
@@ -1361,6 +1363,9 @@ shape. Docs have no NF labels, since normal use is about the app.**
   and duplicate docs can get out of sync causing a bug." Two facts in one item is a fix for a
   related reason. A later change that drops one of the facts may delete the whole item and lose
   the other. "Nothing was dropped" should catch that loss, but the shape makes the mistake likely.
+- Why F10 is a fix and an item in a spec whose home is elsewhere is a note: work that reads the
+  spec never sees a fact written only in a blueprint, so it builds without it. A fact in a spec
+  that belongs in the code reads worse, but nothing different gets built.
 - Why F9 covers a comment that repeats the code: it's one fact in two places, as in F8, and it
   turns false once the code changes. `code-comments.md` calls it a problem in the change, not a
   matter of taste.
@@ -1400,6 +1405,17 @@ with an important finding, and otherwise waits in the PR's comment.**
 - Likely home: the review rubric, whose table turns a label into a mark.
 
 ## The doc reviewer
+
+**On a change to an active blueprint, the doc reviewer checks only for a fact whose home is a spec
+(F10) and for a disagreement with a spec (F8). On a blueprint's retirement, it checks that each fact
+new code could break moved into the technical spec.**
+- Why: Joe: before a blueprint is retired, "it's effectively just like this working document", so
+  its own wording and shape aren't worth flagging. The two checks are about the specs. A requirement
+  written only in the blueprint is missed by every later piece of work until the blueprint
+  retires, and the builder works from the blueprint, so one that disagrees with a spec may be built
+  as it says.
+- Decided in: #173.
+- Likely home: the doc reviewer's prompt.
 
 **When the doc reviewer can't check an item from the repo, such as one whose source is another
 issue's comments or a fact from the web, it raises a V1 finding for that item. It doesn't skip the

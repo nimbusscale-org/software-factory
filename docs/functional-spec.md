@@ -7,8 +7,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 
 - **Board.** The factory's GitHub project board.
 - **Declined finding.** A finding that the implementer chose not to fix.
-- **Doc reviewer.** The agent that checks a run's specs and code comments, or a PR's for the review
-  command.
+- **Doc reviewer.** The agent that checks a run's specs, blueprints and code comments, or a PR's for
+  the review command.
 - **Dropped candidate.** A possible problem that a reviewer looked into and didn't report as a
   finding, such as one whose claim turned out to be false.
 - **Factory.** The app this spec describes, which does a project's work from its issues and docs.
