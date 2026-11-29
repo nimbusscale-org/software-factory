@@ -41,7 +41,42 @@ checks only that the code does what it does today, so it pays back none of that 
 
 ## How an acceptance test is written
 
-An acceptance test checks one of an issue's acceptance criteria. It's written before the work, from
-the issue's acceptance criteria. It tests from the outside, through the project's commands, its API
-or its files, never its internals. It names the `FR` or `TR` it checks, as above. It fails before
-the work is done.
+An acceptance test checks one of an issue's acceptance criteria. It's written before the work, in
+the planning session where the owner agrees on the issue, from the issue's acceptance criteria. It
+tests from the outside, through the project's commands, its API or its files, never its internals.
+It names the `FR` or `TR` it checks, as above. It fails before the work is done.
+
+Once the issue's PR merges, an acceptance test is one of the project's tests like any other. While
+a run works on the issue, the implementer can read and run it, but can't change it.
+
+### What it calls is settled first
+
+Before a test is written, the issue's Design section, or a spec item the issue lists, says what the
+test calls that doesn't exist yet. That covers a command's flags, a function's name and arguments,
+a file's path and format, and the output the test checks, such as an error message. A test checks
+only what the issue or the specs say. When they don't say the exact output, it checks something
+looser, such as that the command fails and names the bad flag.
+
+*Why:* otherwise the test writer picks the interface. The implementer then has to build what the
+test picked, since it can't change the test.
+
+### Which items get one
+
+Each item in the issue's Acceptance criteria that can be tested from the outside gets an acceptance
+test. An item about the code's insides, such as how two modules call each other, may have none. The
+implementer writes its test as part of the work.
+
+### Where it goes
+
+An acceptance test goes where the project keeps its tests, in a file named for what it tests, like
+any other test file. Nothing in the name marks it as an acceptance test. It goes only in a new file,
+never in a change to a file the repo already has.
+
+*Why:* the implementer can't change any file that holds an acceptance test. A test added to an
+existing file would lock the whole file, so the implementer couldn't fix or add the file's other
+tests.
+
+### It fails before the work
+
+Run each file on its own, and see it fail. A test that passes before the work may not check it, so
+fix it or drop it. "An issue's acceptance tests" in `github.md` says how the tests are pushed.
