@@ -185,7 +185,7 @@ someone else's" in `reviewing.md` says what to do with what you find.
 Copy this checklist into your task list and tick off each check:
 
 ```
-- [ ] Run the doc check script and the history check
+- [ ] Run the doc check script
 - [ ] Each comment the change added or changed passes the test
 - [ ] Each one holds only what a comment holds, from a source you checked
 - [ ] The comments on the code the change touched still hold
@@ -193,17 +193,13 @@ Copy this checklist into your task list and tick off each check:
 
 **Run the doc check script,** `check_docs.py` in this folder, as "Run the script" in `reviewing.md`
 says. It checks that each ID cited in the code resolves, and flags text a spec shares with a source
-file. Then list history in the comment lines the change added:
+file. It also lists history in the comment lines the change added, in each file that isn't
+Markdown.
 
-```bash
-git diff <base branch> -U0 -- . ':(exclude)*.md' \
-  | awk '/^\+\+\+ /{f=substr($0,7)} /^\+[[:space:]]*(\/\/|#|\*|\/\*)/{print f": "substr($0,2)}' \
-  | grep -iE '#[0-9]+|\b20[0-9]{2}-[0-9]{2}-[0-9]{2}\b|\b(settled|decided|now|yet|so far|no longer|used to|previously|the new)\b'
-```
-
-Each line it prints is only a signal. "The count no longer matches" can be a real use. Look at each
-one, and fix it if it's history. It only sees lines that start with a comment marker, so it misses a
-comment at the end of a line of code, and Python docstrings. Read those yourself.
+Each history line it prints is only a signal. "The count no longer matches" can be a real use.
+Look at each one, and fix it if it's history. The script only sees lines that start with a comment
+marker, so it misses a comment at the end of a line of code, and Python docstrings. Read those
+yourself.
 
 **Then read each comment the change added or changed:**
 

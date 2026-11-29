@@ -19,9 +19,11 @@ project's software-factory.toml matches, if the project sets it. The patterns ar
 written like a .gitignore, and git matches them. The list is for files such as test
 fixtures, whose IDs aren't the project's.
 
-The history and copy checks look only at lines added since the base branch, uncommitted
-ones included. A line someone kept on purpose is then never flagged again. The other
-checks look at every doc.
+The history check covers the specs, and the comment lines in each file that isn't
+Markdown, such as source files. A comment line starts with //, #, * or /*, after any
+spaces. The history and copy checks look only at lines added since the base branch,
+uncommitted ones included. A line someone kept on purpose is then never flagged again.
+The other checks look at every doc.
 
 A requirement that nothing cites is flagged only if something cited it on the base
 branch. A requirement written before the code that meets it is normal, but one that lost
@@ -73,6 +75,12 @@ MARKER = re.compile(
     re.IGNORECASE,
 )
 WAS_NOW = re.compile(r"(?<!\w)was\b.*\bnow(?!\w)", re.IGNORECASE)
+COMMENT_LINE = re.compile(r"^\s*(?://|#|\*|/\*)")
+COMMENT_HISTORY = re.compile(
+    r"#[0-9]+|\b20[0-9]{2}-[0-9]{2}-[0-9]{2}\b"
+    r"|\b(?:settled|decided|now|yet|so far|no longer|used to|previously|the new)\b",
+    re.IGNORECASE,
+)
 RANGE = re.compile(rf"\b{IDS}(?: (?:to|through) | ?[-–—] ?)(?:{IDS}|[0-9]+)\b")
 SRC_FILE = re.compile(r"\.(?:ts|tsx|js|mjs|cjs|py|sh|md|txt)$")
 RUN_LENGTH = 8
@@ -126,6 +134,7 @@ class Repo:
         self.research_dir = realpath(f"{docs_dir}/research")
         self.ignored = self._ignored(ignore)
         self._added: dict[str, set[int]] = {}
+        self._renamed: dict[str, str] | None = None
 
         md_files = sorted(p for p in self._md_files() if p not in self.ignored)
         texts = {
@@ -183,6 +192,11 @@ class Repo:
     def is_blueprint(self, path: str) -> bool:
         return realpath(path).startswith(self.blueprints_dir + "/")
 
+    def changed_files(self) -> set[str]:
+        """Each path the change touched since the base, untracked files included."""
+        changed = set(git_paths("diff", "--name-only", "--no-renames", self.base))
+        return changed | set(git_paths("ls-files", "--others", "--exclude-standard"))
+
     def added_lines(self, path: str) -> set[int]:
         """The line numbers in a file that were added since the base. Every line, for a
         new file."""
@@ -190,18 +204,47 @@ class Repo:
             self._added[path] = self._find_added(path)
         return self._added[path]
 
+    def renamed_from(self, path: str) -> str | None:
+        """The path in the base of a file the change renamed or moved, if git sees it."""
+        if self._renamed is None:
+            fields = git_paths("diff", "--name-status", "-M", self.base)
+            self._renamed, at = {}, 0
+            while at < len(fields):
+                if fields[at].startswith(("R", "C")):
+                    self._renamed[fields[at + 2]] = fields[at + 1]
+                    at += 3
+                else:
+                    at += 2
+        return self._renamed.get(path)
+
     def _find_added(self, path: str) -> set[int]:
         in_base = subprocess.run(
             ["git", "cat-file", "-e", f"{self.base}:{path}"],
             capture_output=True,
             check=False,
         )
+        paths = [path]
         if in_base.returncode != 0:
-            return set(range(1, len(read_lines(path)) + 1))
+            old = self.renamed_from(path)
+            if old is None:
+                return set(range(1, len(read_lines(path)) + 1))
+            # With both paths given, the diff pairs them as a rename, so only the lines
+            # the change added count, not the whole moved file.
+            paths = [old, path]
         added = set()
         # Without these, a user's diff.external or color.diff setting changes the
-        # output, and no hunk is found.
-        diff = git("diff", "--no-ext-diff", "--no-color", "-U0", self.base, "--", path)
+        # output, and no hunk is found. Git reads a pathspec as a glob, so without
+        # :(literal) a path such as pages/[id].py would match other files too.
+        diff = git(
+            "diff",
+            "--no-ext-diff",
+            "--no-color",
+            "-U0",
+            "-M",
+            self.base,
+            "--",
+            *(f":(literal){p}" for p in paths),
+        )
         for line in diff.split("\n"):
             hunk = re.match(r"^@@ \S+ \+(\d+)(?:,(\d+))?", line)
             if hunk:
@@ -300,6 +343,31 @@ def history(repo: Repo) -> list[str]:
             for n, what in found
             if n in added
         ]
+    return out
+
+
+def comment_history(repo: Repo) -> list[str]:
+    """History in the comment lines the change added, in each file that isn't Markdown."""
+    out = []
+    for f in sorted(repo.changed_files()):
+        if (
+            f.endswith(".md")
+            or f in repo.ignored
+            or os.path.islink(f)
+            or not os.path.isfile(f)
+        ):
+            continue
+        data = Path(f).read_bytes()
+        if b"\0" in data:
+            continue
+        lines = split_lines(data.decode("utf-8", errors="replace"))
+        for n in sorted(repo.added_lines(f)):
+            if n > len(lines) or not COMMENT_LINE.match(lines[n - 1]):
+                continue
+            out += [
+                f"SIGNAL {f}:{n} may be history in a comment: {' '.join(m[0].split())}"
+                for m in COMMENT_HISTORY.finditer(lines[n - 1])
+            ]
     return out
 
 
@@ -744,8 +812,7 @@ def copies(repo: Repo) -> list[str]:
     frozen, and the code was written from it. A template's text is meant to be in every
     doc made from it, so a run that's in a template is never flagged.
     """
-    changed = set(git_paths("diff", "--name-only", "--no-renames", repo.base))
-    changed |= set(git_paths("ls-files", "--others", "--exclude-standard"))
+    changed = repo.changed_files()
     template_runs = {
         run[0]
         for t in sorted(TEMPLATES.glob("*.md"))
@@ -814,6 +881,7 @@ def check(docs_dir: str, base_branch: str, *, all_uncited: bool) -> list[str]:
         raise CheckError(message)
     repo = Repo(docs_dir.rstrip("/") or "/", base_branch, ignore_list())
     out = history(repo)
+    out += comment_history(repo)
     out += references(repo, all_uncited=all_uncited)
     for f in repo.specs:
         out += ItemShape(f).run()
