@@ -1402,8 +1402,9 @@ check, and it doesn't flag the outside link itself.**
 **The doc reviewer's tools are Read, Grep and Glob, and a shell its permission rules limit to the
 doc check script and `git diff` (TR-28). Its review copy has no project setup, since it runs none of
 the project's code.**
-- Why the shell is limited: unknown. Joe asked whether it could be, and agreed when Claude said it
-  could.
+- Why the shell is limited: CS-9. Joe: "a general principle would be is that we just give agents
+  the tools they needed for the job and nothing more. So there's no reason to give the doc reviewer
+  more than what we've given it."
 - Decided in: #173.
 - Likely home: the doc reviewer's role definition and its view file (CS-6).
 

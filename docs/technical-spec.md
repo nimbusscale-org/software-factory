@@ -156,6 +156,8 @@ thing, each kind gets a list of its own, which can be empty.
 
 *Why:* a role then fills in every field, rather than judging which fields apply to what it found.
 
+**CS-9.** A role gets only the tools its task needs.
+
 ## T-SEC-4. A run's rounds and roles
 
 **TR-1.** The workflow shall act on a role's result only after checking it against that role's
@@ -209,6 +211,8 @@ This meets TR-21.
 in it.
 
 **TR-28.** The doc reviewer shall run no command but the doc check script and `git diff`.
+
+*Why:* they're the only commands its checks need, and a role gets nothing more (CS-9).
 
 **TD-22.** The reviewers in a round run at the same time. This meets FR-61.
 
