@@ -47,7 +47,7 @@ def test_run_with_an_important_finding_each_round(remote: Path, tmp_path: Path) 
             implementer_turn(
                 {"RULES.md": "Rules\n"},
                 "Deal to every player",
-                declined=[("R1-F2", "The name matches the rules' term.")],
+                declined=[("R1-2", "The name matches the rules' term.")],
             ),
             reviewer_turn([finding("important", "The rules skip a turn.")], seen),
             implementer_turn({"RULES.md": "Better rules\n"}, "Keep every turn"),
@@ -85,31 +85,31 @@ def test_run_with_an_important_finding_each_round(remote: Path, tmp_path: Path) 
     reviewer_prompts = roles.prompts[1::2]
     assert implementer_prompts[0] == ISSUE_BODY
     # FR-23.
-    assert "R1-F1" in implementer_prompts[1]
-    assert "R1-F2" in implementer_prompts[1]
-    assert "R1-F3" not in implementer_prompts[1]
-    assert "R2-F1, an important finding" in implementer_prompts[2]
+    assert "R1-1" in implementer_prompts[1]
+    assert "R1-2" in implementer_prompts[1]
+    assert "R1-3" not in implementer_prompts[1]
+    assert "R2-1, an important finding" in implementer_prompts[2]
     # TR-21 and TR-10.
     assert ISSUE_BODY.strip() in reviewer_prompts[0]
     assert "<earlier_findings>\nNone.\n</earlier_findings>" in reviewer_prompts[0]
-    assert "R1-F1, an important finding\n" in reviewer_prompts[1]
-    assert "R1-F2, a nit, declined by the implementer" in reviewer_prompts[1]
+    assert "R1-1, an important finding\n" in reviewer_prompts[1]
+    assert "R1-2, a nit, declined by the implementer" in reviewer_prompts[1]
     assert "matches the rules' term" not in reviewer_prompts[1]
     # TR-20.
     assert (
-        "R1-F3, a pre-existing finding, not given to the implementer"
+        "R1-3, a pre-existing finding, not given to the implementer"
         in reviewer_prompts[1]
     )
     # FR-33.
     assert "factory version `0123456789ab`" in opened.body
     # TD-5 and FR-18.
     assert "Closes #7" in opened.body
-    assert "**R1-F2**" in opened.body
+    assert "**R1-2**" in opened.body
     assert "The name matches the rules' term." in opened.body
     # FR-25.
     [comment] = github.comments[opened.id]
-    assert "**R1-F3**, a pre-existing finding" in comment
-    assert "**R1-F2**" not in comment
+    assert "**R1-3**, a pre-existing finding" in comment
+    assert "**R1-2**" not in comment
     assert board_status(github) == "In review"
     # TR-8.
     assert not any((tmp_path / "home" / "working-copies").rglob("*.md"))
@@ -132,7 +132,7 @@ def test_round_with_no_important_finding_is_the_last(
     assert commit_messages(remote) == ["Add the tiles"]
     [opened] = github.pull_requests
     [comment] = github.comments[opened.id]
-    assert "**R1-F1**, a nit" in comment
+    assert "**R1-1**, a nit" in comment
 
 
 def test_answer_that_changes_nothing_ends_the_rounds(
@@ -145,7 +145,7 @@ def test_answer_that_changes_nothing_ends_the_rounds(
             implementer_turn(
                 {},
                 "Nothing to commit",
-                declined=[("R1-F1", "Every player gets tiles.")],
+                declined=[("R1-1", "Every player gets tiles.")],
             ),
         ]
     )

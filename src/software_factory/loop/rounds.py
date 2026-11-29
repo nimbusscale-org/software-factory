@@ -101,7 +101,7 @@ def findings_to_give(findings: Sequence[NumberedFinding]) -> list[NumberedFindin
 def numbered(round_number: int, findings: Sequence[Finding]) -> list[NumberedFinding]:
     """Meets TD-12."""
     return [
-        NumberedFinding(finding_id=f"R{round_number}-F{place}", finding=finding)
+        NumberedFinding(finding_id=f"R{round_number}-{place}", finding=finding)
         for place, finding in enumerate(findings, start=1)
     ]
 

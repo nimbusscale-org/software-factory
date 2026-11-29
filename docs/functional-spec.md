@@ -7,15 +7,17 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 
 - **Board.** The factory's GitHub project board.
 - **Declined finding.** A finding that the implementer chose not to fix.
-- **Dropped candidate.** A possible problem that the quality reviewer looked into and didn't report
-  as a finding, such as one whose claim turned out to be false.
+- **Doc reviewer.** The agent that checks a run's docs and code comments, or a PR's for the review
+  command.
+- **Dropped candidate.** A possible problem that a reviewer looked into and didn't report as a
+  finding, such as one whose claim turned out to be false.
 - **Factory.** The app this spec describes, which does a project's work from its issues and docs.
 - **Factory plugin.** The Claude Code plugin that holds the factory's standards.
 - **Factory version.** The version of the factory that a run uses, named for the commit of the
   factory's repo it's built from.
-- **Finding.** A problem that the quality reviewer reports in a review.
-- **Finding to check.** A finding that the quality reviewer can't mark until someone checks a fact
-  from outside the project's repo, such as how an outside service answers a request.
+- **Finding.** A problem that a reviewer reports in a review.
+- **Finding to check.** A finding that only the owner can settle, such as one that hangs on how an
+  outside service answers a request.
 - **Implementation loop.** The part of the factory that makes the changes an issue asks for and
   reviews them.
 - **Implementer.** The agent that makes a run's changes and handles the findings.
@@ -33,10 +35,12 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Project checks.** A project's own checks of its code, such as its tests and its linter.
 - **Project setup.** The steps that build the environment a project's code runs in, such as
   installing its packages.
-- **Quality reviewer.** The agent that reviews a run's work, or a PR's work for the review command.
+- **Quality reviewer.** The agent that checks whether a run's code works, or a PR's for the review
+  command.
 - **Review command.** The factory's command that reviews one PR, outside a run.
-- **Round.** One review of a run's work by the quality reviewer, and any answer the implementer
-  gives to its findings.
+- **Reviewer.** The quality reviewer or the doc reviewer.
+- **Round.** One review of a run's work by the reviewers, and any answer the implementer gives to
+  the review's findings.
 - **Run.** One use of the implementation loop on one issue, from its start to its end.
 - **Run folder.** The folder that holds what the factory keeps from one run.
 - **Transcript.** The record of what an agent was told, each step it took with what came back, and
@@ -70,7 +74,7 @@ the run's work.
 
 ## F-SEC-3. How a run goes
 
-**FR-3.** The quality reviewer shall be a different agent from the implementer.
+**FR-3.** The reviewers shall each be a different agent from the implementer.
 
 *Why:* an author's own check of its work is thin, so a separate reviewer is the real check. That
 check is what lets the owner trust work no person watched.
@@ -87,18 +91,22 @@ refuse to start the run, and say why.
 **FR-26.** When a setting the project sets isn't valid, such as a number of rounds that isn't a
 whole number, the implementation loop shall refuse to start the run, and say why.
 
-**FR-6.** The implementation loop shall give the implementer and the quality reviewer each the turn
-cap the project sets for it, else the factory's default for it, each time it starts or resumes
-that agent.
+**FR-6.** The implementation loop shall give the implementer and each reviewer the turn cap the
+project sets for it, else the factory's default for it, each time it starts or resumes that agent.
 
-**FR-7.** When the implementer or the quality reviewer reaches its turn cap, the implementation
-loop shall end the run.
+**FR-7.** When the implementer or a reviewer reaches its turn cap, the implementation loop shall end
+the run.
 
 **FR-8.** When the implementer finishes the work the issue asks for, the implementation loop shall
 start the run's first round.
 
-**FR-27.** The quality reviewer shall mark each finding as an important finding, a pre-existing
-finding, a nit or a finding to check.
+**FR-61.** The implementation loop shall have the doc reviewer review the run's work in every round.
+
+*Why:* the doc reviewer checks code comments as well as the specs, so a round that changes only code
+still has docs for it to check.
+
+**FR-27.** The reviewers shall each mark each finding it reports as an important finding, a
+pre-existing finding, a nit or a finding to check.
 
 **FR-23.** When a round's review reports an important finding, the implementation loop shall give
 the implementer only the round's important findings and nits, not its pre-existing findings.
@@ -155,9 +163,9 @@ sure to be there later.
 work.
 
 *Scenario:* Given a run with 2 rounds, where each review reports an important finding, when the
-run starts, then the implementer does the work, the quality reviewer reviews it, the implementer
-answers the findings, the quality reviewer reviews those changes, the implementer answers again,
-and the PR opens with no review of that last answer.
+run starts, then the implementer does the work, the reviewers review it, the implementer answers
+the findings, the reviewers review those changes, the implementer answers again, and the PR opens
+with no review of that last answer.
 
 **FR-16.** The description of a run's PR shall hold `Closes #<number>`, with the number of the
 run's issue.
@@ -189,11 +197,16 @@ lists each nit and pre-existing finding the implementer didn't get.
 lists each finding to check from the run's reviews, with what to check.
 
 **FR-31.** When a run opens its PR, the implementation loop shall post a comment on the PR that
-lists each dropped candidate from the run's reviews, with the reason the quality reviewer dropped
-it.
+lists each dropped candidate from the run's reviews, with the reason its reviewer dropped it.
 
 *Why:* a candidate dropped by mistake is a real problem that nobody else sees. The list lets the
 owner check each call.
+
+**FR-62.** Where a comment that the factory posts on a PR lists a finding or a dropped candidate,
+the comment shall name the reviewer it came from.
+
+*Why:* the owner tunes each reviewer from what it reports, and reads the reviews on the PR, often
+away from the machine that holds the run folder.
 
 ## F-SEC-6. The run folder
 
@@ -230,6 +243,13 @@ implementation loop shall keep those changes in the run folder.
 *Why:* the factory version names only the checkout's commit, so without the changes nobody could
 tell later what factory the run used.
 
+**FR-63.** The implementation loop shall list in the run folder each finding from the run's reviews,
+with its ID and the reviewer it came from.
+
+*Why:* the owner tunes the reviewers from their findings, such as which reviewer reports which kinds
+of finding, and how often the implementer declines each reviewer's findings. The PR names a
+declined finding only by its ID.
+
 **FR-42.** The description of a run's PR shall name the run's run folder.
 
 **FR-43.** When a run ends without opening a PR, the comment that FR-14 calls for shall name the
@@ -238,7 +258,7 @@ run's run folder.
 ## F-SEC-7. Reviewing a PR outside a run
 
 **FR-47.** When the review command is called with a project's repo and a PR's number, the review
-command shall review the PR's work with each agent that reviews a run's work in a round.
+command shall review the PR's work with each reviewer.
 
 *Why:* work done outside the factory, such as in the owner's own session, then gets the same review
 as a run's work.

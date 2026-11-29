@@ -1284,46 +1284,153 @@ the issue was written.**
 ## Reviewers in a round
 
 **Whether the code does what the docs say is the purpose reviewer's check. The doc reviewer checks
-only whether the specs follow the doc standards.**
+only whether the specs and the code comments follow the doc standards.**
 - Why: the specs are the project's design, and the purpose reviewer already checks that the work
   follows it. Joe: "I thought that checking that the code does what the docs say is actually the
-  purpose reviewer." It also lets the doc reviewer skip a round that changes no spec, as the next
-  entry says. If the doc reviewer kept this check, skipping it would leave a code change that
-  makes a spec item wrong with no reviewer to catch it. The doc standards' review checks still
-  include it, since they also serve the doc curator and interactive sessions. The doc reviewer's
-  prompt leaves it out.
+  purpose reviewer." The doc standards' review checks still include it, since they also serve the
+  doc curator and interactive sessions. The doc reviewer's prompt leaves it out.
 - Decided in: an interactive session about how the doc reviewer and the purpose reviewer split
-  the work.
+  the work. Code comments were added in #173.
 - Likely home: `FR`, with the purpose reviewer (#141).
 
-**Which reviewers run in a round depends on what the round changes. The purpose reviewer runs in
-every round. The quality reviewer runs when the round changes code. The doc reviewer runs when the
-round changes the functional spec or the technical spec, or changes a blueprint's `status` to
-`retired`. A round that changes only docs skips the quality reviewer, and one that changes only
-code skips the doc reviewer.**
-- Why: a reviewer with nothing in its scope to check costs a run and finds nothing. The doc
-  reviewer skips a change to an active blueprint, since the blueprint standards are mostly front
-  matter and links, and the doc check script checks those in every change. Retiring is the
-  exception. Before a blueprint is archived, each fact that new code could break has to move into
-  the technical spec. A retirement that moves nothing changes no spec, so the rule would miss
-  exactly that case. Joe raised the retirement trigger: "I get that that should also trigger a
-  technical and functional spec change, but it doesn't necessarily." The workflow can see the
-  status change in the diff, so no agent has to judge whether the doc reviewer runs.
-- Decided in: the same session.
+**The purpose reviewer runs in every round. The quality reviewer runs when the round changes code,
+so a round that changes only docs skips it. The doc reviewer runs in every round, which is FR-61.**
+- Why: a reviewer with nothing in its scope to check costs a run and finds nothing.
+- Decided in: the same session. The doc reviewer's part changed in #173, when it took the code
+  comments.
 - Likely home: `FR`, with the purpose reviewer (#141).
 
-**Whether a change to a prompt or a skill file counts as code for this isn't confirmed yet.**
+**Whether a change to a prompt or a skill file counts as code for the quality reviewer's skip isn't
+confirmed yet.**
 - Why it matters: they're Markdown, but they're text the app's agents read. The quality reviewer's
   rubric checks that text (F2, NF2, N3), so Claude proposed counting them as code. Joe didn't say.
 - Raised in: the same session.
 - Likely home: `FR`.
 
-**Who checks code comments in a round that changes only code isn't decided yet.**
-- Why it matters: the doc standards' review checks cover code comments, through "Checking
-  comments" in `code-comments.md`. The quality reviewer's rubric has no label for them. If the doc
-  reviewer skips code-only rounds, no reviewer checks a comment a code change adds or leaves wrong.
-- Raised in: the same session.
-- Likely home: `FR`.
+**The doc reviewer checks code comments. The quality reviewer doesn't look at the doc standards.**
+- Why: Joe: "for the quality reviewer, the idea is that it doesn't really concern itself with the
+  documentation standards. Because once you start looking at the comments, then you need to start
+  looking also at the specs as well. I don't think that you can look at the comments within a
+  vacuum, because we've identified that comments are a core part of documentation."
+- Decided in: #173.
+- Likely home: the review rubric, `plugin/skills/standards/review-rubric.md`, which says which
+  labels cover comments, and FR-61's Why.
+
+## The review rubric
+
+AD-15 gives every reviewer one set of labels. These entries say what the set holds once the doc
+reviewer joins. Each label's home is the review rubric, `plugin/skills/standards/review-rubric.md`,
+and each reviewer's prompt names the labels it looks for.
+
+**The labels start in one rubric file. It's split into one file per reviewer if reviewers get
+confused by labels that aren't theirs, such as the doc reviewer raising a label about tests.**
+- Why: Joe: "Maybe we have a single file, but if reviewers get confused with codes that don't
+  concern it, like doc reviewer raising issues with finding code about tests, then we could have
+  review rubric for each."
+- Decided in: #173.
+- Likely home: the review rubric.
+
+**A doc problem is a fix when an agent building only from the docs would build or test something
+different from what's meant. It's a note when the docs only read worse or break a standard's
+shape. Docs have no NF labels, since normal use is about the app.**
+- Why: Claude proposed the bar, and Joe agreed. It's close to F2, false text an agent acts on. Why
+  this bar and not another wasn't discussed.
+- Decided in: #173.
+- Likely home: the review rubric.
+
+**The doc labels are F6 to F9, N6 and N7:**
+- **F6:** something the source settled is missing or changed. This is "Nothing was dropped" in
+  `reviewing.md`.
+- **F7:** a builder can't tell from the docs what to build or test: a requirement that can't be
+  tested from its own text, two names for one thing, a word with two meanings, a requirement with
+  no ID, a rule in a plain line under a requirement, or an ID or a link that doesn't resolve.
+- **F8:** facts and items don't match one to one: one fact in two items, or two facts in one item.
+  It covers "One item for each fact", a term that states a rule, and a copy of a fact whose home is
+  somewhere else.
+- **F9:** a code comment says something false, or only repeats what the code says.
+- **N6:** the docs break a standard, but nothing different would get built: history, a rewrite past
+  its scope, a citation in Terms or a scenario that doesn't earn its place, a Why that fails its
+  tests, or an item in the wrong doc.
+- **N7:** a code comment breaks a comment standard, but says nothing false, such as history.
+- Why F8 is a fix: Joe: "duplicated docs is worse than duplicate code. Duplicate code is often
+  scoped differently, where docs are generally at the same 'scope', meaning there is not a
+  deterministic shape of what the agent will read so we need to treat it like it can read any doc
+  and duplicate docs can get out of sync causing a bug." Two facts in one item is a fix for a
+  related reason. A later change that drops one of the facts may delete the whole item and lose
+  the other. "Nothing was dropped" should catch that loss, but the shape makes the mistake likely.
+- Why F9 covers a comment that repeats the code: it's one fact in two places, as in F8, and it
+  turns false once the code changes. `code-comments.md` calls it a problem in the change, not a
+  matter of taste.
+- Checked against the 20 reviewer cases in `evals/docs/`: each planted problem fits one of these
+  labels. `review-roles-review-missed-doc` is a code-matches-docs problem, so it needs a purpose
+  reviewer label (#141).
+- Decided in: #173.
+- Likely home: the review rubric.
+
+**V2: the change writes a rule or a reason that nothing in the issue or the docs settles, so only
+the owner can decide it. It's a finding to check, so the implementer doesn't get it. With V2 in
+place, F6 covers only what the source settled.**
+- Why: the implementer can't settle such a rule either. If it cut the guess from the spec, the code
+  would still hold it, and the two would disagree. It's the case the decision reviewer entry below
+  describes: a new choice that nothing settles goes to the owner, not back and forth between
+  agents. Joe raised making it a finding to check, and named it V2.
+- Examples: a made-up number, such as 30 minutes for "shortly before the slot starts". A vague word
+  in place of one the source never defines, such as "every public item that fits it" for
+  "eligible public content". A Why the implementer made up.
+- Decided in: #173. V2 may move to the decision reviewer once it's built, since labels move between
+  reviewers.
+- Likely home: the review rubric.
+
+**A doc note follows the same rule as a code nit (FR-23): it goes to the implementer only in a round
+with an important finding, and otherwise waits in the PR's comment.**
+- Why: Joe: if a note always went to the implementer, "then there wouldn't be any real difference to
+  a fix item." A note that turns out to matter moves to a fix label, rather than the notes' route
+  changing.
+- Decided in: #173.
+- Likely home: the review rubric, whose table turns a label into a mark.
+
+## The doc reviewer
+
+**When the doc reviewer can't check an item from the repo, such as one whose source is another
+issue's comments or a fact from the web, it raises a V1 finding for that item. It doesn't skip the
+check, and it doesn't flag the outside link itself.**
+- Why: V1 is a fact from outside the repo that decides whether a finding is a fix. The reviewer has
+  no GitHub and no web access (TR-21), so the owner checks it once the PR is open.
+- Decided in: #173.
+- Likely home: the doc reviewer's prompt.
+
+**The doc reviewer's tools are Read, Grep and Glob, and a shell its permission rules limit to the
+doc check script and `git diff` (TR-28). Its review copy has no project setup, since it runs none of
+the project's code.**
+- Why the shell is limited: unknown. Joe asked whether it could be, and agreed when Claude said it
+  could.
+- Decided in: #173.
+- Likely home: the doc reviewer's role definition and its view file (CS-6).
+
+**The history check for code comments in `code-comments.md`, a `git diff` piped through `awk` and
+`grep`, moves into the doc check script.**
+- Why: TR-28 lets the doc reviewer run only the doc check script and `git diff`, and `awk` can run
+  other programs, so it isn't allowed. The script already flags history in the specs, and people's
+  own sessions then get the check without the pipeline.
+- Decided in: #173.
+- Likely home: the doc check script, `plugin/skills/standards/check_docs.py`.
+
+**The doc reviewer's result has three lists: `findings`, its F and N findings, each with a
+suggested rewrite and why the rewrite fixes the problem; `to_check`, its V1 and V2 findings, each
+with what to check, or the source text, what's unclear and a suggested answer; and `dropped`, its
+dropped candidates, including each SIGNAL line from the doc check script that it decided isn't a
+problem.**
+- Why: CS-8 gives a role no optional field, so each kind of finding gets a list with the fields it
+  needs. A dropped SIGNAL line is listed so the owner can check that call, as FR-31 says for any
+  dropped candidate.
+- Decided in: #173.
+- Likely home: the doc reviewer's result schema in the code.
+
+**The workflow gives the implementer each finding without naming the reviewer it came from.**
+- Why: Joe: "I don't think the implementer would need to know what finding came from each reviewer.
+  Not sure if we should hide that info, but it shouldn't matter to the implementer."
+- Decided in: #173.
+- Likely home: the code that writes the implementer's message.
 
 ## Decision reviewer
 

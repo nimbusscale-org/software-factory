@@ -7,12 +7,13 @@ the code are comments there instead.
 
 ## T-SEC-1. Terms
 
+- **Doc check script.** The factory's script that checks a project's docs for the problems in the
+  doc standards that code can find.
 - **Doc standards.** The rules a project's docs are written and checked by.
 - **Project contract.** What a project's repo must hold for the factory to run on it.
 - **Result schema.** The shape of a role's result.
-- **Review copy.** The copy of the reviewed work that the quality reviewer works in.
-- **Review diff.** The part of the reviewed work that the quality reviewer reviews (TR-3, TR-4,
-  TR-25).
+- **Review copy.** The copy of the reviewed work that a reviewer works in.
+- **Review diff.** The part of the reviewed work that the reviewers review (TR-3, TR-4, TR-25).
 - **Role.** An agent that the workflow starts to do one task in a run, or for the review command.
 - **Run branch.** The git branch that holds a run's work.
 - **Session.** One agent's conversation, with the context it has built up.
@@ -101,6 +102,14 @@ machine. The factory's own repo is left out because the standards are changed th
 there has to read the version on its branch, and an installed factory plugin would be a second copy
 that could be older.
 
+**AD-15.** Every reviewer labels its findings with one set of labels, each defined once, by the kind
+of problem it names.
+
+*Why:* a kind of finding then has one definition, and one way to say why it was raised, whatever
+reviewer raises it. Which reviewer checks what is then a matter of which labels each one looks for,
+so a check can move from one reviewer to another, or to a new reviewer, without changing what its
+label means.
+
 ## T-SEC-3. Code standards
 
 How all code is written, with examples where they help. A standard gets a Why only when its reason
@@ -142,6 +151,11 @@ In the code, such a change is easy to miss.
 found there, which may be older than the factory's own. Each script is written to run on what
 those machines have, so the rules for the factory's own code don't fit it.
 
+**CS-8.** A role's result schema has no optional field. Where a role hands back more than one kind of
+thing, each kind gets a list of its own, which can be empty.
+
+*Why:* a role then fills in every field, rather than judging which fields apply to what it found.
+
 ## T-SEC-4. A run's rounds and roles
 
 **TR-1.** The workflow shall act on a role's result only after checking it against that role's
@@ -167,31 +181,44 @@ implementer's answer to the previous round's findings.
 **TR-5.** When the implementer's answer to a round's findings changes nothing, the workflow shall
 make that round the run's last.
 
-**TR-6.** The quality reviewer shall start each round in a new session.
+**TR-6.** The reviewers shall each start every round in a new session.
 
-**TR-21.** The quality reviewer shall have access only to the body of the run's issue, the docs and
-code as they stand when the round starts, the round's review diff, the findings from the run's
+**TR-21.** The reviewers shall each have access only to the body of the run's issue, the docs and
+code as they stand when the round starts, the round's review diff, its own findings from the run's
 earlier rounds, and the factory's doc standards.
 
 *Why:* the author's reasons sway a review, such as in commit messages, the PR's description or the
 implementer's account of its work. A reviewer that reads them may accept a choice because it's
 explained, or look only where the author points. A fresh reviewer that couldn't see them has found
-bugs the author missed.
+bugs the author missed. A reviewer gets only its own earlier findings, since another reviewer's
+findings are about what it doesn't check.
 
-**TR-23.** When the quality reviewer's review starts, the review copy shall hold the environment
-the project setup builds.
+**TR-23.** When the quality reviewer's review starts, its review copy shall hold the environment the
+project setup builds.
 
 *Why:* the quality reviewer runs the project's code to check a candidate, and the code needs its
 environment to run.
 
 **TR-24.** When the project setup fails in a review copy, the workflow shall end the run.
 
-**TD-2.** The review copy is a git repo with one commit, which holds the docs and code as they
+**TD-2.** Each review copy is a git repo with one commit, which holds the docs and code as they
 stood before the round's review diff, and the review diff on top as changes not yet committed.
 This meets TR-21.
 
 *Why:* the quality reviewer can run the tests in it, and the implementer's commit messages aren't
 in it.
+
+**TR-28.** The doc reviewer shall run no command but the doc check script and `git diff`.
+
+**TD-22.** The reviewers in a round run at the same time. This meets FR-61.
+
+*Why:* no reviewer needs another's result, and the implementer waits for all of them, so a round
+takes only as long as its slowest reviewer.
+
+**TD-23.** Each reviewer works in a review copy of its own. This meets TR-21.
+
+*Why:* what one reviewer's commands leave in its review copy, such as files the quality reviewer's
+tests write, then can't show up in another reviewer's review diff.
 
 **TR-8.** When a run ends, the workflow shall remove the run's working copy.
 
@@ -209,24 +236,26 @@ moved out of its status and back, and a branch deleted on that could still be ne
 
 **TR-18.** When a git command the workflow runs fails, the workflow shall end the run.
 
-**TR-10.** The findings from earlier rounds that the quality reviewer gets shall mark each declined
-finding as declined, with no reason.
+**TR-10.** The findings from earlier rounds that a reviewer gets shall mark each declined finding as
+declined, with no reason.
 
-*Why:* without the mark, the quality reviewer raises a declined finding again in every round.
+*Why:* without the mark, the reviewer raises a declined finding again in every round.
 
-**TR-20.** The findings from earlier rounds that the quality reviewer gets shall mark each finding
-the implementer didn't get as not given to the implementer.
+**TR-20.** The findings from earlier rounds that a reviewer gets shall mark each finding the
+implementer didn't get as not given to the implementer.
 
-*Why:* without the mark, the quality reviewer takes a finding nobody was asked to fix, such as a
+*Why:* without the mark, the reviewer takes a finding nobody was asked to fix, such as a
 pre-existing finding, for one whose fix didn't work. It raises the finding again under a new ID,
 so the PR's comment lists the same problem twice.
 
-**TD-12.** The workflow gives each finding an ID made of its round and its place in the round's
-list, such as `R2-F3` for the third finding of round 2. This meets FR-18.
+**TD-12.** The workflow gives each finding an ID made of its round and its place among the round's
+findings from every reviewer, such as `R2-3` for the third finding of round 2. This meets FR-18.
 
-*Why:* a reviewer that numbers its own findings starts from `F1` again each round, so the same ID
+*Why:* a reviewer that numbers its own findings starts from 1 again each round, so the same ID
 names different findings in the earlier findings the reviewer gets and in the PR's list of
-declined findings. The workflow knows the round, so no agent has to keep count.
+declined findings. The workflow knows the round, so no agent has to keep count. The ID doesn't say
+which reviewer a finding came from, since the implementer has no need to know. It has no letter
+before the number, so it can't be taken for a label.
 
 **TR-22.** The implementer shall have access only to the body of the run's issue, the working copy,
 the factory's doc standards, the findings the workflow gives it, and the web through web search and
@@ -375,8 +404,8 @@ branch branched off its base branch.
 
 *Why:* that's the diff GitHub shows for the PR, so the review covers the work the PR would merge.
 
-**TR-26.** While the review command runs, the quality reviewer shall have access only to what
-TR-21 lets it have in a run's first round, with the body of the issue the PR closes in place of the
+**TR-26.** While the review command runs, each reviewer shall have access only to what TR-21 lets
+it have in a run's first round, with the body of the issue the PR closes in place of the
 body of the run's issue, or no issue's body when the PR closes no issue or more than one.
 
 **TR-27.** When the project setup fails in the review command's review copy, the review command

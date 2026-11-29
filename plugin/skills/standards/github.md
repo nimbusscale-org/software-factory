@@ -254,7 +254,7 @@ the PR's author to answer, and posts the rest of the review as a comment on the 
 
 Fix each finding it prints, or decline it with a reason, as the factory's implementer does. Push
 the fixes to the PR's branch. Then post one comment on the PR that lists each finding you
-declined, by its ID, such as `R1-F2`, with the reason. Don't put the declined findings in the PR's
+declined, by its ID, such as `R1-2`, with the reason. Don't put the declined findings in the PR's
 description.
 
 *Why:* the comment sits right after the review it answers, so the owner reads each review and its

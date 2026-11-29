@@ -10,7 +10,7 @@ The quality reviewer checks whether the code is fit for use: whether it works. O
 check the rest. The purpose reviewer checks whether the work meets each acceptance criterion in its
 issue, follows the project's design and does what the docs say. That includes whether each spec
 item and each bug fix the work calls for has a test. The doc reviewer checks whether the specs
-follow the doc standards. So no label here covers the task, the docs, code comments or a missing test, and the
+and code comments follow the doc standards. So no label here covers the task, the docs, code comments or a missing test, and the
 quality reviewer doesn't judge the code against the docs. It reads the project's docs only for the
 two facts F2 and F4 need: which agents the app runs, and its threat model.
 

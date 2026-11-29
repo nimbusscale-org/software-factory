@@ -37,7 +37,7 @@ NONE = "None."
 
 @dataclass(frozen=True)
 class NumberedFinding:
-    # Such as `R2-F3`, the third finding of round 2 (TD-12).
+    # Such as `R2-3`, the third finding of round 2 (TD-12).
     finding_id: str
     finding: Finding
 

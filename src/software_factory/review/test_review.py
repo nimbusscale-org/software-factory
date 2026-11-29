@@ -154,8 +154,8 @@ def test_prints_the_findings_the_implementer_would_get(
     printed = start_review(open_pull_request(author), roles, remote).printed()
 
     # FR-48.
-    assert "### R1-F1, an important finding" in printed
-    assert "### R1-F2, a nit" in printed
+    assert "### R1-1, an important finding" in printed
+    assert "### R1-2, a nit" in printed
     assert "The shuffle isn't seeded." not in printed
 
 
@@ -205,10 +205,10 @@ def test_posts_the_rest_of_the_review_on_the_pr(author: Path, remote: Path) -> N
     [comment] = github.comments[PR_ID]
     not_given, to_check, dropped = comment.split("## ")[1:]
     # FR-49.
-    assert "R1-F3" in not_given
-    assert "R1-F1" not in not_given
-    assert "R1-F2" not in not_given
-    assert "R1-F4" in to_check
+    assert "R1-3" in not_given
+    assert "R1-1" not in not_given
+    assert "R1-2" not in not_given
+    assert "R1-4" in to_check
     assert "The bag holds 100 tiles." in dropped
 
 
@@ -236,7 +236,7 @@ def test_comment_that_fails_to_post_is_printed(author: Path, remote: Path) -> No
     printed = start_review(github, roles, remote).printed()
 
     # Bug: a comment GitHub refused threw away the finished review's findings.
-    assert "### R1-F1, an important finding" in printed
+    assert "### R1-1, an important finding" in printed
     assert "couldn't be posted on the PR" in printed
     assert "The shuffle isn't seeded." in printed
 
