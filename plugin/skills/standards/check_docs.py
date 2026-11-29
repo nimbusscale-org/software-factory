@@ -41,6 +41,7 @@ RULE means a rule was broken. SIGNAL means only that something is worth a look.
 It exits 0 whenever it ran. What happens to the findings is up to the project's workflow.
 """
 
+import difflib
 import os
 import re
 import shutil
@@ -112,6 +113,17 @@ def split_lines(text: str) -> list[str]:
     return lines
 
 
+def lines_added(old: list[str], new: list[str]) -> set[int]:
+    """The line numbers in new, from 1, that aren't in old."""
+    match = difflib.SequenceMatcher(None, old, new, autojunk=False)
+    return {
+        j + 1
+        for tag, _, _, j1, j2 in match.get_opcodes()
+        if tag in {"replace", "insert"}
+        for j in range(j1, j2)
+    }
+
+
 def read_lines(path: str) -> list[str]:
     return split_lines(Path(path).read_text(encoding="utf-8", errors="replace"))
 
@@ -134,7 +146,8 @@ class Repo:
         self.research_dir = realpath(f"{docs_dir}/research")
         self.ignored = self._ignored(ignore)
         self._added: dict[str, set[int]] = {}
-        self._renamed: dict[str, str] | None = None
+        self._changes: tuple[dict[str, str], list[str]] | None = None
+        self._deleted: list[list[str]] | None = None
 
         md_files = sorted(p for p in self._md_files() if p not in self.ignored)
         texts = {
@@ -204,18 +217,54 @@ class Repo:
             self._added[path] = self._find_added(path)
         return self._added[path]
 
-    def renamed_from(self) -> dict[str, str]:
-        """Each path the change renamed or moved, with its path in the base."""
-        if self._renamed is None:
+    def _read_changes(self) -> tuple[dict[str, str], list[str]]:
+        """Each path git sees as renamed, with its path in the base, and each path the
+        working tree has deleted."""
+        if self._changes is None:
             fields = git_paths("diff", "--name-status", "-M", self.base)
-            self._renamed, at = {}, 0
+            renamed, deleted, at = {}, [], 0
             while at < len(fields):
-                if fields[at].startswith(("R", "C")):
-                    self._renamed[fields[at + 2]] = fields[at + 1]
+                status = fields[at]
+                if status.startswith(("R", "C")):
+                    renamed[fields[at + 2]] = fields[at + 1]
                     at += 3
-                else:
-                    at += 2
-        return self._renamed
+                    continue
+                if status == "D":
+                    deleted.append(fields[at + 1])
+                at += 2
+            self._changes = (renamed, deleted)
+        return self._changes
+
+    def renamed_from(self, path: str) -> str | None:
+        """The path in the base of a file the change renamed or moved, if git sees it."""
+        return self._read_changes()[0].get(path)
+
+    def deleted_lines(self) -> list[list[str]]:
+        """The base's lines of each file the working tree has deleted."""
+        if self._deleted is None:
+            self._deleted = []
+            for old in self._read_changes()[1]:
+                # A path that isn't a file, such as a submodule's, has no lines to match.
+                try:
+                    blob = git("cat-file", "blob", f"{self.base}:{old}")
+                except CheckError:
+                    continue
+                self._deleted.append(split_lines(blob))
+        return self._deleted
+
+    def unstaged_move(self, lines: list[str]) -> list[str] | None:
+        """The base's lines of the deleted file that a new untracked file was most likely
+        moved from. Git can't pair them, since the new file isn't staged. As in git's
+        rename detection, it counts as a move when at least half its lines match."""
+        best, best_ratio = None, 0.0
+        for old_lines in self.deleted_lines():
+            match = difflib.SequenceMatcher(None, old_lines, lines, autojunk=False)
+            if match.real_quick_ratio() < 0.5 or match.quick_ratio() < 0.5:
+                continue
+            ratio = match.ratio()
+            if ratio >= 0.5 and ratio > best_ratio:
+                best, best_ratio = old_lines, ratio
+        return best
 
     def _find_added(self, path: str) -> set[int]:
         in_base = subprocess.run(
@@ -225,16 +274,29 @@ class Repo:
         )
         paths = [path]
         if in_base.returncode != 0:
-            if path not in self.renamed_from():
-                return set(range(1, len(read_lines(path)) + 1))
+            old = self.renamed_from(path)
+            if old is None:
+                lines = read_lines(path)
+                old_lines = self.unstaged_move(lines)
+                if old_lines is None:
+                    return set(range(1, len(lines) + 1))
+                return lines_added(old_lines, lines)
             # With both paths given, the diff pairs them as a rename, so only the lines
             # the change added count, not the whole moved file.
-            paths = [self.renamed_from()[path], path]
+            paths = [old, path]
         added = set()
         # Without these, a user's diff.external or color.diff setting changes the
-        # output, and no hunk is found.
+        # output, and no hunk is found. Git reads a pathspec as a glob, so without
+        # :(literal) a path such as pages/[id].py would match other files too.
         diff = git(
-            "diff", "--no-ext-diff", "--no-color", "-U0", "-M", self.base, "--", *paths
+            "diff",
+            "--no-ext-diff",
+            "--no-color",
+            "-U0",
+            "-M",
+            self.base,
+            "--",
+            *(f":(literal){p}" for p in paths),
         )
         for line in diff.split("\n"):
             hunk = re.match(r"^@@ \S+ \+(\d+)(?:,(\d+))?", line)
