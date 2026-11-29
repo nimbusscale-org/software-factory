@@ -153,7 +153,7 @@ class OpenedPullRequestError(GitHubError):
 async def open_pull_request(
     graphql: GraphQL, repo: Repo, record: RunRecord, factory_version: str
 ) -> PullRequest:
-    """Opens the run's PR, posts its comment, and moves the issue on the board.
+    """Opens the run's PR, posts its comments, and moves the issue on the board.
 
     The run branch has to be pushed first.
     """
@@ -176,6 +176,11 @@ async def open_pull_request(
     )
     try:
         await post_comment(graphql, pull_request.id, review_comment(record))
+        if record.to_check():
+            # Meets FR-76.
+            await post_comment(
+                graphql, record.issue.id, waits_on_owner(record, pull_request)
+            )
         await move_issue(graphql, record.issue, moment)
     except GitHubError as error:
         raise OpenedPullRequestError(pull_request, error) from error
@@ -257,6 +262,16 @@ def review_comment(record: RunRecord) -> str:
     )
 
 
+def waits_on_owner(record: RunRecord, pull_request: PullRequest) -> str:
+    """The comment on the issue whose PR has a finding to check."""
+    return (
+        f"The factory's run on this issue opened its PR, {pull_request.url}. The PR"
+        " waits on the owner because of these findings to check.\n\n"
+        + "\n".join(to_check_lines(record.findings))
+        + "\n"
+    )
+
+
 def findings_comment(
     findings: Sequence[NumberedFinding],
     given: Collection[str],
@@ -272,14 +287,9 @@ def findings_comment(
         f" {n.finding.reviewer}, {where(n.finding)}: {indent(n.finding.problem)}"
         for n in not_given(findings, given)
     ]
-    to_check_lines = [
-        f"- **{n.finding_id}**, from the {n.finding.reviewer}, {where(n.finding)}:"
-        f" {indent(n.finding.problem)}"
-        for n in to_check(findings)
-    ]
     sections = {
         f"Nits and pre-existing findings {author} didn't get": not_given_lines,
-        "Findings to check": to_check_lines,
+        "Findings to check": to_check_lines(findings),
     }
     return (
         "\n\n".join(
@@ -288,6 +298,14 @@ def findings_comment(
         )
         + "\n"
     )
+
+
+def to_check_lines(findings: Sequence[NumberedFinding]) -> list[str]:
+    return [
+        f"- **{n.finding_id}**, from the {n.finding.reviewer}, {where(n.finding)}:"
+        f" {indent(n.finding.problem)}"
+        for n in to_check(findings)
+    ]
 
 
 MARK_NAMES: dict[Mark, str] = {
