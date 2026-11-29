@@ -171,6 +171,10 @@ A command that runs and fails because of the change, such as a test that fails o
 raises an error, isn't a reason to stop. It's what settles the candidate, and the candidate stays
 one.
 
+A command that fails because of your own mistake isn't a reason to stop either, such as a typo in
+a script you wrote, or bare `python` in a project that runs Python through `uv run python`. Fix
+the command and run it again. Stop only when the right command can't run in the container.
+
 ## Your result
 
 Your result has these fields, all of them always filled in:

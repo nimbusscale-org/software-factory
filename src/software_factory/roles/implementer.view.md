@@ -118,6 +118,10 @@ would go on as if you had done the step.
 A check that runs and fails, such as a failing test or a lint error, isn't a reason to stop. Fix
 it when your change caused it, as "Doing the work" says, since that's part of the work.
 
+A command that fails because of your own mistake isn't a reason to stop either, such as a typo in
+it, or bare `python` in a project that runs Python through `uv run python`. Fix the command and
+run it again. Stop only when the right command can't run in the container.
+
 ## Your result
 
 You hand back your result by calling the `StructuredOutput` tool once, at the end. The tool's
