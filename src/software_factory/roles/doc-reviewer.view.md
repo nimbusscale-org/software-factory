@@ -110,9 +110,11 @@ What you check depends on the kind of doc:
 
 - **A spec, and code comments:** every check.
 - **An active blueprint:** only two. One is a fact whose home is a spec, written only in the
-  blueprint (F10). The other is a fact in the blueprint that disagrees with a spec (F8). The
-  blueprint is a working document until it's retired, so its own wording and shape aren't
-  findings.
+  blueprint (F10). The other is a fact in the blueprint that disagrees with a spec (F8). A fact
+  that names the spec item it changes, such as "FR-61 has every reviewer run in every round, so
+  this changes it", is a planned change, not a disagreement, since a blueprint holds changes
+  until they reach the specs. The blueprint is a working document until it's retired, so its own
+  wording and shape aren't findings.
 - **A blueprint whose `status` the change sets to `retired`:** each fact in it that new code could
   break is in the technical spec. One that's only in the blueprint is F10.
 
