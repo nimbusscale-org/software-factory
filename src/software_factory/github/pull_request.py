@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from software_factory.roles.implementer import DeclinedFinding, ImplementerResult
-    from software_factory.roles.quality_reviewer import DroppedCandidate, Finding
+    from software_factory.roles.quality_reviewer import Finding
 
 READ_REPO = """
 query ReadRepo($owner: String!, $name: String!) {
@@ -57,8 +57,6 @@ class RunRecord:
     findings: Sequence[NumberedFinding]
     # The IDs of the findings the workflow gave the implementer.
     given: frozenset[str]
-    # From every round.
-    dropped: Sequence[DroppedCandidate]
 
     def to_check(self) -> list[NumberedFinding]:
         return to_check(self.findings)
@@ -217,19 +215,17 @@ def suggestion(suggested_reason: str | None) -> str:
 
 def review_comment(record: RunRecord) -> str:
     """The comment on the run's PR."""
-    return findings_comment(record.findings, record.given, record.dropped)
+    return findings_comment(record.findings, record.given)
 
 
 def findings_comment(
     findings: Sequence[NumberedFinding],
     given: Collection[str],
-    dropped: Sequence[DroppedCandidate],
     author: str = "the implementer",
 ) -> str:
     """The lists of a comment on a PR. Says None. for a list that has nothing in it.
 
-    `given` holds the IDs of the findings that `author` got. Meets FR-25, FR-30 and
-    FR-31.
+    `given` holds the IDs of the findings that `author` got. Meets FR-25 and FR-30.
     """
     not_given_lines = [
         f"- **{n.finding_id}**, a {MARK_NAMES[n.finding.mark]}, {where(n.finding)}:"
@@ -240,15 +236,9 @@ def findings_comment(
         f"- **{n.finding_id}**, {where(n.finding)}: {indent(n.finding.problem)}"
         for n in to_check(findings)
     ]
-    dropped_lines = [
-        f"- `{d.file}:{d.line}`: {indent(d.problem)}\n\n"
-        f"  Dropped because {DROPPED_AS[d.dropped_as]}: {indent(d.reason)}"
-        for d in dropped
-    ]
     sections = {
         f"Nits and pre-existing findings {author} didn't get": not_given_lines,
         "Findings to check": to_check_lines,
-        "Dropped candidates": dropped_lines,
     }
     return (
         "\n\n".join(
@@ -264,12 +254,6 @@ MARK_NAMES = {
     "pre_existing": "pre-existing finding",
     "nit": "nit",
     "to_check": "finding to check",
-}
-
-DROPPED_AS = {
-    "false_claim": "the claim is false",
-    "older_note": "it's a note about a problem that was there before the change",
-    "earlier_finding": "an earlier round already raised it",
 }
 
 

@@ -1450,7 +1450,7 @@ with what to check, or the source text, what's unclear and a suggested answer; a
 dropped candidates, including each SIGNAL line from the doc check script that it decided isn't a
 problem.**
 - Why: CS-8 gives a role no optional field, so each kind of finding gets a list with the fields it
-  needs. A dropped SIGNAL line is listed so the owner can check that call, as FR-31 says for any
+  needs. A dropped SIGNAL line is listed so its call can be checked later, as FR-65 keeps every
   dropped candidate.
 - Decided in: #173.
 - Likely home: the doc reviewer's result schema in the code.

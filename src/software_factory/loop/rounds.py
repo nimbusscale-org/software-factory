@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.github.issue import Issue
     from software_factory.roles.implementer import DeclinedFinding
-    from software_factory.roles.quality_reviewer import DroppedCandidate, Finding
+    from software_factory.roles.quality_reviewer import Finding
     from software_factory.roles.run import RoleRunner
 
 
@@ -42,7 +42,6 @@ class Kept:
     """What a run keeps from its rounds, for the reviews after them and for its PR."""
 
     findings: list[NumberedFinding] = field(default_factory=list)
-    dropped: list[DroppedCandidate] = field(default_factory=list)
     # From every one of the implementer's results (TD-5).
     declined: list[DeclinedFinding] = field(default_factory=list)
     # The IDs of the findings the workflow gave the implementer.
@@ -87,7 +86,6 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         declined=kept.declined,
         findings=kept.findings,
         given=frozenset(kept.given),
-        dropped=kept.dropped,
     )
 
 
@@ -109,7 +107,7 @@ def numbered(round_number: int, findings: Sequence[Finding]) -> list[NumberedFin
 async def review(
     context: RunContext, round_number: int, diff: ReviewDiff, kept: Kept
 ) -> list[NumberedFinding]:
-    """Runs the round's review, and keeps its findings and dropped candidates."""
+    """Runs the round's review, and keeps its findings."""
     reviewer = replace(
         quality_reviewer(UNCOMMITTED_CHANGES),
         turn_cap=context.settings.turn_caps.quality_reviewer,
@@ -124,5 +122,4 @@ async def review(
         outcome = await context.runner.start(reviewer, message, path)
     findings = numbered(round_number, outcome.result.findings)
     kept.findings.extend(findings)
-    kept.dropped.extend(outcome.result.dropped)
     return findings

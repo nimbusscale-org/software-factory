@@ -197,12 +197,6 @@ lists each nit and pre-existing finding the implementer didn't get.
 **FR-30.** When a run opens its PR, the implementation loop shall post a comment on the PR that
 lists each finding to check from the run's reviews, with what to check.
 
-**FR-31.** When a run opens its PR, the implementation loop shall post a comment on the PR that
-lists each dropped candidate from the run's reviews, with the reason its reviewer dropped it.
-
-*Why:* a candidate dropped by mistake is a real problem that nobody else sees. The list lets the
-owner check each call.
-
 **FR-62.** Where a comment that the factory posts on a PR lists a finding, the comment shall name the
 reviewer it came from.
 
@@ -250,6 +244,13 @@ with its ID and the reviewer it came from.
 *Why:* the owner tunes the reviewers from their findings, such as which reviewer reports which kinds
 of finding, and how often the implementer declines each reviewer's findings.
 
+**FR-65.** The implementation loop and the review command shall each list in their run folder each
+dropped candidate from their reviews, with the reason its reviewer dropped it.
+
+*Accepted gap:* a candidate dropped by mistake in a real run is a real problem that nobody sees,
+unless someone reads the run folder. This is accepted because the owner rarely reads a list of
+dropped candidates.
+
 **FR-42.** The description of a run's PR shall name the run's run folder.
 
 **FR-43.** When a run ends without opening a PR, the comment that FR-14 calls for shall name the
@@ -270,8 +271,8 @@ FR-23 would give the implementer after a round with the same findings.
 FR-9 has the implementer do.
 
 **FR-49.** When the review command's review ends, the review command shall post a comment on the
-PR that lists what FR-25, FR-30 and FR-31 list for a run, from its review, with the findings it
-printed in place of the ones the implementer got.
+PR that lists what FR-25 and FR-30 list for a run, from its review, with the findings it printed in
+place of the ones the implementer got.
 
 **FR-64.** When the review command's review ends, the review command shall list in its run folder
 each finding from the review, with its ID and the reviewer it came from.

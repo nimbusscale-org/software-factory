@@ -22,7 +22,7 @@ from software_factory.roles.implementer import (
     ImplementerResult,
     MissingReason,
 )
-from software_factory.roles.quality_reviewer import DroppedCandidate, Finding
+from software_factory.roles.quality_reviewer import Finding
 
 if TYPE_CHECKING:
     from software_factory.github.pull_request import PullRequest
@@ -77,15 +77,6 @@ OLD_BUG = finding("R1-3", "pre_existing", "The shuffle isn't seeded.")
 NIT_LAST_ROUND = finding("R2-1", "nit", "A name could be clearer.")
 TO_CHECK = finding("R2-2", "to_check", "Check the tile API sends 40 tiles.")
 
-DROPPED = DroppedCandidate(
-    file="src/tiles.py",
-    line=30,
-    problem="The deck can run out.",
-    label="bug",
-    dropped_as="false_claim",
-    reason="The deck is refilled before each deal.",
-)
-
 
 def record(*findings: NumberedFinding) -> RunRecord:
     return RunRecord(
@@ -96,7 +87,6 @@ def record(*findings: NumberedFinding) -> RunRecord:
         declined=[DeclinedFinding(finding_id="R1-2", reason="It reads better.")],
         findings=findings,
         given=frozenset({"R1-1", "R1-2"}),
-        dropped=[DROPPED],
     )
 
 
@@ -216,33 +206,18 @@ def test_comment_lists_the_findings_the_implementer_didnt_get() -> None:
     assert "R1-2" not in comment
 
 
-def test_comment_lists_findings_to_check_and_dropped_candidates() -> None:
+def test_comment_lists_findings_to_check() -> None:
     comment = review_comment(record(IMPORTANT, TO_CHECK))
 
+    # FR-30.
     assert "**R2-2**, `src/tiles.py:12`: Check the tile API sends 40" in comment
-    assert "`src/tiles.py:30`: The deck can run out." in comment
-    assert "Dropped because the claim is false: The deck is refilled" in comment
-
-
-def test_comment_says_why_a_repeat_of_an_earlier_finding_was_dropped() -> None:
-    repeat = DroppedCandidate(
-        file="src/tiles.py",
-        line=12,
-        problem="The shuffle isn't seeded.",
-        label="F1",
-        dropped_as="earlier_finding",
-        reason="R1-3, a pre-existing finding.",
-    )
-    comment = review_comment(replace(record(IMPORTANT), dropped=[repeat]))
-
-    assert "Dropped because an earlier round already raised it: R1-3" in comment
 
 
 def test_comment_says_none_for_an_empty_list() -> None:
-    run = record(IMPORTANT)
-    comment = review_comment(replace(run, dropped=[]))
+    comment = review_comment(record(IMPORTANT))
 
-    assert comment.count("None.") == 3
+    # FR-25, FR-30.
+    assert comment.count("None.") == 2
 
 
 def test_pr_gets_the_review_comment() -> None:
