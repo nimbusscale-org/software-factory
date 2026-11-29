@@ -238,18 +238,12 @@ implementation loop shall keep those changes in the run folder.
 *Why:* the factory version names only the checkout's commit, so without the changes nobody could
 tell later what factory the run used.
 
-**FR-63.** The implementation loop shall list in the run folder each finding from the run's reviews,
-with its ID and the reviewer it came from.
+**FR-63.** The implementation loop and the review command shall each keep in their run folder what
+each reviewer handed back from each review, with the ID of each finding and the reviewer it came
+from.
 
-*Why:* the owner tunes the reviewers from their findings, such as which reviewer reports which kinds
-of finding, and how often the implementer declines each reviewer's findings.
-
-**FR-65.** The implementation loop and the review command shall each list in their run folder each
-dropped candidate from their reviews, with the reason its reviewer dropped it.
-
-*Accepted gap:* a candidate dropped by mistake in a real run is a real problem that nobody sees,
-unless someone reads the run folder. This is accepted because the owner rarely reads a list of
-dropped candidates.
+*Why:* the owner uses the reviews to tune the reviewers and for evaluations, and to see what each
+review found.
 
 **FR-42.** The description of a run's PR shall name the run's run folder.
 
@@ -273,11 +267,6 @@ FR-9 has the implementer do.
 **FR-49.** When the review command's review ends, the review command shall post a comment on the
 PR that lists what FR-25 and FR-30 list for a run, from its review, with the findings it printed in
 place of the ones the implementer got.
-
-**FR-64.** When the review command's review ends, the review command shall list in its run folder
-each finding from the review, with its ID and the reviewer it came from.
-
-*Why:* the owner tunes the reviewers from their findings, as FR-63 says for a run.
 
 ## F-SEC-8. Joining a repo to the factory
 
