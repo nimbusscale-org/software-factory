@@ -153,7 +153,8 @@ class OpenedPullRequestError(GitHubError):
 async def open_pull_request(
     graphql: GraphQL, repo: Repo, record: RunRecord, factory_version: str
 ) -> PullRequest:
-    """Opens the run's PR, posts its comments, and moves the issue on the board.
+    """Opens the run's PR, posts its comments on the PR and the issue, and moves
+    the issue on the board.
 
     The run branch has to be pushed first.
     """
@@ -176,12 +177,13 @@ async def open_pull_request(
     )
     try:
         await post_comment(graphql, pull_request.id, review_comment(record))
+        await move_issue(graphql, record.issue, moment)
         if record.to_check():
-            # Meets FR-76.
+            # Meets FR-76. It comes after the move, so a failed comment still
+            # leaves the board showing that the issue needs the owner (FR-29).
             await post_comment(
                 graphql, record.issue.id, waits_on_owner(record, pull_request)
             )
-        await move_issue(graphql, record.issue, moment)
     except GitHubError as error:
         raise OpenedPullRequestError(pull_request, error) from error
     return pull_request

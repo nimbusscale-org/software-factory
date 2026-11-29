@@ -26,6 +26,10 @@ from software_factory.roles.implementer import (
 from software_factory.roles.quality_reviewer import Finding, QualityReviewerResult
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from pydantic import JsonValue
+
     from software_factory.github.pull_request import PullRequest
 
 TILES = FakeIssue(number=7, title="Add the tiles", body="## Why\n\nTiles.\n")
@@ -273,6 +277,27 @@ def test_issue_whose_pr_has_no_finding_to_check_gets_no_comment() -> None:
 
     # FR-76.
     assert github.issue(TILES.number).id not in github.comments
+
+
+def test_failed_comment_on_the_issue_still_moves_it_to_needs_attention() -> None:
+    github = FakeGitHub(issues=[TILES])
+    issue_id = github.issue(TILES.number).id
+
+    async def failing_issue_comment(
+        query: str, variables: Mapping[str, JsonValue]
+    ) -> JsonValue:
+        if "AddComment" in query and variables["subjectId"] == issue_id:
+            return {"data": {"unexpected": True}}
+        return await github(query, variables)
+
+    with pytest.raises(OpenedPullRequestError):
+        asyncio.run(
+            open_pull_request(
+                failing_issue_comment, REPO, record(IMPORTANT, TO_CHECK), VERSION
+            )
+        )
+    # Bug: a failed comment on the issue kept the issue from moving on the board.
+    assert github.board.status_of(TILES) == "Needs attention"
 
 
 def test_pr_reply_that_doesnt_fit_its_schema_ends_the_run() -> None:
