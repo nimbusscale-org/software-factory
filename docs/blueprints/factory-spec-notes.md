@@ -1442,16 +1442,18 @@ the project's code.**
 - Decided in: #173.
 - Likely home: the doc check script, `plugin/skills/standards/check_docs.py`.
 
-**The doc reviewer's result has a status and its reason, as the quality reviewer's does, and three
+**The doc reviewer's result has a status and its reason, as the quality reviewer's does, and four
 lists: `findings`, its F and N findings, each with its file and line, label and why the label fits,
 mark, problem, a case where it goes wrong, a suggested rewrite, and why the rewrite fixes the
-problem; `to_check`, its V1 and V2 findings, each
-with what to check, or the source text, what's unclear and a suggested answer; and `dropped`, its
-dropped candidates, including each SIGNAL line from the doc check script that it decided isn't a
+problem; `to_check`, its V1 findings, each with what to check; `questions`, its V2 findings, each
+with the source text, what's unclear and a suggested answer; and `dropped`, its dropped
+candidates, including each SIGNAL line from the doc check script that it decided isn't a
 problem.**
 - Why: CS-8 gives a role no optional field, so each kind of finding gets a list with the fields it
-  needs. A SIGNAL line it decided isn't a problem is a dropped candidate like any other.
-- Decided in: #173.
+  needs. V1 and V2 need different fields, so they get a list each. Both are findings to check, and
+  the PR's comment lists them together. A SIGNAL line it decided isn't a problem is a dropped
+  candidate like any other.
+- Decided in: #173. V1 and V2 were first one list. Joe agreed to split them.
 - Likely home: the doc reviewer's result schema in the code.
 
 **The workflow turns each reviewer's findings into one shape of its own, for the IDs, the PR's

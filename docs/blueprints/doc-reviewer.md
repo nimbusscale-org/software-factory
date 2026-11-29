@@ -144,7 +144,8 @@ built the same way (TD-2). It has these steps:
 ### Its result schema
 
 `DocReviewerResult`, a Pydantic model whose fields are all required (CS-8). It holds `status`,
-`reason`, `findings`, `to_check` and `dropped`, as the notes' entry gives them. Each SIGNAL line
+`reason`, `findings`, `to_check`, `questions` and `dropped`, as the notes' entry gives them. Each
+item in `to_check` and `questions` gets the mark of a finding to check. Each SIGNAL line
 from the doc check script that the doc reviewer decides isn't a problem is a dropped candidate.
 
 ### Its role definition
@@ -211,7 +212,8 @@ In each round, in `src/software_factory/loop/rounds.py`:
    entry. The agent list holds an entry for each reviewer it stopped, which says the workflow
    stopped it (FR-46).
 5. **Number the findings** across the round, the quality reviewer's first, then the doc reviewer's
-   (TD-12). Within the doc reviewer's, its `findings` come before its `to_check`. A comment on
+   (TD-12). Within the doc reviewer's, its `findings` come first, then its `to_check`, then its
+   `questions`. A comment on
    `numbered()` gives the order and its reason, from the notes' entry.
 6. **Decide whether the round is the last,** from every reviewer's findings together (FR-24).
 
