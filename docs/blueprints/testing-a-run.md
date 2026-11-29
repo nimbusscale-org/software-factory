@@ -201,7 +201,8 @@ each project's `Makefile` would still need a change, so `check` knows what to do
    result, and leaves the test alone. The PR's description lists each one for the owner. Such a
    test still counts when it fails, and keeps the rounds going. At the default of 2 rounds that
    costs at most one round. Otherwise the implementer could flag any test it finds hard and end the
-   rounds. The issue goes to Needs attention either way, with the flag in the PR for the owner.
+   rounds. When it still fails after the last round, the issue goes to Needs attention, as step 8
+   says, with the flag in the PR for the owner.
 6. **The quality reviewer.** Its prompt names the acceptance test files, and says the implementer
    can't change them. A problem it finds in one is a finding to check, which sends the issue to
    Needs attention under FR-29. As an important finding, it would cost a round that the
@@ -221,6 +222,8 @@ FR-73, FR-74 and FR-75. The tasks that build them also make these changes:
   found no important finding. A test the implementer thinks is wrong still counts.
 - Replace FR-28, so a run with a failing acceptance test file doesn't show its PR as ready. Add an
   item next to FR-29, so it shows that the issue needs the owner.
+- Change FR-54 so it cites FR-65 as well, so the init script's new `Makefile` has the `test`
+  target a run needs.
 - Replace FR-59, so the init script says the new `Makefile`'s `test` target does nothing too.
 - In the standards' `project-contract.md`, add the `test` target, with the rules above.
 - The implementer's prompt says which files are the acceptance tests, that it can run them with

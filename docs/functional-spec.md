@@ -240,14 +240,15 @@ implementer started.
 
 *Why:* an acceptance test that passes before the work may not check it.
 
-**FR-73.** When a run opens its PR, the implementation loop shall post a comment on the PR that
-lists each acceptance test file the implementer changed.
+**FR-73.** Where a run has acceptance test files, when the run opens its PR, the implementation
+loop shall post a comment on the PR that lists each acceptance test file the implementer changed.
 
 **FR-74.** The description of a run's PR shall list each acceptance test the implementer thinks is
 wrong, with the implementer's reason.
 
-**FR-75.** When a run opens its PR, the implementation loop shall post a comment on the PR that
-lists each acceptance test file that fails, with its output.
+**FR-75.** Where a run has acceptance test files, when the run opens its PR, the implementation
+loop shall post a comment on the PR that lists each acceptance test file that fails, with its
+output.
 
 ## F-SEC-6. The run folder
 
