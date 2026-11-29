@@ -180,8 +180,9 @@ as expected, such as a tool call its permission rules refuse or a command it's t
 to run, the workflow shall end the run, or the review command's review, that the role is part of.
 
 *Why:* a problem that's only logged or written in a PR is seldom seen, so the work would go on as
-if the role had done its task. Ending a run moves the issue to Needs attention (FR-13), and ending
-the review command says why (FR-64), so the work stops until someone finds out what's wrong.
+if the role had done its task. Ending a run shows on the board that the issue needs the owner
+(FR-13), and ending the review command says why (FR-64), so the work stops until someone finds out
+what's wrong.
 
 **TD-1.** Each role hands back its result as the Agent SDK's structured output, with the role's
 result schema as its schema. This meets TR-1.
