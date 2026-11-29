@@ -151,10 +151,11 @@ In the code, such a change is easy to miss.
 found there, which may be older than the factory's own. Each script is written to run on what
 those machines have, so the rules for the factory's own code don't fit it.
 
-**CS-8.** A role's result schema has no optional field. Where a role hands back more than one kind of
-thing, each kind gets a list of its own, which can be empty.
+**CS-8.** Every field in a role's result schema is required, though a field may allow `null`. Where a
+role hands back more than one kind of thing, each kind gets a list of its own, which can be empty.
 
 *Why:* a role then fills in every field, rather than judging which fields apply to what it found.
+A `null` is still an answer about what it found, such as having no reason to suggest.
 
 **CS-9.** A role gets only the tools its task needs.
 
