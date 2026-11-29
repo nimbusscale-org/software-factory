@@ -1444,14 +1444,6 @@ the project's code.**
 - Decided in: #173.
 - Likely home: the doc reviewer's role definition and its view file (CS-6).
 
-**The history check for code comments in `code-comments.md`, a `git diff` piped through `awk` and
-`grep`, moves into the doc check script.**
-- Why: TR-28 lets the doc reviewer run only the doc check script and `git diff`, and `awk` can run
-  other programs, so it isn't allowed. The script already flags history in the specs, and people's
-  own sessions then get the check without the pipeline.
-- Decided in: #173.
-- Likely home: the doc check script, `plugin/skills/standards/check_docs.py`.
-
 **The doc reviewer's result has a status and its reason, as the quality reviewer's does, and four
 lists: `findings`, its F and N findings, each with its file and line, label and why the label fits,
 mark, problem, a case where it goes wrong, a suggested rewrite, and why the rewrite fixes the

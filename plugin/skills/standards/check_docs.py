@@ -19,9 +19,11 @@ project's software-factory.toml matches, if the project sets it. The patterns ar
 written like a .gitignore, and git matches them. The list is for files such as test
 fixtures, whose IDs aren't the project's.
 
-The history and copy checks look only at lines added since the base branch, uncommitted
-ones included. A line someone kept on purpose is then never flagged again. The other
-checks look at every doc.
+The history check covers the specs, and the comment lines in each file that isn't
+Markdown, such as source files. A comment line starts with //, #, * or /*, after any
+spaces. The history and copy checks look only at lines added since the base branch,
+uncommitted ones included. A line someone kept on purpose is then never flagged again.
+The other checks look at every doc.
 
 A requirement that nothing cites is flagged only if something cited it on the base
 branch. A requirement written before the code that meets it is normal, but one that lost
@@ -73,6 +75,12 @@ MARKER = re.compile(
     re.IGNORECASE,
 )
 WAS_NOW = re.compile(r"(?<!\w)was\b.*\bnow(?!\w)", re.IGNORECASE)
+COMMENT_LINE = re.compile(r"^\s*(?://|#|\*|/\*)")
+COMMENT_HISTORY = re.compile(
+    r"#[0-9]+|\b20[0-9]{2}-[0-9]{2}-[0-9]{2}\b"
+    r"|\b(?:settled|decided|now|yet|so far|no longer|used to|previously|the new)\b",
+    re.IGNORECASE,
+)
 RANGE = re.compile(rf"\b{IDS}(?: (?:to|through) | ?[-–—] ?)(?:{IDS}|[0-9]+)\b")
 SRC_FILE = re.compile(r"\.(?:ts|tsx|js|mjs|cjs|py|sh|md|txt)$")
 RUN_LENGTH = 8
@@ -182,6 +190,11 @@ class Repo:
 
     def is_blueprint(self, path: str) -> bool:
         return realpath(path).startswith(self.blueprints_dir + "/")
+
+    def changed_files(self) -> set[str]:
+        """Each path the change touched since the base, untracked files included."""
+        changed = set(git_paths("diff", "--name-only", "--no-renames", self.base))
+        return changed | set(git_paths("ls-files", "--others", "--exclude-standard"))
 
     def added_lines(self, path: str) -> set[int]:
         """The line numbers in a file that were added since the base. Every line, for a
@@ -300,6 +313,31 @@ def history(repo: Repo) -> list[str]:
             for n, what in found
             if n in added
         ]
+    return out
+
+
+def comment_history(repo: Repo) -> list[str]:
+    """History in the comment lines the change added, in each file that isn't Markdown."""
+    out = []
+    for f in sorted(repo.changed_files()):
+        if (
+            f.endswith(".md")
+            or f in repo.ignored
+            or os.path.islink(f)
+            or not os.path.isfile(f)
+        ):
+            continue
+        data = Path(f).read_bytes()
+        if b"\0" in data:
+            continue
+        lines = split_lines(data.decode("utf-8", errors="replace"))
+        for n in sorted(repo.added_lines(f)):
+            if n > len(lines) or not COMMENT_LINE.match(lines[n - 1]):
+                continue
+            out += [
+                f"SIGNAL {f}:{n} may be history in a comment: {' '.join(m[0].split())}"
+                for m in COMMENT_HISTORY.finditer(lines[n - 1])
+            ]
     return out
 
 
@@ -744,8 +782,7 @@ def copies(repo: Repo) -> list[str]:
     frozen, and the code was written from it. A template's text is meant to be in every
     doc made from it, so a run that's in a template is never flagged.
     """
-    changed = set(git_paths("diff", "--name-only", "--no-renames", repo.base))
-    changed |= set(git_paths("ls-files", "--others", "--exclude-standard"))
+    changed = repo.changed_files()
     template_runs = {
         run[0]
         for t in sorted(TEMPLATES.glob("*.md"))
@@ -814,6 +851,7 @@ def check(docs_dir: str, base_branch: str, *, all_uncited: bool) -> list[str]:
         raise CheckError(message)
     repo = Repo(docs_dir.rstrip("/") or "/", base_branch, ignore_list())
     out = history(repo)
+    out += comment_history(repo)
     out += references(repo, all_uncited=all_uncited)
     for f in repo.specs:
         out += ItemShape(f).run()
