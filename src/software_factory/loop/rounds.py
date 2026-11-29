@@ -1,19 +1,13 @@
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
-from software_factory.git.review_copy import ReviewDiff, review_copy, review_diff
+from software_factory.git.review_copy import ReviewDiff, review_diff
 from software_factory.git.working_copy import commit
 from software_factory.github.pull_request import NumberedFinding, RunRecord
-from software_factory.loop.contract import make
-from software_factory.loop.findings import quality_reviewer_findings
 from software_factory.loop.messages import findings_message, reviewer_message
 from software_factory.loop.review_list import add_review, review_entry
+from software_factory.loop.reviewers import ReviewContext, reviewer_names, run_reviewers
 from software_factory.roles.implementer import IMPLEMENTER
-from software_factory.roles.quality_reviewer import (
-    QUALITY_REVIEWER,
-    UNCOMMITTED_CHANGES,
-    quality_reviewer,
-)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -22,7 +16,7 @@ if TYPE_CHECKING:
     from software_factory.config import Settings
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.github.issue import Issue
-    from software_factory.github.pull_request import ReviewerFinding
+    from software_factory.loop.reviewers import Review
     from software_factory.roles.implementer import DeclinedFinding
     from software_factory.roles.run import RoleRunner
 
@@ -92,6 +86,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         declined=kept.declined,
         findings=kept.findings,
         given=frozenset(kept.given),
+        reviewers=reviewer_names(),
     )
 
 
@@ -102,34 +97,56 @@ def findings_to_give(findings: Sequence[NumberedFinding]) -> list[NumberedFindin
     return [n for n in findings if n.finding.mark in {"important", "nit"}]
 
 
-def numbered(
-    round_number: int, findings: Sequence[ReviewerFinding]
-) -> list[NumberedFinding]:
-    """Meets TD-12."""
+def numbered(round_number: int, reviews: Sequence[Review]) -> list[NumberedFinding]:
+    """Meets TD-12.
+
+    The places follow the order of `reviews`, which is the order of REVIEWERS: the
+    quality reviewer's findings first, then the doc reviewer's. Within the doc
+    reviewer's, its `findings` come first, then its `to_check`, then its `questions`.
+    The order is fixed, not the order the reviewers end in, so a round's IDs don't
+    depend on which reviewer finished first.
+    """
+    findings = [finding for review in reviews for finding in review.findings]
     return [
         NumberedFinding(finding_id=f"R{round_number}-{place}", finding=finding)
         for place, finding in enumerate(findings, start=1)
     ]
 
 
+def keep_reviews(
+    review_list: Path | None, round_number: int, reviews: Sequence[Review]
+) -> list[NumberedFinding]:
+    """Numbers the reviews' findings, and adds each review to the review list (FR-63).
+
+    `review_list` is None to keep no list.
+    """
+    findings = numbered(round_number, reviews)
+    for review in reviews:
+        own = [n for n in findings if n.finding.reviewer == review.reviewer]
+        add_review(
+            review_list, review_entry(round_number, review.reviewer, review.result, own)
+        )
+    return findings
+
+
 async def review(
     context: RunContext, round_number: int, diff: ReviewDiff, kept: Kept
 ) -> list[NumberedFinding]:
-    """Runs the round's review, and keeps its findings."""
-    reviewer = replace(
-        quality_reviewer(UNCOMMITTED_CHANGES),
-        turn_cap=context.settings.turn_caps.quality_reviewer,
-    )
+    """Runs the round's review, with every reviewer, and keeps its findings."""
     declined_ids = {declined.finding_id for declined in kept.declined}
-    message = reviewer_message(
-        context.issue.body, kept.findings, declined_ids, kept.given
+
+    def message(reviewer: str) -> str:
+        # Meets TR-21: only the reviewer's own findings from earlier rounds.
+        own = [n for n in kept.findings if n.finding.reviewer == reviewer]
+        return reviewer_message(context.issue.body, own, declined_ids, kept.given)
+
+    review_context = ReviewContext(
+        context.runner,
+        context.working_copy.path,
+        diff,
+        context.settings.turn_caps,
     )
-    async with review_copy(context.working_copy.path, diff) as path:
-        # Meets TR-23, and TR-24 through the error it raises when it fails.
-        await make("setup", path, "the review copy")
-        outcome = await context.runner.start(reviewer, message, path)
-    findings = numbered(round_number, quality_reviewer_findings(outcome.result))
-    entry = review_entry(round_number, QUALITY_REVIEWER, outcome.result, findings)
-    add_review(context.review_list, entry)
+    reviews = await run_reviewers(review_context, message)
+    findings = keep_reviews(context.review_list, round_number, reviews)
     kept.findings.extend(findings)
     return findings

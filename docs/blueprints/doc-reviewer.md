@@ -1,6 +1,6 @@
 ---
-status: active
-retired:
+status: retired
+retired: 2026-11-29
 ---
 
 # The doc reviewer

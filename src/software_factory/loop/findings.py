@@ -3,9 +3,11 @@
 from typing import TYPE_CHECKING
 
 from software_factory.github.pull_request import ReviewerFinding
+from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 
 if TYPE_CHECKING:
+    from software_factory.roles.doc_reviewer import DocReviewerResult
     from software_factory.roles.quality_reviewer import QualityReviewerResult
 
 
@@ -26,3 +28,58 @@ def quality_reviewer_findings(result: QualityReviewerResult) -> list[ReviewerFin
         )
         for place, finding in enumerate(result.findings)
     ]
+
+
+def doc_reviewer_findings(result: DocReviewerResult) -> list[ReviewerFinding]:
+    # In the order the numbering of a round takes them, as numbered() says.
+    findings = [
+        ReviewerFinding(
+            reviewer=DOC_REVIEWER,
+            file=finding.file,
+            line=finding.line,
+            label=finding.label,
+            mark=finding.mark,
+            problem=finding.problem,
+            # The rewrite and its reason go back to whoever made the change, as the
+            # doc standards' review checks say.
+            details=(
+                ("Where it goes wrong", finding.failure_case),
+                ("Why this label", finding.label_reason),
+                ("Suggested rewrite", finding.rewrite),
+                ("Why the rewrite fixes it", finding.rewrite_reason),
+            ),
+            in_result=f"/findings/{place}",
+        )
+        for place, finding in enumerate(result.findings)
+    ]
+    findings.extend(
+        ReviewerFinding(
+            reviewer=DOC_REVIEWER,
+            file=item.file,
+            line=item.line,
+            label=item.label,
+            mark=item.mark,
+            problem=f"{item.problem}\n\nWhat to check: {item.what_to_check}",
+            details=(),
+            in_result=f"/to_check/{place}",
+        )
+        for place, item in enumerate(result.to_check)
+    )
+    findings.extend(
+        ReviewerFinding(
+            reviewer=DOC_REVIEWER,
+            file=question.file,
+            line=question.line,
+            label=question.label,
+            mark=question.mark,
+            problem=(
+                f"Nothing in the issue or the docs settles this: {question.unclear}"
+                f"\n\nThe text it's about: {question.source_text}"
+                f"\n\nThe suggested answer: {question.suggested_answer}"
+            ),
+            details=(),
+            in_result=f"/questions/{place}",
+        )
+        for place, question in enumerate(result.questions)
+    )
+    return findings

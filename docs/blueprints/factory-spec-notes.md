@@ -1308,27 +1308,6 @@ confirmed yet.**
 - Raised in: the same session.
 - Likely home: `FR`.
 
-## The doc reviewer
-
-**The doc reviewer's review copy has no project setup.**
-- Why: it runs none of the project's code.
-- Decided in: #173.
-- Likely home: a comment where the workflow builds the reviewers' review copies.
-
-**TD-12's numbering takes the quality reviewer's findings first, then the doc reviewer's.**
-- Why: unknown. Claude proposed the order with one numbering for the round, and any fixed order
-  would do.
-- Decided in: #173.
-- Likely home: a comment on `numbered()` in `src/software_factory/loop/rounds.py`, which every ID
-  goes through.
-
-**The reviewers in a round run at the same time, as TD-22 allows. When one reviewer's result ends
-the run (TR-2), the workflow stops the other reviewers in the round.**
-- Why: running at the same time, the round takes only as long as its slowest reviewer. When one
-  ends the run, the run is over, so the other reviewers' work can't be used.
-- Decided in: #173.
-- Likely home: a comment where the workflow starts the reviewers together.
-
 ## Decision reviewer
 
 **A choice in the work that breaks a rule a doc or one of the factory's standards already settles,

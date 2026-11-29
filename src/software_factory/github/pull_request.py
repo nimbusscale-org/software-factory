@@ -86,6 +86,9 @@ class RunRecord:
     findings: Sequence[NumberedFinding]
     # The IDs of the findings the workflow gave the implementer.
     given: frozenset[str]
+    # Every reviewer that reviewed the work, named in a sentence, such as "the quality
+    # reviewer and the doc reviewer".
+    reviewers: str
 
     def to_check(self) -> list[NumberedFinding]:
         return to_check(self.findings)
@@ -243,8 +246,15 @@ def suggestion(suggested_reason: str | None) -> str:
 
 
 def review_comment(record: RunRecord) -> str:
-    """The comment on the run's PR."""
-    return findings_comment(record.findings, record.given)
+    """The comment on the run's PR.
+
+    It opens with the reviewers, so a reviewer that found nothing still shows it
+    reviewed the work.
+    """
+    return (
+        f"The factory's reviewers, {record.reviewers}, reviewed the run's work in each"
+        " round.\n\n" + findings_comment(record.findings, record.given)
+    )
 
 
 def findings_comment(

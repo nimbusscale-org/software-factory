@@ -9,6 +9,7 @@ from software_factory.loop.conftest import (
     RUN_BRANCH,
     SeenReviewCopies,
     board_status,
+    doc_reviewer_turn,
     fake_github,
     finding,
     implementer_turn,
@@ -17,7 +18,10 @@ from software_factory.loop.conftest import (
     services,
     start_run,
 )
+from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
+from software_factory.roles.implementer import IMPLEMENTER
+from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -46,12 +50,14 @@ def test_run_with_an_important_finding_each_round(remote: Path, tmp_path: Path) 
                 ],
                 seen,
             ),
+            doc_reviewer_turn(),
             implementer_turn(
                 {"RULES.md": "Rules\n"},
                 "Deal to every player",
                 declined=[("R1-2", "The name matches the rules' term.")],
             ),
             reviewer_turn([finding("important", "The rules skip a turn.")], seen),
+            doc_reviewer_turn(),
             implementer_turn({"RULES.md": "Better rules\n"}, "Keep every turn"),
         ]
     )
@@ -75,16 +81,20 @@ def test_run_with_an_important_finding_each_round(remote: Path, tmp_path: Path) 
         ["TILES.md"],
         ["RULES.md"],
     ]
-    # TR-6 for the quality reviewer, and TD-3 for the implementer.
-    assert [options.resume for options in roles.options] == [
-        None,
+    # TD-3.
+    assert [options.resume for options in roles.options_of(IMPLEMENTER.name)] == [
         None,
         IMPLEMENTER_SESSION,
-        None,
         IMPLEMENTER_SESSION,
     ]
-    implementer_prompts = roles.prompts[0::2]
-    reviewer_prompts = roles.prompts[1::2]
+    # TR-6.
+    for reviewer in (QUALITY_REVIEWER, DOC_REVIEWER):
+        assert [options.resume for options in roles.options_of(reviewer)] == [
+            None,
+            None,
+        ]
+    implementer_prompts = roles.prompts_of(IMPLEMENTER.name)
+    reviewer_prompts = roles.prompts_of(QUALITY_REVIEWER)
     assert implementer_prompts[0] == ISSUE_BODY
     # FR-23.
     assert "R1-1" in implementer_prompts[1]
@@ -129,8 +139,10 @@ def test_run_folder_keeps_each_review_with_its_finding_ids(
                     finding("pre_existing", "The shuffle isn't seeded."),
                 ]
             ),
+            doc_reviewer_turn(),
             implementer_turn({"TILES.md": "Dealt tiles\n"}, "Deal to every player"),
             reviewer_turn([finding("to_check", "The scores service may refuse.")]),
+            doc_reviewer_turn(),
         ]
     )
     github = fake_github()
@@ -147,7 +159,9 @@ def test_run_folder_keeps_each_review_with_its_finding_ids(
         for review in reviews
     ] == [
         (1, "quality reviewer", {"R1-1": "/findings/0", "R1-2": "/findings/1"}),
+        (1, "doc reviewer", {}),
         (2, "quality reviewer", {"R2-1": "/findings/0"}),
+        (2, "doc reviewer", {}),
     ]
     first_findings = reviews[0]["result"]["findings"]
     assert first_findings[1]["problem"] == "The shuffle isn't seeded."
@@ -165,6 +179,7 @@ def test_round_with_no_important_finding_is_the_last(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
             reviewer_turn([finding("nit", "A name could be clearer.")]),
+            doc_reviewer_turn(),
         ]
     )
     github = fake_github()
@@ -185,6 +200,7 @@ def test_answer_that_changes_nothing_ends_the_rounds(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
             reviewer_turn([finding("important", "The deal skips the last player.")]),
+            doc_reviewer_turn(),
             implementer_turn(
                 {},
                 "Nothing to commit",
@@ -207,12 +223,14 @@ def test_runs_the_rounds_and_turn_caps_the_project_sets(
 ) -> None:
     push_settings(
         author,
-        "rounds = 1\n\n[turn_caps]\nimplementer = 7\nquality_reviewer = 9\n",
+        "rounds = 1\n\n[turn_caps]\nimplementer = 7\nquality_reviewer = 9\n"
+        "doc_reviewer = 5\n",
     )
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
             reviewer_turn([finding("important", "The deal skips the last player.")]),
+            doc_reviewer_turn(),
             implementer_turn({"TILES.md": "Dealt tiles\n"}, "Deal to every player"),
         ]
     )
@@ -221,7 +239,12 @@ def test_runs_the_rounds_and_turn_caps_the_project_sets(
 
     assert not roles.turns
     # FR-6.
-    assert [options.max_turns for options in roles.options] == [7, 9, 7]
+    assert [options.max_turns for options in roles.options_of(IMPLEMENTER.name)] == [
+        7,
+        7,
+    ]
+    assert [options.max_turns for options in roles.options_of(QUALITY_REVIEWER)] == [9]
+    assert [options.max_turns for options in roles.options_of(DOC_REVIEWER)] == [5]
 
 
 def test_rounds_the_command_sets_win_over_the_project(
@@ -232,8 +255,10 @@ def test_rounds_the_command_sets_win_over_the_project(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
             reviewer_turn([finding("important", "The deal skips the last player.")]),
+            doc_reviewer_turn(),
             implementer_turn({"TILES.md": "Dealt tiles\n"}, "Deal to every player"),
             reviewer_turn([]),
+            doc_reviewer_turn(),
         ]
     )
 
@@ -252,6 +277,7 @@ def test_project_with_no_settings_gets_2_rounds(remote: Path, tmp_path: Path) ->
                 for answer in range(2)
                 for turn in (
                     reviewer_turn(important),
+                    doc_reviewer_turn(),
                     implementer_turn({"TILES.md": f"Tiles {answer}\n"}, "Fix it"),
                 )
             ),

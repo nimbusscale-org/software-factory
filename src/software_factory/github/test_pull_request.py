@@ -94,6 +94,7 @@ def record(*findings: NumberedFinding) -> RunRecord:
         declined=[DeclinedFinding(finding_id="R1-2", reason="It reads better.")],
         findings=findings,
         given=frozenset({"R1-1", "R1-2"}),
+        reviewers="the quality reviewer and the doc reviewer",
     )
 
 

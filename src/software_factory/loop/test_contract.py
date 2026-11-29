@@ -6,6 +6,7 @@ import pytest
 from software_factory.conftest import run_git
 from software_factory.loop.conftest import (
     SeenReviewCopies,
+    doc_reviewer_turn,
     fake_github,
     implementer_turn,
     push_files,
@@ -160,11 +161,12 @@ def test_review_copy_holds_the_environment_setup_builds(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
             reviewer_turn([], seen),
+            doc_reviewer_turn(seen=seen),
         ]
     )
 
     start_run(services(fake_github(), roles, remote, tmp_path / "home"))
 
-    [review_copy] = seen.copies
+    [quality_copy] = [c for c in seen.copies if c.name.startswith("quality-review")]
     # TR-23.
-    assert (review_copy / "environment").read_text() == "built\n"
+    assert (quality_copy / "environment").read_text() == "built\n"

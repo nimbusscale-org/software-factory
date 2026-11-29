@@ -101,6 +101,7 @@ def in_sfe() -> None:
 def commit_project(author: Path) -> None:
     (author / "software-factory.toml").write_text(
         "rounds = 1\n\n[turn_caps]\nimplementer = 30\nquality_reviewer = 30\n"
+        "doc_reviewer = 30\n"
     )
     run_git("add", "--all", cwd=author)
     run_git("commit", "--quiet", "--message", "Set up the project", cwd=author)

@@ -45,7 +45,8 @@ class AgentListEntry(BaseModel):
     # The transcript is `<session_id>.jsonl`, in the run folder's transcripts. None when
     # the role stopped before Claude Code sent its result.
     session_id: str | None
-    # The result's subtype, such as `success` or `error_max_turns`, or `no_result`.
+    # The result's subtype, such as `success` or `error_max_turns`, or `no_result`, or
+    # `stopped_by_workflow` when the workflow stopped the role before it ended.
     ended: str
     error: str | None
     turns: int | None

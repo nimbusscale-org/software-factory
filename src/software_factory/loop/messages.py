@@ -31,11 +31,12 @@ def reviewer_message(
     declined_ids: Collection[str],
     given_ids: Collection[str],
 ) -> str:
-    """The message that starts the quality reviewer (TR-21, TR-26).
+    """The message that starts a reviewer (TR-21, TR-26).
 
-    `issue_body` is None for work with no task issue. `earlier` holds the findings
-    from the run's earlier rounds. `given_ids` holds the IDs of the ones the workflow
-    gave the implementer, and `declined_ids` the IDs of the ones it declined.
+    `issue_body` is None for work with no task issue. `earlier` holds the reviewer's
+    own findings from the run's earlier rounds. `given_ids` holds the IDs of the ones
+    the workflow gave the implementer, and `declined_ids` the IDs of the ones it
+    declined.
     """
     earlier_text = (
         "\n\n".join(
