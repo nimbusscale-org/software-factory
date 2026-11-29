@@ -1310,51 +1310,10 @@ confirmed yet.**
 
 ## The doc reviewer
 
-**On a change to an active blueprint, the doc reviewer checks only for a fact whose home is a spec
-(F10) and for a disagreement with a spec (F8). On a blueprint's retirement, it checks that each fact
-new code could break moved into the technical spec.**
-- Why: Joe: before a blueprint is retired, "it's effectively just like this working document", so
-  its own wording and shape aren't worth flagging. The two checks are about the specs. A requirement
-  written only in the blueprint is missed by every later piece of work until the blueprint
-  retires, and the builder works from the blueprint, so one that disagrees with a spec may be built
-  as it says.
+**The doc reviewer's review copy has no project setup.**
+- Why: it runs none of the project's code.
 - Decided in: #173.
-- Likely home: the doc reviewer's prompt.
-
-**When the doc reviewer can't check an item from the repo, such as one whose source is another
-issue's comments or a fact from the web, it raises a V1 finding for that item. It doesn't skip the
-check, and it doesn't flag the outside link itself.**
-- Why: V1 is a fact from outside the repo that decides whether a finding is a fix. The reviewer has
-  no GitHub and no web access (TR-21), so the owner checks it once the PR is open.
-- Decided in: #173.
-- Likely home: the doc reviewer's prompt.
-
-**The doc reviewer's tools are Read, Grep and Glob, and a shell its permission rules limit to the
-doc check script and `git diff` (TR-28). Its review copy has no project setup, since it runs none of
-the project's code.**
-- Why the shell is limited: CS-9. Joe: "a general principle would be is that we just give agents
-  the tools they needed for the job and nothing more. So there's no reason to give the doc reviewer
-  more than what we've given it."
-- Decided in: #173.
-- Likely home: the doc reviewer's role definition and its view file (CS-6).
-
-**The doc reviewer's result has a status and its reason, as the quality reviewer's does, and four
-lists: `findings`, its F and N findings, each with its file and line, label and why the label fits,
-mark, problem, a case where it goes wrong, a suggested rewrite, and why the rewrite fixes the
-problem; `to_check`, its V1 findings, each with what to check; `questions`, its V2 findings, each
-with the source text, what's unclear and a suggested answer; and `dropped`, its dropped
-candidates, including each SIGNAL line from the doc check script that it decided isn't a
-problem. Each dropped candidate has the same fields as the quality reviewer's, with the same three
-reasons a candidate is dropped: a false claim (D1), a note about an older problem, or a finding an
-earlier round raised.**
-- Why: CS-8 gives a role no optional field, so each kind of finding gets a list with the fields it
-  needs. V1 and V2 need different fields, so they get a list each. Both are findings to check, and
-  the PR's comment lists them together. A SIGNAL line it decided isn't a problem is a dropped
-  candidate like any other. The dropped candidates keep the quality reviewer's fields and reasons,
-  since the same three reasons fit once D1 covers docs.
-- Decided in: #173. V1 and V2 were first one list. Joe agreed to split them, and to the dropped
-  candidates' fields.
-- Likely home: the doc reviewer's result schema in the code.
+- Likely home: a comment where the workflow builds the reviewers' review copies.
 
 **TD-12's numbering takes the quality reviewer's findings first, then the doc reviewer's.**
 - Why: unknown. Claude proposed the order with one numbering for the round, and any fixed order
@@ -1369,26 +1328,6 @@ the run (TR-2), the workflow stops the other reviewers in the round.**
   ends the run, the run is over, so the other reviewers' work can't be used.
 - Decided in: #173.
 - Likely home: a comment where the workflow starts the reviewers together.
-
-**The doc reviewer answers "stopped" when it can't get the diff, or when the doc check script fails
-to run, and says what the command printed. Either one ends the run, as the quality reviewer's
-"stopped" does.**
-- Why: it carries out TR-29 for the doc reviewer. A review without the script misses everything
-  only code finds, such as an ID that doesn't resolve, so it would look clean when it isn't.
-- Decided in: #173, where Joe gave the general rule that TR-29 holds.
-- Likely home: the doc reviewer's prompt.
-
-**The doc reviewer's effort is `high`, as the implementer's and the quality reviewer's are.**
-- Why: Joe: "Make it work, then make it better approach," as AD-8 has every role use Opus. Its
-  checks are careful reading, such as finding a condition a rewrite dropped, and a lower effort is
-  more likely to miss one.
-- Decided in: #173.
-- Likely home: the doc reviewer's role definition, which its view file shows (CS-6).
-
-**The doc reviewer's turn cap is a setting of its own, with a default of 100, as the other roles'
-are (FR-6). #174 tunes every role's default from real runs.**
-- Decided in: #173.
-- Likely home: the factory's config, `src/software_factory/factory.toml`.
 
 ## Decision reviewer
 

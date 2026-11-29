@@ -8,6 +8,7 @@ from claude_agent_sdk import ClaudeAgentOptions, Message, query
 
 from software_factory.roles.agent_list import AgentListEntry, ModelUse
 from software_factory.roles.definition import ResultModel, RoleDefinition
+from software_factory.roles.doc_reviewer import doc_reviewer
 from software_factory.roles.fake_agent_sdk import (
     FakeQuery,
     RawMessage,
@@ -298,7 +299,12 @@ def test_sdk_error_after_a_success_result_ends_the_run() -> None:
 
 
 @pytest.mark.parametrize(
-    "definition", [IMPLEMENTER, quality_reviewer(UNCOMMITTED_CHANGES)]
+    "definition",
+    [
+        IMPLEMENTER,
+        quality_reviewer(UNCOMMITTED_CHANGES),
+        doc_reviewer(UNCOMMITTED_CHANGES),
+    ],
 )
 def test_role_loads_no_settings_and_gets_no_github_token(
     definition: RoleDefinition[ResultModel],
@@ -316,7 +322,12 @@ def test_role_loads_no_settings_and_gets_no_github_token(
 
 
 @pytest.mark.parametrize(
-    "definition", [IMPLEMENTER, quality_reviewer(UNCOMMITTED_CHANGES)]
+    "definition",
+    [
+        IMPLEMENTER,
+        quality_reviewer(UNCOMMITTED_CHANGES),
+        doc_reviewer(UNCOMMITTED_CHANGES),
+    ],
 )
 def test_role_gets_the_factory_plugin_and_only_its_standards_skill(
     definition: RoleDefinition[ResultModel],

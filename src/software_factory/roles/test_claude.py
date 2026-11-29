@@ -33,6 +33,7 @@ ROLE = RoleDefinition(
     effort="low",
     prompt="You are a test role. Answer from your context, without tools.",
     tools=("Read",),
+    allowed_rules=("Read",),
     turn_cap=5,
     result_model=CodeWords,
 )

@@ -49,6 +49,7 @@ class RepoLabel(ConfigModel):
 class TurnCaps(ConfigModel):
     implementer: int = Field(ge=1)
     quality_reviewer: int = Field(ge=1)
+    doc_reviewer: int = Field(ge=1)
 
 
 class CheckDocs(ConfigModel):

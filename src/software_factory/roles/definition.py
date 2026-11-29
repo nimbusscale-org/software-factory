@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING
 from claude_agent_sdk import ClaudeAgentOptions, EffortLevel
 from pydantic import BaseModel, ConfigDict
 
+from software_factory.roles.shell_limit import shell_limit_hooks
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -48,6 +50,9 @@ class RoleDefinition[ResultT: ResultModel]:
     effort: EffortLevel
     prompt: str
     tools: tuple[str, ...]
+    # The permission rules that let it call its tools, such as `Bash(git diff:*)` for a
+    # shell that runs only `git diff`. The standards skill's rule is added to them.
+    allowed_rules: tuple[str, ...]
     turn_cap: int
     result_model: type[ResultT]
     # Why a result that fits the schema still ends the run, or None when it doesn't.
@@ -80,11 +85,12 @@ def role_options[ResultT: ResultModel](
             "append": definition.prompt,
         },
         tools=[*definition.tools, "Skill"],
-        allowed_tools=[*definition.tools, f"Skill({STANDARDS_SKILL})"],
+        allowed_tools=[*definition.allowed_rules, f"Skill({STANDARDS_SKILL})"],
         disallowed_tools=list(DENIED_COMMANDS),
         # Refuses each tool call the rules above don't allow, since no one is there
         # to ask.
         permission_mode="dontAsk",
+        hooks=shell_limit_hooks(definition.tools, definition.allowed_rules),
         # No settings file and no CLAUDE.md, the project's or any other, so a role's
         # instructions come only from its prompt and the factory plugin (AD-13).
         setting_sources=[],

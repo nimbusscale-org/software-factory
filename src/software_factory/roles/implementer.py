@@ -107,13 +107,25 @@ def stopped_reason(result: ImplementerResult) -> str | None:
     return None
 
 
+# Meets TR-22.
+IMPLEMENTER_TOOLS = (
+    "Read",
+    "Glob",
+    "Grep",
+    "Edit",
+    "Write",
+    "Bash",
+    "WebSearch",
+    "WebFetch",
+)
+
 IMPLEMENTER = RoleDefinition(
     name="implementer",
     model=OPUS,
     effort="high",
     prompt=read_prompt("implementer.md"),
-    # Meets TR-22.
-    tools=("Read", "Glob", "Grep", "Edit", "Write", "Bash", "WebSearch", "WebFetch"),
+    tools=IMPLEMENTER_TOOLS,
+    allowed_rules=IMPLEMENTER_TOOLS,
     turn_cap=factory_config().settings.turn_caps.implementer,
     result_model=ImplementerResult,
     ends_run=stopped_reason,
