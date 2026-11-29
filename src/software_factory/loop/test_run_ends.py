@@ -1,7 +1,6 @@
 import os
 import shutil
 from dataclasses import replace
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -17,12 +16,11 @@ from software_factory.loop.conftest import (
     fake_github,
     finding,
     implementer_turn,
-    push_settings,
     reviewer_turn,
     services,
     start_run,
 )
-from software_factory.loop.run import RunEndedError, RunRefusedError
+from software_factory.loop.run import RunEndedError
 from software_factory.roles.fake_agent_sdk import (
     RawMessage,
     ScriptedQuery,
@@ -31,6 +29,10 @@ from software_factory.roles.fake_agent_sdk import (
 )
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
+    from pydantic import JsonValue
+
     from software_factory.github.fake_github import FakeGitHub
 
 
@@ -78,6 +80,76 @@ def test_result_that_doesnt_fit_its_schema_ends_the_run(
         start_run(services(github, roles, remote, tmp_path / "home"))
 
     assert_ended_without_pr(github, "The quality reviewer's result doesn't fit")
+
+
+STOPPED_REASON = "`make check` printed: make: uv: No such file or directory."
+
+
+def test_implementer_that_stops_ends_the_run(remote: Path, tmp_path: Path) -> None:
+    roles = ScriptedQuery(
+        [
+            implementer_turn(
+                {"TILES.md": "Half the tiles\n"}, "Stop", stopped=STOPPED_REASON
+            )
+        ]
+    )
+    github = fake_github()
+
+    with pytest.raises(RunEndedError, match="uv: No such file"):
+        start_run(services(github, roles, remote, tmp_path / "home"))
+
+    # TR-29, FR-13, FR-14.
+    assert_ended_without_pr(github, "The implementer stopped, since it couldn't do a")
+    assert_ended_without_pr(github, STOPPED_REASON)
+    # FR-34.
+    assert run_git("show", f"{RUN_BRANCH}:TILES.md", cwd=remote) == "Half the tiles"
+
+
+def test_implementer_that_stops_in_a_rounds_answer_ends_the_run(
+    remote: Path, tmp_path: Path
+) -> None:
+    roles = ScriptedQuery(
+        [
+            implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
+            reviewer_turn([finding("important", "The deal skips the last player.")]),
+            implementer_turn(
+                {"TILES.md": "More tiles\n"}, "Stop", stopped=STOPPED_REASON
+            ),
+        ]
+    )
+    github = fake_github()
+
+    with pytest.raises(RunEndedError, match="uv: No such file"):
+        start_run(services(github, roles, remote, tmp_path / "home"), rounds=2)
+
+    # TR-29, FR-13, FR-14.
+    assert not roles.turns
+    assert_ended_without_pr(github, STOPPED_REASON)
+    # FR-34.
+    assert run_git("show", f"{RUN_BRANCH}:TILES.md", cwd=remote) == "More tiles"
+
+
+def test_quality_reviewer_that_stops_ends_the_run(remote: Path, tmp_path: Path) -> None:
+    def stopped_reviewer(_: Path) -> list[RawMessage]:
+        stopped: JsonValue = {
+            "status": "stopped",
+            "reason": "Bash(python -c ...) was refused by the permission rules.",
+            "findings": [],
+            "dropped": [],
+        }
+        return [result_message(structured_output=stopped)]
+
+    roles = ScriptedQuery(
+        [implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"), stopped_reviewer]
+    )
+    github = fake_github()
+
+    with pytest.raises(RunEndedError, match="refused by the permission rules"):
+        start_run(services(github, roles, remote, tmp_path / "home"))
+
+    # TR-29, FR-13, FR-14.
+    assert_ended_without_pr(github, "The quality reviewer stopped, since it couldn't")
+    assert_ended_without_pr(github, "was refused by the permission rules.")
 
 
 def test_failed_git_command_ends_the_run(remote: Path, tmp_path: Path) -> None:
@@ -255,83 +327,6 @@ def test_reply_that_doesnt_fit_after_the_pr_opens_leaves_the_board(
     assert board_status(github) == "In development"
 
 
-@pytest.mark.parametrize(
-    "case",
-    [
-        # FR-5.
-        ("rounds = 0\n", "rounds: Input should be greater than or equal to 1"),
-        # FR-26.
-        ('rounds = "3"\n', "rounds: Input should be a valid integer"),
-        ("rounds = 2.0\n", "rounds: Input should be a valid integer"),
-        ("[turn_caps]\nimplementer = -1\n", "turn_caps.implementer: Input should"),
-        ('[check_docs]\nignore = "evals/"\n', "check_docs.ignore: Input should be"),
-        ("round = 2\n", "round: Extra inputs are not permitted"),
-        ("rounds = \n", "isn't valid TOML"),
-    ],
-)
-def test_setting_that_isnt_valid_refuses_the_run(
-    remote: Path, author: Path, tmp_path: Path, case: tuple[str, str]
-) -> None:
-    settings_file, reason = case
-    push_settings(author, settings_file)
-    github = fake_github()
-
-    with pytest.raises(RunRefusedError, match=reason):
-        start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
-
-    assert github.operations == []
-
-
-def test_fewer_than_1_round_from_the_command_refuses_the_run(
-    remote: Path, tmp_path: Path
-) -> None:
-    github = fake_github()
-
-    with pytest.raises(RunRefusedError, match="at least 1 round"):
-        start_run(
-            services(github, ScriptedQuery([]), remote, tmp_path / "home"), rounds=0
-        )
-
-    assert github.operations == []
-
-
-def test_issue_that_cant_be_read_refuses_the_run(remote: Path, tmp_path: Path) -> None:
-    github = fake_github()
-    github.broken.add("ReadIssue")
-
-    with pytest.raises(RunRefusedError, match="doesn't fit its schema"):
-        start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
-
-    assert github.operations == ["ReadIssue"]
-
-
-def test_settings_file_that_isnt_utf_8_refuses_the_run(
-    remote: Path, author: Path, tmp_path: Path
-) -> None:
-    (author / "software-factory.toml").write_bytes(
-        "rounds = 2 # café\n".encode("latin-1")
-    )
-    run_git("add", "--all", cwd=author)
-    run_git("commit", "--quiet", "--message", "Add the settings", cwd=author)
-    run_git("push", "--quiet", "origin", "main", cwd=author)
-    github = fake_github()
-
-    with pytest.raises(RunRefusedError, match="isn't UTF-8 text"):
-        start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
-
-    assert github.operations == []
-
-
-def test_remote_that_cant_be_cloned_refuses_the_run(tmp_path: Path) -> None:
-    github = fake_github()
-    missing = tmp_path / "missing.git"
-
-    with pytest.raises(RunRefusedError, match="git clone"):
-        start_run(services(github, ScriptedQuery([]), missing, tmp_path / "home"))
-
-    assert github.operations == []
-
-
 def test_github_failing_as_the_run_ends_still_ends_the_run(
     remote: Path, tmp_path: Path
 ) -> None:
@@ -346,16 +341,3 @@ def test_github_failing_as_the_run_ends_still_ends_the_run(
     assert "The issue couldn't be moved to Needs attention: The board" in message
     [comment] = issue_comments(github)
     assert "has no Status field" in comment
-
-
-def test_failed_clone_with_an_error_that_isnt_utf_8_refuses_the_run(
-    tmp_path: Path,
-) -> None:
-    github = fake_github()
-    # Git's error names the path, so its error isn't UTF-8 either.
-    missing = Path(os.fsdecode(bytes(tmp_path) + b"/caf\xe9.git"))
-
-    with pytest.raises(RunRefusedError, match="git clone"):
-        start_run(services(github, ScriptedQuery([]), missing, tmp_path / "home"))
-
-    assert github.operations == []

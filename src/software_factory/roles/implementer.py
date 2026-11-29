@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import Field
 
 from software_factory.config import factory_config
@@ -40,6 +42,20 @@ class MissingReason(ResultModel):
 
 
 class ImplementerResult(ResultModel):
+    status: Literal["done", "stopped"] = Field(
+        description=(
+            '"done" when you did the work, and "stopped" when the factory or the'
+            " container you run in kept you from doing a step the work needs."
+        )
+    )
+    reason: str = Field(
+        description=(
+            "Always a sentence. When you stopped, say which step you couldn't do and"
+            " what failed, such as the tool call that was refused or what the command"
+            " printed. When you're done, say which checks you ran and how each one"
+            " ended."
+        )
+    )
     summary: str = Field(
         description=(
             "What your change does, in a few plain sentences, for someone skimming the"
@@ -84,6 +100,13 @@ class ImplementerResult(ResultModel):
     )
 
 
+def stopped_reason(result: ImplementerResult) -> str | None:
+    """Meets TR-29, in the first answer and in every round's answer."""
+    if result.status == "stopped":
+        return f"The implementer stopped, since it couldn't do a step: {result.reason}"
+    return None
+
+
 IMPLEMENTER = RoleDefinition(
     name="implementer",
     model=OPUS,
@@ -93,4 +116,5 @@ IMPLEMENTER = RoleDefinition(
     tools=("Read", "Glob", "Grep", "Edit", "Write", "Bash", "WebSearch", "WebFetch"),
     turn_cap=factory_config().settings.turn_caps.implementer,
     result_model=ImplementerResult,
+    ends_run=stopped_reason,
 )

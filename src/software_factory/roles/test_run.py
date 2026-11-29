@@ -30,6 +30,8 @@ if TYPE_CHECKING:
 WORKING_COPY = Path("/work/copy")
 
 IMPLEMENTER_RESULT: dict[str, JsonValue] = {
+    "status": "done",
+    "reason": "`make check` passed.",
     "summary": "Adds the trip length check.",
     "declined": [],
     "disagreements": [],

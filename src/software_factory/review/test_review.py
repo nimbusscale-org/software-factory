@@ -224,6 +224,30 @@ def test_setup_that_fails_ends_without_a_review(author: Path, remote: Path) -> N
     assert not github.comments
 
 
+def test_reviewer_that_stops_ends_without_a_review(author: Path, remote: Path) -> None:
+    def stopped_reviewer(_: Path) -> list[RawMessage]:
+        stopped: JsonValue = {
+            "status": "stopped",
+            "reason": "`python -c` printed: python: command not found.",
+            "findings": [],
+            "dropped": [],
+        }
+        return [result_message(structured_output=stopped)]
+
+    roles = ScriptedQuery([stopped_reviewer])
+    github = open_pull_request(author)
+
+    # TR-29, FR-64.
+    with pytest.raises(ReviewEndedError) as ended:
+        start_review(github, roles, remote)
+
+    assert str(ended.value) == (
+        "The quality reviewer stopped, since it couldn't do a step:"
+        " `python -c` printed: python: command not found."
+    )
+    assert not github.comments
+
+
 def test_comment_that_fails_to_post_is_printed(author: Path, remote: Path) -> None:
     findings = [
         finding("important", "The deal skips the last player."),

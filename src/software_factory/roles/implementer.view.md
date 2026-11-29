@@ -98,12 +98,33 @@ Each finding has an ID, such as `R1-2` for the second finding of round 1. For ea
 
 Then check your change again, as in "Doing the work", and hand back your result.
 
+## When to stop
+
+Stop when the factory or the container you run in keeps you from doing a step the work needs. For
+example:
+
+- A tool call you need is refused by your permission rules.
+- A command you're told to run fails to run at all, such as `make check` when a tool it calls
+  isn't installed in the container.
+- The `software-factory:standards` skill doesn't load, or a file it names isn't in its folder.
+
+Then don't work around it, and don't only write about it in your result. Hand back your result at
+once, with `status` set to `"stopped"`. In `reason`, say which step you couldn't do and what
+failed, such as the tool call that was refused or what the command printed. Fill in the other
+fields for the work you did so far. The workflow then ends the run, and the reason goes on the
+issue, so the owner sees it. A problem that's only written in a result is seldom seen, so the work
+would go on as if you had done the step.
+
+A check that runs and fails, such as a failing test or a lint error, isn't a reason to stop. Fix
+it when your change caused it, as "Doing the work" says, since that's part of the work.
+
 ## Your result
 
 You hand back your result by calling the `StructuredOutput` tool once, at the end. The tool's
 schema says what each field holds.
 
-The workflow uses your result like this:
+When `status` is `"stopped"`, the workflow ends the run, as "When to stop" says. When it's
+`"done"`, the workflow uses your result like this:
 
 - It commits your changes, with `commit_message` as the commit's message.
 - When the last review is done, it opens the PR. The PR's title is the issue's title. The workflow
@@ -232,6 +253,20 @@ Write in plain words, with one idea per sentence.
     },
     "additionalProperties": false,
     "properties": {
+      "status": {
+        "description": "\"done\" when you did the work, and \"stopped\" when the factory or the container you run in kept you from doing a step the work needs.",
+        "enum": [
+          "done",
+          "stopped"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "reason": {
+        "description": "Always a sentence. When you stopped, say which step you couldn't do and what failed, such as the tool call that was refused or what the command printed. When you're done, say which checks you ran and how each one ended.",
+        "title": "Reason",
+        "type": "string"
+      },
       "summary": {
         "description": "What your change does, in a few plain sentences, for someone skimming the project's PRs. Covers your whole change so far.",
         "title": "Summary",
@@ -276,6 +311,8 @@ Write in plain words, with one idea per sentence.
       }
     },
     "required": [
+      "status",
+      "reason",
       "summary",
       "declined",
       "disagreements",

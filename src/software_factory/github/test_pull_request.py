@@ -33,6 +33,8 @@ VERSION = "0123456789ab"
 RUN_FOLDER = "20261124T213000Z-nimbusscale-dust-law-7"
 
 LAST_RESULT = ImplementerResult(
+    status="done",
+    reason="`make check` passed.",
     summary="Adds the tile deck and deals four tiles to each player.",
     declined=[],
     disagreements=[
