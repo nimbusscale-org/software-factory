@@ -1375,6 +1375,16 @@ shape. Docs have no NF labels, since normal use is about the app.**
 - Decided in: #173.
 - Likely home: the review rubric.
 
+**D1 covers a false claim about a doc as well as about the code: "the claim is false". For a doc,
+the proof is the doc's own text, quoted. For example, the doc check script flags "no longer" as
+possible history, and the line is a requirement's While, such as "While the user no longer has
+access". The quote of the While is the proof. D1 is one of the doc reviewer's labels.**
+- Why: the doc reviewer drops candidates whose claim turns out false, such as a SIGNAL line that's
+  a real use, and D1 is the rubric's label for a false claim. Claude proposed widening it, and Joe
+  agreed. Whether a doc's own text needs more proof than a quote wasn't discussed.
+- Decided in: #173.
+- Likely home: the review rubric.
+
 **V2: the change writes a rule or a reason that nothing in the issue or the docs settles, so only
 the owner can decide it. It's a finding to check, so the implementer doesn't get it. With V2 in
 place, F6 covers only what the source settled.**
@@ -1448,12 +1458,16 @@ mark, problem, a case where it goes wrong, a suggested rewrite, and why the rewr
 problem; `to_check`, its V1 findings, each with what to check; `questions`, its V2 findings, each
 with the source text, what's unclear and a suggested answer; and `dropped`, its dropped
 candidates, including each SIGNAL line from the doc check script that it decided isn't a
-problem.**
+problem. Each dropped candidate has the same fields as the quality reviewer's, with the same three
+reasons a candidate is dropped: a false claim (D1), a note about an older problem, or a finding an
+earlier round raised.**
 - Why: CS-8 gives a role no optional field, so each kind of finding gets a list with the fields it
   needs. V1 and V2 need different fields, so they get a list each. Both are findings to check, and
   the PR's comment lists them together. A SIGNAL line it decided isn't a problem is a dropped
-  candidate like any other.
-- Decided in: #173. V1 and V2 were first one list. Joe agreed to split them.
+  candidate like any other. The dropped candidates keep the quality reviewer's fields and reasons,
+  since the same three reasons fit once D1 covers docs.
+- Decided in: #173. V1 and V2 were first one list. Joe agreed to split them, and to the dropped
+  candidates' fields.
 - Likely home: the doc reviewer's result schema in the code.
 
 **The workflow turns each reviewer's findings into one shape of its own, for the IDs, the PR's

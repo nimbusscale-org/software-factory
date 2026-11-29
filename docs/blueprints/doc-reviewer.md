@@ -52,6 +52,8 @@ doc reviewer checks code comments. The quality reviewer doesn't look at the doc 
   label covers the docs or code comments, and says the quality reviewer doesn't look at the doc
   standards.
 - **The table** gains V2 after V1, F6 to F10 after F5, and N6 and N7 after N5.
+- **D1** becomes "the claim is false", for a doc as well as the code, with the proof for a doc that
+  the notes' entry on D1 gives.
 - **A section for the doc labels** gives the rule for each one, and the bar between a fix label and
   a note label for a doc. It says doc labels have no NF labels, since normal use is about the app.
 - **"From a label to a mark"** gives V2 the mark of a finding to check, as V1 has. A doc note then
@@ -137,15 +139,16 @@ built the same way (TD-2). It has these steps:
    notes' entry on V1 says.
 5. **Drop what an earlier round raised,** as step 4 of the quality reviewer's prompt says for its
    own earlier findings.
-6. **Label and mark each finding** with the rubric. Its labels are V1, V2, F6, F7, F8, F9, F10, N6
-   and N7. It uses only those.
+6. **Label and mark each finding** with the rubric. Its labels are V1, V2, D1, F6, F7, F8, F9, F10,
+   N6 and N7. It uses only those.
 7. **Hand back its result,** with the lists and fields the notes' entry on its result gives.
 
 ### Its result schema
 
 `DocReviewerResult`, a Pydantic model whose fields are all required (CS-8). It holds `status`,
 `reason`, `findings`, `to_check`, `questions` and `dropped`, as the notes' entry gives them. Each
-item in `to_check` and `questions` gets the mark of a finding to check. Each SIGNAL line
+item in `to_check` and `questions` gets the mark of a finding to check. Each item in `dropped` has
+the fields of the quality reviewer's `DroppedCandidate`, and the model can be shared. Each SIGNAL line
 from the doc check script that the doc reviewer decides isn't a problem is a dropped candidate.
 
 ### Its role definition
