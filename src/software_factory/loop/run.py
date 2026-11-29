@@ -85,6 +85,8 @@ class Services:
     factory_version: str
     # The run folder's name.
     run_folder: str
+    # The run folder's list of reviews (FR-63), or None to keep no list.
+    review_list: Path | None = None
 
 
 def github_remote(repo: Repo, token: str) -> Remote:
@@ -127,7 +129,14 @@ async def run_in(
     try:
         await move_issue(services.graphql, issue, Moment.RUN_STARTED)
         record = await work_and_rounds(
-            RunContext(issue, copy, settings, services.runner, services.run_folder)
+            RunContext(
+                issue,
+                copy,
+                settings,
+                services.runner,
+                services.run_folder,
+                services.review_list,
+            )
         )
         await push(copy)
         # Meets FR-15.

@@ -10,7 +10,9 @@ from software_factory.github.api import GitHubError
 from software_factory.github.issue import post_comment
 from software_factory.github.pull_request import findings_comment, transcripts_line
 from software_factory.loop.contract import ContractError, make
+from software_factory.loop.findings import quality_reviewer_findings
 from software_factory.loop.messages import findings_message, reviewer_message
+from software_factory.loop.review_list import add_review, review_entry
 from software_factory.loop.rounds import findings_to_give, numbered
 from software_factory.loop.settings import (
     SettingsError,
@@ -19,6 +21,7 @@ from software_factory.loop.settings import (
 )
 from software_factory.review.pull_request import read_pull_request
 from software_factory.roles.quality_reviewer import (
+    QUALITY_REVIEWER,
     UNCOMMITTED_CHANGES,
     quality_reviewer,
 )
@@ -26,6 +29,7 @@ from software_factory.roles.run import RoleFailedError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
     from software_factory.git.pull_request_clone import PullRequestClone
     from software_factory.git.working_copy import Remote
@@ -67,6 +71,8 @@ class ReviewServices:
     factory_version: str
     # The run folder's name.
     run_folder: str
+    # The run folder's list of reviews (FR-63), or None to keep no list.
+    review_list: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -123,7 +129,10 @@ async def review_pull_request(
         raise ReviewEndedError(str(error)) from error
     # The IDs of a run's first round, so the comment and the printed findings
     # name each finding the way a run's would (TD-12).
-    findings = numbered(1, result.findings)
+    findings = numbered(1, quality_reviewer_findings(result))
+    add_review(
+        services.review_list, review_entry(1, QUALITY_REVIEWER, result, findings)
+    )
     given = findings_to_give(findings)
     comment = (
         f"The factory's quality reviewer reviewed this PR at `{head}`.\n\n"

@@ -5,21 +5,25 @@ from software_factory.git.review_copy import ReviewDiff, review_copy, review_dif
 from software_factory.git.working_copy import commit
 from software_factory.github.pull_request import NumberedFinding, RunRecord
 from software_factory.loop.contract import make
+from software_factory.loop.findings import quality_reviewer_findings
 from software_factory.loop.messages import findings_message, reviewer_message
+from software_factory.loop.review_list import add_review, review_entry
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.quality_reviewer import (
+    QUALITY_REVIEWER,
     UNCOMMITTED_CHANGES,
     quality_reviewer,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from pathlib import Path
 
     from software_factory.config import Settings
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.github.issue import Issue
+    from software_factory.github.pull_request import ReviewerFinding
     from software_factory.roles.implementer import DeclinedFinding
-    from software_factory.roles.quality_reviewer import Finding
     from software_factory.roles.run import RoleRunner
 
 
@@ -35,6 +39,8 @@ class RunContext:
     runner: RoleRunner
     # The run folder's name.
     run_folder: str
+    # The run folder's list of reviews (FR-63), or None to keep no list.
+    review_list: Path | None
 
 
 @dataclass
@@ -96,7 +102,9 @@ def findings_to_give(findings: Sequence[NumberedFinding]) -> list[NumberedFindin
     return [n for n in findings if n.finding.mark in {"important", "nit"}]
 
 
-def numbered(round_number: int, findings: Sequence[Finding]) -> list[NumberedFinding]:
+def numbered(
+    round_number: int, findings: Sequence[ReviewerFinding]
+) -> list[NumberedFinding]:
     """Meets TD-12."""
     return [
         NumberedFinding(finding_id=f"R{round_number}-{place}", finding=finding)
@@ -120,6 +128,8 @@ async def review(
         # Meets TR-23, and TR-24 through the error it raises when it fails.
         await make("setup", path, "the review copy")
         outcome = await context.runner.start(reviewer, message, path)
-    findings = numbered(round_number, outcome.result.findings)
+    findings = numbered(round_number, quality_reviewer_findings(outcome.result))
+    entry = review_entry(round_number, QUALITY_REVIEWER, outcome.result, findings)
+    add_review(context.review_list, entry)
     kept.findings.extend(findings)
     return findings
