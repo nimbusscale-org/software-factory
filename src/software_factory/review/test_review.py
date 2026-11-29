@@ -215,6 +215,7 @@ def test_setup_that_fails_ends_without_a_review(author: Path, remote: Path) -> N
     roles = ScriptedQuery([reviewer_turn([])])
     github = open_pull_request(author, makefile=FAILING_SETUP_MAKEFILE)
 
+    # FR-64.
     with pytest.raises(ReviewEndedError, match="no npm"):
         start_review(github, roles, remote)
 

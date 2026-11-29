@@ -268,6 +268,8 @@ FR-9 has the implementer do.
 PR that lists what FR-25 and FR-30 list for a run, from its review, with the findings it printed in
 place of the ones the implementer got.
 
+**FR-64.** When the review command ends without a review, the review command shall say why.
+
 ## F-SEC-8. Joining a repo to the factory
 
 **FR-50.** When the init script runs on a project's repo, the init script shall add the factory

@@ -1375,6 +1375,16 @@ shape. Docs have no NF labels, since normal use is about the app.**
 - Decided in: #173.
 - Likely home: the review rubric.
 
+**D1 covers a false claim about a doc as well as about the code: "the claim is false". For a doc,
+the proof is the doc's own text, quoted. For example, the doc check script flags "no longer" as
+possible history, and the line is a requirement's While, such as "While the user no longer has
+access". The quote of the While is the proof. D1 is one of the doc reviewer's labels.**
+- Why: the doc reviewer drops candidates whose claim turns out false, such as a SIGNAL line that's
+  a real use, and D1 is the rubric's label for a false claim. Claude proposed widening it, and Joe
+  agreed. Whether a doc's own text needs more proof than a quote wasn't discussed.
+- Decided in: #173.
+- Likely home: the review rubric.
+
 **V2: the change writes a rule or a reason that nothing in the issue or the docs settles, so only
 the owner can decide it. It's a finding to check, so the implementer doesn't get it. With V2 in
 place, F6 covers only what the source settled.**
@@ -1442,16 +1452,22 @@ the project's code.**
 - Decided in: #173.
 - Likely home: the doc check script, `plugin/skills/standards/check_docs.py`.
 
-**The doc reviewer's result has a status and its reason, as the quality reviewer's does, and three
+**The doc reviewer's result has a status and its reason, as the quality reviewer's does, and four
 lists: `findings`, its F and N findings, each with its file and line, label and why the label fits,
 mark, problem, a case where it goes wrong, a suggested rewrite, and why the rewrite fixes the
-problem; `to_check`, its V1 and V2 findings, each
-with what to check, or the source text, what's unclear and a suggested answer; and `dropped`, its
-dropped candidates, including each SIGNAL line from the doc check script that it decided isn't a
-problem.**
+problem; `to_check`, its V1 findings, each with what to check; `questions`, its V2 findings, each
+with the source text, what's unclear and a suggested answer; and `dropped`, its dropped
+candidates, including each SIGNAL line from the doc check script that it decided isn't a
+problem. Each dropped candidate has the same fields as the quality reviewer's, with the same three
+reasons a candidate is dropped: a false claim (D1), a note about an older problem, or a finding an
+earlier round raised.**
 - Why: CS-8 gives a role no optional field, so each kind of finding gets a list with the fields it
-  needs. A SIGNAL line it decided isn't a problem is a dropped candidate like any other.
-- Decided in: #173.
+  needs. V1 and V2 need different fields, so they get a list each. Both are findings to check, and
+  the PR's comment lists them together. A SIGNAL line it decided isn't a problem is a dropped
+  candidate like any other. The dropped candidates keep the quality reviewer's fields and reasons,
+  since the same three reasons fit once D1 covers docs.
+- Decided in: #173. V1 and V2 were first one list. Joe agreed to split them, and to the dropped
+  candidates' fields.
 - Likely home: the doc reviewer's result schema in the code.
 
 **The workflow turns each reviewer's findings into one shape of its own, for the IDs, the PR's
@@ -1474,6 +1490,21 @@ the run (TR-2), the workflow stops the other reviewers in the round.**
   ends the run, the run is over, so the other reviewers' work can't be used.
 - Decided in: #173.
 - Likely home: a comment where the workflow starts the reviewers together.
+
+**The doc reviewer answers "stopped" when it can't get the diff, or when the doc check script fails
+to run, and says what the command printed. Either one ends the run, as the quality reviewer's
+"stopped" does.**
+- Why: it carries out TR-29 for the doc reviewer. A review without the script misses everything
+  only code finds, such as an ID that doesn't resolve, so it would look clean when it isn't.
+- Decided in: #173, where Joe gave the general rule that TR-29 holds.
+- Likely home: the doc reviewer's prompt.
+
+**The doc reviewer's effort is `high`, as the implementer's and the quality reviewer's are.**
+- Why: Joe: "Make it work, then make it better approach," as AD-8 has every role use Opus. Its
+  checks are careful reading, such as finding a condition a rewrite dropped, and a lower effort is
+  more likely to miss one.
+- Decided in: #173.
+- Likely home: the doc reviewer's role definition, which its view file shows (CS-6).
 
 **The doc reviewer's turn cap is a setting of its own, with a default of 100, as the other roles'
 are (FR-6). #174 tunes every role's default from real runs.**
