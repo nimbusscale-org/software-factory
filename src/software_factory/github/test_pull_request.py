@@ -22,7 +22,7 @@ from software_factory.roles.implementer import (
     ImplementerResult,
     MissingReason,
 )
-from software_factory.roles.quality_reviewer import DroppedCandidate, Finding
+from software_factory.roles.quality_reviewer import Finding
 
 if TYPE_CHECKING:
     from software_factory.github.pull_request import PullRequest
@@ -71,20 +71,11 @@ def finding(finding_id: str, mark: str, problem: str) -> NumberedFinding:
     return NumberedFinding(finding_id=finding_id, finding=found)
 
 
-IMPORTANT = finding("R1-F1", "important", "The deal skips the last player.")
-NIT_GIVEN = finding("R1-F2", "nit", "The loop could be a comprehension.")
-OLD_BUG = finding("R1-F3", "pre_existing", "The shuffle isn't seeded.")
-NIT_LAST_ROUND = finding("R2-F1", "nit", "A name could be clearer.")
-TO_CHECK = finding("R2-F2", "to_check", "Check the tile API sends 40 tiles.")
-
-DROPPED = DroppedCandidate(
-    file="src/tiles.py",
-    line=30,
-    problem="The deck can run out.",
-    label="bug",
-    dropped_as="false_claim",
-    reason="The deck is refilled before each deal.",
-)
+IMPORTANT = finding("R1-1", "important", "The deal skips the last player.")
+NIT_GIVEN = finding("R1-2", "nit", "The loop could be a comprehension.")
+OLD_BUG = finding("R1-3", "pre_existing", "The shuffle isn't seeded.")
+NIT_LAST_ROUND = finding("R2-1", "nit", "A name could be clearer.")
+TO_CHECK = finding("R2-2", "to_check", "Check the tile API sends 40 tiles.")
 
 
 def record(*findings: NumberedFinding) -> RunRecord:
@@ -93,10 +84,9 @@ def record(*findings: NumberedFinding) -> RunRecord:
         run_branch=RUN_BRANCH,
         run_folder=RUN_FOLDER,
         last_result=LAST_RESULT,
-        declined=[DeclinedFinding(finding_id="R1-F2", reason="It reads better.")],
+        declined=[DeclinedFinding(finding_id="R1-2", reason="It reads better.")],
         findings=findings,
-        given=frozenset({"R1-F1", "R1-F2"}),
-        dropped=[DROPPED],
+        given=frozenset({"R1-1", "R1-2"}),
     )
 
 
@@ -138,7 +128,7 @@ def test_description_lists_each_declined_finding_with_its_reason() -> None:
     text = description(record(IMPORTANT, NIT_GIVEN), VERSION)
 
     # FR-18.
-    assert "**R1-F2**, `src/tiles.py:12`: The loop could be a comprehension." in text
+    assert "**R1-2**, `src/tiles.py:12`: The loop could be a comprehension." in text
     assert "Declined because: It reads better." in text
 
 
@@ -146,7 +136,7 @@ def test_declined_finding_no_review_reported_is_still_listed() -> None:
     text = description(record(IMPORTANT), VERSION)
 
     # FR-18.
-    assert "**R1-F2**, no review reported a finding with this ID." in text
+    assert "**R1-2**, no review reported a finding with this ID." in text
 
 
 def test_description_gives_the_implementers_suggested_reason() -> None:
@@ -210,39 +200,24 @@ def test_description_names_the_run_folder() -> None:
 def test_comment_lists_the_findings_the_implementer_didnt_get() -> None:
     comment = review_comment(record(IMPORTANT, NIT_GIVEN, OLD_BUG, NIT_LAST_ROUND))
 
-    assert "**R1-F3**, a pre-existing finding" in comment
-    assert "**R2-F1**, a nit, `src/tiles.py:12`: A name could be clearer." in comment
-    assert "R1-F1" not in comment
-    assert "R1-F2" not in comment
+    assert "**R1-3**, a pre-existing finding" in comment
+    assert "**R2-1**, a nit, `src/tiles.py:12`: A name could be clearer." in comment
+    assert "R1-1" not in comment
+    assert "R1-2" not in comment
 
 
-def test_comment_lists_findings_to_check_and_dropped_candidates() -> None:
+def test_comment_lists_findings_to_check() -> None:
     comment = review_comment(record(IMPORTANT, TO_CHECK))
 
-    assert "**R2-F2**, `src/tiles.py:12`: Check the tile API sends 40" in comment
-    assert "`src/tiles.py:30`: The deck can run out." in comment
-    assert "Dropped because the claim is false: The deck is refilled" in comment
-
-
-def test_comment_says_why_a_repeat_of_an_earlier_finding_was_dropped() -> None:
-    repeat = DroppedCandidate(
-        file="src/tiles.py",
-        line=12,
-        problem="The shuffle isn't seeded.",
-        label="F1",
-        dropped_as="earlier_finding",
-        reason="R1-F3, a pre-existing finding.",
-    )
-    comment = review_comment(replace(record(IMPORTANT), dropped=[repeat]))
-
-    assert "Dropped because an earlier round already raised it: R1-F3" in comment
+    # FR-30.
+    assert "**R2-2**, `src/tiles.py:12`: Check the tile API sends 40" in comment
 
 
 def test_comment_says_none_for_an_empty_list() -> None:
-    run = record(IMPORTANT)
-    comment = review_comment(replace(run, dropped=[]))
+    comment = review_comment(record(IMPORTANT))
 
-    assert comment.count("None.") == 3
+    # FR-25, FR-30.
+    assert comment.count("None.") == 2
 
 
 def test_pr_gets_the_review_comment() -> None:

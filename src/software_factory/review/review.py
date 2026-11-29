@@ -130,7 +130,6 @@ async def review_pull_request(
         + findings_comment(
             findings,
             {n.finding_id for n in given},
-            result.dropped,
             author="the PR's author",
         )
         + f"\nReviewed by factory version `{services.factory_version}`."

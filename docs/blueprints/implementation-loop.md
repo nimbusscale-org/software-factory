@@ -82,7 +82,7 @@ flowchart TD
    declined findings the workflow kept from every round (TD-5). The workflow posts one comment on
    the PR, with a part for each of these lists from every round: the nits and pre-existing
    findings the implementer didn't get (FR-25), the findings to check (FR-30), and the dropped
-   candidates (FR-31). It then moves the issue on the board, as "The board" below says.
+   candidates. It then moves the issue on the board, as "The board" below says.
 
 **After the PR.** When the PR's description lists missing reasons (FR-21), the owner gives each
 reason in an interactive session while reviewing the PR. That session adds each Why to the spec on

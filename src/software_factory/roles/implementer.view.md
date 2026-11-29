@@ -89,7 +89,7 @@ reason.
 
 ## Answering findings
 
-Each finding has an ID, such as `R1-F2` for the second finding of round 1. For each one:
+Each finding has an ID, such as `R1-2` for the second finding of round 1. For each one:
 
 1. Check it against the code and the docs. A finding can be wrong.
 2. Fix it, or decline it. Decline it when it's wrong. When it questions a decision you made,
@@ -114,7 +114,7 @@ The workflow uses your result like this:
 So those four fields cover your whole change so far, and each result replaces the one before. When
 a later fix undoes a decision or settles a disagreement, leave it out. People read these fields in
 the PR without the findings, so don't point back to a finding or an earlier result, as in "Fixed
-R1-F2". `declined` and `commit_message` cover only what you did since your last result.
+R1-2". `declined` and `commit_message` cover only what you did since your last result.
 
 Write in plain words, with one idea per sentence.
 ````
@@ -157,7 +157,7 @@ Write in plain words, with one idea per sentence.
         "additionalProperties": false,
         "properties": {
           "finding_id": {
-            "description": "The finding's ID, as the message gave it, such as `R1-F2`.",
+            "description": "The finding's ID, as the message gave it, such as `R1-2`.",
             "title": "Finding Id",
             "type": "string"
           },

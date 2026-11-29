@@ -15,7 +15,7 @@ from software_factory.roles.definition import (
 
 class DeclinedFinding(ResultModel):
     finding_id: str = Field(
-        description="The finding's ID, as the message gave it, such as `R1-F2`."
+        description="The finding's ID, as the message gave it, such as `R1-2`."
     )
     reason: str = Field(description="Why you declined it.")
 
