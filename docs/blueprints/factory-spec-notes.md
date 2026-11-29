@@ -1294,7 +1294,8 @@ only whether the specs and the code comments follow the doc standards.**
 - Likely home: `FR`, with the purpose reviewer (#141).
 
 **The purpose reviewer runs in every round. The quality reviewer runs when the round changes code,
-so a round that changes only docs skips it. The doc reviewer runs in every round, which is FR-61.**
+so a round that changes only docs skips it. The doc reviewer runs in every round. FR-61 has every
+reviewer run in every round, so the quality reviewer's skip changes it.**
 - Why: a reviewer with nothing in its scope to check costs a run and finds nothing.
 - Decided in: the same session. The doc reviewer's part changed in #173, when it took the code
   comments.
@@ -1343,7 +1344,9 @@ shape. Docs have no NF labels, since normal use is about the app.**
   `reviewing.md`.
 - **F7:** a builder can't tell from the docs what to build or test: a requirement that can't be
   tested from its own text, two names for one thing, a word with two meanings, a requirement with
-  no ID, a rule in a plain line under a requirement, or an ID or a link that doesn't resolve.
+  no ID, a rule in a plain line under a requirement, or an ID or a link that doesn't resolve. A
+  requirement with no ID is here since a test can't name it. A rule in a plain line is here since a
+  builder can miss a rule that isn't in a requirement's text.
 - **F8:** facts and items don't match one to one: one fact in two items, or two facts in one item.
   It covers "One item for each fact", a term that states a rule, and a copy of a fact whose home is
   somewhere else.
@@ -1381,6 +1384,13 @@ place, F6 covers only what the source settled.**
   reviewers.
 - Likely home: the review rubric.
 
+**`reviewing.md` stays the steps for checking a doc change, and the rubric says how each finding is
+labeled and marked.**
+- Why: `reviewing.md` also serves people's own sessions and the doc curator, which don't mark
+  findings. The labels are what every reviewer shares (AD-15).
+- Decided in: #173.
+- Likely home: the review rubric's opening.
+
 **A doc note follows the same rule as a code nit (FR-23): it goes to the implementer only in a round
 with an important finding, and otherwise waits in the PR's comment.**
 - Why: Joe: if a note always went to the implementer, "then there wouldn't be any real difference to
@@ -1416,8 +1426,10 @@ the project's code.**
 - Decided in: #173.
 - Likely home: the doc check script, `plugin/skills/standards/check_docs.py`.
 
-**The doc reviewer's result has three lists: `findings`, its F and N findings, each with a
-suggested rewrite and why the rewrite fixes the problem; `to_check`, its V1 and V2 findings, each
+**The doc reviewer's result has a status and its reason, as the quality reviewer's does, and three
+lists: `findings`, its F and N findings, each with its file and line, label and why the label fits,
+mark, problem, a case where it goes wrong, a suggested rewrite, and why the rewrite fixes the
+problem; `to_check`, its V1 and V2 findings, each
 with what to check, or the source text, what's unclear and a suggested answer; and `dropped`, its
 dropped candidates, including each SIGNAL line from the doc check script that it decided isn't a
 problem.**
@@ -1426,6 +1438,31 @@ problem.**
   dropped candidate.
 - Decided in: #173.
 - Likely home: the doc reviewer's result schema in the code.
+
+**The workflow turns each reviewer's findings into one shape of its own, for the IDs, the PR's
+comment and what the implementer gets. Each role's result schema stays its own.**
+- Why: Joe agreed to one schema "under the tool layer", with each agent's own result schema, so
+  that no role has fields it doesn't fill in (CS-8).
+- Decided in: #173.
+- Likely home: the code that reads the reviewers' results.
+
+**TD-12's numbering takes the quality reviewer's findings first, then the doc reviewer's.**
+- Why: unknown. Claude proposed the order with one numbering for the round, and any fixed order
+  would do.
+- Decided in: #173.
+- Likely home: a comment on `numbered()` in `src/software_factory/loop/rounds.py`, which every ID
+  goes through.
+
+**When one reviewer's result ends the run (TR-2), the workflow stops the other reviewers in the
+round.**
+- Why: the run is over, so the other reviewers' work can't be used.
+- Decided in: #173.
+- Likely home: a comment where the workflow starts the reviewers together.
+
+**The doc reviewer's turn cap is a setting of its own, with a default of 100, as the other roles'
+are (FR-6). #174 tunes every role's default from real runs.**
+- Decided in: #173.
+- Likely home: the factory's config, `src/software_factory/factory.toml`.
 
 **The workflow gives the implementer each finding without naming the reviewer it came from.**
 - Why: Joe: "I don't think the implementer would need to know what finding came from each reviewer.
@@ -1436,10 +1473,12 @@ problem.**
 ## Decision reviewer
 
 **A choice in the work that breaks a rule a doc or one of the factory's standards already settles,
-such as the test standards, is a purpose reviewer's finding. A spec that breaks the doc standards
-is the doc reviewer's finding. Either finding goes back to the implementer, who fixes it or
-declines it, like any other finding. A new choice that nothing settles is the decision reviewer's. It flags the choice for the
-owner, and it doesn't go back to the implementer. The two reviewers stay separate.**
+such as the test standards, is a purpose reviewer's finding. A spec or a code comment that breaks
+the doc standards is the doc reviewer's finding. The review rubric's labels decide whether either
+finding goes to the implementer, who fixes it or declines it. A new choice that nothing settles is
+the decision reviewer's. It flags the choice for the owner, and it doesn't go back to the
+implementer. Until the decision reviewer is built, the doc reviewer flags such a choice in a spec
+as V2. The two reviewers stay separate.**
 - Why: a rule that's written down settles what the work should do, so the implementer can fix
   the work without the owner. A new choice is settled only by the owner. If the implementer and a
   reviewer pass it back and forth, one agent's guess replaces another's, and it still isn't

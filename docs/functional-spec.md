@@ -7,7 +7,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 
 - **Board.** The factory's GitHub project board.
 - **Declined finding.** A finding that the implementer chose not to fix.
-- **Doc reviewer.** The agent that checks a run's docs and code comments, or a PR's for the review
+- **Doc reviewer.** The agent that checks a run's specs and code comments, or a PR's for the review
   command.
 - **Dropped candidate.** A possible problem that a reviewer looked into and didn't report as a
   finding, such as one whose claim turned out to be false.
@@ -39,10 +39,11 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   command.
 - **Review command.** The factory's command that reviews one PR, outside a run.
 - **Reviewer.** The quality reviewer or the doc reviewer.
-- **Round.** One review of a run's work by the reviewers, and any answer the implementer gives to
-  the review's findings.
+- **Round.** One review of a run's work, and any answer the implementer gives to the review's
+  findings.
 - **Run.** One use of the implementation loop on one issue, from its start to its end.
-- **Run folder.** The folder that holds what the factory keeps from one run.
+- **Run folder.** The folder that holds what the factory keeps from one run, or from one use of the
+  review command.
 - **Transcript.** The record of what an agent was told, each step it took with what came back, and
   what it wrote.
 - **Turn cap.** The most turns an agent may take.
@@ -83,7 +84,7 @@ check is what lets the owner trust work no person watched.
 number the project sets, else 2.
 
 *Why:* the first round reviews the work, and the second reviews the implementer's fixes. LLM
-reviewers mostly find the same bugs as each other, so a third review adds little.
+code reviewers mostly find the same bugs as each other, so a third review adds little.
 
 **FR-5.** When the command or the project sets fewer than 1 round, the implementation loop shall
 refuse to start the run, and say why.
@@ -100,7 +101,7 @@ the run.
 **FR-8.** When the implementer finishes the work the issue asks for, the implementation loop shall
 start the run's first round.
 
-**FR-61.** The implementation loop shall have the doc reviewer review the run's work in every round.
+**FR-61.** The implementation loop shall have each reviewer review the run's work in every round.
 
 *Why:* the doc reviewer checks code comments as well as the specs, so a round that changes only code
 still has docs for it to check.
@@ -202,8 +203,8 @@ lists each dropped candidate from the run's reviews, with the reason its reviewe
 *Why:* a candidate dropped by mistake is a real problem that nobody else sees. The list lets the
 owner check each call.
 
-**FR-62.** Where a comment that the factory posts on a PR lists a finding or a dropped candidate,
-the comment shall name the reviewer it came from.
+**FR-62.** Where a comment that the factory posts on a PR lists a finding, the comment shall name the
+reviewer it came from.
 
 *Why:* the owner tunes each reviewer from what it reports, and reads the reviews on the PR, often
 away from the machine that holds the run folder.
@@ -247,8 +248,7 @@ tell later what factory the run used.
 with its ID and the reviewer it came from.
 
 *Why:* the owner tunes the reviewers from their findings, such as which reviewer reports which kinds
-of finding, and how often the implementer declines each reviewer's findings. The PR names a
-declined finding only by its ID.
+of finding, and how often the implementer declines each reviewer's findings.
 
 **FR-42.** The description of a run's PR shall name the run's run folder.
 
@@ -272,6 +272,11 @@ FR-9 has the implementer do.
 **FR-49.** When the review command's review ends, the review command shall post a comment on the
 PR that lists what FR-25, FR-30 and FR-31 list for a run, from its review, with the findings it
 printed in place of the ones the implementer got.
+
+**FR-64.** When the review command's review ends, the review command shall list in its run folder
+each finding from the review, with its ID and the reviewer it came from.
+
+*Why:* the owner tunes the reviewers from their findings, as FR-63 says for a run.
 
 ## F-SEC-8. Joining a repo to the factory
 

@@ -222,7 +222,8 @@ takes only as long as its slowest reviewer.
 **TD-23.** Each reviewer works in a review copy of its own. This meets TR-21.
 
 *Why:* what one reviewer's commands leave in its review copy, such as files the quality reviewer's
-tests write, then can't show up in another reviewer's review diff.
+tests write, then can't reach another reviewer's review copy. There, `git diff` and the doc check
+script would take them for part of the review diff.
 
 **TR-8.** When a run ends, the workflow shall remove the run's working copy.
 
@@ -412,5 +413,5 @@ branch branched off its base branch.
 it have in a run's first round, with the body of the issue the PR closes in place of the
 body of the run's issue, or no issue's body when the PR closes no issue or more than one.
 
-**TR-27.** When the project setup fails in the review command's review copy, the review command
+**TR-27.** When the project setup fails in the quality reviewer's review copy, the review command
 shall end without a review, and say why.
