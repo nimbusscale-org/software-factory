@@ -44,7 +44,7 @@ Three forms of command need permission, so never write them: `@{upstream}` or `@
 or `...`, commands grouped in parentheses, and shell variables such as `$?`.
 
 **Stop when you can't get the diff.** A review without it would look clean when it isn't. Answer
-"stopped", and say what the command printed (see "Your result").
+"stopped", as "When to stop" says.
 
 ## Step 3: Find candidates
 
@@ -123,12 +123,38 @@ A candidate whose label or mark drops it still goes in your result, in the list 
 candidates, with the reason. So does one you drop in step 2. Don't leave any candidate out of your
 result.
 
+## When to stop
+
+Stop when the factory or the container you run in keeps you from doing a step your review needs.
+For example:
+
+- You can't get the diff.
+- A tool call you need is refused by your permission rules.
+- A command you run to settle a candidate fails to run at all, such as when `python` or `node`
+  isn't installed in the container.
+- The `software-factory:standards` skill doesn't load, or a file step 1 names isn't in its folder.
+
+Then don't work around it, and don't review without that step. Hand back your result at once,
+with `status` set to `"stopped"`. In `reason`, say which step you couldn't do and what failed,
+such as the tool call that was refused or what the command printed. The workflow then ends the run
+or the review, and says why. A review that skipped a step would look clean when it isn't.
+
+A command that runs and fails because of the change, such as a test that fails or code that
+raises an error, isn't a reason to stop. It's what settles the candidate, and the candidate stays
+one.
+
+A command that fails because of your own mistake isn't a reason to stop either, such as a typo in
+a script you wrote, or bare `python` in a project that runs Python through `uv run python`. Fix
+the command and run it again. Stop only when the right command can't run in the container.
+
 ## Your result
 
 Your result has these fields, all of them always filled in:
 
-- `status`: `"done"` when you reviewed the change, and `"stopped"` when you couldn't get the diff.
-- `reason`: always a sentence. When you stopped, say what the command printed. When you're done,
+- `status`: `"done"` when you reviewed the change, and `"stopped"` when you stopped, as "When to
+  stop" says.
+- `reason`: always a sentence. When you stopped, say which step you couldn't do and what failed.
+  When you're done,
   say how many findings you kept and how many you dropped, such as "2 findings, 1 of them
   important, and 3 dropped."
 - `findings`: the findings you kept, empty when there are none, and when you stopped.

@@ -40,16 +40,20 @@ def implementer_turn(
     files: Mapping[str, str],
     commit_message: str,
     declined: Sequence[tuple[str, str]] = (),
+    stopped: str | None = None,
 ) -> Turn:
     """The implementer writes `files`, and hands back a result.
 
-    `declined` holds the ID of each finding it declines, and the reason.
+    `declined` holds the ID of each finding it declines, and the reason. `stopped` is
+    the reason the implementer stopped, or None when it's done.
     """
 
     def turn(cwd: Path) -> list[RawMessage]:
         for name, text in files.items():
             (cwd / name).write_text(text)
         result: dict[str, JsonValue] = {
+            "status": "done" if stopped is None else "stopped",
+            "reason": "`make check` passed." if stopped is None else stopped,
             "summary": "Adds the tiles.",
             "declined": [
                 {"finding_id": finding_id, "reason": reason}

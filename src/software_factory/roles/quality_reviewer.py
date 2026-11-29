@@ -46,8 +46,12 @@ class QualityReviewerResult(ResultModel):
 
 
 def stopped_reason(result: QualityReviewerResult) -> str | None:
+    """Meets TR-29."""
     if result.status == "stopped":
-        return f"The quality reviewer couldn't get the review diff: {result.reason}"
+        return (
+            "The quality reviewer stopped, since it couldn't do a step:"
+            f" {result.reason}"
+        )
     return None
 
 
