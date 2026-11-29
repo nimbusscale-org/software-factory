@@ -108,8 +108,8 @@ that adds it to a line of code that isn't a comment.
 Add the doc reviewer as a role, built like the quality reviewer in
 `src/software_factory/roles/quality_reviewer.py`. Write into it six entries under "The doc
 reviewer" in the notes: what it checks in a blueprint, V1 for an item it can't check from the repo,
-its tools and shell, its result, its effort and its turn cap. Phase 2 builds the entry on the history check,
-and phases 4 and 5 build the rest.
+its tools and shell, its result, its effort and its turn cap. Phase 2 builds the entry on the
+history check, and phases 4 and 5 build the rest.
 
 ### Its prompt
 
