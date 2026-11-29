@@ -5,6 +5,10 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 
 ## F-SEC-1. Terms
 
+- **Acceptance branch.** The branch on GitHub that holds an issue's acceptance tests.
+- **Acceptance test.** A test of one of an issue's acceptance criteria, written before a run on the
+  issue starts.
+- **Acceptance test file.** A file on an issue's acceptance branch that holds acceptance tests.
 - **Board.** The factory's GitHub project board.
 - **Declined finding.** A finding that the implementer chose not to fix.
 - **Doc reviewer.** The agent that checks a run's specs, blueprints and code comments, or a PR's for
@@ -35,6 +39,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Project checks.** A project's own checks of its code, such as its tests and its linter.
 - **Project setup.** The steps that build the environment a project's code runs in, such as
   installing its packages.
+- **Project tests.** A project's own tests.
 - **Quality reviewer.** The agent that checks whether a run's code works, or a PR's for the review
   command.
 - **Review command.** The factory's command that reviews one PR, outside a run.
@@ -73,6 +78,18 @@ repo doesn't ignore, the implementation loop shall refuse to start the run, and 
 *Why:* a run commits every change in its copy of the repo, so such a file would be committed with
 the run's work.
 
+**FR-65.** When a project gives the implementation loop no way to run the project tests one file
+at a time, the implementation loop shall refuse to start the run, and say why.
+
+**FR-66.** When an issue's acceptance branch adds, changes or deletes a file that's on the project's
+default branch, the implementation loop shall refuse to start the run, and say which file.
+
+*Why:* the implementer can't change an acceptance test file. An acceptance test in a file the
+project already has would keep the implementer from changing that file's other tests.
+
+**FR-67.** Where an issue has an acceptance branch, when a run starts, the implementation loop
+shall make the run's first commit hold the issue's acceptance test files.
+
 ## F-SEC-3. How a run goes
 
 **FR-3.** The reviewers shall each be a different agent from the implementer.
@@ -109,6 +126,11 @@ still has docs for it to check.
 **FR-27.** The reviewers shall each mark each finding it reports as an important finding, a
 pre-existing finding, a nit or a finding to check.
 
+**FR-71.** Where a finding is about an acceptance test, the reviewers shall each mark it as a
+finding to check.
+
+*Why:* the implementer can't change an acceptance test, so only the owner can fix one.
+
 **FR-23.** When a round's review reports an important finding, the implementation loop shall give
 the implementer only the round's important findings and nits, not its pre-existing findings.
 
@@ -123,6 +145,15 @@ decline it with a reason.
 then the implementer declines it. A finding against a decision the implementer made on purpose
 isn't wrong for that reason alone, so the implementer keeps the decision only if its reasons
 outweigh the finding.
+
+**FR-68.** When the implementer changes an acceptance test file, the implementation loop shall put
+the file back as the run's first commit has it.
+
+**FR-69.** When the implementer thinks an acceptance test is wrong, the implementer shall say which
+test and why.
+
+**FR-70.** While an acceptance test file fails, when a round's review ends, the implementation loop
+shall give the implementer each failing acceptance test file, with its output.
 
 **FR-24.** When a round's review reports no important finding, the implementation loop shall make
 that round the run's last.
@@ -202,6 +233,21 @@ reviewer it came from.
 
 *Why:* the owner tunes each reviewer from what it reports, and reads the reviews on the PR, often
 away from the machine that holds the run folder.
+
+**FR-72.** Where a run has acceptance test files, when the run opens its PR, the implementation
+loop shall post a comment on the PR that lists each acceptance test file that passed before the
+implementer started.
+
+*Why:* an acceptance test that passes before the work may not check it.
+
+**FR-73.** When a run opens its PR, the implementation loop shall post a comment on the PR that
+lists each acceptance test file the implementer changed.
+
+**FR-74.** The description of a run's PR shall list each acceptance test the implementer thinks is
+wrong, with the implementer's reason.
+
+**FR-75.** When a run opens its PR, the implementation loop shall post a comment on the PR that
+lists each acceptance test file that fails, with its output.
 
 ## F-SEC-6. The run folder
 
