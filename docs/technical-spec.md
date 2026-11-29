@@ -151,11 +151,19 @@ In the code, such a change is easy to miss.
 found there, which may be older than the factory's own. Each script is written to run on what
 those machines have, so the rules for the factory's own code don't fit it.
 
-**CS-8.** Every field in a role's result schema is required, though a field may allow `null`. Where a
-role hands back more than one kind of thing, each kind gets a list of its own, which can be empty.
+**CS-8.** Every field in the input schema of a tool the factory defines for an agent is required,
+though a field may allow `null`. A role's result schema is one of these, since the role hands back
+its result through a tool call.
 
-*Why:* a role then fills in every field, rather than judging which fields apply to what it found.
-A `null` is still an answer about what it found, such as having no reason to suggest.
+*Why:* an optional field is a sign that a tool is serving two different actions. A tool built for
+one action needs everything it asks for, so the agent fills in every field rather than judging
+which ones apply. A `null` is still an answer, such as having no reason to suggest.
+
+*Examples:*
+
+- A tool that would need an optional field becomes a tool for each action.
+- A result that holds more than one kind of thing gets a list for each kind, which can be empty,
+  such as the doc reviewer's findings and its findings to check.
 
 **CS-9.** A role gets only the tools its task needs.
 
@@ -215,10 +223,10 @@ in it.
 
 *Why:* they're the only commands its checks need, and a role gets nothing more (CS-9).
 
-**TD-22.** The reviewers in a round run at the same time. This meets FR-61.
+**TD-22.** No reviewer in a round uses another reviewer's result. This meets FR-61.
 
-*Why:* no reviewer needs another's result, and the implementer waits for all of them, so a round
-takes only as long as its slowest reviewer.
+*Why:* the reviewers in a round can then run at the same time, so a round takes only as long as its
+slowest reviewer.
 
 **TD-23.** Each reviewer works in a review copy of its own. This meets TR-21.
 

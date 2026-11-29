@@ -1468,9 +1468,10 @@ comment and what the implementer gets. Each role's result schema stays its own.*
 - Likely home: a comment on `numbered()` in `src/software_factory/loop/rounds.py`, which every ID
   goes through.
 
-**When one reviewer's result ends the run (TR-2), the workflow stops the other reviewers in the
-round.**
-- Why: the run is over, so the other reviewers' work can't be used.
+**The reviewers in a round run at the same time, as TD-22 allows. When one reviewer's result ends
+the run (TR-2), the workflow stops the other reviewers in the round.**
+- Why: running at the same time, the round takes only as long as its slowest reviewer. When one
+  ends the run, the run is over, so the other reviewers' work can't be used.
 - Decided in: #173.
 - Likely home: a comment where the workflow starts the reviewers together.
 
