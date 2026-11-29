@@ -13,25 +13,29 @@ from software_factory.loop.conftest import (
     RUN_BRANCH,
     RUN_FOLDER,
     board_status,
+    doc_reviewer_turn,
     fake_github,
     finding,
     implementer_turn,
     reviewer_turn,
     services,
     start_run,
+    stopped_reviewer_turn,
 )
 from software_factory.loop.run import RunEndedError
 from software_factory.roles.fake_agent_sdk import (
     RawMessage,
+    RoleTurn,
     ScriptedQuery,
+    Timing,
     result_message,
     saved_response,
 )
+from software_factory.roles.implementer import IMPLEMENTER
+from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    from pydantic import JsonValue
 
     from software_factory.github.fake_github import FakeGitHub
 
@@ -50,7 +54,12 @@ def assert_ended_without_pr(github: FakeGitHub, reason: str) -> None:
 
 def test_role_with_no_result_ends_the_run(remote: Path, tmp_path: Path) -> None:
     roles = ScriptedQuery(
-        [lambda _: saved_response("success_without_structured_output")]
+        [
+            RoleTurn(
+                IMPLEMENTER.name,
+                lambda _: saved_response("success_without_structured_output"),
+            )
+        ]
     )
     github = fake_github()
 
@@ -71,7 +80,8 @@ def test_result_that_doesnt_fit_its_schema_ends_the_run(
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            reviewer_with_no_findings_field,
+            RoleTurn(QUALITY_REVIEWER, reviewer_with_no_findings_field),
+            doc_reviewer_turn(),
         ]
     )
     github = fake_github()
@@ -112,6 +122,7 @@ def test_implementer_that_stops_in_a_rounds_answer_ends_the_run(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
             reviewer_turn([finding("important", "The deal skips the last player.")]),
+            doc_reviewer_turn(),
             implementer_turn(
                 {"TILES.md": "More tiles\n"}, "Stop", stopped=STOPPED_REASON
             ),
@@ -130,17 +141,14 @@ def test_implementer_that_stops_in_a_rounds_answer_ends_the_run(
 
 
 def test_quality_reviewer_that_stops_ends_the_run(remote: Path, tmp_path: Path) -> None:
-    def stopped_reviewer(_: Path) -> list[RawMessage]:
-        stopped: JsonValue = {
-            "status": "stopped",
-            "reason": "Bash(python -c ...) was refused by the permission rules.",
-            "findings": [],
-            "dropped": [],
-        }
-        return [result_message(structured_output=stopped)]
-
     roles = ScriptedQuery(
-        [implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"), stopped_reviewer]
+        [
+            implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
+            stopped_reviewer_turn(
+                "Bash(python -c ...) was refused by the permission rules."
+            ),
+            doc_reviewer_turn(),
+        ]
     )
     github = fake_github()
 
@@ -155,9 +163,15 @@ def test_quality_reviewer_that_stops_ends_the_run(remote: Path, tmp_path: Path) 
 def test_failed_git_command_ends_the_run(remote: Path, tmp_path: Path) -> None:
     def implementer_that_loses_the_remote(cwd: Path) -> list[RawMessage]:
         shutil.rmtree(remote)
-        return implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles")(cwd)
+        return implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles").play(cwd)
 
-    roles = ScriptedQuery([implementer_that_loses_the_remote, reviewer_turn([])])
+    roles = ScriptedQuery(
+        [
+            RoleTurn(IMPLEMENTER.name, implementer_that_loses_the_remote),
+            reviewer_turn([]),
+            doc_reviewer_turn(),
+        ]
+    )
     github = fake_github()
 
     with pytest.raises(RunEndedError, match="git push"):
@@ -172,7 +186,13 @@ def test_setup_that_fails_in_the_review_copy_ends_the_run(
     remote: Path, tmp_path: Path
 ) -> None:
     broken_setup = "setup:\n\t@echo 'No package.json'; exit 1\n"
-    roles = ScriptedQuery([implementer_turn({"Makefile": broken_setup}, "Break it")])
+    roles = ScriptedQuery(
+        [
+            implementer_turn({"Makefile": broken_setup}, "Break it"),
+            reviewer_turn([]),
+            doc_reviewer_turn(timing=Timing(hangs=True)),
+        ]
+    )
     github = fake_github()
 
     with pytest.raises(RunEndedError):
@@ -180,7 +200,7 @@ def test_setup_that_fails_in_the_review_copy_ends_the_run(
 
     # TR-24.
     assert_ended_without_pr(github, "`make setup` failed in the review copy")
-    assert not roles.turns
+    assert roles.prompts_of(QUALITY_REVIEWER) == []
 
 
 def test_run_that_ends_without_a_pr_leaves_its_work_on_github(
@@ -192,7 +212,8 @@ def test_run_that_ends_without_a_pr_leaves_its_work_on_github(
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            reviewer_with_no_findings_field,
+            RoleTurn(QUALITY_REVIEWER, reviewer_with_no_findings_field),
+            doc_reviewer_turn(),
         ]
     )
     github = fake_github()
@@ -211,7 +232,12 @@ def test_comment_on_a_run_that_ends_without_a_pr_names_the_run_folder(
     remote: Path, tmp_path: Path
 ) -> None:
     roles = ScriptedQuery(
-        [lambda _: saved_response("success_without_structured_output")]
+        [
+            RoleTurn(
+                IMPLEMENTER.name,
+                lambda _: saved_response("success_without_structured_output"),
+            )
+        ]
     )
     github = fake_github()
 
@@ -233,7 +259,12 @@ def test_run_that_ends_partway_through_a_turn_keeps_its_changes(
 
     with pytest.raises(RunEndedError):
         start_run(
-            services(github, ScriptedQuery([implementer_that_stops]), remote, tmp_path)
+            services(
+                github,
+                ScriptedQuery([RoleTurn(IMPLEMENTER.name, implementer_that_stops)]),
+                remote,
+                tmp_path,
+            )
         )
 
     # FR-34.
@@ -258,15 +289,21 @@ def test_no_role_can_read_the_github_token(remote: Path, tmp_path: Path) -> None
         # A role's environment is the workflow's, with ROLE_ENVIRONMENT on top.
         if login in str(os.environ):
             found.append("the workflow's environment")
-        return implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles")(cwd)
+        return implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles").play(cwd)
 
     def reviewer(cwd: Path) -> list[RawMessage]:
         found.extend(files_with_token(cwd))
         if login in str(os.environ):
             found.append("the workflow's environment")
-        return reviewer_turn([])(cwd)
+        return reviewer_turn([]).play(cwd)
 
-    roles = ScriptedQuery([implementer, reviewer])
+    roles = ScriptedQuery(
+        [
+            RoleTurn(IMPLEMENTER.name, implementer),
+            RoleTurn(QUALITY_REVIEWER, reviewer),
+            doc_reviewer_turn(),
+        ]
+    )
     github = fake_github()
 
     with_login = replace(
@@ -303,7 +340,14 @@ def test_error_the_workflow_doesnt_handle_ends_the_run(
     github = fake_github()
 
     with pytest.raises(RoleCrashError):
-        start_run(services(github, ScriptedQuery([crash]), remote, tmp_path / "home"))
+        start_run(
+            services(
+                github,
+                ScriptedQuery([RoleTurn(IMPLEMENTER.name, crash)]),
+                remote,
+                tmp_path / "home",
+            )
+        )
 
     assert_ended_without_pr(github, "an error it doesn't handle: RoleCrashError()")
 
@@ -315,6 +359,7 @@ def test_reply_that_doesnt_fit_after_the_pr_opens_leaves_the_board(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
             reviewer_turn([finding("nit", "A name could be clearer.")]),
+            doc_reviewer_turn(),
         ]
     )
     github = fake_github()

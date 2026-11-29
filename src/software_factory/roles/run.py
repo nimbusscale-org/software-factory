@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
@@ -73,6 +74,23 @@ class RoleRunner:
                     result_message = message
         except ClaudeSDKError as error:
             sdk_error = error
+        except asyncio.CancelledError:
+            # The workflow stopped the role, and the list still shows it ran (FR-46).
+            # A role that already sent its result gets the entry its result gives,
+            # since the stop came only while the SDK was closing the session.
+            if self._agent_list is not None:
+                entry = (
+                    stopped_entry(definition.name, resumed=resumed)
+                    if result_message is None
+                    else agent_list_entry(
+                        definition.name,
+                        resumed=resumed,
+                        result_message=result_message,
+                        sdk_error=None,
+                    )
+                )
+                add_entry(self._agent_list, entry)
+            raise
         if self._agent_list is not None:
             entry = agent_list_entry(
                 definition.name,
@@ -127,6 +145,21 @@ def read_result[ResultT: ResultModel](
     if reason is not None:
         raise RoleFailedError(reason)
     return result
+
+
+def stopped_entry(agent: str, *, resumed: bool) -> AgentListEntry:
+    return AgentListEntry(
+        agent=agent,
+        resumed=resumed,
+        session_id=None,
+        ended="stopped_by_workflow",
+        error=None,
+        turns=None,
+        cost_usd=None,
+        models=None,
+        duration_ms=None,
+        result=None,
+    )
 
 
 def agent_list_entry(

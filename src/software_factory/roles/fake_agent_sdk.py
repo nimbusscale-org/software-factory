@@ -12,7 +12,15 @@ from typing import TYPE_CHECKING
 import anyio
 from claude_agent_sdk import ClaudeAgentOptions, Message, ProcessError, Transport, query
 
+from software_factory.roles.doc_reviewer import doc_reviewer
+from software_factory.roles.implementer import IMPLEMENTER
+from software_factory.roles.quality_reviewer import (
+    UNCOMMITTED_CHANGES,
+    quality_reviewer,
+)
+
 if TYPE_CHECKING:
+    import asyncio
     from collections.abc import AsyncIterator, Callable
 
     from pydantic import JsonValue
@@ -48,10 +56,31 @@ def result_message(**fields: JsonValue) -> RawMessage:
     return message
 
 
+@dataclass(frozen=True)
+class Timing:
+    """When a replayed role sends its messages, and whether it ever ends."""
+
+    # Set when the role gets its prompt.
+    started: asyncio.Event | None = None
+    # Waited for before the role sends its messages.
+    waits_for: asyncio.Event | None = None
+    # Set once the role's caller has read all its messages.
+    ended: asyncio.Event | None = None
+    # A role that hangs sends its messages and never ends, until it's stopped.
+    hangs: bool = False
+
+
+# A role that gets its prompt, sends its messages at once, and ends.
+AT_ONCE = Timing()
+
+
 class ReplayTransport(Transport):
-    def __init__(self, messages: list[RawMessage], exit_code: int = 0) -> None:
+    def __init__(
+        self, messages: list[RawMessage], exit_code: int = 0, timing: Timing = AT_ONCE
+    ) -> None:
         self._messages = messages
         self._exit_code = exit_code
+        self._timing = timing
         self._send, self._receive = anyio.create_memory_object_stream[RawMessage](100)
 
     async def connect(self) -> None:
@@ -70,9 +99,14 @@ class ReplayTransport(Transport):
             }
             await self._send.send(response)
         elif request.get("type") == "user":
+            if self._timing.started is not None:
+                self._timing.started.set()
+            if self._timing.waits_for is not None:
+                await self._timing.waits_for.wait()
             for message in self._messages:
                 await self._send.send(message)
-            await self._send.aclose()
+            if not self._timing.hangs:
+                await self._send.aclose()
 
     async def read_messages(self) -> AsyncIterator[RawMessage]:
         async for message in self._receive:
@@ -109,22 +143,78 @@ class FakeQuery:
         return query(prompt=prompt, options=options, transport=transport)
 
 
+async def read_to_the_end(
+    messages: AsyncIterator[Message], ended: asyncio.Event | None
+) -> AsyncIterator[Message]:
+    async for message in messages:
+        yield message
+    if ended is not None:
+        ended.set()
+
+
+def role_name(options: ClaudeAgentOptions) -> str:
+    """The name of the role whose prompt the options' system prompt holds."""
+    roles = (
+        IMPLEMENTER,
+        quality_reviewer(UNCOMMITTED_CHANGES),
+        doc_reviewer(UNCOMMITTED_CHANGES),
+    )
+    system_prompt = options.system_prompt
+    if isinstance(system_prompt, dict):
+        for role in roles:
+            if system_prompt.get("append") == role.prompt:
+                return role.name
+    message = "The options hold no role's prompt."
+    raise ValueError(message)
+
+
+@dataclass(frozen=True)
+class RoleTurn:
+    """A turn only a call for one role plays, by the role's name."""
+
+    role: str
+    play: Turn
+    timing: Timing = AT_ONCE
+
+
+@dataclass(frozen=True)
+class Call:
+    role: str
+    prompt: str
+    options: ClaudeAgentOptions
+
+
 @dataclass
 class ScriptedQuery:
-    """Plays one turn for each call, and keeps each call's prompt and options."""
+    """Plays one turn for each call, and keeps each call.
 
-    turns: list[Turn]
-    prompts: list[str] = field(default_factory=list)
-    options: list[ClaudeAgentOptions] = field(default_factory=list)
+    Each call plays the first turn left for the call's role. So the order of the turns
+    only matters among one role's, and roles the workflow runs at the same time can
+    call in any order.
+    """
+
+    turns: list[RoleTurn]
+    calls: list[Call] = field(default_factory=list)
 
     def __call__(
         self, *, prompt: str, options: ClaudeAgentOptions
     ) -> AsyncIterator[Message]:
-        self.prompts.append(prompt)
-        self.options.append(options)
+        role = role_name(options)
+        self.calls.append(Call(role, prompt, options))
         if options.cwd is None:
             message = "A role runs in a folder of its own, so it needs a cwd."
             raise ValueError(message)
-        messages = self.turns.pop(0)(Path(options.cwd))
-        transport = ReplayTransport(messages)
-        return query(prompt=prompt, options=options, transport=transport)
+        place = next((p for p, t in enumerate(self.turns) if t.role == role), None)
+        if place is None:
+            message = f"No turn is left for the {role}."
+            raise ValueError(message)
+        turn = self.turns.pop(place)
+        transport = ReplayTransport(turn.play(Path(options.cwd)), timing=turn.timing)
+        messages = query(prompt=prompt, options=options, transport=transport)
+        return read_to_the_end(messages, turn.timing.ended)
+
+    def prompts_of(self, role: str) -> list[str]:
+        return [call.prompt for call in self.calls if call.role == role]
+
+    def options_of(self, role: str) -> list[ClaudeAgentOptions]:
+        return [call.options for call in self.calls if call.role == role]

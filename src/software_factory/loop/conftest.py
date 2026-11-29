@@ -10,7 +10,16 @@ from software_factory.conftest import commit_file, run_git
 from software_factory.git.working_copy import Remote
 from software_factory.github.fake_github import REPO, FakeGitHub, FakeIssue
 from software_factory.loop.run import RunRequest, Services, run
-from software_factory.roles.fake_agent_sdk import ScriptedQuery, result_message
+from software_factory.roles.doc_reviewer import DOC_REVIEWER
+from software_factory.roles.fake_agent_sdk import (
+    AT_ONCE,
+    RoleTurn,
+    ScriptedQuery,
+    Timing,
+    result_message,
+)
+from software_factory.roles.implementer import IMPLEMENTER
+from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 from software_factory.roles.run import RoleRunner
 
 if TYPE_CHECKING:
@@ -20,7 +29,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from software_factory.github.pull_request import PullRequest
-    from software_factory.roles.fake_agent_sdk import RawMessage, Turn
+    from software_factory.roles.fake_agent_sdk import RawMessage
 
 ISSUE_NUMBER = 7
 ISSUE_BODY = "## Why\n\nThe game needs tiles.\n"
@@ -41,7 +50,7 @@ def implementer_turn(
     commit_message: str,
     declined: Sequence[tuple[str, str]] = (),
     stopped: str | None = None,
-) -> Turn:
+) -> RoleTurn:
     """The implementer writes `files`, and hands back a result.
 
     `declined` holds the ID of each finding it declines, and the reason. `stopped` is
@@ -68,7 +77,7 @@ def implementer_turn(
             result_message(structured_output=result, session_id=IMPLEMENTER_SESSION)
         ]
 
-    return turn
+    return RoleTurn(IMPLEMENTER.name, turn)
 
 
 def finding(mark: str, problem: str) -> JsonValue:
@@ -83,6 +92,43 @@ def finding(mark: str, problem: str) -> JsonValue:
     }
 
 
+def doc_finding(mark: str, problem: str) -> JsonValue:
+    return {
+        "file": "docs/functional-spec.md",
+        "line": 3,
+        "label": "F6",
+        "label_reason": "A builder would build the wrong thing.",
+        "mark": mark,
+        "problem": problem,
+        "failure_case": "A builder reads the item and deals no tiles.",
+        "rewrite": "The game shall deal 7 tiles to each player.",
+        "rewrite_reason": "It says how many tiles.",
+    }
+
+
+def doc_question(unclear: str) -> JsonValue:
+    return {
+        "file": "docs/functional-spec.md",
+        "line": 5,
+        "label": "V2",
+        "mark": "to_check",
+        "source_text": "Each player gets some tiles.",
+        "unclear": unclear,
+        "suggested_answer": "7 tiles.",
+    }
+
+
+def doc_to_check(problem: str) -> JsonValue:
+    return {
+        "file": "docs/functional-spec.md",
+        "line": 4,
+        "label": "V1",
+        "mark": "to_check",
+        "problem": problem,
+        "what_to_check": "The comments on the issue.",
+    }
+
+
 @dataclass
 class SeenReviewCopies:
     """A copy of each review copy a reviewer ran in, since the run removes them."""
@@ -90,26 +136,85 @@ class SeenReviewCopies:
     folder: Path
     copies: list[Path] = field(default_factory=list)
 
+    def keep(self, cwd: Path, name: str) -> None:
+        kept = self.folder / f"{name}-{len(self.copies) + 1}"
+        shutil.copytree(cwd, kept, symlinks=True)
+        self.copies.append(kept)
+
+
+def reviewer_result(findings: Sequence[JsonValue]) -> RawMessage:
+    """What the quality reviewer hands back with `findings`."""
+    result: dict[str, JsonValue] = {
+        "status": "done",
+        "reason": f"{len(findings)} findings, and 0 dropped.",
+        "findings": list(findings),
+        "dropped": [],
+    }
+    return result_message(structured_output=result)
+
 
 def reviewer_turn(
-    findings: Sequence[JsonValue], seen: SeenReviewCopies | None = None
-) -> Turn:
+    findings: Sequence[JsonValue],
+    seen: SeenReviewCopies | None = None,
+    timing: Timing = AT_ONCE,
+) -> RoleTurn:
     """The quality reviewer hands back `findings`."""
 
     def turn(cwd: Path) -> list[RawMessage]:
         if seen is not None:
-            kept = seen.folder / f"review-{len(seen.copies) + 1}"
-            shutil.copytree(cwd, kept, symlinks=True)
-            seen.copies.append(kept)
+            seen.keep(cwd, "quality-review")
+        return [reviewer_result(findings) | {"session_id": str(cwd)}]
+
+    return RoleTurn(QUALITY_REVIEWER, turn, timing)
+
+
+def stopped_reviewer_turn(reason: str, timing: Timing = AT_ONCE) -> RoleTurn:
+    """The quality reviewer stops, since it couldn't do a step."""
+    stopped: JsonValue = {
+        "status": "stopped",
+        "reason": reason,
+        "findings": [],
+        "dropped": [],
+    }
+    return RoleTurn(
+        QUALITY_REVIEWER,
+        lambda _: [result_message(structured_output=stopped)],
+        timing,
+    )
+
+
+@dataclass(frozen=True)
+class DocReview:
+    """What the doc reviewer hands back, list by list."""
+
+    findings: Sequence[JsonValue] = ()
+    to_check: Sequence[JsonValue] = ()
+    questions: Sequence[JsonValue] = ()
+    status: str = "done"
+    reason: str = "Nothing to report."
+
+
+def doc_reviewer_turn(
+    review: DocReview = DocReview(),
+    seen: SeenReviewCopies | None = None,
+    timing: Timing = AT_ONCE,
+) -> RoleTurn:
+    """The doc reviewer hands back `review`, which by default has no finding."""
+
+    def turn(cwd: Path) -> list[RawMessage]:
+        if seen is not None:
+            seen.keep(cwd, "doc-review")
         result: dict[str, JsonValue] = {
-            "status": "done",
-            "reason": f"{len(findings)} findings, and 0 dropped.",
-            "findings": list(findings),
+            "status": review.status,
+            "reason": review.reason,
+            "findings": list(review.findings),
+            "to_check": list(review.to_check),
+            "questions": list(review.questions),
             "dropped": [],
         }
         return [result_message(structured_output=result, session_id=str(cwd))]
 
-    return turn
+    return RoleTurn(DOC_REVIEWER, turn, timing)
 
 
 # A Makefile whose targets each pass, and do nothing.
