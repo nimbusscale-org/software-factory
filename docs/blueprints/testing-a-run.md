@@ -143,6 +143,11 @@ branch named `acceptance/issue-<number>`.
 *Accepted gap:* the acceptance branch stays after the issue's PR merges, until a person deletes it.
 A second run on the issue needs it until then, and nothing in the loop acts on a merge.
 
+*Accepted gap:* an acceptance branch holds only test files, so a test keeps the data it needs in
+its own file. A test that needs a lot of data can run into a project's limit on a file's length,
+such as this repo's 300 lines. Acceptance tests check from the outside, so they rarely need much
+data.
+
 *Accepted gap:* a test already in the repo isn't locked, even when it checks an item the issue
 lists. Say an issue reworks code that an existing test checks. The implementer can change that
 test, and only the diff shows it to the quality reviewer. Locking existing files the planning
@@ -190,8 +195,7 @@ each project's `Makefile` would still need a change, so `check` knows what to do
    a PR. The run checks that the tests are only new files, rather than trusting the planning session.
 3. **Before the work.** The workflow runs `make test FILE=<path>` once for each acceptance test
    file. An exit code of 0 means the file passes, and anything else means it fails. Each file that
-   already passes is listed in the PR's comment, since a test that passes before the work may not
-   check it. It goes by file and exit code since test tools don't share an output format, so no one
+   already passes is listed in the PR's comment, as FR-72 says. It goes by file and exit code since test tools don't share an output format, so no one
    reader could tell which single test failed in every project. A file with one passing test among
    failing ones isn't flagged. The planning session's own run of the tests covers that.
 4. **Keeping them fixed.** An edit guard refuses the implementer's edits to the acceptance test
@@ -202,7 +206,8 @@ each project's `Makefile` would still need a change, so `check` knows what to do
    result, and leaves the test alone. The PR's description lists each one for the owner. Such a
    test still counts when it fails, and keeps the rounds going. At the default of 2 rounds that
    costs at most one round. Otherwise the implementer could flag any test it finds hard and end the
-   rounds. The issue goes to Needs attention either way, with the flag in the PR for the owner.
+   rounds. When it still fails after the last round, the issue goes to Needs attention, as step 8
+   says, with the flag in the PR for the owner.
 6. **The quality reviewer.** Its prompt names the acceptance test files, and says the implementer
    can't change them. A problem it finds in one is a finding to check, which sends the issue to
    Needs attention under FR-29. As an important finding, it would cost a round that the
@@ -215,14 +220,17 @@ each project's `Makefile` would still need a change, so `check` knows what to do
 
 ### The spec changes
 
-- New `FR` items for steps 1, 2, 3, 4, 5 and 8 of the run.
-- A change to FR-24, so a round whose acceptance tests fail isn't the last because its review found
-  no important finding.
-- Changes to FR-28 and FR-29, so failing acceptance tests send the issue to Needs attention.
-- An `FR` item for refusing a run on a project with no `test` target, next to FR-35, FR-36 and
-  FR-37 in F-SEC-2. A change to FR-59, so the init script says the new `Makefile`'s `test` target
-  does nothing too.
-- In the standards' `project-contract.md`, the `test` target, with the rules above.
+The functional spec holds the new items: FR-65, FR-66, FR-67, FR-68, FR-69, FR-70, FR-71, FR-72,
+FR-73, FR-74 and FR-75. The tasks that build them also make these changes:
+
+- Replace FR-24, so a round with a failing acceptance test file isn't the last because its review
+  found no important finding. A test the implementer thinks is wrong still counts.
+- Replace FR-28, so a run with a failing acceptance test file doesn't show its PR as ready. Add an
+  item next to FR-29, so it shows that the issue needs the owner.
+- Change FR-54 so it cites FR-65 as well, so the init script's new `Makefile` has the `test`
+  target a run needs.
+- Replace FR-59, so the init script says the new `Makefile`'s `test` target does nothing too.
+- In the standards' `project-contract.md`, add the `test` target, with the rules above.
 - The implementer's prompt says which files are the acceptance tests, that it can run them with
   `make test FILE=<path>`, and that it can't change them.
 - The quality reviewer's prompt, as step 6 of the run says.

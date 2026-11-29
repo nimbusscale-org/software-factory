@@ -70,11 +70,13 @@ implementer writes its test as part of the work.
 
 An acceptance test goes where the project keeps its tests, in a file named for what it tests, like
 any other test file. Nothing in the name marks it as an acceptance test. It goes only in a new file,
-never in a change to a file the repo already has.
+never in a change to a file the repo already has. Anything the test needs, such as the data it
+expects, goes in the test file itself, not in a file of its own.
 
 *Why:* the implementer can't change any file that holds an acceptance test. A test added to an
 existing file would lock the whole file, so the implementer couldn't fix or add the file's other
-tests.
+tests. A run treats each file the issue's acceptance branch adds as a test file, and runs it, so
+a data file there would fail as a test.
 
 ### It fails before the work
 
