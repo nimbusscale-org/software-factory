@@ -8,13 +8,18 @@ if TYPE_CHECKING:
     from software_factory.github.pull_request import NumberedFinding
 
 FINDINGS_INTRO = (
-    "The quality reviewer reviewed your change. Here are its findings. Fix each one,"
+    "The reviewers reviewed your change. Here are their findings. Fix each one,"
     " or decline it with a reason."
 )
 
 
 def findings_message(given: Sequence[NumberedFinding]) -> str:
-    """The message that gives the implementer a round's findings (FR-9)."""
+    """The message that gives the implementer a round's findings (FR-9).
+
+    It names no reviewer, neither in its opening line nor on a finding. The
+    implementer answers each finding the same way whichever reviewer it came from, so
+    it has no need to know.
+    """
     parts = [FINDINGS_INTRO]
     parts.extend(finding_text(numbered, mark="") for numbered in given)
     return "\n\n".join(parts) + "\n"
@@ -69,14 +74,13 @@ def earlier_mark(
 
 def finding_text(numbered: NumberedFinding, mark: str) -> str:
     finding = numbered.finding
-    return (
-        f"### {numbered.finding_id}, {with_article(MARK_NAMES[finding.mark])}"
-        f"{mark}\n\n"
-        f"{where(finding)}, labeled {finding.label}.\n\n"
-        f"**Problem:** {finding.problem}\n\n"
-        f"**Where it goes wrong:** {finding.failure_case}\n\n"
-        f"**Why this label:** {finding.label_reason}"
-    )
+    parts = [
+        f"### {numbered.finding_id}, {with_article(MARK_NAMES[finding.mark])}{mark}",
+        f"{where(finding)}, labeled {finding.label}.",
+        f"**Problem:** {finding.problem}",
+    ]
+    parts.extend(f"**{heading}:** {text}" for heading, text in finding.details)
+    return "\n\n".join(parts)
 
 
 def with_article(name: str) -> str:

@@ -12,7 +12,7 @@ import sys
 from claude_agent_sdk import query
 
 from software_factory.github.api import Repo, gh_graphql
-from software_factory.loop.command import AGENT_LIST, RUN_FOLDER
+from software_factory.loop.command import AGENT_LIST, REVIEW_LIST, RUN_FOLDER
 from software_factory.loop.run import github_remote
 from software_factory.review.review import (
     ReviewEndedError,
@@ -56,6 +56,7 @@ def main() -> None:
         remote=lambda repo: github_remote(repo, token),
         factory_version=from_environment("FACTORY_VERSION"),
         run_folder=from_environment("FACTORY_RUN_FOLDER"),
+        review_list=RUN_FOLDER / REVIEW_LIST,
     )
     try:
         review = asyncio.run(review_pull_request(request, services))

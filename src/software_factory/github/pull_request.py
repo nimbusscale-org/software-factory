@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from software_factory.github.api import GitHubError, GraphQL, Reply, Repo, ask
 from software_factory.github.board import Moment, move_issue
@@ -11,7 +11,6 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from software_factory.roles.implementer import DeclinedFinding, ImplementerResult
-    from software_factory.roles.quality_reviewer import Finding
 
 READ_REPO = """
 query ReadRepo($owner: String!, $name: String!) {
@@ -35,11 +34,41 @@ mutation CreatePullRequest(
 NONE = "None."
 
 
+# Meets FR-27.
+type Mark = Literal["important", "pre_existing", "nit", "to_check"]
+
+
+@dataclass(frozen=True)
+class ReviewerFinding:
+    """A finding from any reviewer, in the one shape the workflow uses for them all.
+
+    Each reviewer's result schema stays its own, so that no role has a field it
+    doesn't fill in (CS-8). One function for each reviewer turns its result into
+    this shape.
+    """
+
+    # The reviewer the finding came from, which the PR's comment names (FR-62).
+    reviewer: str
+    file: str
+    line: int
+    label: str
+    mark: Mark
+    # What the PR's comment and its description give for the finding. For a finding
+    # to check, it says what the owner checks (FR-30).
+    problem: str
+    # Each part the implementer and the reviewer's later rounds get after the
+    # problem, in order, as its heading and its text.
+    details: tuple[tuple[str, str], ...]
+    # Where the finding is in what the reviewer handed back, as a JSON Pointer, such
+    # as `/findings/0`. The run folder's review list keeps it with the finding's ID.
+    in_result: str
+
+
 @dataclass(frozen=True)
 class NumberedFinding:
     # Such as `R2-3`, the third finding of round 2 (TD-12).
     finding_id: str
-    finding: Finding
+    finding: ReviewerFinding
 
 
 @dataclass(frozen=True)
@@ -225,15 +254,17 @@ def findings_comment(
 ) -> str:
     """The lists of a comment on a PR. Says None. for a list that has nothing in it.
 
-    `given` holds the IDs of the findings that `author` got. Meets FR-25 and FR-30.
+    `given` holds the IDs of the findings that `author` got. Meets FR-25, FR-30 and
+    FR-62.
     """
     not_given_lines = [
-        f"- **{n.finding_id}**, a {MARK_NAMES[n.finding.mark]}, {where(n.finding)}:"
-        f" {indent(n.finding.problem)}"
+        f"- **{n.finding_id}**, a {MARK_NAMES[n.finding.mark]} from the"
+        f" {n.finding.reviewer}, {where(n.finding)}: {indent(n.finding.problem)}"
         for n in not_given(findings, given)
     ]
     to_check_lines = [
-        f"- **{n.finding_id}**, {where(n.finding)}: {indent(n.finding.problem)}"
+        f"- **{n.finding_id}**, from the {n.finding.reviewer}, {where(n.finding)}:"
+        f" {indent(n.finding.problem)}"
         for n in to_check(findings)
     ]
     sections = {
@@ -249,7 +280,7 @@ def findings_comment(
     )
 
 
-MARK_NAMES = {
+MARK_NAMES: dict[Mark, str] = {
     "important": "important finding",
     "pre_existing": "pre-existing finding",
     "nit": "nit",
@@ -257,7 +288,7 @@ MARK_NAMES = {
 }
 
 
-def where(finding: Finding) -> str:
+def where(finding: ReviewerFinding) -> str:
     return f"`{finding.file}:{finding.line}`"
 
 

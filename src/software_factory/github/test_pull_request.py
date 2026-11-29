@@ -15,6 +15,7 @@ from software_factory.github.pull_request import (
     open_pull_request,
     review_comment,
 )
+from software_factory.loop.findings import quality_reviewer_findings
 from software_factory.roles.implementer import (
     Decision,
     DeclinedFinding,
@@ -22,7 +23,7 @@ from software_factory.roles.implementer import (
     ImplementerResult,
     MissingReason,
 )
-from software_factory.roles.quality_reviewer import Finding
+from software_factory.roles.quality_reviewer import Finding, QualityReviewerResult
 
 if TYPE_CHECKING:
     from software_factory.github.pull_request import PullRequest
@@ -68,7 +69,11 @@ def finding(finding_id: str, mark: str, problem: str) -> NumberedFinding:
             "label_reason": "It crashes.",
         }
     )
-    return NumberedFinding(finding_id=finding_id, finding=found)
+    result = QualityReviewerResult(
+        status="done", reason="1 finding.", findings=[found], dropped=[]
+    )
+    [shared] = quality_reviewer_findings(result)
+    return NumberedFinding(finding_id=finding_id, finding=shared)
 
 
 IMPORTANT = finding("R1-1", "important", "The deal skips the last player.")
@@ -201,7 +206,7 @@ def test_comment_lists_the_findings_the_implementer_didnt_get() -> None:
     comment = review_comment(record(IMPORTANT, NIT_GIVEN, OLD_BUG, NIT_LAST_ROUND))
 
     assert "**R1-3**, a pre-existing finding" in comment
-    assert "**R2-1**, a nit, `src/tiles.py:12`: A name could be clearer." in comment
+    assert "`src/tiles.py:12`: A name could be clearer." in comment
     assert "R1-1" not in comment
     assert "R1-2" not in comment
 
@@ -210,7 +215,16 @@ def test_comment_lists_findings_to_check() -> None:
     comment = review_comment(record(IMPORTANT, TO_CHECK))
 
     # FR-30.
-    assert "**R2-2**, `src/tiles.py:12`: Check the tile API sends 40" in comment
+    assert "**R2-2**, from the quality reviewer, `src/tiles.py:12`: Check" in comment
+
+
+def test_comment_names_the_reviewer_of_each_finding() -> None:
+    comment = review_comment(record(IMPORTANT, OLD_BUG, NIT_LAST_ROUND, TO_CHECK))
+
+    # FR-62.
+    assert "**R1-3**, a pre-existing finding from the quality reviewer," in comment
+    assert "**R2-1**, a nit from the quality reviewer," in comment
+    assert "**R2-2**, from the quality reviewer," in comment
 
 
 def test_comment_says_none_for_an_empty_list() -> None:

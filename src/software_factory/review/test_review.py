@@ -1,4 +1,5 @@
 import asyncio
+import json
 from typing import TYPE_CHECKING
 
 import pytest
@@ -79,13 +80,19 @@ def push_files_to(author: Path, files: dict[str, str], refspec: str) -> None:
     run_git("push", "--quiet", "origin", refspec, cwd=author)
 
 
-def start_review(github: FakeGitHub, roles: ScriptedQuery, remote: Path) -> Review:
+def start_review(
+    github: FakeGitHub,
+    roles: ScriptedQuery,
+    remote: Path,
+    review_list: Path | None = None,
+) -> Review:
     services = ReviewServices(
         graphql=github,
         runner=RoleRunner(roles),
         remote=lambda repo: Remote(str(remote) if repo == REPO else ""),
         factory_version="0123456789ab",
         run_folder="20261127T120000Z-review-nimbusscale-dust-law-5",
+        review_list=review_list,
     )
     request = ReviewRequest(repo=REPO, pull_request_number=PR_NUMBER)
     return asyncio.run(review_pull_request(request, services))
@@ -209,6 +216,42 @@ def test_posts_the_rest_of_the_review_on_the_pr(author: Path, remote: Path) -> N
     assert "R1-1" not in not_given
     assert "R1-2" not in not_given
     assert "R1-4" in to_check
+
+
+def test_comment_names_the_reviewer_of_each_finding(author: Path, remote: Path) -> None:
+    findings: list[JsonValue] = [
+        finding("pre_existing", "The shuffle isn't seeded."),
+        finding("to_check", "The scores service may refuse a draw."),
+    ]
+    roles = ScriptedQuery([reviewer_turn(findings)])
+    github = open_pull_request(author)
+
+    start_review(github, roles, remote)
+
+    [comment] = github.comments[PR_ID]
+    # FR-62.
+    assert "**R1-1**, a pre-existing finding from the quality reviewer," in comment
+    assert "**R1-2**, from the quality reviewer," in comment
+
+
+def test_run_folder_keeps_the_review_with_its_finding_ids(
+    author: Path, remote: Path, tmp_path: Path
+) -> None:
+    findings = [
+        finding("important", "The deal skips the last player."),
+        finding("nit", "A name could be clearer."),
+    ]
+    roles = ScriptedQuery([reviewer_turn(findings)])
+    review_list = tmp_path / "reviews.jsonl"
+
+    start_review(open_pull_request(author), roles, remote, review_list)
+
+    [review] = [json.loads(line) for line in review_list.read_text().splitlines()]
+    # FR-63.
+    assert review["round_number"] == 1
+    assert review["reviewer"] == "quality reviewer"
+    assert review["finding_ids"] == {"R1-1": "/findings/0", "R1-2": "/findings/1"}
+    assert review["result"]["findings"][1]["problem"] == "A name could be clearer."
 
 
 def test_setup_that_fails_ends_without_a_review(author: Path, remote: Path) -> None:

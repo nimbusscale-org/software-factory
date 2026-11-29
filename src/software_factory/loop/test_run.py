@@ -1,3 +1,5 @@
+import json
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from software_factory.conftest import run_git
@@ -113,6 +115,47 @@ def test_run_with_an_important_finding_each_round(remote: Path, tmp_path: Path) 
     assert board_status(github) == "In review"
     # TR-8.
     assert not any((tmp_path / "home" / "working-copies").rglob("*.md"))
+
+
+def test_run_folder_keeps_each_review_with_its_finding_ids(
+    remote: Path, tmp_path: Path
+) -> None:
+    roles = ScriptedQuery(
+        [
+            implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
+            reviewer_turn(
+                [
+                    finding("important", "The deal skips the last player."),
+                    finding("pre_existing", "The shuffle isn't seeded."),
+                ]
+            ),
+            implementer_turn({"TILES.md": "Dealt tiles\n"}, "Deal to every player"),
+            reviewer_turn([finding("to_check", "The scores service may refuse.")]),
+        ]
+    )
+    github = fake_github()
+    review_list = tmp_path / "reviews.jsonl"
+    run_services = services(github, roles, remote, tmp_path / "home")
+
+    start_run(replace(run_services, review_list=review_list), rounds=2)
+
+    assert not roles.turns
+    reviews = [json.loads(line) for line in review_list.read_text().splitlines()]
+    # FR-63.
+    assert [
+        (review["round_number"], review["reviewer"], review["finding_ids"])
+        for review in reviews
+    ] == [
+        (1, "quality reviewer", {"R1-1": "/findings/0", "R1-2": "/findings/1"}),
+        (2, "quality reviewer", {"R2-1": "/findings/0"}),
+    ]
+    first_findings = reviews[0]["result"]["findings"]
+    assert first_findings[1]["problem"] == "The shuffle isn't seeded."
+    [opened] = github.pull_requests
+    [comment] = github.comments[opened.id]
+    # FR-62.
+    assert "**R1-2**, a pre-existing finding from the quality reviewer," in comment
+    assert "**R2-1**, from the quality reviewer," in comment
 
 
 def test_round_with_no_important_finding_is_the_last(

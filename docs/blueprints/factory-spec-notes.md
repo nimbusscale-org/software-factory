@@ -1470,13 +1470,6 @@ earlier round raised.**
   candidates' fields.
 - Likely home: the doc reviewer's result schema in the code.
 
-**The workflow turns each reviewer's findings into one shape of its own, for the IDs, the PR's
-comment and what the implementer gets. Each role's result schema stays its own.**
-- Why: Joe agreed to one schema "under the tool layer", with each agent's own result schema, so
-  that no role has fields it doesn't fill in (CS-8).
-- Decided in: #173.
-- Likely home: the code that reads the reviewers' results.
-
 **TD-12's numbering takes the quality reviewer's findings first, then the doc reviewer's.**
 - Why: unknown. Claude proposed the order with one numbering for the round, and any fixed order
   would do.
@@ -1510,12 +1503,6 @@ to run, and says what the command printed. Either one ends the run, as the quali
 are (FR-6). #174 tunes every role's default from real runs.**
 - Decided in: #173.
 - Likely home: the factory's config, `src/software_factory/factory.toml`.
-
-**The workflow gives the implementer each finding without naming the reviewer it came from.**
-- Why: Joe: "I don't think the implementer would need to know what finding came from each reviewer.
-  Not sure if we should hide that info, but it shouldn't matter to the implementer."
-- Decided in: #173.
-- Likely home: the code that writes the implementer's message.
 
 ## Decision reviewer
 
