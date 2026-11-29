@@ -3,7 +3,8 @@
 The standards for working with a project's GitHub issues, its board and its PRs: what each kind of
 issue holds, what a parent issue is, how an issue's title is written, how issues are linked, which
 issue type and labels an issue has, what the board's statuses mean, who moves an issue's status, how an issue is
-updated and closed, how a branch is named, and how a PR's title and description are written.
+updated and closed, how a branch is named, how an issue's acceptance tests are pushed, and how a
+PR's title and description are written.
 
 ## A task issue
 
@@ -18,8 +19,7 @@ Its body has these four sections, in this order, each under a `##` heading of th
 - **Acceptance criteria:** the functional and technical requirements the work must meet. List each
   functional requirement the work meets in full. List a technical requirement when the work meets
   it, such as work that builds one part of the system, which meets no functional requirement on its
-  own. A requirement counts as met when its tests pass. A test the work needs that doesn't exist
-  yet is written as part of the work.
+  own.
 
 An item goes in one of the two sections, never both. A requirement the work meets goes in
 Acceptance criteria, which already tells whoever does the work to build to it. A requirement the
@@ -205,6 +205,28 @@ In a person's session, the branch for an issue's work is named `issue-<number>-<
 names its own branches.
 
 *Why:* the name shows which issue a branch or a worktree is for, in a list of them.
+
+## An issue's acceptance tests
+
+An issue's acceptance tests, when it has any, are on a branch named `acceptance/issue-<number>`,
+such as `acceptance/issue-123`. A run on the issue finds them there. `tests.md` says how they're
+written.
+
+In the planning session, once the owner agrees on the issue and its tests:
+
+1. Start the branch from the latest default branch.
+2. Add the test files, and see each one fail, as `tests.md` says.
+3. Commit them, and push the branch. Don't open a PR for it.
+
+To fix a test before a run starts, push another commit to the branch. A run that has already taken
+the tests doesn't see the fix, so it needs a new run.
+
+After the issue's PR merges, delete the branch.
+
+*Why:* a run copies in each file the branch adds, and nothing else, so the branch holds only the
+tests. A second run on the issue needs the branch, so it stays until the PR merges.
+The name is like a run branch's, such as `factory/issue-123-20261129-140000`: what the branch is
+for, then the issue. It has no time, since an issue has one acceptance branch.
 
 ## A PR's title and description
 
