@@ -175,6 +175,14 @@ result schema.
 **TR-2.** When a role hands back no result, or a result that doesn't fit its result schema, the
 workflow shall end the run.
 
+**TR-29.** When a role can't do a step its task needs because the factory or the SFE doesn't work
+as expected, such as a tool call its permission rules refuse or a command it's told to run failing
+to run, the workflow shall end the run.
+
+*Why:* a problem that's only logged or written in a PR is seldom seen, so the run would go on as if
+the role had done its task. Ending the run moves the issue to Needs attention (FR-13), which stops
+the work until the owner finds out what's wrong.
+
 **TD-1.** Each role hands back its result as the Agent SDK's structured output, with the role's
 result schema as its schema. This meets TR-1.
 
