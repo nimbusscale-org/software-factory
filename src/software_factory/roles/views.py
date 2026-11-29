@@ -12,11 +12,13 @@ from software_factory.roles.definition import (
     RoleDefinition,
     role_options,
 )
+from software_factory.roles.doc_reviewer import doc_reviewer
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.quality_reviewer import (
     UNCOMMITTED_CHANGES,
     quality_reviewer,
 )
+from software_factory.roles.shell_limit import allowed_commands
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -33,6 +35,7 @@ def role_views() -> dict[str, str]:
     return {
         "implementer.view.md": role_view(IMPLEMENTER),
         "quality-reviewer.view.md": role_view(quality_reviewer(UNCOMMITTED_CHANGES)),
+        "doc-reviewer.view.md": role_view(doc_reviewer(UNCOMMITTED_CHANGES)),
     }
 
 
@@ -63,6 +66,7 @@ def role_view[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> str:
         f"- Permission mode: `{options.permission_mode}`.",
         f"- Allowed: {code_list(options.allowed_tools)}.",
         f"- Denied: {code_list(options.disallowed_tools)}.",
+        f"- Shell: {shell_text(definition)}.",
         "",
         "## Settings",
         "",
@@ -89,6 +93,14 @@ def role_view[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> str:
         "",
     ]
     return "\n".join(lines)
+
+
+def shell_text[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> str:
+    commands = allowed_commands(definition.tools, definition.allowed_rules)
+    if commands is None:
+        return "no limit beyond the rules above"
+    allowed = code_list(commands) or "no command"
+    return f"a PreToolUse hook refuses every command but {allowed}"
 
 
 def code_list(items: Iterable[str]) -> str:

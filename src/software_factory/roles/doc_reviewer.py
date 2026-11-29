@@ -1,0 +1,101 @@
+from typing import Literal
+
+from software_factory.config import factory_config
+from software_factory.roles.definition import (
+    FACTORY_PLUGIN,
+    OPUS,
+    ResultModel,
+    RoleDefinition,
+    read_prompt,
+)
+from software_factory.roles.quality_reviewer import (
+    DroppedCandidate,
+    fill_review_target,
+)
+
+DOC_REVIEWER = "doc reviewer"
+
+# The prompt gives this path in the command it runs, so the two have to match.
+CHECK_DOCS_SCRIPT = FACTORY_PLUGIN / "skills" / "standards" / "check_docs.py"
+
+# No tool that edits, since the reviewer only reads and reports.
+DOC_REVIEWER_TOOLS = ("Read", "Grep", "Glob", "Bash")
+
+# Meets TR-28. The bare `Bash` rule would allow every command, so it isn't here.
+DOC_REVIEWER_ALLOWED_RULES = (
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash(git diff:*)",
+    f"Bash(python3 {CHECK_DOCS_SCRIPT}:*)",
+)
+
+
+class DocFinding(ResultModel):
+    """A finding with an F or N label."""
+
+    file: str
+    line: int
+    label: str
+    label_reason: str
+    # Meets FR-27. A finding to check goes in `to_check` or `questions` instead.
+    mark: Literal["important", "pre_existing", "nit"]
+    problem: str
+    failure_case: str
+    rewrite: str
+    rewrite_reason: str
+
+
+class DocToCheck(ResultModel):
+    file: str
+    line: int
+    label: Literal["V1"]
+    # Meets FR-27.
+    mark: Literal["to_check"]
+    problem: str
+    what_to_check: str
+
+
+class DocQuestion(ResultModel):
+    file: str
+    line: int
+    label: Literal["V2"]
+    # Meets FR-27.
+    mark: Literal["to_check"]
+    source_text: str
+    unclear: str
+    suggested_answer: str
+
+
+# A list for each kind of finding, since each kind needs different fields, and a
+# result can't have an optional field (CS-8).
+class DocReviewerResult(ResultModel):
+    status: Literal["done", "stopped"]
+    reason: str
+    findings: list[DocFinding]
+    to_check: list[DocToCheck]
+    questions: list[DocQuestion]
+    dropped: list[DroppedCandidate]
+
+
+def stopped_reason(result: DocReviewerResult) -> str | None:
+    """Meets TR-29."""
+    if result.status == "stopped":
+        return f"The doc reviewer stopped, since it couldn't do a step: {result.reason}"
+    return None
+
+
+def doc_reviewer(review_target: str) -> RoleDefinition[DocReviewerResult]:
+    return RoleDefinition(
+        name=DOC_REVIEWER,
+        model=OPUS,
+        # Its checks are careful reading, such as finding a condition a rewrite
+        # dropped, and a lower effort is more likely to miss one.
+        effort="high",
+        prompt=fill_review_target(read_prompt("doc-reviewer.md"), review_target),
+        tools=DOC_REVIEWER_TOOLS,
+        allowed_rules=DOC_REVIEWER_ALLOWED_RULES,
+        turn_cap=factory_config().settings.turn_caps.doc_reviewer,
+        result_model=DocReviewerResult,
+        ends_run=stopped_reason,
+    )

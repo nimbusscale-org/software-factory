@@ -15,6 +15,7 @@ Thinking: `{"type": "adaptive", "display": "summarized"}`.
 - Permission mode: `dontAsk`.
 - Allowed: `Read`, `Glob`, `Grep`, `Bash`, `Skill(software-factory:standards)`.
 - Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`.
+- Shell: no limit beyond the rules above.
 
 ## Settings
 

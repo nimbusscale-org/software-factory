@@ -60,12 +60,15 @@ def quality_reviewer_prompt(review_target: str) -> str:
 
 
 def fill_review_target(template: str, review_target: str) -> str:
+    """Names the review target in a reviewer's prompt."""
     if template.count(REVIEW_TARGET_PLACEHOLDER) != 1:
-        message = (
-            f"The quality reviewer's prompt needs {REVIEW_TARGET_PLACEHOLDER} once."
-        )
+        message = f"A reviewer's prompt needs {REVIEW_TARGET_PLACEHOLDER} once."
         raise ValueError(message)
     return template.replace(REVIEW_TARGET_PLACEHOLDER, review_target)
+
+
+# No tool that edits, since the reviewer only reads and reports.
+QUALITY_REVIEWER_TOOLS = ("Read", "Glob", "Grep", "Bash")
 
 
 def quality_reviewer(review_target: str) -> RoleDefinition[QualityReviewerResult]:
@@ -74,8 +77,8 @@ def quality_reviewer(review_target: str) -> RoleDefinition[QualityReviewerResult
         model=OPUS,
         effort="high",
         prompt=quality_reviewer_prompt(review_target),
-        # No tool that edits, since the reviewer only reads and reports.
-        tools=("Read", "Glob", "Grep", "Bash"),
+        tools=QUALITY_REVIEWER_TOOLS,
+        allowed_rules=QUALITY_REVIEWER_TOOLS,
         turn_cap=factory_config().settings.turn_caps.quality_reviewer,
         result_model=QualityReviewerResult,
         ends_run=stopped_reason,
