@@ -215,8 +215,8 @@ In each round, in `src/software_factory/loop/rounds.py`:
    `Kept` keeps each finding's reviewer, so `reviewer_message` can pick them.
 4. **Stop the others when one ends the run.** When a reviewer's result ends the run (TR-2, FR-7),
    or TR-24 ends it, the workflow stops the other reviewers in the round. A comment where the
-   workflow starts them says why, from the notes' entry. The agent list holds an entry for each reviewer it stopped, which says the workflow
-   stopped it (FR-46).
+   workflow starts them says why, from the notes' entry. The agent list holds an entry for each
+   reviewer it stopped, which says the workflow stopped it (FR-46).
 5. **Number the findings** across the round, the quality reviewer's first, then the doc reviewer's
    (TD-12). Within the doc reviewer's, its `findings` come first, then its `to_check`, then its
    `questions`. A comment on
