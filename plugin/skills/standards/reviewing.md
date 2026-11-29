@@ -79,11 +79,12 @@ a broken rule, so it's always a problem. A `SIGNAL` line is only something to lo
   (`was` with `now`, `no longer`, `the new`, `used to`). Each can also be a real use, such as "no
   longer" in a requirement's While. It looks only at lines the change added, so a line kept on
   purpose isn't flagged again. It looks only at the specs, and leaves out scenarios.
-- **History in code comments,** as a signal: issue and PR numbers, dates, and the words `settled`,
-  `decided`, `now`, `yet`, `so far`, `no longer`, `used to`, `previously` and `the new`. It looks
-  at each comment line the change added, in each file that isn't Markdown. A comment line is one
-  that starts with `//`, `#`, `*` or `/*`, after any spaces. "Checking comments" in
-  `code-comments.md` says what to do with each one.
+- **History in code comments,** as a signal: issue and PR numbers, dates written like
+  `2026-11-18` but not ones like "March 3", and the words `settled`, `decided`, `now`, `yet`,
+  `so far`, `no longer`, `used to`, `previously` and `the new`. It looks at each comment line the
+  change added, in each file that isn't Markdown. A comment line is one that starts with `//`,
+  `#`, `*` or `/*`, after any spaces. "Checking comments" in `code-comments.md` says what to do
+  with each one.
 - **References:** every link in a spec or a blueprint resolves. Every section ID and item ID
   cited anywhere in the repo resolves, such as in the code, CLAUDE.md or a skill. IDs are unique
   within a doc, and each prefix is in its own doc. No ID range is cited. The functional spec has

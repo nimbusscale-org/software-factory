@@ -134,6 +134,7 @@ class Repo:
         self.research_dir = realpath(f"{docs_dir}/research")
         self.ignored = self._ignored(ignore)
         self._added: dict[str, set[int]] = {}
+        self._renamed: dict[str, str] | None = None
 
         md_files = sorted(p for p in self._md_files() if p not in self.ignored)
         texts = {
@@ -203,18 +204,38 @@ class Repo:
             self._added[path] = self._find_added(path)
         return self._added[path]
 
+    def renamed_from(self) -> dict[str, str]:
+        """Each path the change renamed or moved, with its path in the base."""
+        if self._renamed is None:
+            fields = git_paths("diff", "--name-status", "-M", self.base)
+            self._renamed, at = {}, 0
+            while at < len(fields):
+                if fields[at].startswith(("R", "C")):
+                    self._renamed[fields[at + 2]] = fields[at + 1]
+                    at += 3
+                else:
+                    at += 2
+        return self._renamed
+
     def _find_added(self, path: str) -> set[int]:
         in_base = subprocess.run(
             ["git", "cat-file", "-e", f"{self.base}:{path}"],
             capture_output=True,
             check=False,
         )
+        paths = [path]
         if in_base.returncode != 0:
-            return set(range(1, len(read_lines(path)) + 1))
+            if path not in self.renamed_from():
+                return set(range(1, len(read_lines(path)) + 1))
+            # With both paths given, the diff pairs them as a rename, so only the lines
+            # the change added count, not the whole moved file.
+            paths = [self.renamed_from()[path], path]
         added = set()
         # Without these, a user's diff.external or color.diff setting changes the
         # output, and no hunk is found.
-        diff = git("diff", "--no-ext-diff", "--no-color", "-U0", self.base, "--", path)
+        diff = git(
+            "diff", "--no-ext-diff", "--no-color", "-U0", "-M", self.base, "--", *paths
+        )
         for line in diff.split("\n"):
             hunk = re.match(r"^@@ \S+ \+(\d+)(?:,(\d+))?", line)
             if hunk:
