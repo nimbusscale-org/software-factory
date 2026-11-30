@@ -300,6 +300,16 @@ def test_failed_comment_on_the_issue_still_moves_it_to_needs_attention() -> None
     assert github.board.status_of(TILES) == "Needs attention"
 
 
+def test_failed_move_on_the_board_still_comments_on_the_issue() -> None:
+    github = FakeGitHub(issues=[TILES], broken={"SetItemStatus"})
+
+    with pytest.raises(OpenedPullRequestError, match="doesn't fit its schema"):
+        asyncio.run(open_pull_request(github, REPO, record(TO_CHECK), VERSION))
+    # Bug: a failed move on the board kept the comment off the issue.
+    [comment] = github.comments[github.issue(TILES.number).id]
+    assert "waits on the owner" in comment
+
+
 def test_pr_reply_that_doesnt_fit_its_schema_ends_the_run() -> None:
     github = FakeGitHub(issues=[TILES], broken={"CreatePullRequest"})
 

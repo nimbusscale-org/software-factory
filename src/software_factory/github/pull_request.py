@@ -6,7 +6,7 @@ from software_factory.github.board import Moment, move_issue
 from software_factory.github.issue import Issue, post_comment
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
+    from collections.abc import Awaitable, Callable, Collection, Sequence
 
     from pydantic import JsonValue
 
@@ -153,8 +153,9 @@ class OpenedPullRequestError(GitHubError):
 async def open_pull_request(
     graphql: GraphQL, repo: Repo, record: RunRecord, factory_version: str
 ) -> PullRequest:
-    """Opens the run's PR, posts its comments on the PR and the issue, and moves
-    the issue on the board.
+    """Opens the run's PR, posts its comment on the PR, and moves the issue on the
+    board. When a review reported a finding to check, it also posts a comment on the
+    issue (FR-76).
 
     The run branch has to be pushed first.
     """
@@ -177,15 +178,29 @@ async def open_pull_request(
     )
     try:
         await post_comment(graphql, pull_request.id, review_comment(record))
-        await move_issue(graphql, record.issue, moment)
-        if record.to_check():
-            # Meets FR-76. It comes after the move, so a failed comment still
-            # leaves the board showing that the issue needs the owner (FR-29).
-            await post_comment(
-                graphql, record.issue.id, waits_on_owner(record, pull_request)
-            )
     except GitHubError as error:
         raise OpenedPullRequestError(pull_request, error) from error
+    steps: list[Callable[[], Awaitable[None]]] = [
+        lambda: move_issue(graphql, record.issue, moment)
+    ]
+    if record.to_check():
+        # Meets FR-76.
+        steps.append(
+            lambda: post_comment(
+                graphql, record.issue.id, waits_on_owner(record, pull_request)
+            )
+        )
+    # The move runs even when the comment on the issue fails, and the comment runs
+    # even when the move fails, so one failed request doesn't lose the other.
+    errors: list[GitHubError] = []
+    for step in steps:
+        try:
+            await step()
+        except GitHubError as error:
+            errors.append(error)
+    if errors:
+        failed = GitHubError("\n\n".join(str(error) for error in errors))
+        raise OpenedPullRequestError(pull_request, failed) from errors[0]
     return pull_request
 
 
