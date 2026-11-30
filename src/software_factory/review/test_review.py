@@ -101,7 +101,7 @@ def start_review(
         runner=RoleRunner(roles),
         remote=lambda repo: Remote(str(remote) if repo == REPO else ""),
         factory_version="0123456789ab",
-        run_folder="20261127T120000Z-review-nimbusscale-dust-law-5",
+        run_folder="20261127T120000Z-review-example-org-example-repo-5",
         review_list=review_list,
     )
     request = ReviewRequest(repo=REPO, pull_request_number=PR_NUMBER)

@@ -30,7 +30,7 @@ retired ID is a best effort, not a guarantee.**
 before a lower one, and a spec is never renumbered to put them back in order.**
 - Why: Joe: IDs are labels. They count up only because that's easy, and they could as well be
   UUIDs.
-- Decided in: #1, reviewing Joe's interactive Dust Law session (nimbusscale/dust-law#17).
+- Decided in: #1, reviewing Joe's interactive Dust Law session (nimbusscale-org/dust-law#17).
 - Likely home: `FR`.
 
 **A blueprint's front matter holds its status, `active` or `retired`, and its retired date. The
@@ -52,7 +52,7 @@ date. The check script flags a blueprint whose front matter is missing or doesn'
 **A blueprint never names a skill.**
 - Why: a skill changes, and it's used in other projects. The template's line pointing to a file in
   the docs skill ended up in both of Dust Law's blueprints.
-- Decided in: #62, from Joe's interactive Dust Law session (nimbusscale/dust-law#17).
+- Decided in: #62, from Joe's interactive Dust Law session (nimbusscale-org/dust-law#17).
 - Likely home: `FR`.
 
 **A build plan blueprint retires once the GitHub issues for its phases are created.**
@@ -399,7 +399,7 @@ up.**
 - Why: in Joe's interactive Dust Law session, the two decisions with no reason turned out to
   be facts with no other option: the tile type's shape, and how border positions face
   each other. Joe: "maybe this is a smell, right? It's a signal."
-- Decided in: #1, reviewing that session (nimbusscale/dust-law#17). Built in #61.
+- Decided in: #1, reviewing that session (nimbusscale-org/dust-law#17). Built in #61.
 - Likely home: `TD`.
 
 **A fact with no other option isn't a decision. If the only reason anyone can give for it is that
@@ -650,7 +650,7 @@ writing or reviewing a doc.**
 moves on to getting the factory running, and the factory improves its docs work from there.**
 - Why: Joe: "we spent a long time trying to perfect or get the doc reviewing and writing sorted
   out, and I just want to move on. I think we're in a good place here." The review of Dust Law's
-  specs against the standards (nimbusscale/dust-law#17) found real problems, such as a dropped
+  specs against the standards (nimbusscale-org/dust-law#17) found real problems, such as a dropped
   rule that let any bounty be claimed. Joe: "while I'm sure there's ways to improve it, I'd rather
   get us to the point where we're actually have the factory running and we could do potential
   self-improvements that way."
@@ -937,7 +937,7 @@ reviewer is the real check.**
   his interactive Dust Law session, the writer ran the check script and a few searches. It missed a
   contradiction between two requirements and four leftover uses of a word it had renamed itself.
   The reviewer caught both.
-- Decided in: #1, reviewing that session (nimbusscale/dust-law#17). See #21 for who runs reviews.
+- Decided in: #1, reviewing that session (nimbusscale-org/dust-law#17). See #21 for who runs reviews.
 - Likely home: `TD`.
 
 **A milestone in a project's life, such as starting a project, is a slash command or a script, not
@@ -1272,7 +1272,7 @@ the issue was written.**
 
 **Whether the issue checker reads commit messages isn't decided yet.**
 - Why it matters: a commit message can record a choice the owner already made. In the review of
-  Dust Law's specs (nimbusscale/dust-law#17), the reviewer asked Joe to confirm choices he had made,
+  Dust Law's specs (nimbusscale-org/dust-law#17), the reviewer asked Joe to confirm choices he had made,
   such as SVG for tiles and no chat. The branch's commit messages recorded them, but the reviewer
   never read them. The quality reviewer is kept from commit messages on purpose (TR-21, TD-2),
   since the author's reasons sway a review. The lean is that the issue checker may read them. Which

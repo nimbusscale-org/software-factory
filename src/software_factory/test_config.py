@@ -14,7 +14,7 @@ SETTINGS = {
 def test_config_without_every_status_is_refused() -> None:
     keys = [key for key in StatusKey.__value__.__args__ if key != "needs_attention"]
     config = {
-        "board": {"owner": "nimbusscale", "number": 1},
+        "board": {"owner": "example-org", "number": 1},
         "statuses": dict.fromkeys(keys, STATUS),
         "labels": {},
         "settings": SETTINGS,

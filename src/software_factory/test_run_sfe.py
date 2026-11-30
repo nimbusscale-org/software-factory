@@ -80,12 +80,12 @@ def test_makes_the_run_folder_in_the_folder_the_env_file_sets(tmp_path: Path) ->
     runs = tmp_path / "runs"
 
     docker_args = run_sfe(
-        tmp_path, f"FACTORY_RUNS_FOLDER={runs}\n", "nimbusscale/dust-law", "1"
+        tmp_path, f"FACTORY_RUNS_FOLDER={runs}\n", "example-org/example-repo", "1"
     )
 
     folder = run_folder(runs)
     # FR-39.
-    assert re.fullmatch(r"\d{8}T\d{6}Z-nimbusscale-dust-law-1", folder.name)
+    assert re.fullmatch(r"\d{8}T\d{6}Z-example-org-example-repo-1", folder.name)
     assert f"{folder}:/home/sfe/run" in docker_args
     assert f"FACTORY_RUN_FOLDER={folder.name}" in docker_args
     # FR-40.
@@ -93,7 +93,7 @@ def test_makes_the_run_folder_in_the_folder_the_env_file_sets(tmp_path: Path) ->
 
 
 def test_only_the_owner_can_open_the_run_folder(tmp_path: Path) -> None:
-    run_sfe(tmp_path, "", "nimbusscale/dust-law", "1")
+    run_sfe(tmp_path, "", "example-org/example-repo", "1")
 
     folder = run_folder(tmp_path / "data" / "software-factory" / "runs")
     # FR-39.
@@ -102,14 +102,14 @@ def test_only_the_owner_can_open_the_run_folder(tmp_path: Path) -> None:
 
 def test_runs_folder_that_isnt_a_full_path_is_refused(tmp_path: Path) -> None:
     with pytest.raises(AssertionError, match="isn't a full path"):
-        run_sfe(tmp_path, "FACTORY_RUNS_FOLDER=runs\n", "nimbusscale/dust-law", "1")
+        run_sfe(tmp_path, "FACTORY_RUNS_FOLDER=runs\n", "example-org/example-repo", "1")
 
     # Bug: a relative runs folder made a stray folder, and Docker then refused it.
     assert not (tmp_path / "runs").exists()
 
 
 def test_makes_the_run_folder_in_the_default_folder(tmp_path: Path) -> None:
-    run_sfe(tmp_path, "", "nimbusscale/dust-law", "1")
+    run_sfe(tmp_path, "", "example-org/example-repo", "1")
 
     # FR-39.
     folder = run_folder(tmp_path / "data" / "software-factory" / "runs")
@@ -122,20 +122,22 @@ def test_runs_folder_can_start_from_the_home_folder(
 ) -> None:
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
 
-    run_sfe(tmp_path, f"FACTORY_RUNS_FOLDER={setting}\n", "nimbusscale/dust-law", "1")
+    run_sfe(
+        tmp_path, f"FACTORY_RUNS_FOLDER={setting}\n", "example-org/example-repo", "1"
+    )
 
     # FR-39.
     assert run_folder(tmp_path / "home" / "sfe-runs").is_dir()
 
 
 def test_records_the_factory_version_and_the_command(tmp_path: Path) -> None:
-    run_sfe(tmp_path, "", "nimbusscale/dust-law", "1", "--rounds", "3")
+    run_sfe(tmp_path, "", "example-org/example-repo", "1", "--rounds", "3")
 
     folder = run_folder(tmp_path / "data" / "software-factory" / "runs")
     run = json.loads((folder / "run.json").read_text())
     # FR-44.
     assert run["factory_version"] == IMAGE_VERSION
-    assert run["arguments"] == ["nimbusscale/dust-law", "1", "--rounds", "3"]
+    assert run["arguments"] == ["example-org/example-repo", "1", "--rounds", "3"]
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", run["started_at"])
     assert not (folder / "factory-changes.diff").exists()
 
@@ -150,7 +152,7 @@ def test_keeps_the_factory_checkouts_changes(tmp_path: Path) -> None:
     (factory / "new.py").write_text("print('new')\n")
     (factory / ".env").write_text("SECRET=1\n")
 
-    run_sfe(tmp_path, "", "--factory", str(factory), "nimbusscale/dust-law", "1")
+    run_sfe(tmp_path, "", "--factory", str(factory), "example-org/example-repo", "1")
 
     folder = run_folder(tmp_path / "data" / "software-factory" / "runs")
     changes = (folder / "factory-changes.diff").read_text()
@@ -169,15 +171,15 @@ def test_keeps_the_factory_checkouts_changes(tmp_path: Path) -> None:
 
 
 def test_review_runs_the_review_command(tmp_path: Path) -> None:
-    docker_args = run_sfe(tmp_path, "", "--review", "nimbusscale/dust-law", "5")
+    docker_args = run_sfe(tmp_path, "", "--review", "example-org/example-repo", "5")
 
     folder = run_folder(tmp_path / "data" / "software-factory" / "runs")
     # FR-47.
     entrypoint = docker_args.index("--entrypoint")
     assert docker_args[entrypoint + 1] == "/opt/sfe/venv/bin/review"
-    assert docker_args[-2:] == ["nimbusscale/dust-law", "5"]
+    assert docker_args[-2:] == ["example-org/example-repo", "5"]
     # FR-39.
-    assert re.fullmatch(r"\d{8}T\d{6}Z-review-nimbusscale-dust-law-5", folder.name)
+    assert re.fullmatch(r"\d{8}T\d{6}Z-review-example-org-example-repo-5", folder.name)
 
 
 def test_review_with_another_entrypoint_is_refused(tmp_path: Path) -> None:
@@ -188,7 +190,7 @@ def test_review_with_another_entrypoint_is_refused(tmp_path: Path) -> None:
             "--review",
             "--entrypoint",
             "pytest",
-            "nimbusscale/dust-law",
+            "example-org/example-repo",
             "5",
         )
 

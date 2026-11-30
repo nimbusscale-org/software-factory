@@ -382,7 +382,7 @@ def test_github_failing_as_the_run_ends_still_ends_the_run(
         start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
 
     message = str(ended.value)
-    assert message.startswith("The board 'dust-law' has no Status field.")
+    assert message.startswith("The board 'example-board' has no Status field.")
     assert "The issue couldn't be moved to Needs attention: The board" in message
     [comment] = issue_comments(github)
     assert "has no Status field" in comment

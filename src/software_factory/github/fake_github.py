@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-REPO = Repo(owner="nimbusscale", name="dust-law")
+REPO = Repo(owner="example-org", name="example-repo")
 
 type Handler = Callable[[Mapping[str, JsonValue]], JsonValue]
 
@@ -64,7 +64,7 @@ def starting_options() -> list[FakeOption]:
 class FakeBoard:
     number: int = field(default_factory=lambda: factory_config().board.number)
     id: str = "PVT_board"
-    title: str = "dust-law"
+    title: str = "example-board"
     field_id: str = "PVTSSF_status"
     options: list[FakeOption] = field(default_factory=starting_options)
     has_status_field: bool = True

@@ -85,7 +85,7 @@ def test_setting_up_a_board_that_differs_makes_it_match() -> None:
 
 
 def test_setting_up_again_changes_nothing() -> None:
-    owner = owner_with_board(FakeRepo("nimbusscale/dust-law"))
+    owner = owner_with_board(FakeRepo("example-org/example-repo"))
     set_up(owner)
     owner.operations.clear()
 
@@ -97,14 +97,14 @@ def test_setting_up_again_changes_nothing() -> None:
 
 
 def test_check_lists_the_differences_and_changes_nothing() -> None:
-    owner = owner_with_board(FakeRepo("nimbusscale/dust-law"))
+    owner = owner_with_board(FakeRepo("example-org/example-repo"))
 
     lines = set_up(owner, check=True)
 
     # TD-14.
     assert "The board has no status 'Backlog'. It gets added." in lines
     assert "The view 'Factory' is missing. It gets created." in lines
-    assert "nimbusscale/dust-law has no label 'factory'. It gets created." in lines
+    assert "example-org/example-repo has no label 'factory'. It gets created." in lines
     board_owner = factory_config().board.owner
     assert f"{board_owner} has no issue type 'Question'. It gets created." in lines
     assert set(owner.operations) <= READS
@@ -185,7 +185,7 @@ def test_linked_repos_get_the_factorys_labels_in_place_of_githubs() -> None:
     own_label = FakeLabel("priority", "000000", "")
     bug = FakeLabel("bug", "d73a4a", "Something isn't working")
     factory = FakeLabel("factory", "000000", "")
-    repo = FakeRepo("nimbusscale/dust-law", labels=[bug, own_label, factory])
+    repo = FakeRepo("example-org/example-repo", labels=[bug, own_label, factory])
     owner = owner_with_board(repo)
 
     set_up(owner)
@@ -258,7 +258,7 @@ def test_command_says_when_the_board_matches(
 
 def test_label_whose_name_differs_only_in_case_is_renamed() -> None:
     factory = FakeLabel("Factory", "0e8a16", "The factory may take this issue.")
-    repo = FakeRepo("nimbusscale/dust-law", labels=[factory])
+    repo = FakeRepo("example-org/example-repo", labels=[factory])
     owner = owner_with_board(repo)
 
     set_up(owner)
