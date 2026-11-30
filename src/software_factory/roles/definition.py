@@ -39,7 +39,7 @@ class ResultModel(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
 
-def never_ends_run(_: BaseModel) -> str | None:
+def never_aborts_job(_: BaseModel) -> str | None:
     return None
 
 
@@ -57,7 +57,7 @@ class RoleDefinition[ResultT: ResultModel]:
     result_model: type[ResultT]
     # Why a result that fits the schema still aborts the role's job, or None when it
     # doesn't.
-    ends_run: Callable[[ResultT], str | None] = never_ends_run
+    aborts_job: Callable[[ResultT], str | None] = never_aborts_job
 
 
 def read_prompt(file_name: str) -> str:

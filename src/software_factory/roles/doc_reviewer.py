@@ -100,5 +100,5 @@ def doc_reviewer(review_target: str) -> RoleDefinition[DocReviewerResult]:
         allowed_rules=DOC_REVIEWER_ALLOWED_RULES,
         turn_cap=factory_config().settings.turn_caps.doc_reviewer,
         result_model=DocReviewerResult,
-        ends_run=stopped_reason,
+        aborts_job=stopped_reason,
     )

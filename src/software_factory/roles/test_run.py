@@ -59,31 +59,31 @@ def test_hands_back_the_result_and_session() -> None:
     assert outcome.session_id == "s-1"
 
 
-def test_success_without_structured_output_ends_the_run() -> None:
+def test_success_without_structured_output_aborts_the_job() -> None:
     with pytest.raises(RoleFailedError, match="without handing back a result"):
         start(IMPLEMENTER, saved_response("success_without_structured_output"))
 
 
-def test_turn_cap_reached_ends_the_run() -> None:
+def test_turn_cap_reached_aborts_the_job() -> None:
     with pytest.raises(RoleFailedError, match="reached its turn cap of 100 turns"):
         start(IMPLEMENTER, saved_response("turn_cap_reached"))
 
 
-def test_result_that_doesnt_fit_its_schema_ends_the_run() -> None:
+def test_result_that_doesnt_fit_its_schema_aborts_the_job() -> None:
     result: JsonValue = {**IMPLEMENTER_RESULT, "declined": [{"finding_id": "R1-1"}]}
 
     with pytest.raises(RoleFailedError, match="doesn't fit its result schema"):
         start(IMPLEMENTER, [result_message(structured_output=result)])
 
 
-def test_result_with_a_field_the_schema_lacks_ends_the_run() -> None:
+def test_result_with_a_field_the_schema_lacks_aborts_the_job() -> None:
     result: JsonValue = {**IMPLEMENTER_RESULT, "notes": "extra"}
 
     with pytest.raises(RoleFailedError, match="doesn't fit its result schema"):
         start(IMPLEMENTER, [result_message(structured_output=result)])
 
 
-def test_error_result_ends_the_run() -> None:
+def test_error_result_aborts_the_job() -> None:
     error = result_message(
         subtype="error_during_execution", is_error=True, errors=["API error"]
     )
@@ -92,12 +92,12 @@ def test_error_result_ends_the_run() -> None:
         start(IMPLEMENTER, [error])
 
 
-def test_no_result_message_ends_the_run() -> None:
+def test_no_result_message_aborts_the_job() -> None:
     with pytest.raises(RoleFailedError, match="ended without a result"):
         start(IMPLEMENTER, [])
 
 
-def test_quality_reviewer_that_stopped_ends_the_run() -> None:
+def test_quality_reviewer_that_stopped_aborts_the_job() -> None:
     stopped: JsonValue = {
         "status": "stopped",
         "reason": "git diff printed: not a git repository.",
@@ -168,7 +168,7 @@ def test_lists_each_start_and_resume_in_order(tmp_path: Path) -> None:
     assert resumed.result == IMPLEMENTER_RESULT
 
 
-def test_lists_a_role_that_ends_the_run(tmp_path: Path) -> None:
+def test_lists_a_role_whose_job_aborts(tmp_path: Path) -> None:
     agent_list = tmp_path / "agents.jsonl"
     runner = RoleRunner(
         FakeQuery([saved_response("turn_cap_reached"), []]), agent_list=agent_list
@@ -284,7 +284,7 @@ def test_api_failure_gives_the_text_claude_code_sent() -> None:
         start(IMPLEMENTER, [failure])
 
 
-def test_sdk_error_after_a_success_result_ends_the_run() -> None:
+def test_sdk_error_after_a_success_result_aborts_the_job() -> None:
     def crashing_query(
         *, prompt: str, options: ClaudeAgentOptions
     ) -> AsyncIterator[Message]:

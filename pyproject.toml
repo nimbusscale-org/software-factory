@@ -11,7 +11,7 @@ dependencies = [
 write-role-views = "software_factory.roles.views:main"
 set-up-board = "software_factory.github.board_setup:main"
 init-repo = "software_factory.repo_init.command:main"
-implementation-loop = "software_factory.loop.command:main"
+run = "software_factory.loop.command:main"
 review = "software_factory.review.command:main"
 
 [tool.pytest.ini_options]

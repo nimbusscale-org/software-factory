@@ -141,7 +141,7 @@ def read_result[ResultT: ResultModel](
     except ValidationError as error:
         message = f"The {name}'s result doesn't fit its result schema: {error}"
         raise RoleFailedError(message) from error
-    reason = definition.ends_run(result)
+    reason = definition.aborts_job(result)
     if reason is not None:
         raise RoleFailedError(reason)
     return result
