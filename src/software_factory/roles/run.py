@@ -22,7 +22,7 @@ class Query(Protocol):
 
 
 class RoleFailedError(Exception):
-    """A role's result, or the lack of one, ends the run (TR-2, FR-7).
+    """A role's result, or the lack of one, aborts its job (TR-30, FR-81).
 
     The message says why, in words for the owner, who reads it in the issue's comment.
     """
@@ -122,7 +122,7 @@ def read_result[ResultT: ResultModel](
     """Checks the role's result against its result schema (TR-1)."""
     name = definition.name
     if result_message.subtype == "error_max_turns":
-        # Meets FR-7.
+        # Meets FR-81.
         message = f"The {name} reached its turn cap of {definition.turn_cap} turns."
         raise RoleFailedError(message)
     if result_message.is_error or result_message.subtype != "success":

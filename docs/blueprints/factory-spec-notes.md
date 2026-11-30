@@ -1,6 +1,7 @@
 ---
 status: active
 retired:
+issues: []
 ---
 
 # Factory spec notes
@@ -913,6 +914,33 @@ behavior, the standards set a default and the agent's prompt says what happens n
 - Decided in: #18, while planning #36, #37 and #43.
 - Likely home: `CS`.
 
+**A review of the whole specs, done by hand as a first doc curator run, showed what the curator
+needs:**
+- Split the work by pattern, not by section. The best finds crossed section lines, such as two TRs
+  in different sections that both ended the run when project setup failed. Look for pairs by shared
+  action ("end the run"), shared trigger, items that list other items' IDs, and wording shared with
+  other files.
+- Read the code, not only the specs. Many finds came from it: behavior the owner sees that no item
+  holds, a test that cites an ID for something the item doesn't say, and decisions written before
+  their code that now belong in one place in it. Each decision's home needs a fresh check once code
+  cites it.
+- Read the standards files the specs depend on, such as the review rubric, and grep plain words
+  that aren't terms, such as "command", "label" and "mark". Most naming problems were in those
+  words.
+- Run the doc check script over the whole doc. Its history and copy checks look only at lines a
+  change added, so they found nothing, and one agent wrote its own copy finder.
+- Keep the owner's questions in a list of their own. Many fixes waited on a reason or a choice only
+  the owner could give, and the rubric has no label for an open decision outside a change.
+- Check the agreed changes against each other before changing anything. Changes agreed one topic
+  at a time clashed in 8 places, such as two topics that both rewrote the same rule, and 3 more
+  showed up while making them.
+- Check every citation of an item that keeps its ID. A reworded item that keeps its ID can still
+  break a place that relied on its old wording, such as a test that relied on an item's "only".
+- The rule on planned changes was only in the doc reviewer's prompt, so other users of the
+  standards got it wrong. It belongs in the standards.
+- Decided in: #206.
+- Likely home: the doc curator's prompt and the doc standards, when the curator is designed.
+
 **By default, the doc check script flags a requirement that nothing cites only if something cited
 it on the base branch. With `--uncited`, it flags every requirement that nothing cites.**
 - Why: in the implementation loop, a requirement that loses its last citation is the useful
@@ -1340,35 +1368,19 @@ decisions on open points (FR-20), or does both, isn't decided yet.**
 
 ## The factory board
 
-**The factory's repos and its board belong to the GitHub organization `nimbusscale-org`, on the
-Free plan, not to the personal account `nimbusscale`.**
-- Why: GitHub's API lets a GitHub App or a fine-grained token reach only a board an organization
-  owns. A personal account's board takes a classic token, which reaches everything the account can.
-  On an organization, an App can give each run a token that expires within an hour and reaches only
-  the repos it's given. The factory's PRs and comments then come from the App, not from the owner,
-  so the owner can approve them. The add-to-project Action can use an App of its own too, so no
-  personal token gets copied into each repo. Joe: "I don't see a lot of downside to moving to an
-  org."
-- Decided in: #154, in an interactive session that worked on #151.
-- Likely home: `AD`.
-
-**One board holds the issues of every project the factory runs on, both the ones the factory works
-and the ones the owner works by hand. The `factory` label on an issue says the factory may take it.
-The board opens on a view of every issue, with a column for each status. Its Factory and Mine views
-split the two kinds of work by the label. A project the factory doesn't run on has its own board.**
-- Why: Joe wants one place to see what's being worked on in every repo, "regardless of what repo is
-  using the factory". He also wants each issue on one board, not two. Splitting the boards by the
-  label puts issues on both, since a board's auto-add only ever adds an issue and never removes
-  one, so adding the label later leaves the issue on the manual board too. On one board, adding or
-  removing the label moves the issue between views, with the same status. A board has one Status
-  field, so every project on it uses the factory's statuses. A project that needs other statuses
-  can't share the board. The board opens on the view of every issue because the owner switching
-  between Factory and Mine to see everything got lost between the two. Factory and Mine stay, for
-  looking at one kind of work.
+**The `factory` label on an issue says the factory may take it. The board opens on a view of every
+issue, with a column for each status. Its Factory and Mine views split the factory's work from the
+owner's own by the label. A project the factory doesn't run on has its own board.**
+- Why: splitting the boards by the label would put issues on both, since a board's auto-add only
+  ever adds an issue and never removes one, so adding the label later leaves the issue on the
+  manual board too. On one board, adding or removing the label moves the issue between views, with
+  the same status. A board has one Status field, so every project on it uses the factory's
+  statuses. A project that needs other statuses can't share the board. The board opens on the view
+  of every issue because the owner switching between Factory and Mine to see everything got lost
+  between the two. Factory and Mine stay, for looking at one kind of work.
 - Decided in: #8, in an interactive session that planned #8, #64, #115 and #134. The label's name
   is from #136. The view of every issue that the board opens on is from #162.
-- Likely home: `FR` for the board, which changes the functional spec's terms Board and Project; `AD`
-  for one board across projects.
+- Likely home: `FR` for the board, which changes the functional spec's terms Board and Project.
 
 **The board's statuses are Backlog, Ready, Needs attention, In development, In review and Done. In
 development means someone is working on the issue, the owner or the factory. The `factory` label
@@ -1419,19 +1431,6 @@ is its default issue type Feature.**
 - Likely home: the issue types and labels in the factory's config (#137); the rules for each issue
   type in `plugin/skills/standards/github.md`.
 
-**When an issue's first child starts, its parent moves to In development, if the parent is in
-Backlog or Ready. In a run, the factory's code moves it. In a person's session, the agent does.
-After that, the owner moves the parent, and decides when it's done.**
-- Why: Joe: "I definitely don't want to leave parents in backlog, because then they just get lost
-  in the backlog." He wants to choose when a parent is done himself. It moves only from Backlog or
-  Ready so it never overrides a status the owner set, such as a parent parked back in Backlog. No
-  built-in workflow reacts to a child's status. A GitHub Action can't either, since the event for a
-  board item changing exists only for boards an organization owns, and Actions can't trigger on it.
-  So whatever moves the child moves the parent. A child the owner drags to In development on the
-  board doesn't move its parent.
-- Decided in: #136.
-- Likely home: `FR` for the run; `plugin/skills/standards/github.md` for a person's session.
-
 **The poller that starts runs (#10) only ever reads or changes issues that have the `factory`
 label.**
 - Why: Joe: "the poller should only ever interact with issues that have the factory tag." So it
@@ -1445,4 +1444,4 @@ decided yet.**
   the key as a repo secret, and the init script doesn't have the key. Both repos on the board are
   public.
 - Raised in: #151, in an interactive session.
-- Likely home: `TD`, with TD-19.
+- Likely home: the App section of `board/manual-settings.md`.

@@ -1,6 +1,7 @@
 ---
 status: active
 retired:
+issues: [101, 110, 111, 112, 172, 197, 198, 199, 200]
 ---
 
 # Testing a run's work
@@ -47,8 +48,9 @@ The factory's own code follows them too.
 `tests.md` says:
 
 - **Each test names the rule it checks.** That's the ID of a spec item, such as an `FR`, `TR`,
-  `TD` or `CS`, or the bug the test guards against. For example, FR-5 says the loop refuses a run
-  with fewer than 1 round. A test that passes 0 and checks for the refusal names FR-5.
+  `TD` or `CS`, or the bug the test guards against. For example, FR-26 says the factory refuses a
+  run whose number of rounds isn't a whole number of at least 1. A test that passes 0 and checks
+  for the refusal names FR-26.
 - **A test with no rule to name isn't written.** A test that checks a helper returns the same list
   it returns today names nothing, so it isn't written.
 - **How an acceptance test is written,** for phase 4. It's written before the work, from the
@@ -75,11 +77,10 @@ Then:
 
 ## Phase 2. Two rounds by default
 
-The factory's default number of rounds goes from 3 to 2. Round 1 reviews the work. Round 2 reviews
-only the fixes, as TR-4 already has it.
+The factory's default number of rounds is 2. Round 1 reviews the work. Round 2 reviews only the
+fixes, as TR-4 has it.
 
-- FR-32 holds the default of 2. It's a new item, not a change to the one with a default of 3,
-  since a different default changes the item's meaning.
+- FR-32 holds the default of 2.
 - Set `rounds = 2` in `factory.toml`, and change the tests that check the default.
 
 Why 2: Joe, "Maybe 2 rounds is fine, 1 for the fix and then 1 for reviewing the fixes." FR-32's
@@ -122,7 +123,7 @@ flowchart TD
     A[Planning session: settle what the tests call, write the issue and its acceptance tests] --> B[Push the tests to acceptance/issue-N]
     B --> C[Run starts: run branch from the default branch]
     C --> R{Does the acceptance branch touch a file the default branch has?}
-    R -- yes --> X[Run refused, issue to Needs attention]
+    R -- yes --> X[Run refused, issue and board as they were]
     R -- no --> D[Code: copy in the acceptance tests, commit them]
     D --> E[Code: run each file, list any that already pass]
     E --> F[Implementer: do the work]
@@ -183,16 +184,17 @@ each project's `Makefile` would still need a change, so `check` knows what to do
 
 ### The run
 
-1. **Taking the tests.** The workflow starts the run branch from the default branch, as it does
-   now. When the acceptance branch exists, it copies in each file that branch adds since it left
-   the default branch. It commits them as the run's first commit. Copying the files, not starting
-   from the acceptance branch, keeps the run on the latest default branch when the acceptance
-   branch is older.
-2. **Refusing a branch that touches other files.** The workflow refuses the run when the acceptance
-   branch changes or deletes a file the default branch has. It also refuses it when a file the
-   branch adds is now on the default branch too, such as one merged after the branch was pushed.
-   The refusal names the file. The issue goes to Needs attention, as for any run that ends without
-   a PR. The run checks that the tests are only new files, rather than trusting the planning session.
+1. **Refusing a branch that touches other files.** In the admission phase, the workflow refuses
+   the run when the acceptance branch changes or deletes a file the default branch has. It also
+   refuses it when a file the branch adds is now on the default branch too, such as one merged
+   after the branch was pushed. The refusal names the file, and the issue and the board stay as
+   they were (FR-77). The run checks that the tests are only new files, rather than trusting the
+   planning session.
+2. **Taking the tests.** The workflow starts the run branch from the default branch, as it does
+   now. When the implementation phase starts and the acceptance branch exists, it copies in each
+   file that branch adds since it left the default branch. It commits them as the run's first
+   commit. Copying the files, not starting from the acceptance branch, keeps the run on the latest
+   default branch when the acceptance branch is older.
 3. **Before the work.** The workflow runs `make test FILE=<path>` once for each acceptance test
    file. An exit code of 0 means the file passes, and anything else means it fails. Each file that
    already passes is listed in the PR's comment, as FR-72 says. It goes by file and exit code since test tools don't share an output format, so no one
@@ -227,8 +229,6 @@ FR-73, FR-74 and FR-75. The tasks that build them also make these changes:
   found no important finding. A test the implementer thinks is wrong still counts.
 - Replace FR-28, so a run with a failing acceptance test file doesn't show its PR as ready. Add an
   item next to FR-29, so it shows that the issue needs the owner.
-- Change FR-54 so it cites FR-65 as well, so the init script's new `Makefile` has the `test`
-  target a run needs.
 - Replace FR-59, so the init script says the new `Makefile`'s `test` target does nothing too.
 - In the standards' `project-contract.md`, add the `test` target, with the rules above.
 - The implementer's prompt says which files are the acceptance tests, that it can run them with

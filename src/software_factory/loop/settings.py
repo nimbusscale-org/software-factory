@@ -17,7 +17,7 @@ SETTINGS_FILE = "software-factory.toml"
 
 
 class SettingsError(Exception):
-    """A setting isn't valid, so the run doesn't start (FR-5, FR-26).
+    """A setting isn't valid, so the run is refused (FR-26).
 
     The message says why, in words for the owner.
     """

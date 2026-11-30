@@ -108,7 +108,7 @@ def test_implementer_that_stops_ends_the_run(remote: Path, tmp_path: Path) -> No
     with pytest.raises(RunEndedError, match="uv: No such file"):
         start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # TR-29, FR-13, FR-14.
+    # TR-31, FR-80, FR-13, FR-14.
     assert_ended_without_pr(github, "The implementer stopped, since it couldn't do a")
     assert_ended_without_pr(github, STOPPED_REASON)
     # FR-34.
@@ -133,7 +133,7 @@ def test_implementer_that_stops_in_a_rounds_answer_ends_the_run(
     with pytest.raises(RunEndedError, match="uv: No such file"):
         start_run(services(github, roles, remote, tmp_path / "home"), rounds=2)
 
-    # TR-29, FR-13, FR-14.
+    # TR-31, FR-80, FR-13, FR-14.
     assert not roles.turns
     assert_ended_without_pr(github, STOPPED_REASON)
     # FR-34.
@@ -155,7 +155,7 @@ def test_quality_reviewer_that_stops_ends_the_run(remote: Path, tmp_path: Path) 
     with pytest.raises(RunEndedError, match="refused by the permission rules"):
         start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # TR-29, FR-13, FR-14.
+    # TR-31, FR-80, FR-13, FR-14.
     assert_ended_without_pr(github, "The quality reviewer stopped, since it couldn't")
     assert_ended_without_pr(github, "was refused by the permission rules.")
 
@@ -198,7 +198,7 @@ def test_setup_that_fails_in_the_review_copy_ends_the_run(
     with pytest.raises(RunEndedError):
         start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # TR-24.
+    # TR-34, FR-80.
     assert_ended_without_pr(github, "`make setup` failed in the review copy")
     assert roles.prompts_of(QUALITY_REVIEWER) == []
 

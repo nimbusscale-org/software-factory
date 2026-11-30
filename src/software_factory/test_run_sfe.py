@@ -96,7 +96,7 @@ def test_only_the_owner_can_open_the_run_folder(tmp_path: Path) -> None:
     run_sfe(tmp_path, "", "example-org/example-repo", "1")
 
     folder = run_folder(tmp_path / "data" / "software-factory" / "runs")
-    # FR-39.
+    # FR-91.
     assert folder.stat().st_mode & 0o777 == 0o700
 
 

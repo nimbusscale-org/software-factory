@@ -1,10 +1,11 @@
 # GitHub work
 
 The standards for working with a project's GitHub issues, its board and its PRs: what each kind of
-issue holds, what a parent issue is, how an issue's title is written, how issues are linked, which
-issue type and labels an issue has, what the board's statuses mean, who moves an issue's status, how an issue is
-updated and closed, how a branch is named, how an issue's acceptance tests are pushed, and how a
-PR's title and description are written.
+issue holds, how an issue that follows a blueprint is recorded, what a parent issue is, how an
+issue's title is written, how issues are linked, which issue type and labels an issue has, what the
+board's statuses mean, who moves an issue's status, how an issue is updated and closed, how a branch
+is named, how an issue's acceptance tests are pushed, and how a PR's title and description are
+written.
 
 ## A task issue
 
@@ -31,8 +32,7 @@ Each spec item in Design or Acceptance criteria is listed by its ID and its text
 the issue was written, with nothing under it, such as its Why:
 
 ```markdown
-- **FR-27.** The quality reviewer shall mark each finding as an important finding, a pre-existing
-  finding, a nit or a finding to check.
+- **FR-3.** The reviewers shall each be a different agent from the implementer.
 ```
 
 List each item on its own, not a whole section by its section ID, so each one can be quoted.
@@ -87,6 +87,14 @@ has these two sections, in this order, each under a `##` heading of that name:
 
 *Why:* an interactive issue can be whatever the owner needs it to be, so its shape stays small. The
 owner is in the session, so the agent can ask about anything the issue doesn't say.
+
+## An issue that follows a blueprint
+
+Whoever opens an issue that follows a blueprint adds the issue's number to the blueprint's `issues`
+front matter field, in the same session. `blueprints.md` says what the field holds.
+
+*Why:* the field is how a reader of the blueprint finds where its work stands, and how retiring it
+checks that every issue is closed.
 
 ## A parent issue
 

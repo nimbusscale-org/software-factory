@@ -313,7 +313,7 @@ def test_failed_move_on_the_board_still_comments_on_the_issue() -> None:
 def test_pr_reply_that_doesnt_fit_its_schema_ends_the_run() -> None:
     github = FakeGitHub(issues=[TILES], broken={"CreatePullRequest"})
 
-    # TR-15.
+    # TR-33.
     with pytest.raises(GitHubError, match="doesn't fit its schema"):
         asyncio.run(open_pull_request(github, REPO, record(IMPORTANT), VERSION))
     assert github.board.status_of(TILES) is None
@@ -322,7 +322,7 @@ def test_pr_reply_that_doesnt_fit_its_schema_ends_the_run() -> None:
 def test_failure_after_the_pr_opens_says_the_pr_is_open() -> None:
     github = FakeGitHub(issues=[TILES], broken={"AddComment"})
 
-    # TR-15.
+    # TR-33.
     with pytest.raises(OpenedPullRequestError, match="opened its PR") as error:
         asyncio.run(open_pull_request(github, REPO, record(IMPORTANT), VERSION))
     [opened] = github.pull_requests

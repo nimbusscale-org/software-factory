@@ -33,7 +33,7 @@ class ResultModel(BaseModel):
     """A role's result schema (TD-10).
 
     Strict, so the check refuses what the JSON Schema the role gets refuses, such as a
-    line number given as text (TD-11).
+    line number given as text.
     """
 
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
@@ -55,7 +55,8 @@ class RoleDefinition[ResultT: ResultModel]:
     allowed_rules: tuple[str, ...]
     turn_cap: int
     result_model: type[ResultT]
-    # Why a result that fits the schema still ends the run, or None when it doesn't.
+    # Why a result that fits the schema still aborts the role's job, or None when it
+    # doesn't.
     ends_run: Callable[[ResultT], str | None] = never_ends_run
 
 
@@ -84,7 +85,9 @@ def role_options[ResultT: ResultModel](
             "preset": "claude_code",
             "append": definition.prompt,
         },
+        # Skill loads the factory standards, which every role reads for its task.
         tools=[*definition.tools, "Skill"],
+        # Skill(...) lets it load only the standards skill.
         allowed_tools=[*definition.allowed_rules, f"Skill({STANDARDS_SKILL})"],
         disallowed_tools=list(DENIED_COMMANDS),
         # Refuses each tool call the rules above don't allow, since no one is there
@@ -92,7 +95,8 @@ def role_options[ResultT: ResultModel](
         permission_mode="dontAsk",
         hooks=shell_limit_hooks(definition.tools, definition.allowed_rules),
         # No settings file and no CLAUDE.md, the project's or any other, so a role's
-        # instructions come only from its prompt and the factory plugin (AD-13).
+        # instructions come only from its prompt, Claude Code's own system prompt and
+        # the factory plugin (AD-13).
         setting_sources=[],
         # Meets AD-14. Only the standards skill, since any other skill would give the
         # role instructions that aren't the factory's (AD-13).
@@ -104,7 +108,10 @@ def role_options[ResultT: ResultModel](
         verbatim_prompts=True,
         # Meets FR-6.
         max_turns=definition.turn_cap,
-        # Meets TD-1 and TD-11.
+        # The role hands back its result as the Agent SDK's structured output, the SDK's
+        # own way to get a result in a set shape, so the workflow builds nothing of its
+        # own to get one (TR-1). The schema is generated from the role's Pydantic model,
+        # so the schema the role gets and the check the workflow runs can't drift apart.
         output_format={
             "type": "json_schema",
             "schema": definition.result_model.model_json_schema(),

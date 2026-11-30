@@ -53,7 +53,8 @@ async def review_diff(
 
 @asynccontextmanager
 async def review_copy(repo: Path, diff: ReviewDiff) -> AsyncIterator[Path]:
-    """A new folder that holds the review copy (TD-2), removed when the block ends.
+    """A new folder that holds the review copy (TD-28, TD-29), removed when the block
+    ends.
 
     `repo` is a clone of the project's repo that holds both of the diff's commits.
     """

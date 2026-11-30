@@ -86,7 +86,7 @@ class Review:
                 f"{answer}\nThe rest of the review is in a comment on the PR,"
                 f" {self.pull_request.url}\n"
             )
-        # The review took minutes, so its findings are kept even when GitHub fails.
+        # Meets FR-96.
         return (
             f"{answer}\nThe rest of the review couldn't be posted on the PR:"
             f" {self.comment_error}\n\nHere it is instead:\n\n{self.comment}"

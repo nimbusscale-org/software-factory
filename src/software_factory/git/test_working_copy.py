@@ -44,7 +44,7 @@ def test_run_branch_starts_from_the_default_branch(
 
     copy, branch = asyncio.run(run())
 
-    # TR-16.
+    # FR-87.
     assert copy.run_branch == branch == RUN_BRANCH
     # TR-3.
     assert copy.start == tip(author, "HEAD")
@@ -78,7 +78,7 @@ def test_later_run_leaves_an_earlier_run_branch_as_it_is(
 
     copy = asyncio.run(later_run())
 
-    # TR-16.
+    # FR-87.
     assert copy.run_branch == "factory/issue-7-20261124-213500"
     assert tip(remote, copy.run_branch) == copy.start
     assert tip(remote, RUN_BRANCH) == earlier_commit

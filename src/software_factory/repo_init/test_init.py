@@ -50,7 +50,7 @@ def test_init_sets_up_a_new_repo_through_a_pr(remote: Path, tmp_path: Path) -> N
     marketplace = settings["extraKnownMarketplaces"]["software-factory"]
     assert marketplace["source"]["repo"] == "nimbusscale-org/software-factory"
     assert settings["enabledPlugins"]["software-factory@software-factory"] is True
-    # FR-51, TD-15, TD-16, TD-19.
+    # FR-51.
     workflow = file_on(remote, INIT_BRANCH, WORKFLOW_FILE) or ""
     board = factory_config().board
     assert f"https://github.com/orgs/{board.owner}/projects/{board.number}" in workflow
@@ -80,7 +80,7 @@ def test_init_sets_up_a_new_repo_through_a_pr(remote: Path, tmp_path: Path) -> N
     assert {(x.name, x.color, x.description) for x in labels} == factory_labels()
     # FR-53.
     assert github.repo_to_set_up in github.board.repos
-    # FR-55, TD-20.
+    # FR-97, TD-20.
     assert set(github.operations) <= READS | REPO_WRITES | {"CreatePullRequest"}
     # FR-60.
     assert result.warnings == []

@@ -101,20 +101,25 @@ class ImplementerResult(ResultModel):
 
 
 def stopped_reason(result: ImplementerResult) -> str | None:
-    """Meets TR-29, in the first answer and in every round's answer."""
+    """Meets TR-31, in the first answer and in every round's answer."""
     if result.status == "stopped":
         return f"The implementer stopped, since it couldn't do a step: {result.reason}"
     return None
 
 
-# Meets TR-22.
+# Meets TR-22 and TR-36. Each one is also its own permission rule.
 IMPLEMENTER_TOOLS = (
+    # Read, Glob and Grep read the issue's docs and code.
     "Read",
     "Glob",
     "Grep",
+    # Edit and Write make the issue's changes.
     "Edit",
     "Write",
+    # Runs the project's checks and the doc check script on its change (TR-12).
     "Bash",
+    # WebSearch and WebFetch look up what the repo doesn't hold, such as a library's
+    # docs.
     "WebSearch",
     "WebFetch",
 )

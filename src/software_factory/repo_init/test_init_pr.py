@@ -79,7 +79,7 @@ def test_a_new_init_pr_gets_a_new_branch_and_leaves_the_old_one(
 
     result = init(github, remote, started_at=STARTED_AT + timedelta(days=1))
 
-    # TD-21.
+    # FR-58.
     new_branch = "factory/init-20261129-174613"
     assert result.pull_request is not None
     opened = next(
@@ -104,7 +104,7 @@ def test_while_the_pr_is_open_init_adds_to_its_branch(
 
     again = init(github, remote, started_at=STARTED_AT + timedelta(days=1))
 
-    # TD-21.
+    # FR-58.
     assert again.pull_request is not None
     assert first.pull_request is not None
     assert again.pull_request.url == first.pull_request.url

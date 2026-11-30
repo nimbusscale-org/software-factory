@@ -1,8 +1,11 @@
+<!-- Restates TD-27, FR-82, FR-83 and FR-84 for projects, which can't read the factory's specs. -->
+
 # Review rubric
 
-The rubric every reviewer labels each finding with (AD-15). Each reviewer's prompt names the labels
-it looks for, and the reviewer uses only those. The label decides whether the finding is fixed in
-the run, and it gives the finding its mark (FR-27). The rubric describes kinds of findings, not
+The rubric of finding labels every reviewer gives its findings. "Label" in this rubric always means
+a finding label. Each reviewer's prompt names the labels it looks for, and the reviewer uses only
+those. The label decides whether the finding is fixed in the run, and it gives the finding its
+mark. The rubric describes kinds of findings, not
 real cases, so a finding can be labeled with it without pointing to one. It works for any project.
 Where a label hangs on a fact about one project, such as who reads the app's text or what its
 threat model is, the rubric points to the project's own docs.
@@ -233,10 +236,10 @@ built.
 
 ## From a label to a mark
 
-Each finding the reviewer keeps gets the mark FR-27 asks for, from its label and from whether the
-change caused the problem. The change caused it when the problem is in a line the change adds or
-changes, or when the change makes an older problem worse or exposes it again. A problem in an
-unchanged line that the change only fails to fix was there before the change.
+Each finding the reviewer keeps gets a mark, from its label and from whether the change caused the
+problem. The change caused it when the problem is in a line the change adds or changes, or when the
+change makes an older problem worse or exposes it again. A problem in an unchanged line that the
+change only fails to fix was there before the change.
 
 | Label | The change caused it | It was there before |
 |---|---|---|
@@ -252,4 +255,5 @@ comment (FR-25). If a doc note always went to the implementer, it would be no di
 A note that turns out to matter moves to a fix label, and the route for notes stays the same.
 
 Among the labels, only D1 and a note about an older problem drop a candidate. Each reviewer's
-prompt also drops a candidate that an earlier round already raised.
+prompt also drops a candidate that an earlier round already raised, when that finding was declined
+or wasn't given to the implementer.

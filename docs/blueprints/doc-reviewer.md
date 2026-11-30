@@ -9,7 +9,7 @@ A blueprint, written to build from before the code exists. Once the code is buil
 and the status above says so.
 
 It plans the build of the doc reviewer, and the changes that let a round run more than one
-reviewer. It also plans TR-29 for the implementer and the quality reviewer, since phase 3 builds it
+reviewer. It also plans TR-31 for the implementer and the quality reviewer, since phase 3 builds it
 for the doc reviewer. Each phase below is built as its own task issue. Where this blueprint and a
 spec disagree, the spec wins.
 
@@ -18,7 +18,7 @@ spec disagree, the spec wins.
 Today the implementer checks its own doc changes with `reviewing.md`, and no separate agent checks
 them. The quality reviewer checks only whether the code works. The specs now name two reviewers,
 the quality reviewer and the doc reviewer, and give the rules they share: FR-61, FR-62, FR-63,
-FR-27, AD-15, CS-8, CS-9, TR-21, TR-28, TD-12, TD-22 and TD-23.
+FR-82, TD-27, CS-8, TR-36, TR-21, TD-12, TD-22 and TD-23.
 
 The decisions whose home is the code or the standards are in
 `docs/blueprints/factory-spec-notes.md`, under three headings: "Reviewers in a round", "The review
@@ -28,7 +28,7 @@ an entry into its home, it deletes the entry from the notes in the same change.
 ## The order
 
 Phases 1, 2 and 4 can be built in any order. Phase 3 needs phase 1, since the doc reviewer's prompt
-names labels the rubric defines. It also needs phase 2, since TR-28 lets the doc reviewer run the
+names labels the rubric defines. It also needs phase 2, since TR-36 lets the doc reviewer run the
 doc check script but not the pipeline the history check for comments uses today. Phase 5 needs
 phases 3 and 4. Phase 6 needs none of the others.
 
@@ -44,7 +44,7 @@ flowchart LR
 ## Phase 1. The shared rubric
 
 Turn `plugin/skills/standards/review-rubric.md` into the rubric every reviewer labels its findings
-with (AD-15). Write into it every entry under "The review rubric" in the notes, and the entry "The
+with (TD-27). Write into it every entry under "The review rubric" in the notes, and the entry "The
 doc reviewer checks code comments. The quality reviewer doesn't look at the doc standards" under
 "Reviewers in a round".
 
@@ -99,7 +99,7 @@ Then:
 - **The script's docstring** says the history check covers comment lines in source files, as well
   as the specs.
 
-CS-7 holds: the script still runs on Python 3.10 with only the standard library.
+AD-16 holds: the script still runs on Python 3.10 with only the standard library.
 
 Done when the script, run on a branch that adds a comment holding `no longer` to a Python file,
 prints a `SIGNAL` line for it with its line number, and prints nothing for that line on a branch
@@ -117,7 +117,7 @@ entry on the history check, and phases 4 and 5 build the rest.
 
 `src/software_factory/prompts/doc-reviewer.md`, the factory's own, started from `reviewing.md`. It
 names the review target the same way the quality reviewer's prompt does, since its review copy is
-built the same way (TD-2). It has these steps:
+built the same way (TD-28, TD-29). It has these steps:
 
 1. **Read the standards.** Load the `software-factory:standards` skill. Read `reviewing.md`,
    `code-comments.md` and `review-rubric.md` in full, and each file their checks point to, such as
@@ -125,7 +125,7 @@ built the same way (TD-2). It has these steps:
    project has, as the quality reviewer's prompt says.
 2. **Get the diff,** with `git diff HEAD`, and run the doc check script with
    `python3 /factory/plugin/skills/standards/check_docs.py docs HEAD`. It answers `"stopped"` when
-   it can't get the diff or the script fails to run, which meets TR-29.
+   it can't get the diff or the script fails to run, which meets TR-31.
 3. **Do the checks** in `reviewing.md`, and in "Checking comments" in `code-comments.md`, on the
    review diff. It leaves out every check of whether the code does what the docs say, such as
    grepping the docs for the names of the code the change touched. That's the purpose reviewer's
@@ -159,7 +159,7 @@ candidate.
 - **Model:** Opus (AD-8), with the effort the notes' entry on its effort gives.
 - **Tools:** Read, Grep, Glob and Bash. No tool that edits.
 - **Permission rules:** the shell runs only `Bash(git diff:*)` and
-  `Bash(python3 /factory/plugin/skills/standards/check_docs.py:*)` (TR-28). Today a role's allowed
+  `Bash(python3 /factory/plugin/skills/standards/check_docs.py:*)` (TR-36). Today a role's allowed
   tools are its tools, so `RoleDefinition` needs a field for its allowed rules apart from its
   tools. The quality reviewer's allowed rules stay as they are.
 - **Turn cap:** `doc_reviewer` in `[settings.turn_caps]` in `src/software_factory/factory.toml`,
@@ -213,8 +213,8 @@ In each round, in `src/software_factory/loop/rounds.py`:
    The doc reviewer's review copy has no project setup.
 3. **Give each reviewer only its own earlier findings** (TR-21), marked as TR-10 and TR-20 say.
    `Kept` keeps each finding's reviewer, so `reviewer_message` can pick them.
-4. **Stop the others when one ends the run.** When a reviewer's result ends the run (TR-2, FR-7),
-   or TR-24 ends it, the workflow stops the other reviewers in the round. A comment where the
+4. **Stop the others when one ends the run.** When a reviewer's result ends the run (TR-30, FR-81),
+   or TR-34 ends it, the workflow stops the other reviewers in the round. A comment where the
    workflow starts them says why, from the notes' entry. The agent list holds an entry for each
    reviewer it stopped, which says the workflow stopped it (FR-46).
 5. **Number the findings** across the round, the quality reviewer's first, then the doc reviewer's
@@ -229,7 +229,7 @@ list without a change to the steps.
 In the review command, in `src/software_factory/review/review.py`:
 
 - **Run every reviewer** on the PR's review diff, at the same time, each in its own review copy, as
-  a round does. When TR-27 ends the review command, it stops the doc reviewer first.
+  a round does. When TR-34 ends the review command, it stops the doc reviewer first.
 - **Number, print and post** across both reviewers' findings (FR-48, FR-49). The comment's opening
   line and the message for no important finding name the reviewers, not the quality reviewer.
 
@@ -241,24 +241,24 @@ each round, and `bash tools/check-code.sh` passes.
 
 ## Phase 6. Every role stops when the factory fails it
 
-Have the implementer and the quality reviewer carry out TR-29, as phase 3 has the doc reviewer do.
+Have the implementer and the quality reviewer carry out TR-31, as phase 3 has the doc reviewer do.
 
 - **The implementer's result** gains `status` and `reason`, as the quality reviewer's result has
   them. `status` is `"done"` or `"stopped"`. When it's `"stopped"`, `reason` says which step it
   couldn't do and what failed, such as the refused tool call or what the command printed. The
   implementer's `ends_run` ends the run on a `"stopped"` result, in the first answer and in every
-  round's answer. The run then ends as TR-2's does: the run's work goes on a branch (FR-34), and
+  round's answer. The run then ends as TR-30's does: the run's work goes on a branch (FR-34), and
   the issue moves to Needs attention with the reason (FR-13, FR-14).
 - **The implementer's prompt,** `src/software_factory/prompts/implementer.md`, says to stop in
-  each case TR-29 names, such as `make check` not running at all. It says a check that runs and
+  each case TR-31 names, such as `make check` not running at all. It says a check that runs and
   fails because of the work, such as a failing test, isn't a reason to stop, since fixing it is
   part of the work.
 - **The quality reviewer's prompt** widens its `"stopped"` from a diff it can't get to every case
-  TR-29 names, such as a command it runs to settle a candidate that fails to run. A test that runs
+  TR-31 names, such as a command it runs to settle a candidate that fails to run. A test that runs
   and fails because of the change stays a candidate.
 - **Each view file** is written again with `uv run write-role-views` (CS-6).
 - **The review command** already ends without a review on a reviewer's `"stopped"` result, since
-  it ends on every `RoleFailedError`. A test shows it for TR-29 and FR-64.
+  it ends on every `RoleFailedError`. A test shows it for TR-31 and FR-64.
 
 Done when a run whose implementer hands back `"stopped"` ends with the issue in Needs attention and
 its comment giving the reason, the same for the quality reviewer, the review command ends and says
