@@ -89,5 +89,5 @@ def quality_reviewer(review_target: str) -> RoleDefinition[QualityReviewerResult
         allowed_rules=QUALITY_REVIEWER_TOOLS,
         turn_cap=factory_config().settings.turn_caps.quality_reviewer,
         result_model=QualityReviewerResult,
-        ends_run=stopped_reason,
+        aborts_job=stopped_reason,
     )

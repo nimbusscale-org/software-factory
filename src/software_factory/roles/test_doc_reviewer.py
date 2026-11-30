@@ -122,16 +122,16 @@ def reviewer_result(status: str) -> DocReviewerResult:
     )
 
 
-def test_stopped_result_ends_the_run_and_says_why() -> None:
-    reason = doc_reviewer(UNCOMMITTED_CHANGES).ends_run(reviewer_result("stopped"))
+def test_stopped_result_aborts_the_job_and_says_why() -> None:
+    reason = doc_reviewer(UNCOMMITTED_CHANGES).aborts_job(reviewer_result("stopped"))
 
     # TR-31.
     assert reason is not None
     assert "The doc check script failed to run: no python3." in reason
 
 
-def test_done_result_doesnt_end_the_run() -> None:
-    reason = doc_reviewer(UNCOMMITTED_CHANGES).ends_run(reviewer_result("done"))
+def test_done_result_doesnt_abort_the_job() -> None:
+    reason = doc_reviewer(UNCOMMITTED_CHANGES).aborts_job(reviewer_result("done"))
 
     # TR-31.
     assert reason is None

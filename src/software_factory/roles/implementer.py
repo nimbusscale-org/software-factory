@@ -133,5 +133,5 @@ IMPLEMENTER = RoleDefinition(
     allowed_rules=IMPLEMENTER_TOOLS,
     turn_cap=factory_config().settings.turn_caps.implementer,
     result_model=ImplementerResult,
-    ends_run=stopped_reason,
+    aborts_job=stopped_reason,
 )

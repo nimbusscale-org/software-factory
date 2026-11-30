@@ -96,9 +96,7 @@ def test_command_says_why_a_run_ended(
 ) -> None:
     error, message = case
     monkeypatch.setattr(command, "run", fake_run(error))
-    monkeypatch.setattr(
-        sys, "argv", ["implementation-loop", "example-org/example-repo", "7"]
-    )
+    monkeypatch.setattr(sys, "argv", ["run", "example-org/example-repo", "7"])
 
     with pytest.raises(SystemExit) as exited:
         command.main()
@@ -110,9 +108,7 @@ def test_command_prints_the_pr(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(command, "run", fake_run(pull_request()))
-    monkeypatch.setattr(
-        sys, "argv", ["implementation-loop", "example-org/example-repo", "7"]
-    )
+    monkeypatch.setattr(sys, "argv", ["run", "example-org/example-repo", "7"])
 
     command.main()
 
