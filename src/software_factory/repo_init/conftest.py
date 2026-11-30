@@ -1,10 +1,12 @@
 import asyncio
+import os
 import shutil
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from software_factory.conftest import run_git
+from software_factory.git.command import REPO_ENV_VARS
 from software_factory.git.working_copy import Remote
 from software_factory.github.api import Repo
 from software_factory.repo_init import command
@@ -49,6 +51,7 @@ def file_on(remote: Path, ref: str, path: str) -> str | None:
     """The file as it stands on `ref`, or None when it's missing.
 
     Not git() from the workflow's code, which drops the last newline of what git prints.
+    So it leaves out REPO_ENV_VARS itself, as git() does.
     """
 
     async def show() -> str | None:
@@ -56,9 +59,15 @@ def file_on(remote: Path, ref: str, path: str) -> str | None:
         if executable is None:
             message = "git isn't on the PATH."
             raise FileNotFoundError(message)
+        environment = {
+            name: value
+            for name, value in os.environ.items()
+            if name not in REPO_ENV_VARS
+        }
         process = await asyncio.create_subprocess_exec(
             *(executable, "show", f"{ref}:{path}"),
             cwd=remote,
+            env=environment,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL,
         )
