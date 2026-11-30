@@ -66,10 +66,9 @@ async def init_repo(graphql: GraphQL, request: InitRequest) -> InitResult:
     warnings = repo_warnings(found)
     open_one = open_init_pull_request(found)
     pull_request: PullRequest | None = open_one
-    # With none of its PRs open, the init script makes a new branch for its PR, so it
-    # never force pushes. Force pushing isn't good practice. With a new branch for each
-    # of its PRs, nothing is ever overwritten, so no force push is needed. While one of
-    # its PRs is open, it adds its commits to that PR's branch.
+    # A new branch for each of the init script's PRs, so nothing is ever overwritten and
+    # it never force pushes, which isn't good practice. While one of its PRs is open, it
+    # adds its commits to that PR's branch.
     branch = (
         init_branch_name(request.started_at)
         if open_one is None

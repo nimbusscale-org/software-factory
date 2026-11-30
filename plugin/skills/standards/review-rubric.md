@@ -1,9 +1,11 @@
+<!-- Restates TD-27, FR-82, FR-83 and FR-84 for projects, which can't read the factory's specs. -->
+
 # Review rubric
 
-The rubric of finding labels every reviewer gives its findings (TD-27). "Label" in this rubric
-always means a finding label. Each reviewer's prompt names the labels it looks for, and the
-reviewer uses only those. The label decides whether the finding is fixed in the run, and it gives
-the finding its mark (FR-82). The rubric describes kinds of findings, not
+The rubric of finding labels every reviewer gives its findings. "Label" in this rubric always means
+a finding label. Each reviewer's prompt names the labels it looks for, and the reviewer uses only
+those. The label decides whether the finding is fixed in the run, and it gives the finding its
+mark. The rubric describes kinds of findings, not
 real cases, so a finding can be labeled with it without pointing to one. It works for any project.
 Where a label hangs on a fact about one project, such as who reads the app's text or what its
 threat model is, the rubric points to the project's own docs.
@@ -88,7 +90,7 @@ not back and forth between agents.
 ## Dropped
 
 A dropped finding isn't sent to anyone in the run. It goes in the result's list of dropped
-candidates, with the reason (FR-84).
+candidates, with the reason, so the owner can check the call.
 
 - **D1: the claim is false.** It covers a claim about a doc as well as one about the code. For
   example, the finding describes a failure that the code's own checks make impossible. The failure
@@ -234,13 +236,16 @@ built.
 
 ## From a label to a mark
 
-FR-82 gives each finding its mark, from the kind of problem its label names and whether the change
-caused the problem. A fix label names a problem, not a minor one. A note label names a minor
-problem. V1 and V2 name a problem only the owner can settle.
-
-The change caused a problem when the problem is in a line the change adds or changes, or when the
+Each finding the reviewer keeps gets a mark, from its label and from whether the change caused the
+problem. The change caused it when the problem is in a line the change adds or changes, or when the
 change makes an older problem worse or exposes it again. A problem in an unchanged line that the
 change only fails to fix was there before the change.
+
+| Label | The change caused it | It was there before |
+|---|---|---|
+| A fix label | Important finding | Pre-existing finding |
+| A note label | Nit | Dropped |
+| V1 or V2 | Finding to check | Finding to check |
 
 A note about a problem that was there before is dropped, with "a note about an older problem" as
 its reason. A note about a problem the change caused is always a nit, however small or unlikely it
@@ -249,5 +254,6 @@ implementer only in a round with an important finding (FR-23), and otherwise wai
 comment (FR-25). If a doc note always went to the implementer, it would be no different from a fix.
 A note that turns out to matter moves to a fix label, and the route for notes stays the same.
 
-Among the labels, only D1 and a note about an older problem drop a candidate. A candidate that an
-earlier round already raised is dropped too (FR-83).
+Among the labels, only D1 and a note about an older problem drop a candidate. Each reviewer's
+prompt also drops a candidate that an earlier round already raised, when that finding was declined
+or wasn't given to the implementer.

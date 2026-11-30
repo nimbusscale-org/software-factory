@@ -126,7 +126,7 @@ Each finding holds:
 - the problem, and for a finding to check, what to check and how
 - a concrete case where it goes wrong
 - its label from the review rubric, and why that label fits
-- the mark FR-27 gives it
+- the mark FR-82 gives it
 
 Each dropped candidate holds its file and line, what it claimed, its label, which of the review
 rubric's two reasons for dropping it applies, and why.
@@ -146,7 +146,7 @@ Each role is its own agent, so the workflow sets its tools and permissions when 
 - **Setup and cleanup.** Each run makes a new run branch, and leaves the branches of earlier runs
   on the issue as they are (FR-87). When a run ends, the workflow removes the run's worktree
   (TR-8). The branch stays in the clone, so the owner can look at the work of a run that ended
-  without a PR, until the issue is closed (FR-88).
+  without a PR, until the issue is closed.
 
 ## The board
 

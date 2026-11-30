@@ -1369,8 +1369,8 @@ decisions on open points (FR-20), or does both, isn't decided yet.**
 ## The factory board
 
 **The `factory` label on an issue says the factory may take it. The board opens on a view of every
-issue, with a column for each status. Its Factory and Mine views split the two kinds of work by the
-label. A project the factory doesn't run on has its own board.**
+issue, with a column for each status. Its Factory and Mine views split the factory's work from the
+owner's own by the label. A project the factory doesn't run on has its own board.**
 - Why: splitting the boards by the label would put issues on both, since a board's auto-add only
   ever adds an issue and never removes one, so adding the label later leaves the issue on the
   manual board too. On one board, adding or removing the label moves the issue between views, with

@@ -34,7 +34,7 @@ mutation CreatePullRequest(
 NONE = "None."
 
 
-# Meets FR-27.
+# Meets FR-82.
 type Mark = Literal["important", "pre_existing", "nit", "to_check"]
 
 

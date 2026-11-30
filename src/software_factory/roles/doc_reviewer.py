@@ -41,7 +41,7 @@ class DocFinding(ResultModel):
     line: int
     label: str
     label_reason: str
-    # Meets FR-27. A finding to check goes in `to_check` or `questions` instead.
+    # Meets FR-82. A finding to check goes in `to_check` or `questions` instead.
     mark: Literal["important", "pre_existing", "nit"]
     problem: str
     failure_case: str
@@ -53,7 +53,7 @@ class DocToCheck(ResultModel):
     file: str
     line: int
     label: Literal["V1"]
-    # Meets FR-27.
+    # Meets FR-82.
     mark: Literal["to_check"]
     problem: str
     what_to_check: str
@@ -63,7 +63,7 @@ class DocQuestion(ResultModel):
     file: str
     line: int
     label: Literal["V2"]
-    # Meets FR-27.
+    # Meets FR-82.
     mark: Literal["to_check"]
     source_text: str
     unclear: str

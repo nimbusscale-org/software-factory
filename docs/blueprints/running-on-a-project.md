@@ -40,9 +40,8 @@ in its CLAUDE.md.
 - **Project contract.** What a project's repo must hold for the factory to run on it.
 - **Factory plugin.** The Claude Code plugin that holds the factory's standards.
 
-SFE is in the technical spec's Terms, and factory version in the functional spec's, since FR-33
-names it. Phase 4 adds factory plugin to the functional spec's Terms, and phase 2 adds project
-contract.
+SFE is in the technical spec's Terms. FR-92 gives each run its factory version. Factory plugin
+and project contract are in the functional spec's Terms.
 
 ## The order
 

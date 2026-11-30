@@ -5,7 +5,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 
 ## F-SEC-1. Terms
 
-- **Abort.** A job aborts when it can't hand back its output.
+- **Abort.** A job aborts when it ends without an output the factory can use.
 - **Acceptance branch.** The branch on GitHub that holds an issue's acceptance tests.
 - **Acceptance test.** A test of one of an issue's acceptance criteria, written before a run on the
   issue starts.
@@ -137,11 +137,8 @@ run's first round.
 *Why:* the doc reviewer checks code comments as well as the specs, so a round that changes only code
 still has docs for it to check.
 
-**FR-27.** The reviewers shall each mark each finding they report as an important finding, a
-pre-existing finding, a nit or a finding to check.
-
-**FR-82.** The reviewers shall each mark each problem they find, or make it a dropped candidate, as
-this table shows, from the kind of problem its finding label names and whether the reviewed work
+**FR-82.** Where neither FR-71 nor FR-83 applies, the reviewers shall each mark each problem they
+find, or make it a dropped candidate, as this table shows, from the kind of problem its finding label names and whether the reviewed work
 caused it.
 
 | The finding label names | The work added the problem, made it worse or exposed it again | The problem was there before, and the work left it as it was |
@@ -156,14 +153,15 @@ finding to check.
 *Why:* the implementer can't change an acceptance test, so only the owner can fix one.
 
 **FR-83.** When a reviewer finds a problem that one of its findings from an earlier round of the
-run already reported, the reviewer shall make it a dropped candidate, not a finding.
+run already reported, and that finding was declined or wasn't given to the implementer, the
+reviewer shall make it a dropped candidate, not a finding.
 
 **FR-84.** The reviewers shall each hand back each of their dropped candidates, with the reason it
 was dropped.
 
 *Why:* the owner can then check each call to drop a candidate.
 
-**FR-23.** When a round's review reports an important finding, the factory shall give the
+**FR-23.** When a review in a round reports an important finding, the factory shall give the
 implementer only the round's important findings and nits, not its pre-existing findings.
 
 *Why:* a pre-existing finding is about code the issue didn't ask to change. Each fix of one widens
@@ -182,11 +180,11 @@ back as the run's first commit has it.
 **FR-69.** When the implementer thinks an acceptance test is wrong, the implementer shall say which
 test and why.
 
-**FR-70.** While an acceptance test file fails, when a round's review ends, the factory shall give
+**FR-70.** While an acceptance test file fails, when a round's reviews end, the factory shall give
 the implementer each failing acceptance test file, with its output.
 
-**FR-24.** When a round's review reports no important finding, the factory shall make that round
-the run's last.
+**FR-24.** When no review in a round reports an important finding, the factory shall make that
+round the run's last.
 
 **FR-10.** While the run has rounds left, when a round ends, the factory shall start the next
 round.

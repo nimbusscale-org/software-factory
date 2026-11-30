@@ -19,7 +19,7 @@ RUN apt-get update \
 COPY --from=ghcr.io/astral-sh/uv:0.9.21 /uv /usr/local/bin/uv
 
 # Node 24, with its npm, and Python 3.14 for the projects to use, apart from the factory's own
-# Python, since the projects the factory runs on need them (FR-1). Debian's nodejs package isn't
+# Python, since the projects the factory runs on need them. Debian's nodejs package isn't
 # Node 24.
 ARG NODE_VERSION=24.21.0
 RUN case "$(dpkg --print-architecture)" in \

@@ -106,7 +106,8 @@ GitHub Free.
 *Why:* GitHub's API lets a GitHub App reach only a board an organization owns, and an App's token
 expires within an hour and reaches only the repos it's given.
 
-**AD-18.** One board holds the issues of every project the factory runs on.
+**AD-18.** One board holds the issues of every project the factory runs on, both the ones the
+factory works and the ones the owner works by hand.
 
 *Why:* the owner has one place to see what's being worked on in every repo, and each issue is on
 one board, not two.
@@ -263,7 +264,7 @@ tests write, then can't reach another reviewer's review copy. There, `git diff` 
 script would take them for part of the review diff.
 
 **TD-27.** Every reviewer labels its findings with one set of finding labels, each defined once, by
-the kind of problem it names. This meets FR-27 and FR-82.
+the kind of problem it names. This meets FR-82.
 
 *Why:* a reviewer with a rule for each finding label marks findings more consistently than one that
 only picks among the marks. A kind of finding then has one definition, and one way to say why it
@@ -305,8 +306,8 @@ written where every agent can read it, not in Claude Code's memory.
 round's findings, the implementer shall run the project's checks, and the checks the factory
 standards give for its change.
 
-**TR-13.** When the implementer's own check finds a problem its change caused, the implementer shall
-fix it before it hands back its result, unless the factory standards say the problem isn't the
+**TR-13.** When the checks TR-12 calls for find a problem the implementer's change caused, the
+implementer shall fix it before it hands back its result, unless the factory standards say the problem isn't the
 implementer's to fix.
 
 **TD-3.** The implementer keeps one session for the whole run, and resumes it in each round. This
