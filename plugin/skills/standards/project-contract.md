@@ -1,3 +1,6 @@
+<!-- Restates FR-26, FR-35, FR-36, FR-37, FR-38, FR-79, FR-80, TR-23, TR-34 and AD-13 for projects,
+which can't read the factory's specs. -->
+
 # Project contract
 
 What a project's repo must hold for the software factory to run on it. When a run starts, the

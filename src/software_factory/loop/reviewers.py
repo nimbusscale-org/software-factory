@@ -112,9 +112,9 @@ async def run_reviewers[KeptT](
     in the order of REVIEWERS, and hands back what `keep` hands back.
     """
     ended: dict[str, Review] = {}
-    # The reviewers run at the same time (TD-22). When one reviewer ends the run, or
-    # the review command's review, the task group stops the other reviewers, since
-    # the run is over and their work can't be used.
+    # The reviewers run at the same time (TD-22). When one reviewer's job aborts, which
+    # ends the run or the review command's review (FR-80, FR-95), the task group stops
+    # the other reviewers, since their work can't be used.
     try:
         async with asyncio.TaskGroup() as group:
             for reviewer in REVIEWERS:
@@ -127,7 +127,7 @@ async def run_reviewers[KeptT](
         error = group_error.exceptions[0]
     else:
         return keep(in_order(ended))
-    # A review that ended before another reviewer ended the run is kept too, so the
+    # A review that ended before another reviewer's job aborted is kept too, so the
     # run folder still holds it (FR-63).
     keep(in_order(ended))
     # Raised outside the except block, since a raise in it needs a `from`, which would

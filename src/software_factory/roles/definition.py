@@ -55,7 +55,8 @@ class RoleDefinition[ResultT: ResultModel]:
     allowed_rules: tuple[str, ...]
     turn_cap: int
     result_model: type[ResultT]
-    # Why a result that fits the schema still ends the run, or None when it doesn't.
+    # Why a result that fits the schema still aborts the role's job, or None when it
+    # doesn't.
     ends_run: Callable[[ResultT], str | None] = never_ends_run
 
 

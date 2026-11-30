@@ -42,12 +42,12 @@ flowchart TD
    development, as "The board" below says.
 3. **Set up.** The workflow keeps one clone of each project's repo on the machine it runs on, and
    makes it on the project's first run. For each run, it adds a new git worktree from that clone,
-   as the working copy, on a new run branch (TR-16). The run branch starts from the project's
+   as the working copy, on a new run branch (FR-87). The run branch starts from the project's
    default branch, and is named `factory/issue-<number>-<time the run started>`, with the time in
    UTC, such as `factory/issue-79-20261124-213000`.
 4. **The work.** The workflow starts the implementer in a new session, with the issue's body
    (FR-2, TR-22). The implementer does the work, checks its own change, and fixes the problems its
-   change caused (TR-12, TR-13). It hands back its result as structured output (TD-1).
+   change caused (TR-12, TR-13). It hands back its result as structured output.
 5. **Commit.** The workflow checks the result against the implementer's result schema (TR-1). It
    commits, with the message from the result (TD-7, TD-9, TD-8).
 6. **The rounds.** The first round starts when the work is committed (FR-8). Each round has
@@ -55,7 +55,7 @@ flowchart TD
    1. **Review diff.** The workflow builds the round's review diff. In the first round, it's
       everything from where the run branch started to the latest commit (TR-3). In a later round,
       it's from the commit the previous round reviewed to the latest commit (TR-4).
-   2. **Review copy.** The workflow builds the round's review copy (TD-2) in a new folder. It
+   2. **Review copy.** The workflow builds the round's review copy (TD-28, TD-29) in a new folder. It
       copies in the files as they stood at the commit the review diff starts from, commits them
       with a plain message such as "base", and then copies in the files at the latest commit
       without committing them.
@@ -89,8 +89,8 @@ reason in an interactive session while reviewing the PR. That session adds each 
 the run branch, so the reasons merge with the PR.
 
 **When a step fails.** When a role hands back no result, or one that doesn't fit its schema, the
-workflow ends the run (TR-2). So does a role that reaches its turn cap (FR-7), a reply from
-GitHub that doesn't fit its schema (TR-15), and a git command that fails (TR-18). The Agent SDK's `max_turns` option sets the cap, and a
+workflow ends the run (TR-30). So does a role that reaches its turn cap (FR-81), a reply from
+GitHub that doesn't fit its schema (TR-33), and a git command that fails (TR-32). The Agent SDK's `max_turns` option sets the cap, and a
 role that reaches it ends with an error result and no structured output. A run that ends without a
 PR moves the issue to Needs attention, with a comment that gives the reason (FR-14).
 
@@ -100,7 +100,7 @@ PR moves the issue to Needs attention, with a comment that gives the reason (FR-
 |---|---|---|
 | Session | One for the whole run, resumed each round (TD-3) | A new one each round (TR-6) |
 | Gets | The issue's body, then each round's important findings and nits | The issue's body, the review diff, earlier findings |
-| Can use | The working copy, web search and web fetch (TR-22) | The review copy (TD-2) |
+| Can use | The working copy, web search and web fetch (TR-22) | The review copy (TD-28, TD-29) |
 | Changes | The working copy | Nothing |
 | Hands back | The text for the PR's description and a commit message | The round's findings and dropped candidates |
 
@@ -144,9 +144,9 @@ Each role is its own agent, so the workflow sets its tools and permissions when 
   and `git commit` too (TD-7). It starts with no GitHub token in its environment. A shell can still
   get around these, as AD-7's accepted gap says, until roles run in containers (#10).
 - **Setup and cleanup.** Each run makes a new run branch, and leaves the branches of earlier runs
-  on the issue as they are (TR-16). When a run ends, the workflow removes the run's worktree
+  on the issue as they are (FR-87). When a run ends, the workflow removes the run's worktree
   (TR-8). The branch stays in the clone, so the owner can look at the work of a run that ended
-  without a PR, until the issue is closed (TR-19).
+  without a PR, until the issue is closed (FR-88).
 
 ## The board
 
@@ -176,14 +176,14 @@ config.
 The factory has a default for every setting: the number of rounds is 2 (FR-32), and each role has a
 turn cap (FR-6), 100 turns for each role to start with. A turn cap counts each time a role is
 started or resumed, as the Agent SDK's `max_turns` option does. The command refuses a number of
-rounds below 1 (FR-5), and any setting that isn't valid (FR-26). A project can set any of them in a
+rounds below 1, and any setting that isn't valid (FR-26). A project can set any of them in a
 config file in its repo. When the file, or a setting in it, is missing, the workflow uses the
 default.
 
 ## The quality reviewer's prompt
 
 The prompt is in `src/software_factory/prompts/quality-reviewer.md`. It starts from road-trip-agent's
-reviewer (AD-11), the `review-pr` skill in that repo's `.claude/skills/review-pr/SKILL.md`. It labels
+reviewer, the `review-pr` skill in that repo's `.claude/skills/review-pr/SKILL.md`. It labels
 each finding with the review rubric in `docs/standards/review-rubric.md`, which starts from
 road-trip-agent's `design/review-rubric.md`. It keeps the skill's angles A to C, and its step that
 checks each candidate against the code, then labels it. It changes the skill in these ways:
@@ -200,7 +200,7 @@ checks each candidate against the code, then labels it. It changes the skill in 
   the checks it made look like checks it never made.
 - **It reviews the target its caller names,** on a line at the top of the prompt, in place of the
   skill's steps for reading the PR. The workflow names the changes not yet committed in the review
-  copy (TD-2). Run by hand, the same prompt can review another target, such as a branch against
+  copy (TD-28, TD-29). Run by hand, the same prompt can review another target, such as a branch against
   `main`.
 - **It doesn't read GitHub** (AD-7). The workflow gives it the issue's body and the earlier
   findings, with each declined finding marked (TR-21, TR-10), in place of the skill's script that
@@ -220,7 +220,7 @@ checks each candidate against the code, then labels it. It changes the skill in 
 - **The SDK can report success with no result.** A role can end without a valid structured
   output. The result message then has `subtype: "success"` and `is_error: false`, but
   `structured_output` is `null`. The code that reads a role's result treats that as no result
-  (TR-2). Its home is a comment on that code, with a test that uses a saved response showing it.
+  (TR-30). Its home is a comment on that code, with a test that uses a saved response showing it.
 
 ## From the sources
 
@@ -232,7 +232,7 @@ checks each candidate against the code, then labels it. It changes the skill in 
 - **road-trip-agent's code review,** in its `design/code-review.md`. Its reviewer hands back
   findings as JSON checked against a schema, and code posts them. Its reviewer was its own
   prompt, built from the stock prompt at `high` and tuned for that project, with a rubric of its
-  own. The factory's starts from that reviewer and rubric, made to work for any project (AD-11). It gets a list of its earlier
+  own. The factory's starts from that reviewer and rubric, made to work for any project. It gets a list of its earlier
   findings, and doesn't raise one twice. When every finding was fixed, one PR went seven rounds,
   since each fix gave the next review new lines to find things in. Its fixer confirms a finding
   against the code before fixing it, and checks a suggested fix before applying it.

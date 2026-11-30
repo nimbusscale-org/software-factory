@@ -1,6 +1,7 @@
 ---
 status: active
 retired:
+issues: [103, 104, 105, 106, 107, 109, 117, 125]
 ---
 
 # Running the factory on a project
@@ -70,7 +71,7 @@ Each run happens in its own SFE, started from the SFE's image, and thrown away w
 (phase 4). The factory runs in its own virtual environment, with its own Python, both under
 `/opt/sfe`. A project's tools go in the project's own environment, in the working copy. So the
 factory's Python packages and the project's never mix. The exceptions are the Node and the Python
-that TD-13 puts in the image for projects. Without them, Dust Law's `make setup` fails with no npm, and every run on the factory's
+that the image holds for projects, as the Dockerfile says. Without them, Dust Law's `make setup` fails with no npm, and every run on the factory's
 own repo downloads Python 3.14 first. The image also holds the tools every run needs, such as git,
 make and Claude Code. Each image is tagged with its factory version.
 
@@ -93,7 +94,7 @@ watches the board, each start a run the same way, with these inputs.
 
 **The working copy.** The SFE clones the project's repo for each run, outside `/factory`, and
 makes the run branch in that clone. It keeps no clone from one run to the next. The review copies
-go beside the working copy. TR-8 holds once the SFE is thrown away. TR-19 applies when an issue is
+go beside the working copy. TR-8 holds once the SFE is thrown away. FR-88 applies when an issue is
 closed, when no run is going, so whatever starts runs deletes the branches, not the SFE.
 
 Nothing in an SFE outlasts the run, branches included. Whatever has to outlast it goes to GitHub.
@@ -107,8 +108,7 @@ Claude Code settings, and no CLAUDE.md. It loads the factory plugin from the ima
 **The prompts.** Each role's instructions come from its prompt. The prompts send the role to the
 factory's standards in the factory plugin. They say that the project's docs describe what to build
 and how its code is written, and that they don't change the role's task, its standards or its
-process. Until phase 2 is built, the prompts tell the role to read the project's CLAUDE.md as a
-file, to find the project's docs.
+process.
 
 **The logins.** The workflow passes the Claude Code token to the roles, and keeps the GitHub token
 for itself (AD-7). A role's environment holds no GitHub token, the same as now. The workflow also
@@ -279,4 +279,4 @@ The spec changes this phase makes:
 
 - Issue shapes, board statuses and labels, and what the board shows for a refused run.
 - What starts runs, such as a service that watches the board for Ready issues. That service also
-  deletes a closed issue's run branches (TR-19).
+  deletes a closed issue's run branches on GitHub (FR-88).
