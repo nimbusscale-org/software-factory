@@ -914,6 +914,33 @@ behavior, the standards set a default and the agent's prompt says what happens n
 - Decided in: #18, while planning #36, #37 and #43.
 - Likely home: `CS`.
 
+**A review of the whole specs, done by hand as a first doc curator run, showed what the curator
+needs:**
+- Split the work by pattern, not by section. The best finds crossed section lines, such as two TRs
+  in different sections that both ended the run when project setup failed. Look for pairs by shared
+  action ("end the run"), shared trigger, items that list other items' IDs, and wording shared with
+  other files.
+- Read the code, not only the specs. Many finds came from it: behavior the owner sees that no item
+  holds, a test that cites an ID for something the item doesn't say, and decisions written before
+  their code that now belong in one place in it. Each decision's home needs a fresh check once code
+  cites it.
+- Read the standards files the specs depend on, such as the review rubric, and grep plain words
+  that aren't terms, such as "command", "label" and "mark". Most naming problems were in those
+  words.
+- Run the doc check script over the whole doc. Its history and copy checks look only at lines a
+  change added, so they found nothing, and one agent wrote its own copy finder.
+- Keep the owner's questions in a list of their own. Many fixes waited on a reason or a choice only
+  the owner could give, and the rubric has no label for an open decision outside a change.
+- Check the agreed changes against each other before changing anything. Changes agreed one topic
+  at a time clashed in 8 places, such as two topics that both rewrote the same rule, and 3 more
+  showed up while making them.
+- Check every citation of an item that keeps its ID. A reworded item that keeps its ID can still
+  break a place that relied on its old wording, such as a test that relied on an item's "only".
+- The rule on planned changes was only in the doc reviewer's prompt, so other users of the
+  standards got it wrong. It belongs in the standards.
+- Decided in: #206.
+- Likely home: the doc curator's prompt and the doc standards, when the curator is designed.
+
 **By default, the doc check script flags a requirement that nothing cites only if something cited
 it on the base branch. With `--uncited`, it flags every requirement that nothing cites.**
 - Why: in the implementation loop, a requirement that loses its last citation is the useful
