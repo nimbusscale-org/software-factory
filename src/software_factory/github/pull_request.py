@@ -6,7 +6,7 @@ from software_factory.github.board import Moment, move_issue
 from software_factory.github.issue import Issue, post_comment
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
+    from collections.abc import Awaitable, Callable, Collection, Sequence
 
     from pydantic import JsonValue
 
@@ -153,7 +153,9 @@ class OpenedPullRequestError(GitHubError):
 async def open_pull_request(
     graphql: GraphQL, repo: Repo, record: RunRecord, factory_version: str
 ) -> PullRequest:
-    """Opens the run's PR, posts its comment, and moves the issue on the board.
+    """Opens the run's PR, posts its comment on the PR, and moves the issue on the
+    board. When a review reported a finding to check, it also posts a comment on the
+    issue (FR-76).
 
     The run branch has to be pushed first.
     """
@@ -176,9 +178,29 @@ async def open_pull_request(
     )
     try:
         await post_comment(graphql, pull_request.id, review_comment(record))
-        await move_issue(graphql, record.issue, moment)
     except GitHubError as error:
         raise OpenedPullRequestError(pull_request, error) from error
+    steps: list[Callable[[], Awaitable[None]]] = [
+        lambda: move_issue(graphql, record.issue, moment)
+    ]
+    if record.to_check():
+        # Meets FR-76.
+        steps.append(
+            lambda: post_comment(
+                graphql, record.issue.id, waits_on_owner(record, pull_request)
+            )
+        )
+    # The move runs even when the comment on the issue fails, and the comment runs
+    # even when the move fails, so one failed request doesn't lose the other.
+    errors: list[GitHubError] = []
+    for step in steps:
+        try:
+            await step()
+        except GitHubError as error:
+            errors.append(error)
+    if errors:
+        failed = GitHubError("\n\n".join(str(error) for error in errors))
+        raise OpenedPullRequestError(pull_request, failed) from errors[0]
     return pull_request
 
 
@@ -257,6 +279,16 @@ def review_comment(record: RunRecord) -> str:
     )
 
 
+def waits_on_owner(record: RunRecord, pull_request: PullRequest) -> str:
+    """The comment on the issue whose PR has a finding to check."""
+    return (
+        f"The factory's run on this issue opened its PR, {pull_request.url}. The PR"
+        " waits on the owner because of these findings to check.\n\n"
+        + "\n".join(to_check_lines(record.findings))
+        + "\n"
+    )
+
+
 def findings_comment(
     findings: Sequence[NumberedFinding],
     given: Collection[str],
@@ -272,14 +304,9 @@ def findings_comment(
         f" {n.finding.reviewer}, {where(n.finding)}: {indent(n.finding.problem)}"
         for n in not_given(findings, given)
     ]
-    to_check_lines = [
-        f"- **{n.finding_id}**, from the {n.finding.reviewer}, {where(n.finding)}:"
-        f" {indent(n.finding.problem)}"
-        for n in to_check(findings)
-    ]
     sections = {
         f"Nits and pre-existing findings {author} didn't get": not_given_lines,
-        "Findings to check": to_check_lines,
+        "Findings to check": to_check_lines(findings),
     }
     return (
         "\n\n".join(
@@ -288,6 +315,14 @@ def findings_comment(
         )
         + "\n"
     )
+
+
+def to_check_lines(findings: Sequence[NumberedFinding]) -> list[str]:
+    return [
+        f"- **{n.finding_id}**, from the {n.finding.reviewer}, {where(n.finding)}:"
+        f" {indent(n.finding.problem)}"
+        for n in to_check(findings)
+    ]
 
 
 MARK_NAMES: dict[Mark, str] = {

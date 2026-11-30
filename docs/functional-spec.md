@@ -173,6 +173,11 @@ implementation loop shall show on the board that the issue's PR is ready for the
 implementation loop shall show on the board that the issue needs the owner before work on it can
 go on.
 
+**FR-76.** While a review in a run has reported a finding to check, when the run opens its PR, the
+implementation loop shall post a comment on the issue that says the issue's PR waits on the owner
+because of the findings to check, links the PR, and gives each finding to check by its ID, where
+it is and what it says.
+
 **FR-13.** When a run ends without opening a PR, the implementation loop shall show on the board
 that the issue needs the owner before work on it can go on.
 

@@ -26,6 +26,10 @@ from software_factory.roles.implementer import (
 from software_factory.roles.quality_reviewer import Finding, QualityReviewerResult
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from pydantic import JsonValue
+
     from software_factory.github.pull_request import PullRequest
 
 TILES = FakeIssue(number=7, title="Add the tiles", body="## Why\n\nTiles.\n")
@@ -254,6 +258,56 @@ def test_pr_with_a_finding_to_check_needs_the_owner() -> None:
     github, _ = open_for(record(IMPORTANT, TO_CHECK))
 
     assert github.board.status_of(TILES) == "Needs attention"
+
+
+def test_issue_whose_pr_has_a_finding_to_check_gets_a_comment_on_why() -> None:
+    github, pull_request = open_for(record(IMPORTANT, OLD_BUG, TO_CHECK))
+
+    [comment] = github.comments[github.issue(TILES.number).id]
+    # FR-76.
+    assert "waits on the owner because of these findings to check" in comment
+    assert pull_request.url in comment
+    assert "**R2-2**, from the quality reviewer, `src/tiles.py:12`: Check" in comment
+    assert "R1-1" not in comment
+    assert "R1-3" not in comment
+
+
+def test_issue_whose_pr_has_no_finding_to_check_gets_no_comment() -> None:
+    github, _ = open_for(record(IMPORTANT, OLD_BUG))
+
+    # FR-76.
+    assert github.issue(TILES.number).id not in github.comments
+
+
+def test_failed_comment_on_the_issue_still_moves_it_to_needs_attention() -> None:
+    github = FakeGitHub(issues=[TILES])
+    issue_id = github.issue(TILES.number).id
+
+    async def failing_issue_comment(
+        query: str, variables: Mapping[str, JsonValue]
+    ) -> JsonValue:
+        if "AddComment" in query and variables["subjectId"] == issue_id:
+            return {"data": {"unexpected": True}}
+        return await github(query, variables)
+
+    with pytest.raises(OpenedPullRequestError):
+        asyncio.run(
+            open_pull_request(
+                failing_issue_comment, REPO, record(IMPORTANT, TO_CHECK), VERSION
+            )
+        )
+    # Bug: a failed comment on the issue kept the issue from moving on the board.
+    assert github.board.status_of(TILES) == "Needs attention"
+
+
+def test_failed_move_on_the_board_still_comments_on_the_issue() -> None:
+    github = FakeGitHub(issues=[TILES], broken={"SetItemStatus"})
+
+    with pytest.raises(OpenedPullRequestError, match="doesn't fit its schema"):
+        asyncio.run(open_pull_request(github, REPO, record(TO_CHECK), VERSION))
+    # Bug: a failed move on the board kept the comment off the issue.
+    [comment] = github.comments[github.issue(TILES.number).id]
+    assert "waits on the owner" in comment
 
 
 def test_pr_reply_that_doesnt_fit_its_schema_ends_the_run() -> None:
