@@ -48,7 +48,7 @@ class Repo:
 
     @classmethod
     def parse(cls, owner_and_name: str) -> Repo:
-        """Reads a repo given as `owner/name`, such as `nimbusscale/dust-law`."""
+        """Reads a repo given as `owner/name`, such as `example-org/example-repo`."""
         owner, slash, name = owner_and_name.partition("/")
         if not owner or not slash or not name or "/" in name:
             message = f"{owner_and_name!r} isn't a repo. Give it as owner/name."

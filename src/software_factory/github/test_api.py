@@ -31,10 +31,12 @@ class CountReply(Reply):
 
 
 def test_repo_is_read_from_owner_and_name() -> None:
-    assert Repo.parse("nimbusscale/dust-law") == Repo("nimbusscale", "dust-law")
+    assert Repo.parse("example-org/example-repo") == Repo("example-org", "example-repo")
 
 
-@pytest.mark.parametrize("text", ["dust-law", "/dust-law", "nimbusscale/", "a/b/c"])
+@pytest.mark.parametrize(
+    "text", ["example-repo", "/example-repo", "example-org/", "a/b/c"]
+)
 def test_repo_that_isnt_owner_and_name_is_refused(text: str) -> None:
     with pytest.raises(ValueError, match="Give it as owner/name"):
         Repo.parse(text)

@@ -41,7 +41,7 @@ def test_git_gives_up_on_a_silent_server(tmp_path: Path) -> None:
     async def run() -> None:
         server = await asyncio.start_server(never_answer, "127.0.0.1", 0)
         port = server.sockets[0].getsockname()[1]
-        url = f"http://127.0.0.1:{port}/dust-law.git"
+        url = f"http://127.0.0.1:{port}/example-repo.git"
         # Two seconds, not the code's 60, so the test runs quickly.
         fetch = git("-c", "http.lowSpeedTime=2", "ls-remote", url, cwd=tmp_path)
         try:
@@ -81,7 +81,7 @@ def test_git_sends_the_token_when_the_remote_asks_for_one(tmp_path: Path) -> Non
     async def run() -> None:
         server = await asyncio.start_server(ask_for_a_login, "127.0.0.1", 0)
         port = server.sockets[0].getsockname()[1]
-        url = f"http://127.0.0.1:{port}/dust-law.git"
+        url = f"http://127.0.0.1:{port}/example-repo.git"
         try:
             with pytest.raises(GitError):
                 await git("ls-remote", url, cwd=tmp_path, token=GIT_LOGIN)

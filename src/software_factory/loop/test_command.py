@@ -22,26 +22,28 @@ def sfe_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     """The variables the SFE sets for the command."""
     monkeypatch.setenv("GH_TOKEN", "token-for-github")
     monkeypatch.setenv("FACTORY_VERSION", "0123456789ab")
-    monkeypatch.setenv("FACTORY_RUN_FOLDER", "20261124T213000Z-nimbusscale-dust-law-7")
+    monkeypatch.setenv(
+        "FACTORY_RUN_FOLDER", "20261124T213000Z-example-org-example-repo-7"
+    )
 
 
 def test_command_reads_the_repo_issue_and_rounds() -> None:
     before = datetime.now(UTC)
 
-    request = parse_request(["nimbusscale/dust-law", "7", "--rounds", "2"])
+    request = parse_request(["example-org/example-repo", "7", "--rounds", "2"])
 
-    assert request.repo == Repo(owner="nimbusscale", name="dust-law")
+    assert request.repo == Repo(owner="example-org", name="example-repo")
     assert (request.issue_number, request.rounds) == (7, 2)
     assert before <= request.started_at <= datetime.now(UTC)
 
 
 def test_command_without_rounds_leaves_them_to_the_settings() -> None:
-    assert parse_request(["nimbusscale/dust-law", "7"]).rounds is None
+    assert parse_request(["example-org/example-repo", "7"]).rounds is None
 
 
 def test_command_refuses_a_repo_that_isnt_owner_and_name() -> None:
     with pytest.raises(SystemExit):
-        parse_request(["dust-law", "7"])
+        parse_request(["example-repo", "7"])
 
 
 def test_factory_home_follows_xdg_data_home(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -60,7 +62,7 @@ def test_factory_home_without_xdg_data_home_is_in_local_share(
 
 
 def pull_request() -> PullRequest:
-    url = "https://github.com/nimbusscale/dust-law/pull/100"
+    url = "https://github.com/example-org/example-repo/pull/100"
     return PullRequest(id="PR_100", number=100, url=url)
 
 
@@ -83,7 +85,7 @@ def fake_run(
         (
             OpenedPullRequestError(pull_request(), GitHubError("No comment.")),
             (
-                "The run opened its PR, https://github.com/nimbusscale/dust-law/pull/100,"
+                "The run opened its PR, https://github.com/example-org/example-repo/pull/100,"
                 " and then: No comment."
             ),
         ),
@@ -95,7 +97,7 @@ def test_command_says_why_a_run_ended(
     error, message = case
     monkeypatch.setattr(command, "run", fake_run(error))
     monkeypatch.setattr(
-        sys, "argv", ["implementation-loop", "nimbusscale/dust-law", "7"]
+        sys, "argv", ["implementation-loop", "example-org/example-repo", "7"]
     )
 
     with pytest.raises(SystemExit) as exited:
@@ -109,11 +111,11 @@ def test_command_prints_the_pr(
 ) -> None:
     monkeypatch.setattr(command, "run", fake_run(pull_request()))
     monkeypatch.setattr(
-        sys, "argv", ["implementation-loop", "nimbusscale/dust-law", "7"]
+        sys, "argv", ["implementation-loop", "example-org/example-repo", "7"]
     )
 
     command.main()
 
     assert capsys.readouterr().out == (
-        "The run opened its PR: https://github.com/nimbusscale/dust-law/pull/100\n"
+        "The run opened its PR: https://github.com/example-org/example-repo/pull/100\n"
     )

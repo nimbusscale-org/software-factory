@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 TILES = FakeIssue(number=7, title="Add the tiles", body="## Why\n\nTiles.\n")
 RUN_BRANCH = "factory/issue-7-20261124-213000"
 VERSION = "0123456789ab"
-RUN_FOLDER = "20261124T213000Z-nimbusscale-dust-law-7"
+RUN_FOLDER = "20261124T213000Z-example-org-example-repo-7"
 
 LAST_RESULT = ImplementerResult(
     status="done",
@@ -191,7 +191,7 @@ def test_description_leaves_out_empty_lists() -> None:
         f"Closes #7\n\n{LAST_RESULT.summary}\n\n"
         "Made by factory version `0123456789ab`.\n\n"
         "The run's transcripts are in the run folder"
-        " `20261124T213000Z-nimbusscale-dust-law-7`.\n"
+        " `20261124T213000Z-example-org-example-repo-7`.\n"
     )
 
 
@@ -206,7 +206,7 @@ def test_description_names_the_run_folder() -> None:
     text = description(record(IMPORTANT), VERSION)
 
     # FR-42.
-    assert "run folder `20261124T213000Z-nimbusscale-dust-law-7`" in text
+    assert "run folder `20261124T213000Z-example-org-example-repo-7`" in text
 
 
 def test_comment_lists_the_findings_the_implementer_didnt_get() -> None:
