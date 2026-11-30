@@ -60,7 +60,7 @@ class Reviewer:
 async def quality_review(
     runner: RoleRunner, message: str, path: Path, turn_caps: TurnCaps
 ) -> Review:
-    # Meets TR-23, and TR-24 and TR-27 through the error it raises when it fails.
+    # Meets TR-23, and TR-34 through the error it raises when it fails.
     await make("setup", path, "the review copy")
     definition = replace(
         quality_reviewer(UNCOMMITTED_CHANGES), turn_cap=turn_caps.quality_reviewer

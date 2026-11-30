@@ -185,7 +185,7 @@ def test_doc_reviewer_that_stops_ends_the_run(remote: Path, tmp_path: Path) -> N
     )
     github = fake_github()
 
-    # TR-29.
+    # TR-31, FR-80.
     with pytest.raises(RunEndedError, match="The doc reviewer stopped, since it"):
         start_run(services(github, roles, remote, tmp_path / "home"))
 

@@ -17,7 +17,7 @@ from software_factory.roles.fake_agent_sdk import ScriptedQuery
 @pytest.mark.parametrize(
     "case",
     [
-        # FR-5.
+        # FR-26.
         ("rounds = 0\n", "rounds: Input should be greater than or equal to 1"),
         # FR-26.
         ('rounds = "3"\n', "rounds: Input should be a valid integer"),

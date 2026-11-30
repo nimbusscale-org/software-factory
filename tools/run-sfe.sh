@@ -124,7 +124,7 @@ fi
 run_folder="$runs_folder/$run_name"
 mkdir -p "$runs_folder"
 # Without -p, so two runs started in the same second never share a folder. Only the owner can open
-# it, since a transcript can hold a secret (FR-39).
+# it (FR-91).
 mkdir --mode 700 "$run_folder"
 mkdir "$run_folder/transcripts"
 echo "The run folder is $run_folder" >&2

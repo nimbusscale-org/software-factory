@@ -18,7 +18,9 @@ RUN apt-get update \
 
 COPY --from=ghcr.io/astral-sh/uv:0.9.21 /uv /usr/local/bin/uv
 
-# Node and Python for the projects to use (TD-13). Debian's nodejs package isn't Node 24.
+# Node 24, with its npm, and Python 3.14 for the projects to use, apart from the factory's own
+# Python, since the projects the factory runs on need them (FR-1). Debian's nodejs package isn't
+# Node 24.
 ARG NODE_VERSION=24.21.0
 RUN case "$(dpkg --print-architecture)" in \
         amd64) arch=x64 sha256=6e1db87ef58b8819e5d5402eff1536491b18edd8eb7bee5ef7897876e88dc5ff ;; \

@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 
 class GitHubError(Exception):
-    """A request to GitHub failed, or its reply doesn't fit its schema (TR-15).
+    """A request to GitHub failed, or its reply doesn't fit its schema (TR-33).
 
     The message says why, in words for the owner.
     """

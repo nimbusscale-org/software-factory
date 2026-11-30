@@ -13,7 +13,7 @@ REVIEW_TARGET_PLACEHOLDER = "{{review_target}}"
 QUALITY_REVIEWER = "quality reviewer"
 
 # The review target the workflow names, since the review diff is the review copy's
-# changes not yet committed (TD-2). The prompt names this target where it gives the
+# changes not yet committed (TD-29). The prompt names this target where it gives the
 # git command for it, so the words have to match.
 UNCOMMITTED_CHANGES = "the changes not yet committed"
 
@@ -46,7 +46,7 @@ class QualityReviewerResult(ResultModel):
 
 
 def stopped_reason(result: QualityReviewerResult) -> str | None:
-    """Meets TR-29."""
+    """Meets TR-31."""
     if result.status == "stopped":
         return (
             "The quality reviewer stopped, since it couldn't do a step:"
@@ -67,8 +67,16 @@ def fill_review_target(template: str, review_target: str) -> str:
     return template.replace(REVIEW_TARGET_PLACEHOLDER, review_target)
 
 
-# No tool that edits, since the reviewer only reads and reports.
-QUALITY_REVIEWER_TOOLS = ("Read", "Glob", "Grep", "Bash")
+# No tool that edits, since the reviewer only reads and reports (TR-36). Each one is
+# also its own permission rule.
+QUALITY_REVIEWER_TOOLS = (
+    # Read, Glob and Grep read the code the review diff touches.
+    "Read",
+    "Glob",
+    "Grep",
+    # Reads the review diff, and runs the project's code to check a candidate.
+    "Bash",
+)
 
 
 def quality_reviewer(review_target: str) -> RoleDefinition[QualityReviewerResult]:

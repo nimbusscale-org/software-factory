@@ -42,8 +42,8 @@ if TYPE_CHECKING:
 
 LEFT_WHEN_THE_RUN_ENDED = "Changes not yet committed when the run ended"
 
-# The errors that end a run with a reason for the owner (TR-2, FR-7, TR-15, TR-18,
-# TR-24).
+# The errors that end a run with a reason for the owner, since each one means a job
+# aborted (FR-80).
 RUN_ENDING_ERRORS = (
     RoleFailedError,
     GitError,
@@ -54,9 +54,9 @@ RUN_ENDING_ERRORS = (
 
 
 class RunRefusedError(Exception):
-    """The run didn't start, so the issue and its board are as they were.
+    """The run is refused, so the issue and its board are as they were (FR-77).
 
-    Raised for FR-5, FR-26, FR-35, FR-36, FR-37 and FR-38.
+    Raised for FR-26, FR-35, FR-36, FR-37, FR-38 and FR-78.
 
     The message says why, in words for the owner.
     """

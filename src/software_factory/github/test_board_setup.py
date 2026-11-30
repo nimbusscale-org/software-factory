@@ -66,7 +66,7 @@ def test_setting_up_creates_a_missing_board_from_the_file_and_config() -> None:
 
     set_up(owner)
 
-    # TD-14.
+    # TD-31.
     [board] = owner.boards
     assert board.number == factory_config().board.number
     assert board.title == "Factory"
@@ -78,7 +78,7 @@ def test_setting_up_a_board_that_differs_makes_it_match() -> None:
 
     lines = set_up(owner)
 
-    # TD-14.
+    # TD-31.
     board_matches_the_file_and_config(owner.board)
     assert "The status 'Todo' isn't in the factory's config." in "\n".join(lines)
     assert "The view 'View 1' isn't in the board file. It gets deleted." in lines
@@ -91,7 +91,7 @@ def test_setting_up_again_changes_nothing() -> None:
 
     lines = set_up(owner)
 
-    # TD-14.
+    # TD-31.
     assert lines == []
     assert set(owner.operations) <= READS
 
@@ -101,7 +101,7 @@ def test_check_lists_the_differences_and_changes_nothing() -> None:
 
     lines = set_up(owner, check=True)
 
-    # TD-14.
+    # TD-31.
     assert "The board has no status 'Backlog'. It gets added." in lines
     assert "The view 'Factory' is missing. It gets created." in lines
     assert "example-org/example-repo has no label 'factory'. It gets created." in lines
@@ -117,7 +117,7 @@ def test_check_of_a_missing_board_says_it_gets_created() -> None:
 
     lines = set_up(owner, check=True)
 
-    # TD-14.
+    # TD-31.
     board = factory_config().board
     expected = (
         f"{board.owner} has no board #{board.number}."
@@ -133,7 +133,7 @@ def test_new_board_with_another_number_says_to_set_it_in_the_config() -> None:
     with pytest.raises(SetUpError) as error:
         set_up(owner)
 
-    # TD-14.
+    # TD-31.
     number = factory_config().board.number + 1
     assert f"Set board.number to {number} in the factory's config" in str(error.value)
     assert owner.operations[-1] == "CreateBoard"
@@ -145,7 +145,7 @@ def test_board_with_another_title_is_left_as_it_is() -> None:
     with pytest.raises(SetUpError, match=r"Check board\.number"):
         set_up(owner)
 
-    # TD-14.
+    # TD-31.
     assert owner.operations == ["ReadOwnerBoards"]
 
 
@@ -155,7 +155,7 @@ def test_statuses_keep_their_ids_so_issues_keep_their_status() -> None:
 
     set_up(owner)
 
-    # TD-14.
+    # TD-31.
     assert next(o for o in owner.board.options if o.name == "Done").id == done.id
 
 
@@ -166,7 +166,7 @@ def test_statuses_in_another_order_are_put_in_the_configs() -> None:
 
     lines = set_up(owner)
 
-    # TD-14.
+    # TD-31.
     assert "The board's statuses are in a different order from the config's." in lines
     assert [o.name for o in owner.board.options] == [s.name for s in statuses]
 
@@ -190,7 +190,7 @@ def test_linked_repos_get_the_factorys_labels_in_place_of_githubs() -> None:
 
     set_up(owner)
 
-    # TD-14.
+    # TD-30, TD-31.
     wanted = factory_config().labels
     assert {(x.name, x.color, x.description) for x in repo.labels} == {
         *((name, x.color, x.description) for name, x in wanted.items()),
@@ -214,7 +214,7 @@ def test_the_board_file_names_only_fields_a_new_board_has() -> None:
 
     asyncio.run(set_up_board(owner, board_file, check=False))
 
-    # TD-14.
+    # TD-31.
     assert [view.name for view in owner.board.views] == [
         view.name for view in board_file.views
     ]
@@ -231,7 +231,7 @@ def test_check_command_fails_when_the_board_differs(
     with pytest.raises(SystemExit) as exit_info:
         board_setup.main()
 
-    # TD-14.
+    # TD-31.
     assert exit_info.value.code == 1
     assert "It gets added." in capsys.readouterr().out
     assert set(owner.operations) <= READS
@@ -250,7 +250,7 @@ def test_command_says_when_the_board_matches(
 
     board_setup.main()
 
-    # TD-14.
+    # TD-31.
     assert capsys.readouterr().out == (
         "The board matches the board file and the config.\n"
     )
@@ -276,7 +276,7 @@ def test_owner_gets_the_factorys_issue_types_in_place_of_githubs() -> None:
 
     lines = set_up(owner)
 
-    # TD-14.
+    # TD-30, TD-31.
     wanted = factory_config().issue_types
     assert {
         (t.name, t.color, t.description, t.is_enabled) for t in owner.issue_types
@@ -294,7 +294,7 @@ def test_issue_type_that_is_turned_off_gets_turned_on() -> None:
 
     set_up(owner)
 
-    # TD-14.
+    # TD-30, TD-31.
     assert bug.is_enabled
 
 
@@ -304,7 +304,7 @@ def test_owner_that_isnt_an_organization_is_refused_before_any_change() -> None:
     with pytest.raises(SetUpError, match="isn't an organization"):
         set_up(owner)
 
-    # TD-14.
+    # TD-30.
     assert owner.operations == ["ReadOwnerBoards"]
 
 

@@ -59,7 +59,7 @@ class CheckDocs(ConfigModel):
 class Settings(ConfigModel):
     """The settings a run uses. A project can set each one in its settings file."""
 
-    # Meets FR-5.
+    # Meets FR-26.
     rounds: int = Field(ge=1)
     turn_caps: TurnCaps
     # The doc check script reads it from the settings file itself. It's here so a run

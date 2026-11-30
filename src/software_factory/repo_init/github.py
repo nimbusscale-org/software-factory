@@ -105,7 +105,7 @@ async def read_repo(graphql: GraphQL, repo: Repo) -> RepoToSetUp:
 
 def init_branch_name(started_at: datetime) -> str:
     """A branch named for the time the init script started, so each of its PRs gets a
-    new branch (TD-21)."""
+    new branch."""
     return f"{INIT_BRANCH_PREFIX}{started_at.astimezone(UTC):%Y%m%d-%H%M%S}"
 
 
@@ -123,7 +123,7 @@ def open_init_pull_request(found: RepoToSetUp) -> OpenPullRequest | None:
 
 
 def base_branch(found: RepoToSetUp) -> str:
-    """The branch the init script's PR goes into (FR-58)."""
+    """The branch the init script's PR goes into (FR-58). Meets TR-37."""
     if found.default_branch_ref is None:
         message = (
             f"{found.name_with_owner} has no commits, so there's no branch for the init"

@@ -43,7 +43,7 @@ def test_rules_allow_git_diff_and_the_doc_check_script() -> None:
     options = role_options(doc_reviewer(UNCOMMITTED_CHANGES), REVIEW_COPY, None)
     rules = [rule for rule in options.allowed_tools if rule.startswith("Bash")]
 
-    # TR-28.
+    # TR-36.
     assert rules == [
         "Bash(git diff:*)",
         "Bash(python3 /factory/plugin/skills/standards/check_docs.py:*)",
@@ -59,7 +59,7 @@ def test_rules_allow_git_diff_and_the_doc_check_script() -> None:
     ],
 )
 def test_shell_runs_git_diff_and_the_doc_check_script(command: str) -> None:
-    # TR-28.
+    # TR-36.
     assert not shell_refuses(command)
 
 
@@ -79,14 +79,14 @@ def test_shell_runs_git_diff_and_the_doc_check_script(command: str) -> None:
     ],
 )
 def test_shell_refuses_every_other_command(command: str) -> None:
-    # TR-28.
+    # TR-36.
     assert shell_refuses(command)
 
 
 def test_prompt_runs_the_doc_check_script_as_its_shell_allows() -> None:
     prompt = doc_reviewer(UNCOMMITTED_CHANGES).prompt
 
-    # TR-28.
+    # TR-36.
     assert f"\n{CHECK_DOCS}\n" in prompt
     assert not shell_refuses(CHECK_DOCS)
 
@@ -94,7 +94,7 @@ def test_prompt_runs_the_doc_check_script_as_its_shell_allows() -> None:
 def test_has_no_tool_that_edits() -> None:
     tools = doc_reviewer(UNCOMMITTED_CHANGES).tools
 
-    # CS-9.
+    # TR-36.
     assert not {"Edit", "Write", "NotebookEdit"} & set(tools)
 
 
@@ -125,7 +125,7 @@ def reviewer_result(status: str) -> DocReviewerResult:
 def test_stopped_result_ends_the_run_and_says_why() -> None:
     reason = doc_reviewer(UNCOMMITTED_CHANGES).ends_run(reviewer_result("stopped"))
 
-    # TR-29.
+    # TR-31.
     assert reason is not None
     assert "The doc check script failed to run: no python3." in reason
 
@@ -133,5 +133,5 @@ def test_stopped_result_ends_the_run_and_says_why() -> None:
 def test_done_result_doesnt_end_the_run() -> None:
     reason = doc_reviewer(UNCOMMITTED_CHANGES).ends_run(reviewer_result("done"))
 
-    # TR-29.
+    # TR-31.
     assert reason is None

@@ -18,15 +18,18 @@ DOC_REVIEWER = "doc reviewer"
 # The prompt gives this path in the command it runs, so the two have to match.
 CHECK_DOCS_SCRIPT = FACTORY_PLUGIN / "skills" / "standards" / "check_docs.py"
 
-# No tool that edits, since the reviewer only reads and reports.
+# No tool that edits, since the reviewer only reads and reports (TR-36).
 DOC_REVIEWER_TOOLS = ("Read", "Grep", "Glob", "Bash")
 
-# Meets TR-28. The bare `Bash` rule would allow every command, so it isn't here.
+# Meets TR-36. The bare `Bash` rule would allow every command, so it isn't here.
 DOC_REVIEWER_ALLOWED_RULES = (
+    # Read, Grep and Glob read the docs, and the code a comment is on.
     "Read",
     "Grep",
     "Glob",
+    # Reads the review diff.
     "Bash(git diff:*)",
+    # Runs the doc check script on the review diff.
     f"Bash(python3 {CHECK_DOCS_SCRIPT}:*)",
 )
 
@@ -79,7 +82,7 @@ class DocReviewerResult(ResultModel):
 
 
 def stopped_reason(result: DocReviewerResult) -> str | None:
-    """Meets TR-29."""
+    """Meets TR-31."""
     if result.status == "stopped":
         return f"The doc reviewer stopped, since it couldn't do a step: {result.reason}"
     return None

@@ -23,7 +23,18 @@ MARKETPLACE_SOURCE: JsonValue = {
     "repo": "nimbusscale-org/software-factory",
 }
 
-# Meets FR-51, TD-15, TD-16, TD-17 and TD-19. BOARD_URL is replaced with the board's.
+# Meets FR-51. A GitHub Actions workflow in each repo, not the board's built-in
+# "Auto-add to project" workflow. On GitHub Free (AD-17), a board gets one of those,
+# and each adds the issues of one repo, so on one board across repos only one repo's
+# issues would be added. A paid plan allows 5, set by hand. The Action costs nothing
+# and is committed code, which fits the board being set up by code (TD-30).
+#
+# It writes to the board with a GitHub App's token, which it makes on each GitHub
+# Actions run from the App's client ID and private key. So the token expires within an
+# hour, and no personal token gets copied into the repos. board/manual-settings.md
+# says how the App and its ID and key are set up.
+#
+# BOARD_URL is replaced with the board's.
 WORKFLOW = """\
 # Adds each new issue in this repo to the software factory's board. The factory's init
 # script writes this file, and writes it again when it differs.
