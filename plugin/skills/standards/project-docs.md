@@ -60,7 +60,10 @@ Ask these questions in order, and stop at the first yes.
      Then it's a comment in that place. If new code could follow or break it without touching that
      place, it goes in the technical spec. "Every database write runs in a transaction" is a
      comment on the one function every write goes through. "Services never call each other" goes
-     in the spec, since a new service could call another without touching any shared place.
+     in the spec, since a new service could call another without touching any shared place. A
+     setting made by hand in an outside service, such as a GitHub setting, has one place too: the
+     how-to doc a person or an agent follows to make it. The decision goes in that doc, with its
+     reason. A how-to doc is code in English, which an agent follows.
    - **If a check also enforces it,** the check's comment cites the decision's ID. "Services never
      call each other" stays in the spec even when lint enforces it, since breaking it can mean
      redesigning a change, not a quick fix.
@@ -128,7 +131,10 @@ apply. Then, for every sentence, in any doc:
   check". Turn an incident into a general scenario, with no detail that only one session had. The
   evidence stays. The history goes.
 - **Make each section stand on its own.** The reader may not have read the section before it.
-- **Point, don't restate.** Cite another item's ID instead of repeating what it says.
+- **Point, don't restate.** Cite another item's ID instead of repeating what it says. A doc for
+  readers who can't see the specs, such as one given to other projects, may restate spec items. It
+  names the items it restates in one comment at its top, so whoever changes one of them finds the
+  copy.
 
 ### Names
 
@@ -142,7 +148,7 @@ apply. Then, for every sentence, in any doc:
   When another meaning is needed, use a different word. For example, if "order" is defined as a
   customer's purchase, write "sort", not "order", for how a list is arranged. This is about
   meaning, not spelling. A set phrase that no reader could take for the term is fine, such as "in
-  order to".
+  order to". A qualified phrase, such as "a GitHub Actions run", counts as a different word.
 - **A name says what kind of thing it is,** even when it's the only thing of its kind: "order
   status", not "status". A short name breaks when a second thing of that kind is added.
 - **Never use a shared word alone, unless it's a term.** When two names share a word, such as

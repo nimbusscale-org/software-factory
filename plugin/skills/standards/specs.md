@@ -54,7 +54,13 @@ Every requirement uses this pattern. Every part but the last is optional:
 
 - Where, While and When each appear at most once, in that order.
 - The requirement starts with Where, While, When, or The.
-- One behavior per requirement, so exactly one "shall". Two behaviors are two requirements.
+- One behavior per requirement, so exactly one "shall". Two behaviors are two requirements. A
+  second verb is a second behavior when it could change on its own. In "When a payment is
+  declined, the app shall cancel the order and email the customer", the email could become a text
+  message while the cancelling stays, so it's two requirements. A second verb is part of the same
+  behavior when it only limits how the first is done. In "the check shall list each difference and
+  change nothing", changing nothing is what makes it a check, so it can't change apart from the
+  listing.
 - One trigger per requirement. A paragraph with several triggers becomes several requirements,
   unless the triggers are one fact. See "One item for each fact".
 - The subject is a part of the system, or the code or data the rule is about. A plural subject
@@ -328,6 +334,9 @@ tasks read different parts of it.
   example, a fix for a bug comes with a test that fails without the fix. Each outside service
   quirk the code depends on has a test with a saved response that shows it. Patterns for how code
   is shaped go here too.
+- **When a project has parts written to different rules,** such as an app and a script it gives to
+  other people to run, the code standards section says which part it covers. A rule for another
+  part's code is a decision about that part.
 - **An outside services section** holds choices about a service that span files or have no code
   to attach to, such as a monthly spending limit.
 - **A list of tests or checks the app must pass isn't written as a list.** This includes a goal for

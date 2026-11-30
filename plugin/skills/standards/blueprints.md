@@ -10,17 +10,23 @@ names a skill, since skills change and are used in other projects.
 
 ## Status
 
-A blueprint opens with front matter that says whether it's still the plan to build from:
+A blueprint opens with front matter that says whether it's still the plan to build from, and
+which issues follow it:
 
 ```yaml
 ---
 status: active
 retired:
+issues: [116, 160]
 ---
 ```
 
 `status` is `active` until the blueprint retires, then `retired`. `retired` is empty until then,
 then the date it retired, such as `2026-11-18`.
+
+`issues` lists the number of each issue that follows the blueprint, in the repo the blueprint is
+in. It's `[]` until the first such issue is opened. Where the work stands is in those issues'
+states, not in the doc.
 
 The status is about the doc only. It never tracks progress through the work, such as "phase 3
 done". Progress is about the work in progress, so it goes in the commit message, as question 1 in
@@ -36,4 +42,5 @@ The task that builds the code also retires the blueprint. It's retired when all 
 - Each rule a check can enforce is a check, such as a lint rule for imports.
 - Its data and settings, such as a list of items and their weights, are in the files the code
   reads.
+- Every issue in `issues` is closed.
 - The doc is archived, frozen, with `status: retired` and the date in `retired`.
