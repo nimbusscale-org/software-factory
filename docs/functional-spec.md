@@ -80,8 +80,8 @@ run.
 *Why:* a run that started on a project whose checks already fail would hand the implementer
 failures it didn't cause.
 
-**FR-79.** When the project setup or the project checks run past the factory's time limit for
-them, the factory shall count them as failed.
+**FR-79.** When the project setup or the project checks that the factory runs go past the
+factory's time limit for them, the factory shall count them as failed.
 
 **FR-38.** When the project setup or the project checks add or change a file that the project's
 repo doesn't ignore, the factory shall refuse the run.
@@ -101,7 +101,8 @@ project already has would keep the implementer from changing that file's other t
 **FR-78.** When a job in the admission phase aborts, the factory shall refuse the run.
 
 **FR-77.** When the factory refuses a run, the factory shall give whoever started the run the
-reason, naming each file the reason is about, and change nothing on the issue or the board.
+reason, naming the files the reason is about up to a set number, with how many more there are,
+and change nothing on the issue or the board.
 
 ## F-SEC-3. How a run goes
 
