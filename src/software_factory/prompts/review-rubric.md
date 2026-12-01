@@ -1,4 +1,4 @@
-<!-- Restates TD-27, FR-82, FR-83 and FR-84 for the reviewers, which can't read the factory's specs. -->
+<!-- Restates TD-27, FR-23, FR-25, FR-82, FR-83 and FR-84 for the reviewers, which can't read the factory's specs. -->
 
 # Review rubric
 
@@ -286,8 +286,8 @@ change only fails to fix was there before the change.
 A note about a problem that was there before is dropped, with "a note about an older problem" as
 its reason. A note about a problem the change caused is always a nit, however small or unlikely it
 is. A note about a doc or a code comment is a nit like a note about the code. So it reaches the
-implementer only in a round with an important finding (FR-23), and otherwise waits in the PR's
-comment (FR-25). If a doc note always went to the implementer, it would be no different from a fix.
+implementer only in a round with an important finding, and otherwise waits in the PR's comment.
+If a doc note always went to the implementer, it would be no different from a fix.
 A note that turns out to matter moves to a fix label, and the route for notes stays the same.
 
 Among the labels, only D1 and a note about an older problem drop a candidate. Each reviewer's

@@ -68,8 +68,7 @@ RUBRIC_TOP_COMMENT = re.compile(r"\A<!--.*?-->\n+", re.DOTALL)
 def review_rubric() -> str:
     """The review rubric, without its top comment.
 
-    The comment names the factory's spec items that the rubric restates. A reviewer
-    working on a project could take those IDs for the project's own.
+    The comment is for whoever changes a spec item it names, not for the reviewer.
     """
     return RUBRIC_TOP_COMMENT.sub("", read_prompt("review-rubric.md"), count=1)
 
