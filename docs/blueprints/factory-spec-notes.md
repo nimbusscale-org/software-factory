@@ -924,8 +924,8 @@ needs:**
   holds, a test that cites an ID for something the item doesn't say, and decisions written before
   their code that now belong in one place in it. Each decision's home needs a fresh check once code
   cites it.
-- Read the standards files the specs depend on, such as the review rubric, and grep plain words
-  that aren't terms, such as "command", "label" and "mark". Most naming problems were in those
+- Read the files the specs depend on, such as the standards files and the review rubric, and grep
+  plain words that aren't terms, such as "command", "label" and "mark". Most naming problems were in those
   words.
 - Run the doc check script over the whole doc. Its history and copy checks look only at lines a
   change added, so they found nothing, and one agent wrote its own copy finder.
