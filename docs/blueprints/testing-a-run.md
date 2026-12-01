@@ -63,7 +63,7 @@ a rule.
 
 Then:
 
-- **The implementer's prompt** points to `tests.md` in its steps for doing the work.
+- **The implementer's prompt** has it read `tests.md` before it starts the work.
 - **The review rubric's labels for a missing test** are removed. Whether each spec item and bug
   fix the work calls for has a test is the purpose reviewer's check, since it's part
   of whether the work meets the issue. The quality reviewer doesn't read the specs to know which
