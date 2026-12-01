@@ -135,10 +135,11 @@ Suggest splitting an issue when two or more of these hold:
 *Why:* an issue too big for the cap ends the run partway, with no PR. A run that reaches the cap
 is taken as a sign that its issue is too big, not that the cap is too low. The implementer's
 turns go on reading before its first edit, on each file it changes, and on running the checks until
-they pass. Learning a library adds to the reading, and each part of the system adds files. The
-lines changed don't predict the turns, since new code with nothing around it to read takes few. An
-issue that meets all three of the signs above can reach the cap before the checks have run more
-than twice.
+they pass. Learning a library adds to the reading, and each part of the system adds files. New code
+with little existing code around it takes fewer turns than its size suggests, since there's less to
+read. An issue that meets all three of the signs above can reach the cap before the checks have run
+more than twice. Two signs are enough to suggest a split, since more, smaller issues are better than
+fewer, larger ones.
 
 When you split an issue, split it so its parts can be done at the same time, where the work
 allows it. One way is a small first issue that sets up what the others build on, such as the types,
