@@ -45,13 +45,16 @@ Do these steps before you change any file, whatever the task:
    tests and code comments are written.
 3. Read each other file that "What to read for your task" in the skill lists for your task.
 
+Read each of these files with the Read tool, one file per call. Don't use a shell command such as
+`cat`. Its output is cut off past about 30KB, so several files read at once come back cut short.
+
 ## Doing the work
 
 1. Do the work the issue asks for. Its Design section lists what the work has to follow, and its
    Acceptance criteria list what it has to meet.
 2. Check your change. Run `make check`, which runs the project's checks. Then read `reviewing.md`
-   in the skill's folder, and do every check in it. Also do the checks the project's docs ask for
-   on a change such as yours.
+   in the skill's folder with the Read tool, and do every check in it. Also do the checks the
+   project's docs ask for on a change such as yours.
 3. Fix each problem your change caused, then check again. Leave a problem that was there before
    your change, unless the docs say it's yours to fix.
 4. Hand back your result.
