@@ -103,11 +103,13 @@ if [[ "$runs_folder" != /* ]]; then
 fi
 
 # With --factory or --image, the owner chose the factory code, so the image is left as it is
-# (FR-101). With --factory, the image can be one built from the checkout's own branch, such as in
-# the checks on a PR, and a build from main would replace it.
+# (FR-101). With --factory, the image can be one built from the checkout's own branch, and a build
+# from main would replace it.
 if [[ -z "$factory" && -z "$chosen_image" ]]; then
-  git -C "$repo_root" fetch --quiet origin main
-  main_version="$(git -C "$repo_root" rev-parse --short=12 origin/main)"
+  # The refspec names origin/main, since a clone of one other branch wouldn't update it.
+  git -C "$repo_root" fetch --quiet origin +refs/heads/main:refs/remotes/origin/main
+  main_commit="$(git -C "$repo_root" rev-parse origin/main)"
+  main_version="${main_commit:0:12}"
   image_version="$(docker image inspect --format '{{ index .Config.Labels "software-factory.version" }}' "$image" 2>/dev/null || true)"
   if [[ "$image_version" != "$main_version" ]]; then
     echo "Building the SFE's image from origin/main, at $main_version." >&2

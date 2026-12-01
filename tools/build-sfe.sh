@@ -16,9 +16,10 @@ if [[ "$commit" == HEAD && -n "$(git status --porcelain)" ]]; then
   exit 1
 fi
 
-version="$(git rev-parse --short=12 "$commit^{commit}")"
+full_commit="$(git rev-parse "$commit^{commit}")"
+version="${full_commit:0:12}"
 # The build gets the commit's files from git, so no file git doesn't track, such as .env, is in it.
-git archive --format=tar "$version" \
+git archive --format=tar "$full_commit" \
   | docker build \
       --build-arg "FACTORY_VERSION=$version" \
       --build-arg "SFE_UID=$(id -u)" \
