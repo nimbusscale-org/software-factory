@@ -240,8 +240,8 @@ def test_implementer_of_a_run_with_acceptance_tests_is_told_of_them(
 
     [options] = roles.options_of(IMPLEMENTER.name)
     assert isinstance(options.system_prompt, dict)
-    # FR-68, FR-69: the prompt names the run's acceptance test files, and the edit
-    # guard is on.
+    # FR-69: the prompt names the run's acceptance test files, and the edit guard is
+    # on.
     assert "- `tests/needs_tiles.sh`\n" in str(options.system_prompt.get("append"))
     assert options.hooks is not None
     [opened] = github.pull_requests
@@ -264,9 +264,40 @@ def test_change_only_to_an_acceptance_test_file_is_no_work(
     with pytest.raises(RunEndedError) as ended:
         start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # FR-68, TR-35: once the file is put back, the result changed no file.
-    assert "without changing any file" in str(ended.value)
+    # TR-35: once the file is put back, the result changed no file. The reason says
+    # the implementer changed the acceptance tests.
+    assert (
+        "without changing any file but acceptance tests.\n\nThe implementer changed"
+        " acceptance test files, and the run put each one back as its first commit"
+        " has it: `tests/needs_tiles.sh`."
+    ) in str(ended.value)
     assert not github.pull_requests
+
+
+def test_run_that_ends_without_a_pr_puts_back_the_acceptance_test_files(
+    remote: Path, author: Path, tmp_path: Path
+) -> None:
+    push_acceptance_branch(author, {"tests/needs_tiles.sh": "test -f TILES.md\n"})
+    roles = ScriptedQuery(
+        [
+            implementer_turn(
+                {"TILES.md": "Tiles\n", "tests/needs_tiles.sh": "exit 0\n"},
+                "Add the tiles",
+                stopped="`make check` failed to run.",
+            )
+        ]
+    )
+    github = fake_github()
+
+    with pytest.raises(RunEndedError):
+        start_run(services(github, roles, remote, tmp_path / "home"))
+
+    first, left = run_branch_commits(remote)
+    # FR-68: the changes no result holds leave the file as the first commit has it.
+    assert run_git("diff", "--name-only", first, left, cwd=remote) == "TILES.md"
+    [comment] = github.comments[github.issue(ISSUE_NUMBER).id]
+    assert "the run put each one back as its first commit has it:" in comment
+    assert "`tests/needs_tiles.sh`" in comment
 
 
 def test_acceptance_branch_that_changes_a_file_on_the_default_branch_refuses_the_run(

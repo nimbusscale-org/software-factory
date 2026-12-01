@@ -20,7 +20,14 @@ from software_factory.github.pull_request import (
     open_pull_request,
     transcripts_line,
 )
-from software_factory.loop.acceptance import AcceptanceBranchError, acceptance_tests
+from software_factory.loop.acceptance import (
+    AcceptanceBranchError,
+    TakenTests,
+    acceptance_tests,
+    put_back,
+    put_back_text,
+    take,
+)
 from software_factory.loop.contract import ContractError, check_contract
 from software_factory.loop.rounds import (
     NothingToReviewError,
@@ -128,8 +135,11 @@ async def run_in(
     # Meets FR-77 and FR-78.
     except (SettingsError, GitHubError, AcceptanceBranchError, ContractError) as error:
         raise RunRefusedError(str(error)) from error
+    taken = None
     try:
         await move_issue(services.graphql, issue, Moment.RUN_STARTED)
+        if acceptance is not None:
+            taken = await take(copy, acceptance)
         record = await work_and_rounds(
             RunContext(
                 issue,
@@ -138,7 +148,7 @@ async def run_in(
                 services.runner,
                 services.run_folder_name,
                 services.review_list,
-                acceptance,
+                taken,
             )
         )
         await push(copy)
@@ -149,11 +159,11 @@ async def run_in(
     except OpenedPullRequestError:
         raise
     except RUN_ENDING_ERRORS as error:
-        reason = await with_work_on_github(copy, str(error))
+        reason = await with_work_on_github(copy, str(error), taken)
         raise await end_run(services, issue, reason) from error
     except Exception as error:
         reason = f"The workflow failed with an error it doesn't handle: {error!r}"
-        await end_run(services, issue, await with_work_on_github(copy, reason))
+        await end_run(services, issue, await with_work_on_github(copy, reason, taken))
         raise
 
 
@@ -165,21 +175,33 @@ async def read_settings_file(copy: WorkingCopy) -> str | None:
     return await settings_file_at(copy.path, copy.start)
 
 
-async def with_work_on_github(copy: WorkingCopy, reason: str) -> str:
+async def with_work_on_github(
+    copy: WorkingCopy, reason: str, taken: TakenTests | None
+) -> str:
     """Pushes the run branch of a run that ends without a PR (FR-34).
 
-    Hands back `reason`, with where the work is or why it isn't on GitHub.
+    Hands back `reason`, with each acceptance test file the run put back, and where
+    the work is or why it isn't on GitHub.
     """
     try:
+        # Meets FR-68 for changes no result holds.
+        if taken is not None:
+            await put_back(copy, taken)
         # A role that stops partway, such as at its turn cap, leaves its changes
         # not yet committed. The SFE is thrown away, so they'd be lost.
         await commit(copy, LEFT_WHEN_THE_RUN_ENDED)
         await push(copy)
     except GitError as error:
         # Meets FR-100.
-        return f"{reason}\n\nThe run branch couldn't be put on GitHub: {error}"
+        return (
+            f"{reason}{put_back_text(taken)}\n\nThe run branch couldn't be put on"
+            f" GitHub: {error}"
+        )
     # Meets FR-86.
-    return f"{reason}\n\nThe run's work is on the branch `{copy.run_branch}`."
+    return (
+        f"{reason}{put_back_text(taken)}\n\nThe run's work is on the branch"
+        f" `{copy.run_branch}`."
+    )
 
 
 async def end_run(services: Services, issue: Issue, reason: str) -> RunEndedError:

@@ -15,15 +15,16 @@ if TYPE_CHECKING:
     from claude_agent_sdk import HookContext, HookInput, HookJSONOutput
     from claude_agent_sdk.types import HookEvent
 
-# Each tool that edits a file, as a hook matcher. Each one names the file in its input
-# as `file_path`.
+# `Edit` and `Write`, as a hook matcher, since each names the file in its input as
+# `file_path`. Other tools that edit files, such as `NotebookEdit`, aren't matched, so
+# the guard doesn't cover a role that's given one.
 EDIT_TOOLS = "Edit|Write"
 
 
 def edit_guard_hooks(
     acceptance_test_files: Sequence[str], cwd: Path
 ) -> dict[HookEvent, list[HookMatcher]] | None:
-    """The hooks a role starts with, or None when the run has no acceptance tests.
+    """The edit guard's hooks, or None when the run has no acceptance tests.
 
     `acceptance_test_files` are paths from `cwd`.
     """

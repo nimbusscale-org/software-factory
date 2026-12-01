@@ -63,8 +63,8 @@ class RoleDefinition[ResultT: ResultModel]:
     # Why a result that fits the schema still aborts the role's job, or None when it
     # doesn't.
     aborts_job: Callable[[ResultT], str | None] = never_aborts_job
-    # The run's acceptance test files, as paths from the role's folder, which the
-    # edit guard refuses the role's edits to.
+    # The run's acceptance test files, as paths from the role's `cwd`, which the edit
+    # guard refuses the role's edits to.
     acceptance_test_files: tuple[str, ...] = ()
 
 

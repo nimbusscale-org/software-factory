@@ -56,7 +56,7 @@ def test_edit_guard_refuses_edits_to_an_acceptance_test_file(
     (tmp_path / "link_to_deal.py").symlink_to(tmp_path / "tests" / "test_deal.py")
     options = role_options(implementer(ACCEPTANCE_TEST_FILES), tmp_path, None)
 
-    # FR-68: an edit guard refuses the implementer's edits to an acceptance test file.
+    # The edit guard refuses Edit and Write on an acceptance test file.
     assert refused(options, tool, file_path.format(cwd=tmp_path))
 
 
@@ -68,7 +68,7 @@ def test_edit_guard_lets_the_implementer_edit_other_files(
 ) -> None:
     options = role_options(implementer(ACCEPTANCE_TEST_FILES), tmp_path, None)
 
-    # FR-68: only the acceptance test files are locked.
+    # The edit guard refuses only the acceptance test files.
     assert not refused(options, "Edit", file_path)
     assert not refused(options, "Write", file_path)
 
@@ -78,7 +78,7 @@ def test_implementer_of_a_run_with_no_acceptance_tests_has_no_edit_guard(
 ) -> None:
     options = role_options(implementer(()), tmp_path, None)
 
-    # FR-68: a run with no acceptance tests has nothing to lock.
+    # A run with no acceptance tests has no edit guard.
     assert options.hooks is None
     assert implementer(()) == IMPLEMENTER
 
@@ -86,8 +86,8 @@ def test_implementer_of_a_run_with_no_acceptance_tests_has_no_edit_guard(
 def test_prompt_names_the_acceptance_test_files_and_how_to_run_them() -> None:
     prompt = implementer(ACCEPTANCE_TEST_FILES).prompt
 
-    # FR-68, FR-69: the prompt says which files are the acceptance tests, how to run
-    # one, that it can't change them, and where to say one is wrong.
+    # FR-69: the prompt says which files are the acceptance tests, how to run one,
+    # that it can't change them, and where to say one is wrong.
     assert prompt.startswith(IMPLEMENTER.prompt)
     assert "- `tests/test_deal.py`\n- `tests/test_[ab].py`\n" in prompt
     assert "`make test FILE=<path>`" in prompt

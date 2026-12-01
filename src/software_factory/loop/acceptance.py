@@ -2,7 +2,7 @@
 acceptance test files into the run branch, putting back the implementer's changes to
 them, and running them one file at a time."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from software_factory.git.command import CommitId, GitError, git
@@ -28,13 +28,19 @@ class AcceptanceTests:
     files: tuple[str, ...]
 
 
-@dataclass(frozen=True)
+@dataclass
 class TakenTests:
     """An issue's acceptance tests, once the run has committed them."""
 
     tests: AcceptanceTests
     # The run's first commit, which holds the acceptance test files (FR-67).
     first_commit: CommitId
+    # Each acceptance test file the run has put back.
+    changed: set[str] = field(default_factory=set)
+
+    def changed_files(self) -> list[str]:
+        """Each acceptance test file the run has put back, in the order of the files."""
+        return [file for file in self.tests.files if file in self.changed]
 
 
 class AcceptanceBranchError(Exception):
@@ -124,7 +130,7 @@ async def take(working_copy: WorkingCopy, tests: AcceptanceTests) -> TakenTests:
 
 async def put_back(working_copy: WorkingCopy, taken: TakenTests) -> list[str]:
     """Puts back each acceptance test file the working copy changed since the run's
-    first commit, and hands back each one (FR-68).
+    first commit, and hands back each one (FR-68). Adds each one to `taken.changed`.
     """
     files = taken.tests.files
     changes = await git(
@@ -136,7 +142,20 @@ async def put_back(working_copy: WorkingCopy, taken: TakenTests) -> list[str]:
     to_put_back = [file for file in files if file in changed]
     if to_put_back:
         await check_out(working_copy, taken.first_commit, to_put_back)
+        taken.changed.update(to_put_back)
     return to_put_back
+
+
+def put_back_text(taken: TakenTests | None) -> str:
+    """The paragraph of a run's ending reason that names each acceptance test file the
+    run put back. Empty when it put back none.
+    """
+    if taken is None or not taken.changed:
+        return ""
+    return (
+        "\n\nThe implementer changed acceptance test files, and the run put each one"
+        f" back as its first commit has it: {listed(taken.changed_files())}."
+    )
 
 
 async def check_out(
