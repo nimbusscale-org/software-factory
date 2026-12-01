@@ -116,34 +116,37 @@ owner.
 
 ## An issue's size
 
-A task issue or a bug issue has to fit in one run. The implementer gets a turn cap each time the
-workflow starts or resumes it, 100 turns unless the project sets its own. Its first start does
-most of the work, so that's the one an issue has to fit. When an issue looks too big for it, the
-fix is to split the issue, not to raise the cap.
+A task issue or a bug issue has to fit in one run. The implementer gets a limited number of turns
+each time the workflow starts or resumes it, set by its turn cap. A project can set its own cap,
+else the implementer gets the factory's default. Its first start does most of the work, so that's
+the one an issue has to fit. Size an issue to fit within the default cap. When an issue looks too
+big for it, the fix is to split the issue, not to raise the cap.
 
-Aim for an issue the implementer can finish in about 60 turns. Suggest splitting an issue when two
-or more of these hold:
+Suggest splitting an issue when two or more of these hold:
 
-- It changes more than about 12 files, or more than one layer of the system, such as an image, the
-  scripts, CI and the app's code.
-- Its body is longer than about 3,500 characters, or it has more than 5 steps in Do, or more than
-  about 10 spec items in Design and Acceptance criteria.
+- It changes many files, or more than one layer of the system, such as an image, the scripts, CI
+  and the app's code.
+- Its body is long, with many steps in Do or many spec items in Design and Acceptance criteria.
 - The implementer has to learn how a library or a system works before it can start, such as by
-  reading the library's own code. That alone can take 15 to 20 turns.
+  reading the library's own code.
 
 *Why:* an issue too big for the cap ends the run partway, with no PR. A run that reaches the cap
-is taken as a sign that its issue is too big, not that the cap is too low. On the runs measured, the
-implementer's first start took 12 to 76 turns, and 42 for a typical issue. It read for 6 to 32
-turns before its first edit, then took about 3 turns for each file it changed, then ran the checks
-4 to 13 times before they passed. Turns don't follow the lines changed: new code with nothing
-around it to read took few. An issue that met all three of the points above reached the cap of 100
-before it had run the checks more than twice.
+is taken as a sign that its issue is too big, not that the cap is too low. In real runs, the
+implementer's turns went on reading before its first edit, on each file it changed, and on running
+the checks until they passed. Learning a library added to the reading, and each part of the system
+added files. The lines changed didn't predict the turns: new code with nothing around it to read
+took few. An issue that met all three of the signs above reached the cap before it had run the
+checks more than twice.
 
 When you split an issue, split it so its parts can be done at the same time, where the work
 allows it. One way is a small first issue that sets up what the others build on, such as the types,
 the interfaces or the docs they share. Each of the other parts is then blocked by it, as
 "Blocked-by links" says, and they can all start once its PR merges. The issue you split becomes
 their parent, as "A parent issue" says.
+
+*Why:* parts done at the same time finish the whole piece of work sooner than one run doing it all
+in order. The factory makes it quick and easy to run several parts at once, and that's much of the
+value of working this way.
 
 ## An issue's title
 
