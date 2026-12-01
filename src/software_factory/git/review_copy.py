@@ -41,14 +41,8 @@ class ReviewDiff:
     end: CommitId
 
 
-async def review_diff(
-    working_copy: WorkingCopy, previous: ReviewDiff | None
-) -> ReviewDiff:
-    """The round's review diff (TR-3, TR-4).
-
-    `previous` is the previous round's review diff, or None in the first round.
-    """
-    start = working_copy.start if previous is None else previous.end
+async def review_diff(working_copy: WorkingCopy, start: CommitId) -> ReviewDiff:
+    """The review diff from `start` to the working copy's last commit."""
     return ReviewDiff(start=start, end=await head(working_copy))
 
 

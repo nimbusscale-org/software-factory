@@ -20,6 +20,7 @@ from software_factory.github.pull_request import (
     open_pull_request,
     transcripts_line,
 )
+from software_factory.loop.acceptance import AcceptanceBranchError, acceptance_tests
 from software_factory.loop.contract import ContractError, check_contract
 from software_factory.loop.rounds import (
     NothingToReviewError,
@@ -109,8 +110,9 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
         ) as copy:
             return await run_in(request, services, copy)
     except GitError as error:
-        # Only the clone, the read of the settings file and the checks of the project
-        # contract raise it here, since the run ends on any git error after them.
+        # Only the clone, the read of the settings file, the check of the acceptance
+        # branch and the checks of the project contract raise it here, since the run
+        # ends on any git error after them.
         raise RunRefusedError(str(error)) from error
 
 
@@ -121,9 +123,10 @@ async def run_in(
     try:
         settings = run_settings(await read_settings_file(copy), request.rounds)
         issue = await read_issue(services.graphql, request.repo, request.issue_number)
+        acceptance = await acceptance_tests(copy, request.issue_number)
         await check_contract(copy)
     # Meets FR-77 and FR-78.
-    except (SettingsError, GitHubError, ContractError) as error:
+    except (SettingsError, GitHubError, AcceptanceBranchError, ContractError) as error:
         raise RunRefusedError(str(error)) from error
     try:
         await move_issue(services.graphql, issue, Moment.RUN_STARTED)
@@ -135,6 +138,7 @@ async def run_in(
                 services.runner,
                 services.run_folder_name,
                 services.review_list,
+                acceptance,
             )
         )
         await push(copy)

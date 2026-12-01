@@ -84,6 +84,9 @@ class RunRecord:
     # Every reviewer that reviewed the work, named in a sentence, such as "the quality
     # reviewer and the doc reviewer".
     reviewers: str
+    # The acceptance test files that FR-72 lists, or None when the run has no
+    # acceptance test files.
+    passed_before: Sequence[str] | None
 
     def to_check(self) -> list[NumberedFinding]:
         return to_check(self.findings)
@@ -266,7 +269,21 @@ def review_comment(record: RunRecord) -> str:
     """The comment on the run's PR (FR-89). It opens with the reviewers (FR-90)."""
     return (
         f"The factory's reviewers, {record.reviewers}, reviewed the run's work in each"
-        " round.\n\n" + findings_comment(record.findings, record.given)
+        " round.\n\n"
+        + findings_comment(record.findings, record.given)
+        + acceptance_comment(record)
+    )
+
+
+def acceptance_comment(record: RunRecord) -> str:
+    """Meets FR-72. Empty when the run has no acceptance test files."""
+    if record.passed_before is None:
+        return ""
+    lines = [f"- `{file}`" for file in record.passed_before]
+    return (
+        "\n## Acceptance test files that passed before the implementer started\n\n"
+        + ("\n".join(lines) if lines else NONE)
+        + "\n"
     )
 
 

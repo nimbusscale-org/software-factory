@@ -6,12 +6,14 @@ import os
 import shutil
 import signal
 import tempfile
+from dataclasses import dataclass
 from typing import IO, TYPE_CHECKING
 
 from software_factory.git.command import GITHUB_TOKEN_VARIABLES, REPO_ENV_VARS
 from software_factory.git.working_copy import changed_files, start_has_file
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
     from software_factory.git.working_copy import WorkingCopy
@@ -78,15 +80,28 @@ async def left_no_files(target: str, working_copy: WorkingCopy) -> None:
     files = await changed_files(working_copy)
     if not files:
         return
-    listed = ", ".join(f"`{name}`" for name in files[:LISTED_FILES])
-    more = len(files) - LISTED_FILES
-    if more > 0:
-        listed += f" and {more} more"
     message = (
-        f"`make {target}` added or changed files that git doesn't ignore: {listed}."
-        " The run would commit them with its work."
+        f"`make {target}` added or changed files that git doesn't ignore:"
+        f" {listed(files)}. The run would commit them with its work."
     )
     raise ContractError(message)
+
+
+def listed(files: Sequence[str]) -> str:
+    """The names of `files` for a reason, up to the most a reason names (FR-77)."""
+    names = ", ".join(f"`{name}`" for name in files[:LISTED_FILES])
+    more = len(files) - LISTED_FILES
+    if more > 0:
+        names += f" and {more} more"
+    return names
+
+
+@dataclass(frozen=True)
+class TargetResult:
+    # None when the target ran past its time limit.
+    exit_code: int | None
+    # The end of the target's output, as text that follows a sentence about the target.
+    output_end: str
 
 
 async def make(
@@ -95,6 +110,29 @@ async def make(
     """Runs `make <target>` in `cwd`, which `place` names for the owner.
 
     Raises ContractError when it fails, or runs past `time_limit_seconds`.
+    """
+    result = await run_target((target,), cwd, time_limit_seconds)
+    if result.exit_code is None:
+        message = (
+            f"`make {target}` in {place} ran past its time limit of"
+            f" {time_limit_seconds / 60:g} minutes."
+        )
+        raise ContractError(message + result.output_end)
+    if result.exit_code != 0:
+        message = (
+            f"`make {target}` failed in {place}, with exit code {result.exit_code}."
+        )
+        raise ContractError(message + result.output_end)
+
+
+async def run_target(
+    arguments: Sequence[str],
+    cwd: Path,
+    time_limit_seconds: float = TIME_LIMIT_SECONDS,
+) -> TargetResult:
+    """Runs make with `arguments` in `cwd`, such as `test FILE=tests/test_tiles.py`.
+
+    Raises ContractError when make isn't installed.
     """
     executable = shutil.which("make")
     if executable is None:
@@ -105,7 +143,7 @@ async def make(
     # read from ending.
     with tempfile.TemporaryFile() as output:
         process = await asyncio.create_subprocess_exec(
-            *(executable, target),
+            *(executable, *arguments),
             cwd=cwd,
             env=env,
             stdin=asyncio.subprocess.DEVNULL,
@@ -114,22 +152,23 @@ async def make(
             # So a stop at the time limit stops every process the target started.
             start_new_session=True,
         )
-        try:
-            async with asyncio.timeout(time_limit_seconds):
-                code = await process.wait()
-        except TimeoutError:
-            message = (
-                f"`make {target}` in {place} ran past its time limit of"
-                f" {time_limit_seconds / 60:g} minutes."
-            )
-            raise ContractError(message + end_of(output)) from None
-        finally:
-            if process.returncode is None:
-                stop(process.pid)
-                await process.wait()
-        if code != 0:
-            message = f"`make {target}` failed in {place}, with exit code {code}."
-            raise ContractError(message + end_of(output))
+        code = await wait_for(process, time_limit_seconds)
+        return TargetResult(exit_code=code, output_end=end_of(output))
+
+
+async def wait_for(
+    process: asyncio.subprocess.Process, time_limit_seconds: float
+) -> int | None:
+    """The process's exit code, or None when it runs past the time limit."""
+    try:
+        async with asyncio.timeout(time_limit_seconds):
+            return await process.wait()
+    except TimeoutError:
+        return None
+    finally:
+        if process.returncode is None:
+            stop(process.pid)
+            await process.wait()
 
 
 def stop(process_group: int) -> None:

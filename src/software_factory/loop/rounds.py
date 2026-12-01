@@ -1,9 +1,10 @@
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
-from software_factory.git.review_copy import ReviewDiff, review_diff
-from software_factory.git.working_copy import commit
+from software_factory.git.review_copy import review_diff
+from software_factory.git.working_copy import commit, head
 from software_factory.github.pull_request import NumberedFinding, RunRecord
+from software_factory.loop.acceptance import passing_files, take
 from software_factory.loop.messages import findings_message, reviewer_message
 from software_factory.loop.review_list import add_review, review_entry
 from software_factory.loop.reviewers import ReviewContext, reviewer_names, run_reviewers
@@ -14,8 +15,10 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from software_factory.config import Settings
+    from software_factory.git.review_copy import ReviewDiff
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.github.issue import Issue
+    from software_factory.loop.acceptance import AcceptanceTests
     from software_factory.loop.reviewers import Review
     from software_factory.roles.implementer import DeclinedFinding
     from software_factory.roles.run import RoleRunner
@@ -34,6 +37,8 @@ class RunContext:
     run_folder_name: str
     # The run folder's list of reviews (FR-63).
     review_list: Path | None
+    # None when the issue has no acceptance test files.
+    acceptance: AcceptanceTests | None
 
 
 @dataclass
@@ -48,12 +53,20 @@ class Kept:
 
 
 async def work_and_rounds(context: RunContext) -> RunRecord:
-    """Runs the implementer on the issue (FR-2), then the rounds.
+    """Takes the acceptance test files, and runs them. Then runs the implementer on
+    the issue (FR-2), then the rounds.
 
     Commits each of the implementer's results (TD-8).
     """
     implementer = replace(IMPLEMENTER, turn_cap=context.settings.turn_caps.implementer)
     copy = context.working_copy
+    passed_before = None
+    if context.acceptance is not None:
+        await take(copy, context.acceptance)
+        passed_before = await passing_files(copy, context.acceptance)
+    # The first review diff starts after the acceptance test files, since they
+    # aren't the implementer's work (TR-3).
+    diff_start = await head(copy)
     outcome = await context.runner.start(implementer, context.issue.body, copy.path)
     kept = Kept()
     kept.declined.extend(outcome.result.declined)
@@ -61,10 +74,11 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     if await commit(copy, outcome.result.commit_message) is None:
         message = "The implementer handed back its result without changing any file."
         raise NothingToReviewError(message)
-    diff: ReviewDiff | None = None
     # Meets FR-8 and FR-10.
     for round_number in range(1, context.settings.rounds + 1):
-        diff = await review_diff(copy, diff)
+        diff = await review_diff(copy, diff_start)
+        # Meets TR-4 in the rounds after this one.
+        diff_start = diff.end
         findings = await review(context, round_number, diff, kept)
         given = findings_to_give(findings)
         # Meets FR-24.
@@ -88,6 +102,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         findings=kept.findings,
         given=frozenset(kept.given),
         reviewers=reviewer_names(),
+        passed_before=passed_before,
     )
 
 

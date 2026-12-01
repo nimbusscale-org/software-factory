@@ -1,0 +1,137 @@
+"""An issue's acceptance tests in a run: the check of its acceptance branch, taking its
+acceptance test files into the run branch, and running them one file at a time."""
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from software_factory.git.command import CommitId, GitError, git
+from software_factory.git.working_copy import commit
+from software_factory.loop.contract import left_no_files, listed, run_target
+
+if TYPE_CHECKING:
+    from software_factory.git.working_copy import WorkingCopy
+    from software_factory.loop.contract import TargetResult
+
+
+@dataclass(frozen=True)
+class AcceptanceTests:
+    """An issue's acceptance test files, and the branch the run takes them from."""
+
+    branch: str
+    # The acceptance branch's last commit, as the run's clone of the project has it.
+    tip: CommitId
+    # Each file the acceptance branch adds since it left the default branch, as a
+    # path from the root of the repo.
+    files: tuple[str, ...]
+
+
+class AcceptanceBranchError(Exception):
+    """The run can't take the issue's acceptance branch. The message says why."""
+
+
+def acceptance_branch_name(issue_number: int) -> str:
+    return f"acceptance/issue-{issue_number}"
+
+
+async def acceptance_tests(
+    working_copy: WorkingCopy, issue_number: int
+) -> AcceptanceTests | None:
+    """The issue's acceptance test files, or None when it has none.
+
+    Raises AcceptanceBranchError when the acceptance branch touches a file that's on
+    the default branch (FR-66).
+    """
+    branch = acceptance_branch_name(issue_number)
+    # The clone fetched every branch on GitHub, the acceptance branch too.
+    tip = await git(
+        *("for-each-ref", "--format=%(objectname)", f"refs/remotes/origin/{branch}"),
+        cwd=working_copy.path,
+    )
+    if not tip:
+        return None
+    try:
+        fork = await git("merge-base", working_copy.start, tip, cwd=working_copy.path)
+    except GitError as error:
+        message = (
+            f"The acceptance branch `{branch}` has no commit in common with the"
+            " default branch."
+        )
+        raise AcceptanceBranchError(message) from error
+    changes = await git(
+        *("diff", "--name-status", "-z", "--no-renames", fork, tip),
+        cwd=working_copy.path,
+    )
+    fields = changes.split("\0")
+    added: list[str] = []
+    clashes: list[str] = []
+    for status, path in zip(fields[0::2], fields[1::2], strict=False):
+        # Any change but an add is to a file the default branch had when the
+        # acceptance branch left it.
+        (added if status == "A" else clashes).append(path)
+    on_default = await paths_at(working_copy, working_copy.start)
+    clashes.extend(path for path in added if clashes_with(path, on_default))
+    if clashes:
+        message = (
+            f"The acceptance branch `{branch}` adds, changes or deletes files that"
+            f" are on the default branch: {listed(sorted(clashes))}. An acceptance"
+            " test goes only in a new file."
+        )
+        raise AcceptanceBranchError(message)
+    if not added:
+        return None
+    return AcceptanceTests(branch=branch, tip=CommitId(tip), files=tuple(added))
+
+
+async def paths_at(working_copy: WorkingCopy, commit_id: CommitId) -> dict[str, str]:
+    """Each path at `commit_id`, a folder's too, with its type, such as blob or tree."""
+    listing = await git("ls-tree", "-r", "-t", "-z", commit_id, cwd=working_copy.path)
+    paths = {}
+    for entry in listing.split("\0"):
+        if not entry:
+            continue
+        # Each entry is the mode, the type and the object, then a tab and the path.
+        details, path = entry.split("\t", 1)
+        paths[path] = details.split()[1]
+    return paths
+
+
+def clashes_with(path: str, on_default: dict[str, str]) -> bool:
+    """Whether the default branch has `path`, or a file where a folder of it goes."""
+    if path in on_default:
+        return True
+    parts = path.split("/")
+    folders = ("/".join(parts[:end]) for end in range(1, len(parts)))
+    return any(on_default.get(folder, "tree") != "tree" for folder in folders)
+
+
+async def take(working_copy: WorkingCopy, tests: AcceptanceTests) -> None:
+    """Commits the acceptance test files as the run's first commit (FR-67)."""
+    # Literal, since git would otherwise read a path such as `test_[ab].py` as a
+    # pattern.
+    await git(
+        *("--literal-pathspecs", "checkout", tests.tip, "--", *tests.files),
+        cwd=working_copy.path,
+    )
+    await commit(working_copy, f"Add the acceptance tests from `{tests.branch}`")
+
+
+async def run_test_file(working_copy: WorkingCopy, file: str) -> TargetResult:
+    """Runs the tests in `file` with `make test FILE=<file>`. Exit code 0 is a pass.
+
+    Raises ContractError when the target leaves a file git doesn't ignore, since the
+    run would commit it with its work.
+    """
+    arguments = ("test", f"FILE={file}")
+    result = await run_target(arguments, working_copy.path)
+    await left_no_files(" ".join(arguments), working_copy)
+    return result
+
+
+async def passing_files(working_copy: WorkingCopy, tests: AcceptanceTests) -> list[str]:
+    """Each acceptance test file whose tests pass."""
+    passing = []
+    for file in tests.files:
+        result = await run_test_file(working_copy, file)
+        if result.exit_code == 0:
+            passing.append(file)
+    return passing
