@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from software_factory.git.command import CommitId, GitError, git
-from software_factory.git.working_copy import commit
+from software_factory.git.working_copy import changed_files, commit
 from software_factory.github.pull_request import FailingFile
 from software_factory.loop.contract import (
     TIME_LIMIT_SECONDS,
@@ -15,7 +15,7 @@ from software_factory.loop.contract import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Sequence
 
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.loop.contract import TargetResult
@@ -123,42 +123,68 @@ async def take(working_copy: WorkingCopy, tests: AcceptanceTests) -> None:
 
 
 async def run_test_file(working_copy: WorkingCopy, file: str) -> TargetResult:
-    """Runs the tests in `file` with `make test FILE=<file>`. Exit code 0 is a pass.
-
-    Raises ContractError when the target leaves a file git doesn't ignore, since the
-    run would commit it with its work.
-    """
-    arguments = ("test", f"FILE={file}")
-    result = await run_target(arguments, working_copy.path)
-    await left_no_files(" ".join(arguments), working_copy)
-    return result
+    """Runs the tests in `file` with `make test FILE=<file>`. Exit code 0 is a pass."""
+    return await run_target(("test", f"FILE={file}"), working_copy.path)
 
 
-async def run_files(
+async def passing_before_work(
     working_copy: WorkingCopy, tests: AcceptanceTests
-) -> dict[str, TargetResult]:
-    """Runs each acceptance test file on its own, and hands back each file's result."""
-    return {file: await run_test_file(working_copy, file) for file in tests.files}
+) -> list[str]:
+    """Each acceptance test file whose tests pass before the implementer starts.
+
+    Raises ContractError when a file's run leaves a file git doesn't ignore, since
+    the run would commit it with its work. Before the work, only the project or the
+    acceptance tests can have caused it.
+    """
+    passing = []
+    for file in tests.files:
+        result = await run_test_file(working_copy, file)
+        await left_no_files(f"test FILE={file}", working_copy)
+        if result.exit_code == 0:
+            passing.append(file)
+    return passing
 
 
-def passing(results: Mapping[str, TargetResult]) -> list[str]:
-    """Each acceptance test file whose tests pass."""
-    return [file for file, result in results.items() if result.exit_code == 0]
+async def failing_on_work(
+    working_copy: WorkingCopy, tests: AcceptanceTests
+) -> list[FailingFile]:
+    """Each acceptance test file whose tests fail on the run's last commit, with how
+    its run ended.
+
+    A file whose run leaves files git doesn't ignore counts as failing, and the run
+    puts them back. The implementer's work can be what makes a test leave them, so
+    the implementer gets a round to fix it, and the files aren't committed with the
+    work.
+    """
+    failing = []
+    for file in tests.files:
+        result = await run_test_file(working_copy, file)
+        left = await changed_files(working_copy)
+        if left:
+            await put_back(working_copy)
+        if result.exit_code != 0 or left:
+            failing.append(FailingFile(file, how_it_failed(result, left)))
+    return failing
 
 
-def failing(results: Mapping[str, TargetResult]) -> list[FailingFile]:
-    """Each acceptance test file whose tests fail, with how its run ended."""
-    return [
-        FailingFile(file=file, how_it_failed=how_it_failed(result))
-        for file, result in results.items()
-        if result.exit_code != 0
-    ]
+async def put_back(working_copy: WorkingCopy) -> None:
+    """Puts the working copy back as its last commit has it, apart from the files git
+    ignores, such as what the project setup built.
+    """
+    await git("reset", "--hard", "--quiet", "HEAD", cwd=working_copy.path)
+    await git("clean", "-d", "--force", "--quiet", cwd=working_copy.path)
 
 
-def how_it_failed(result: TargetResult) -> str:
+def how_it_failed(result: TargetResult, left: Sequence[str]) -> str:
     if result.exit_code is None:
-        return (
-            f"It ran past its time limit of {TIME_LIMIT_SECONDS / 60:g} minutes."
-            f"{result.output_end}"
+        ended = f"It ran past its time limit of {TIME_LIMIT_SECONDS / 60:g} minutes."
+    elif result.exit_code != 0:
+        ended = f"It failed with exit code {result.exit_code}."
+    else:
+        ended = "Its tests passed."
+    if left:
+        ended += (
+            f" It added or changed files that git doesn't ignore: {listed(left)}. The"
+            " run put them back, since it would otherwise commit them with the work."
         )
-    return f"It failed with exit code {result.exit_code}.{result.output_end}"
+    return ended + result.output_end

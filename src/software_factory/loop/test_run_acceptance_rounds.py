@@ -2,8 +2,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from software_factory.conftest import run_git
 from software_factory.loop.conftest import (
+    ACCEPTANCE_BRANCH,
     MAKEFILE_WITH_TEST,
+    RUN_BRANCH,
     DocReview,
     board_status,
     doc_reviewer_turn,
@@ -12,6 +15,7 @@ from software_factory.loop.conftest import (
     implementer_turn,
     push_acceptance_branch,
     push_files,
+    push_files_to,
     quality_reviewer_turn,
     services,
     start_run,
@@ -64,7 +68,7 @@ def test_failing_acceptance_test_goes_to_the_implementer_and_keeps_the_rounds_go
     # FR-70.
     assert f"### `{TEST_FILE}`\n\n{FAILED_IN_MAKE}" in answer_prompt
     assert "TILES.md is missing" in answer_prompt
-    # FR-23: a round with no important finding gives the implementer no nit.
+    # FR-106.
     assert "A name could be clearer." not in answer_prompt
     # TR-21: each reviewer gets the names of the acceptance test files.
     for reviewer in (QUALITY_REVIEWER, DOC_REVIEWER):
@@ -144,3 +148,35 @@ def test_doc_finding_about_an_acceptance_test_is_a_finding_to_check(
     # finding as one to check (FR-30, FR-29).
     assert f"**R1-1**, from the doc reviewer, `{TEST_FILE}:1`" in comment
     assert board_status(github) == "Needs attention"
+
+
+def test_acceptance_test_that_leaves_a_file_on_the_work_fails_and_the_rounds_go_on(
+    remote: Path, author: Path, tmp_path: Path
+) -> None:
+    writes_a_report = "test -f TILES.md || exit 1\necho done > report.json\n"
+    run_git("switch", "--quiet", ACCEPTANCE_BRANCH, cwd=author)
+    push_files_to(author, {TEST_FILE: writes_a_report}, ACCEPTANCE_BRANCH)
+    roles = ScriptedQuery(
+        [
+            implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
+            quality_reviewer_turn([]),
+            doc_reviewer_turn(),
+            implementer_turn({".gitignore": "report.json\n"}, "Ignore the report"),
+            quality_reviewer_turn([]),
+            doc_reviewer_turn(),
+        ]
+    )
+    github = fake_github()
+
+    start_run(services(github, roles, remote, tmp_path / "home"), rounds=3)
+
+    # Bug: a test that left a file on the implementer's work ended the run without a
+    # PR, and the file was committed with the work.
+    assert not roles.turns
+    [_, answer_prompt] = roles.prompts_of(IMPLEMENTER.name)
+    assert "Its tests passed. It added or changed files" in answer_prompt
+    assert "`report.json`" in answer_prompt
+    branch_files = run_git("ls-tree", "-r", "--name-only", RUN_BRANCH, cwd=remote)
+    assert "report.json" not in branch_files.split()
+    # FR-104.
+    assert board_status(github) == "In review"

@@ -158,8 +158,9 @@ Then, for each candidate:
 4. **Mark it.** Give it the mark the rubric's "From a label to a mark" gives its label. Only D1
    and a note about an older problem drop a candidate. A note about code the change added is a
    nit, even when it seems too small or too unlikely to matter. The one exception is a finding
-   about an acceptance test file that its mark keeps: mark it `"to_check"` in place of that mark,
-   whatever its label, and say in `problem` what the owner checks.
+   about an acceptance test file whose mark doesn't drop it: mark it `"to_check"` in place of that
+   mark, whatever its label, and say in `problem` what the owner checks. A candidate whose mark
+   drops it is still dropped.
 
 A candidate whose label or mark drops it still goes in your result, in the list of dropped
 candidates, with the reason. So does one you drop in step 2. Don't leave any candidate out of your

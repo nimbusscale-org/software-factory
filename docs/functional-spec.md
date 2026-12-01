@@ -175,6 +175,10 @@ implementer only the round's important findings and nits, not its pre-existing f
 the change and gives the next round more code to find problems in, so the rounds go on fixing
 things the issue never asked for.
 
+**FR-106.** While no review in a round reports an important finding, when the factory gives the
+implementer the round's failing acceptance test files (FR-70), the factory shall give it none of the
+round's findings.
+
 **FR-9.** When the implementer gets findings from a round, the implementer shall fix each one or
 decline it with a reason.
 
@@ -190,9 +194,9 @@ test and why.
 **FR-70.** While an acceptance test file fails, when a round's reviews end, the factory shall give
 the implementer each failing acceptance test file, with its output.
 
-**FR-103.** While no acceptance test file fails, counting one with a test the implementer thinks is
-wrong (FR-69), when no review in a round reports an important finding, the factory shall make that
-round the run's last.
+**FR-103.** While no acceptance test file fails, whether or not the implementer thinks a test in it
+is wrong (FR-69), when no review in a round reports an important finding, the factory shall make
+that round the run's last.
 
 *Why:* otherwise the implementer could call any test it finds hard wrong, and end the rounds.
 

@@ -4,7 +4,11 @@ from typing import TYPE_CHECKING
 from software_factory.git.review_copy import review_diff
 from software_factory.git.working_copy import commit, head
 from software_factory.github.pull_request import NumberedFinding, RunRecord
-from software_factory.loop.acceptance import failing, passing, run_files, take
+from software_factory.loop.acceptance import (
+    failing_on_work,
+    passing_before_work,
+    take,
+)
 from software_factory.loop.messages import (
     ReviewedWork,
     reviewer_message,
@@ -69,7 +73,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     passed_before = None
     if context.acceptance is not None:
         await take(copy, context.acceptance)
-        passed_before = passing(await run_files(copy, context.acceptance))
+        passed_before = await passing_before_work(copy, context.acceptance)
     # The first review diff starts after the acceptance test files, since they
     # aren't the implementer's work (TR-3).
     diff_start = await head(copy)
@@ -120,11 +124,11 @@ async def failing_after_result(context: RunContext) -> list[FailingFile]:
     """Each acceptance test file that fails on the implementer's committed result."""
     if context.acceptance is None:
         return []
-    return failing(await run_files(context.working_copy, context.acceptance))
+    return await failing_on_work(context.working_copy, context.acceptance)
 
 
 def findings_to_give(findings: Sequence[NumberedFinding]) -> list[NumberedFinding]:
-    """The findings the implementer gets from a round, or none (FR-23)."""
+    """The findings the implementer gets from a round, or none (FR-23, FR-106)."""
     if not any(n.finding.mark == "important" for n in findings):
         return []
     return [n for n in findings if n.finding.mark in {"important", "nit"}]

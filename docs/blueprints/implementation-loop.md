@@ -69,8 +69,8 @@ flowchart TD
    4. **Check.** The workflow checks the reviewer's result against its result schema (TR-1).
       It gives each finding an ID with the round in it, such as `R2-F3` (TD-12).
       When the reviewer stopped because it couldn't get the review diff, the workflow ends the
-      run, as for a result that doesn't fit its schema. When the result has no important finding,
-      this round is the run's last, and it ends here (FR-103).
+      run, as for a result that doesn't fit its schema. When FR-103 makes this round the run's
+      last, it ends here.
    5. **Answer.** The workflow resumes the implementer's session (TD-3), and gives it the round's
       important findings and nits (FR-23). The implementer fixes each one or declines it with a
       reason (FR-9), checks its change (TR-12, TR-13), and hands back its result. When its answer
@@ -150,14 +150,15 @@ Each role is its own agent, so the workflow sets its tools and permissions when 
 
 ## The board
 
-The workflow shows what FR-11, FR-104, FR-29 and FR-13 call for by moving the issue to a status on
+The workflow shows what FR-11, FR-104, FR-29, FR-105 and FR-13 call for by moving the issue to a status on
 the project's board:
 
 | When | Status | Meets |
 |---|---|---|
 | A run starts | In development | FR-11 |
-| A run opens its PR, and no review reported a finding to check | In review | FR-104 |
+| A run opens its PR, no review reported a finding to check, and no acceptance test file fails | In review | FR-104 |
 | A run opens its PR, and a review reported a finding to check | Needs attention | FR-29 |
+| A run opens its PR, and an acceptance test file fails | Needs attention | FR-105 |
 | A run ends without a PR | Needs attention | FR-13 |
 
 When an issue is in Needs attention with its PR open, the owner checks each finding to check in an
