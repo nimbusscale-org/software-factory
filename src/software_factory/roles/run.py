@@ -70,7 +70,9 @@ class RoleCall[ResultT: ResultModel]:
 
 @dataclass
 class Streamed:
-    """What a role's session sent, read to its end."""
+    """What a role's session sent, read to its end. The Agent SDK hands the session
+    store the transcript's lines until then, which can be after the result, such as
+    while a subagent runs in the background."""
 
     result_message: ResultMessage | None = None
     sdk_error: ClaudeSDKError | None = None
@@ -199,7 +201,12 @@ def as_role_user(
     options: ClaudeAgentOptions, user: RoleUser, store: TranscriptStore
 ) -> ClaudeAgentOptions:
     """The options, with Claude Code started as the role's user, and its transcript
-    written into the run folder as Claude Code writes it (FR-40)."""
+    written into the run folder as Claude Code writes it (FR-40).
+
+    The Agent SDK's own `user` option isn't used. It needs the workflow to run as root,
+    it leaves the role in root's group, and it hands the role the workflow's whole
+    environment.
+    """
     return replace(
         options,
         cli_path=CLAUDE_AS_ROLE,

@@ -108,6 +108,27 @@ def test_a_role_cant_read_the_workflows_process(
 
 
 @pytest.mark.parametrize("role_user", ROLE_USERS)
+def test_a_role_cant_change_the_factorys_environment(role_user: str) -> None:
+    # The factory's Python environment, which comes from the image, whatever is mounted
+    # at /factory.
+    existing = Path("/opt/sfe/venv/pyvenv.cfg")
+    mark = f"written-by-{secrets.token_hex(8)}"
+    new_file = existing.parent / mark
+
+    switched = as_role(role_user, "id", "--user", "--name")
+    created = as_role(role_user, "touch", str(new_file))
+    changed = as_role(role_user, "sh", "-c", f"echo {mark} >> {existing}")
+
+    # The commands below fail as the role's user, not because sudo refused them.
+    assert switched.output.strip() == role_user
+    # AD-12: a role's shell can't change the factory (TD-32).
+    assert created.exit_code != 0
+    assert not new_file.exists()
+    assert changed.exit_code != 0
+    assert mark not in existing.read_text()
+
+
+@pytest.mark.parametrize("role_user", ROLE_USERS)
 def test_a_role_gets_a_clean_environment(role_user: str, planted: str) -> None:
     env = {**os.environ, PLANTED_VARIABLE: planted}
 

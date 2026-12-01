@@ -168,6 +168,14 @@ no reason goes.
 
 - `Bash(git diff:*)`: reads the review diff.
 
+**CS-12.** A test that needs an SFE built from the change skips unless the environment variable
+`FACTORY_CONTAINER_TESTS` is `1`. It carries no pytest marker for that.
+
+*Why:* a run can't build the SFE's image, so its project checks and acceptance tests pass such a
+test without running it. When pytest is given one file and a marker leaves out every test in it,
+pytest finds no test to run and fails. So an acceptance test file of such tests would fail for the
+whole run.
+
 ## T-SEC-4. A run's rounds and roles
 
 **TR-1.** The workflow shall act on a role's result only after checking it against that role's
@@ -390,8 +398,9 @@ and process permissions are what stop it reading or changing what isn't its own,
 GitHub token in the workflow's process, or another role's working copy or review copy.
 
 **TD-33.** The workflow runs the project's code only as the user of the role whose copy it runs
-in, such as the project setup, the project checks, and the git hooks a commit runs. This meets
-AD-7 and TR-22.
+in, such as the project setup, the project checks, and every git command in the working copy,
+since git runs the hooks, filters and other commands that the working copy's git config names.
+This meets AD-7 and TR-22.
 
 *Why:* the implementer can change the project's code. Run as the workflow's user, that code could
 read the GitHub token from the workflow's process.

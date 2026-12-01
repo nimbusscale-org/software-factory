@@ -72,7 +72,10 @@ LABEL software-factory.sfe-uid=$SFE_UID
 RUN useradd --create-home --uid "$SFE_UID" sfe && chmod 0711 /home/sfe
 
 # A user for each role, with a group and a home folder of its own (TD-32). The workflow's user is
-# in each role's group, so it reads and writes a role's files through the group. The sudo rule
+# in each role's group, so it reads and writes a role's files through the group. A role can take
+# the group's access away from a file it owns, such as with chmod 600, and some tools make files
+# that way. The workflow then can't read the file, and the job fails with an error. Nothing leaks,
+# so that's accepted. The sudo rule
 # lets it run commands as each role's user, and as no other user, so it can't change anything
 # beyond what its own user and the role users can. A reviewer works in a review copy that the
 # workflow's user owns, and git refuses to work in a repo another user owns unless the user's git
