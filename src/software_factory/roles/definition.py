@@ -67,8 +67,9 @@ class RoleDefinition[ResultT: ResultModel]:
     allowed_rules: tuple[str, ...]
     turn_cap: int
     result_model: type[ResultT]
-    # The agents the role may start, by the name it starts each one by. Each also
-    # needs its `Agent(<name>)` rule in `allowed_rules`.
+    # The agents the role may start, by the name it starts each one by. The role also
+    # needs `Agent` in `tools`, and each agent's `Agent(<name>)` rule in
+    # `allowed_rules`.
     agents: Mapping[str, AgentDefinition] = field(default_factory=dict)
     # Why a result that fits the schema still aborts the role's job, or None when it
     # doesn't.
@@ -123,7 +124,7 @@ def role_options[ResultT: ResultModel](
         verbatim_prompts=True,
         agents=dict(definition.agents) or None,
         # Meets FR-6. The cap counts only the role's own turns, and a call to an
-        # explore agent is one turn of the role.
+        # agent the role starts is one turn of the role.
         max_turns=definition.turn_cap,
         # The role hands back its result as the Agent SDK's structured output, the SDK's
         # own way to get a result in a set shape, so the workflow builds nothing of its
