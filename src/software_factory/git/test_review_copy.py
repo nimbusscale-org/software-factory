@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from software_factory.git.command import git
-from software_factory.git.review_copy import ReviewDiff, review_copy, review_diff
+from software_factory.git.review_copy import review_copy, review_diff
 from software_factory.git.working_copy import (
     Remote,
     WorkingCopy,
@@ -40,36 +40,18 @@ async def committed(copy: WorkingCopy, files: dict[str, str | None]) -> CommitId
     return commit_id
 
 
-def test_review_diffs_cover_the_work_then_each_answer(
-    remote: Path, tmp_path: Path
-) -> None:
-    async def run() -> None:
-        async with started(remote, tmp_path) as copy:
-            work_commit = await committed(copy, {"TILES.md": "Tiles\n"})
-            first = await review_diff(copy, None)
-            answer_commit = await committed(copy, {"TILES.md": "Fixed tiles\n"})
-            second = await review_diff(copy, first)
-
-            # TR-3.
-            assert first == ReviewDiff(start=copy.start, end=work_commit)
-            # TR-4.
-            assert second == ReviewDiff(start=work_commit, end=answer_commit)
-
-    asyncio.run(run())
-
-
 def test_review_copy_holds_the_review_diff_as_changes_not_yet_committed(
     remote: Path, tmp_path: Path
 ) -> None:
     async def run() -> None:
         async with started(remote, tmp_path) as copy:
             await committed(copy, {"TILES.md": "Tiles\n", "RULES.md": "Rules\n"})
-            first = await review_diff(copy, None)
+            first = await review_diff(copy, copy.start)
             await committed(
                 copy,
                 {"TILES.md": "Fixed tiles\n", "RULES.md": None, "LAWS.md": "Laws\n"},
             )
-            second = await review_diff(copy, first)
+            second = await review_diff(copy, first.end)
             (copy.path / "NOTES.md").write_text("Staged\n")
             await git("add", "NOTES.md", cwd=copy.path)
             async with review_copy(copy.path, second) as path:
@@ -97,7 +79,9 @@ def test_review_copy_is_removed_with_a_folder_made_read_only(
     async def run() -> None:
         async with started(remote, tmp_path) as copy:
             await committed(copy, {"TILES.md": "Tiles\n"})
-            async with review_copy(copy.path, await review_diff(copy, None)) as path:
+            async with review_copy(
+                copy.path, await review_diff(copy, copy.start)
+            ) as path:
                 locked = path / ".cache"
                 locked.mkdir()
                 (locked / "module.txt").write_text("Cached\n")
@@ -118,7 +102,7 @@ def test_review_copy_holds_files_marked_export_ignore(
                 "TILES.md": "Tiles\n",
             }
             await committed(copy, files)
-            diff = await review_diff(copy, None)
+            diff = await review_diff(copy, copy.start)
             async with review_copy(copy.path, diff) as path:
                 # TD-28.
                 assert (path / "TILES.md").read_text() == "Tiles\n"
@@ -134,9 +118,9 @@ def test_review_copy_holds_tracked_files_the_project_ignores(
             work(copy.path, {".gitignore": "*.env\n", "example.env": "A=1\n"})
             await git("add", "--force", "example.env", cwd=copy.path)
             await commit(copy, "Add an example env file")
-            first = await review_diff(copy, None)
+            first = await review_diff(copy, copy.start)
             await committed(copy, {"example.env": "A=2\n"})
-            second = await review_diff(copy, first)
+            second = await review_diff(copy, first.end)
             async with review_copy(copy.path, second) as path:
                 changes = await git("diff", "HEAD", "--name-status", cwd=path)
                 # TD-29.
@@ -157,7 +141,7 @@ def test_base_commit_skips_the_machines_signing_and_hooks(
     async def run() -> None:
         async with started(remote, tmp_path) as copy:
             await committed(copy, {"TILES.md": "Tiles\n"})
-            diff = await review_diff(copy, None)
+            diff = await review_diff(copy, copy.start)
             for setting in ("commit.gpgsign=true", "gpg.program=false"):
                 await git("config", "--global", *setting.split("="), cwd=copy.path)
             await git("config", "--global", "core.hooksPath", str(hooks), cwd=copy.path)
