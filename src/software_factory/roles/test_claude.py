@@ -95,8 +95,9 @@ class FoundWord(ResultModel):
     code_word: str
 
 
-# Not the role's model, so the agent's transcript shows which model it ran on.
-AGENT_MODEL = "claude-haiku-4-5"
+# Not the role's model, so the agent's transcript shows which model it ran on. The full
+# ID, since the transcript names the model by it, not by its alias.
+AGENT_MODEL = "claude-haiku-4-5-20251001"
 
 EXPLORING_ROLE = RoleDefinition(
     name="exploring test role",
