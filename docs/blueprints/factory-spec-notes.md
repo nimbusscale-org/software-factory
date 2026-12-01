@@ -1335,6 +1335,18 @@ evals.**
 - Decided in: #175.
 - Likely home: `TD`.
 
+**Role eval cases live in `evals/roles/<role>/<case>/`, with the pytest code that runs them in
+`evals/roles/`. Each eval kind's folder, `evals/roles/` and `evals/docs/`, has three folders for
+runs: `results/` for committed summaries, `transcripts/` for the transcripts, and `scratch/` for
+runs while tuning. The last two are git-ignored. Each run's folder in them is named by the run's
+start time. When the owner accepts a run, its summary moves to `results/` and its transcripts move
+to `transcripts/`.**
+- Why: the role evals follow the docs evals' layout, one folder per case. The SFE mounts the
+  factory's checkout, so the pytest code reaches the cases there. The same run name in `results/`
+  and `transcripts/` ties a summary to its transcripts.
+- Decided in: #175.
+- Likely home: `TD`.
+
 ## Issue checker
 
 **The issue checker checks that each requirement the issue asks for is clear enough to write as a
