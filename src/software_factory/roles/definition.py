@@ -24,6 +24,11 @@ STANDARDS_SKILL = "software-factory:standards"
 # Meets AD-7 for the shell, and TD-7 for commits.
 DENIED_COMMANDS = ("Bash(gh:*)", "Bash(git push:*)", "Bash(git commit:*)")
 
+# The factory standards tell whoever follows them to copy a checklist into their task
+# list. The Claude Code the Agent SDK comes with has no `TodoWrite`, so these are its
+# task-list tools.
+TASK_LIST_TOOLS = ("TaskCreate", "TaskUpdate", "TaskList", "TaskGet")
+
 ROLE_ENVIRONMENT = {
     # Empty, so the role's shell finds no GitHub token in its environment (AD-7).
     "GH_TOKEN": "",
@@ -63,7 +68,8 @@ class RoleDefinition[ResultT: ResultModel]:
     prompt: str
     tools: tuple[str, ...]
     # The permission rules that let it call its tools, such as `Bash(git diff:*)` for a
-    # shell that runs only `git diff`. The standards skill's rule is added to them.
+    # shell that runs only `git diff`. The standards skill's rule and the task-list
+    # tools are added to them.
     allowed_rules: tuple[str, ...]
     turn_cap: int
     result_model: type[ResultT]
@@ -104,9 +110,13 @@ def role_options[ResultT: ResultModel](
             "append": definition.prompt,
         },
         # Skill loads the factory standards, which every role reads for its task.
-        tools=[*definition.tools, "Skill"],
+        tools=[*definition.tools, "Skill", *TASK_LIST_TOOLS],
         # Skill(...) lets it load only the standards skill.
-        allowed_tools=[*definition.allowed_rules, f"Skill({STANDARDS_SKILL})"],
+        allowed_tools=[
+            *definition.allowed_rules,
+            f"Skill({STANDARDS_SKILL})",
+            *TASK_LIST_TOOLS,
+        ],
         disallowed_tools=list(DENIED_COMMANDS),
         # Refuses each tool call the rules above don't allow, since no one is there
         # to ask.
