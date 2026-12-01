@@ -65,10 +65,6 @@ or a cloud VM.
 author's account from the quality reviewer, is a choice of what the workflow passes in, not a rule
 the role has to follow.
 
-*Accepted gap:* the roles run as the same user as the workflow, so a role's shell can read the
-GitHub token from the workflow's process. This is accepted while the owner starts each run by
-hand, since the owner then watches each run as it happens.
-
 **AD-8.** Every role uses Opus.
 
 *Why:* Opus gives the best results, and the factory puts results ahead of cost.
@@ -384,6 +380,20 @@ version ends in `-local`. This meets FR-92.
 
 *Why:* a run from a checkout may use changes not committed, so its commit alone may not name the
 code it ran. FR-45 keeps those changes.
+
+**TD-32.** Each role runs as a Linux user of its own in the SFE, and the workflow as another. This
+meets AD-7, TR-21 and TR-22.
+
+*Why:* a role's shell can run any command its tool permissions allow. The operating system's file
+and process permissions are what stop it reading or changing what isn't its own, such as the
+GitHub token in the workflow's process, or another role's working copy or review copy.
+
+**TD-33.** The workflow runs the project's code only as the user of the role whose copy it runs
+in, such as the project setup, the project checks, and the git hooks a commit runs. This meets
+AD-7 and TR-22.
+
+*Why:* the implementer can change the project's code. Run as the workflow's user, that code could
+read the GitHub token from the workflow's process.
 
 ## T-SEC-8. The board and the init script
 
