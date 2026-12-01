@@ -69,7 +69,10 @@ def test_project_code_runs_as_the_user_of_the_role_whose_copy_it_runs_in(
         "make setup",
         "make check",
         "make test FILE=tests/test_tiles.sh",
-        "make --print-data-base",
+        (
+            "make --print-data-base"
+            " --eval=.software-factory-probe: ; .software-factory-probe"
+        ),
     }
     assert {user for user, command in ran if command.startswith("make ")} == {
         "implementer",
