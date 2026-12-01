@@ -22,8 +22,8 @@ if [[ "${1:-}" == --image ]]; then
   shift 2
 fi
 if (($# == 0)); then
-  # Each test that calls Claude spends most of its time waiting on Claude, so they run at the
-  # same time rather than one after another.
+  # Each test that calls Claude spends most of its time waiting on Claude, so they run in
+  # parallel rather than one after another.
   set -- -m claude --numprocesses auto /factory/src
 fi
 # No cache, since /factory is read-only.
