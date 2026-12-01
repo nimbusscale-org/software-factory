@@ -9,7 +9,11 @@ from software_factory.github.api import GitHubError
 from software_factory.github.issue import post_comment
 from software_factory.github.pull_request import findings_comment, transcripts_line
 from software_factory.loop.contract import ContractError
-from software_factory.loop.messages import findings_message, reviewer_message
+from software_factory.loop.messages import (
+    ReviewedWork,
+    findings_message,
+    reviewer_message,
+)
 from software_factory.loop.reviewers import ReviewContext, reviewer_names, run_reviewers
 from software_factory.loop.rounds import findings_to_give, keep_reviews
 from software_factory.loop.settings import (
@@ -152,7 +156,7 @@ async def review_clone(
     # Meets FR-99.
     settings = project_settings(await settings_file_at(clone.path, clone.diff.start))
     # Meets TR-26: no earlier findings, as in a run's first round.
-    message = reviewer_message(pull_request.issue_body(), [], (), ())
+    message = reviewer_message(ReviewedWork(pull_request.issue_body()), [], (), ())
     review_context = ReviewContext(
         services.runner, clone.path, clone.diff, settings.turn_caps
     )

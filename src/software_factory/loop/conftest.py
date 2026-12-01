@@ -246,6 +246,31 @@ def push_files(author: Path, files: Mapping[str, str]) -> None:
     run_git("push", "--quiet", "origin", "main", cwd=author)
 
 
+ACCEPTANCE_BRANCH = "acceptance/issue-7"
+# Each test file is a shell script that the project's `test` target runs.
+MAKEFILE_WITH_TEST = "setup:\n\t@true\n\ncheck:\n\t@true\n\ntest:\n\t@sh '$(FILE)'\n"
+
+
+def push_acceptance_branch(
+    author: Path, files: Mapping[str, str], deleted: Sequence[str] = ()
+) -> None:
+    """Puts the issue's acceptance branch on GitHub, from the default branch."""
+    run_git("switch", "--quiet", "--create", ACCEPTANCE_BRANCH, cwd=author)
+    for name in deleted:
+        run_git("rm", "--quiet", name, cwd=author)
+    push_files_to(author, files, ACCEPTANCE_BRANCH)
+    run_git("switch", "--quiet", "main", cwd=author)
+
+
+def push_files_to(author: Path, files: Mapping[str, str], branch: str) -> None:
+    for name, text in files.items():
+        (author / name).parent.mkdir(parents=True, exist_ok=True)
+        (author / name).write_text(text)
+    run_git("add", "--all", cwd=author)
+    run_git("commit", "--quiet", "--message", f"Change {branch}", cwd=author)
+    run_git("push", "--quiet", "origin", branch, cwd=author)
+
+
 def push_settings(author: Path, text: str) -> None:
     """Puts a settings file on the project's default branch."""
     commit_file(author, "software-factory.toml", text)

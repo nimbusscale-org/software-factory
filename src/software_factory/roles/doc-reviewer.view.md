@@ -89,6 +89,14 @@ ran, whatever it flags, so a `RULE` or `SIGNAL` line isn't a failure. A review w
 would look clean when it isn't. So would one without the script, since it misses everything only
 the script finds, such as an ID that doesn't resolve. Answer "stopped", as "When to stop" says.
 
+## Acceptance tests
+
+When the work's issue has acceptance tests, the message that starts you lists their files, under
+`<acceptance_test_files>`. They were written before the work, and the implementer can't change
+them, so only the owner can fix a problem in one, such as in one of its code comments. A finding
+about an acceptance test file is a finding to check, whatever its label. Step 6 says how to mark
+it.
+
 ## Step 3: Do the checks
 
 Do the checks in "What to check" in `reviewing.md`, and the checks in "Checking comments" in
@@ -162,7 +170,10 @@ For each candidate left:
    When you're unsure, keep going down the table.
 2. **Mark it.** Give it the mark the rubric's "From a label to a mark" gives its label. Only D1 and
    a note about an older problem drop a candidate. A note about a doc or a code comment the change
-   added is a nit, even when it seems too small to matter.
+   added is a nit, even when it seems too small to matter. The one exception is a finding about an
+   acceptance test file whose mark doesn't drop it: mark it `"to_check"` in place of that mark,
+   whatever its label. It stays in the list its label puts it in, and its `problem` says what the
+   owner checks. A candidate whose mark drops it is still dropped.
 
 A candidate whose label or mark drops it still goes in your result, in the list of dropped
 candidates, with the reason. So does one you drop in step 5. Don't leave any candidate out of your
@@ -212,7 +223,8 @@ Each finding in `findings` has these fields, all of them required:
 - `label`: its label from the rubric, such as `F6` or `N7`.
 - `label_reason`: one or two sentences on why the label fits, why the labels above it in the table
   don't, and whether the change caused the problem.
-- `mark`: `"important"`, `"pre_existing"` or `"nit"`.
+- `mark`: `"important"`, `"pre_existing"` or `"nit"`, or `"to_check"` for a finding about an
+  acceptance test file.
 - `problem`: what's wrong, and which check it fails.
 - `failure_case`: a concrete case where it goes wrong, such as what a builder reading only the
   docs would build or test instead.
@@ -287,7 +299,8 @@ let a started trip be edited", instead of a general statement such as "the requi
             "enum": [
               "important",
               "pre_existing",
-              "nit"
+              "nit",
+              "to_check"
             ],
             "title": "Mark",
             "type": "string"

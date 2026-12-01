@@ -135,7 +135,7 @@ def test_doc_reviewers_important_finding_goes_to_the_implementer(
 
     assert not roles.turns
     [_, answer_prompt] = roles.prompts_of(IMPLEMENTER.name)
-    # FR-23, FR-24.
+    # FR-23, FR-107.
     assert "### R1-1, a nit" in answer_prompt
     assert "### R1-2, an important finding" in answer_prompt
 

@@ -125,7 +125,7 @@ def test_run_with_an_important_finding_each_round(remote: Path, tmp_path: Path) 
     [comment] = github.comments[opened.id]
     assert "**R1-3**, a pre-existing finding" in comment
     assert "**R1-2**" not in comment
-    # FR-28.
+    # FR-104.
     assert board_status(github) == "In review"
     # TR-8.
     assert not any((tmp_path / "home" / "working-copies").rglob("*.md"))

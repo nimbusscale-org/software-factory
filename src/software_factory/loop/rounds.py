@@ -4,8 +4,16 @@ from typing import TYPE_CHECKING
 from software_factory.git.review_copy import review_diff
 from software_factory.git.working_copy import commit, head
 from software_factory.github.pull_request import NumberedFinding, RunRecord
-from software_factory.loop.acceptance import passing_files, put_back
-from software_factory.loop.messages import findings_message, reviewer_message
+from software_factory.loop.acceptance import (
+    failing_on_work,
+    passing_before_work,
+    put_back,
+)
+from software_factory.loop.messages import (
+    ReviewedWork,
+    reviewer_message,
+    round_message,
+)
 from software_factory.loop.review_list import add_review, review_entry
 from software_factory.loop.reviewers import ReviewContext, reviewer_names, run_reviewers
 from software_factory.roles.implementer import implementer
@@ -19,6 +27,7 @@ if TYPE_CHECKING:
     from software_factory.git.review_copy import ReviewDiff
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.github.issue import Issue
+    from software_factory.github.pull_request import FailingFile
     from software_factory.loop.acceptance import TakenTests
     from software_factory.loop.reviewers import Review
     from software_factory.roles.implementer import DeclinedFinding, ImplementerResult
@@ -58,7 +67,8 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     """Runs the acceptance test files. Then runs the implementer on the issue (FR-2),
     then the rounds.
 
-    Commits each of the implementer's results (TD-8).
+    Commits each of the implementer's results (TD-8), and runs the acceptance test
+    files on each commit.
     """
     taken = context.taken
     implementer_role = replace(
@@ -68,7 +78,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     copy = context.working_copy
     passed_before = None
     if taken is not None:
-        passed_before = await passing_files(copy, taken.tests)
+        passed_before = await passing_before_work(copy, taken.tests)
     # The first review diff starts after the acceptance test files, since they
     # aren't the implementer's work (TR-3).
     diff_start = await head(copy)
@@ -84,6 +94,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
             f"{changed}."
         )
         raise NothingToReviewError(message)
+    failing_files = await failing_after_result(context)
     # Meets FR-8 and FR-10.
     for round_number in range(1, context.settings.rounds + 1):
         diff = await review_diff(copy, diff_start)
@@ -91,17 +102,19 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         diff_start = diff.end
         findings = await review(context, round_number, diff, kept)
         given = findings_to_give(findings)
-        # Meets FR-24.
-        if not given:
+        # Meets FR-107.
+        if not given and not failing_files:
             break
         kept.given.update(n.finding_id for n in given)
-        # Meets TD-3.
+        # Meets TD-3 and FR-70.
         outcome = await context.runner.resume(
-            outcome, implementer_role, findings_message(given), copy.path
+            outcome, implementer_role, round_message(given, failing_files), copy.path
         )
-        # Meets TR-5.
+        # Meets TR-5. The acceptance test files aren't run again, since the work
+        # they ran on is the same.
         if await keep_result(copy, taken, outcome.result, kept) is None:
             break
+        failing_files = await failing_after_result(context)
     return RunRecord(
         issue=context.issue,
         run_branch=copy.run_branch,
@@ -113,6 +126,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         reviewers=reviewer_names(),
         passed_before=passed_before,
         changed_acceptance_files=None if taken is None else taken.changed_files(),
+        failing=None if taken is None else failing_files,
     )
 
 
@@ -134,8 +148,15 @@ async def keep_result(
     return await commit(copy, result.commit_message)
 
 
+async def failing_after_result(context: RunContext) -> list[FailingFile]:
+    """Each acceptance test file that fails on the implementer's committed result."""
+    if context.taken is None:
+        return []
+    return await failing_on_work(context.working_copy, context.taken.tests)
+
+
 def findings_to_give(findings: Sequence[NumberedFinding]) -> list[NumberedFinding]:
-    """The findings the implementer gets from a round, or none (FR-23)."""
+    """The findings the implementer gets from a round, or none (FR-23, FR-106)."""
     if not any(n.finding.mark == "important" for n in findings):
         return []
     return [n for n in findings if n.finding.mark in {"important", "nit"}]
@@ -171,11 +192,13 @@ async def review(
 ) -> list[NumberedFinding]:
     """Runs the round's review, with every reviewer, and keeps its findings."""
     declined_ids = {declined.finding_id for declined in kept.declined}
+    taken = context.taken
+    work = ReviewedWork(context.issue.body, () if taken is None else taken.tests.files)
 
     def message(reviewer: str) -> str:
         # Meets TR-21: only the reviewer's own findings from earlier rounds.
         own = [n for n in kept.findings if n.finding.reviewer == reviewer]
-        return reviewer_message(context.issue.body, own, declined_ids, kept.given)
+        return reviewer_message(work, own, declined_ids, kept.given)
 
     review_context = ReviewContext(
         context.runner,

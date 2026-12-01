@@ -210,30 +210,28 @@ each project's `Makefile` would still need a change, so `check` knows what to do
    costs at most one round. Otherwise the implementer could flag any test it finds hard and end the
    rounds. When it still fails after the last round, the issue goes to Needs attention, as step 8
    says, with the flag in the PR for the owner.
-6. **The quality reviewer.** Its prompt names the acceptance test files, and says the implementer
-   can't change them. A problem it finds in one is a finding to check, which sends the issue to
-   Needs attention under FR-29. As an important finding, it would cost a round that the
-   implementer could only spend declining it.
+6. **The reviewers.** The message that starts each reviewer names the acceptance test files. Its
+   prompt says so, and says the implementer can't change them. A problem it finds in one is a
+   finding to check, which sends the issue to Needs attention under FR-29. As an important
+   finding, it would cost a round that the implementer could only spend declining it.
 7. **During the rounds.** After each implementer result, the workflow runs the acceptance tests.
-   The failing files and their output go to the implementer with the next round's findings. A
-   failing acceptance test keeps the rounds going, the same as an important finding.
+   The failing files and their output go to the implementer (FR-70), with whatever findings FR-23
+   and FR-106 give it. A failing acceptance test keeps the rounds going, the same as an important
+   finding.
 8. **The end.** When an acceptance test still fails after the last round, the PR opens anyway. Its
    comment lists the failing tests, and the issue moves to Needs attention.
 
 ### The spec changes
 
 The functional spec holds the new items: FR-65, FR-66, FR-67, FR-68, FR-69, FR-70, FR-71, FR-72,
-FR-73, FR-74 and FR-75. The tasks that build them also make these changes:
+FR-73, FR-74, FR-75, FR-103, FR-104, FR-105, FR-106, FR-107, FR-108 and FR-109. The tasks that build them also make these
+changes:
 
-- Replace FR-24, so a round with a failing acceptance test file isn't the last because its review
-  found no important finding. A test the implementer thinks is wrong still counts.
-- Replace FR-28, so a run with a failing acceptance test file doesn't show its PR as ready. Add an
-  item next to FR-29, so it shows that the issue needs the owner.
 - FR-102 has the init script say the new `Makefile`'s `test` target does nothing too.
 - In the standards' `project-contract.md`, add the `test` target, with the rules above.
 - The implementer's prompt says which files are the acceptance tests, that it can run them with
   `make test FILE=<path>`, and that it can't change them.
-- The quality reviewer's prompt, as step 6 of the run says.
+- Each reviewer's prompt, as step 6 of the run says.
 
 ## From the sources
 

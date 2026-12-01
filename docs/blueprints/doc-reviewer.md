@@ -221,7 +221,7 @@ In each round, in `src/software_factory/loop/rounds.py`:
    (TD-12). Within the doc reviewer's, its `findings` come first, then its `to_check`, then its
    `questions`. A comment on
    `numbered()` gives the order and its reason, from the notes' entry.
-6. **Decide whether the round is the last,** from every reviewer's findings together (FR-24).
+6. **Decide whether the round is the last,** with every reviewer's findings taken together (FR-107).
 
 The round runs a list of reviewers, so another reviewer, such as the purpose reviewer, joins the
 list without a change to the steps.
