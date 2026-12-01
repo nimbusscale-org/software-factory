@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 
 type Handler = Callable[[Mapping[str, JsonValue]], JsonValue]
 
-REPO_NAME = "nimbusscale-org/dust-law"
+REPO_NAME = "example-org/example-repo"
 
 
 @dataclass

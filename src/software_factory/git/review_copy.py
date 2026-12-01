@@ -17,7 +17,8 @@ if TYPE_CHECKING:
 # So it has a fixed author, and turns off signing and every hook, which have nothing to
 # check here. It then works on a machine with no git identity or signing key, and the
 # machine's git identity stays out of the review copy (TR-21). The author is set through
-# these variables, since they win over git config, and git sets them for its hooks.
+# these variables, not git config. Git sets them for the hooks it runs, and they win
+# over config, so code run from a hook would otherwise commit as the hook's author.
 BASE_COMMIT_AUTHOR = {
     "GIT_AUTHOR_NAME": "Software factory",
     "GIT_AUTHOR_EMAIL": "factory@localhost",
@@ -79,7 +80,7 @@ async def review_copy(repo: Path, diff: ReviewDiff) -> AsyncIterator[Path]:
 async def write_files(repo: Path, commit: CommitId, path: Path) -> None:
     """Writes the files as they stood at `commit` into `path`, with no git history."""
     # Not git archive, which leaves out the files a project marks export-ignore. A
-    # separate index, so the working copy's own index stays as it is.
+    # separate index, so `repo`'s own index stays as it is.
     with tempfile.TemporaryDirectory() as index_folder:
         index = {"GIT_INDEX_FILE": str(Path(index_folder) / "index")}
         await git("read-tree", commit, cwd=repo, extra_env=index)

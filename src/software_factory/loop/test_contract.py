@@ -10,7 +10,7 @@ from software_factory.loop.conftest import (
     fake_github,
     implementer_turn,
     push_files,
-    reviewer_turn,
+    quality_reviewer_turn,
     services,
     start_run,
 )
@@ -29,7 +29,7 @@ def refused_reason(remote: Path, tmp_path: Path) -> str:
     with pytest.raises(RunRefusedError) as refused:
         start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
 
-    # FR-35, FR-36, FR-37: refused, so nothing but the read of the issue reached GitHub.
+    # FR-77.
     assert github.operations == ["ReadIssue"]
     return str(refused.value)
 
@@ -130,9 +130,9 @@ def test_setup_that_runs_past_its_time_limit_fails(tmp_path: Path) -> None:
     (tmp_path / "Makefile").write_text("setup:\n\t@echo Installing; sleep 30\n")
 
     with pytest.raises(ContractError) as failed:
-        asyncio.run(make("setup", tmp_path, "the working copy", time_limit=0.5))
+        asyncio.run(make("setup", tmp_path, "the working copy", time_limit_seconds=0.5))
 
-    # FR-36.
+    # FR-79.
     assert "ran past its time limit" in str(failed.value)
     assert "Installing" in str(failed.value)
 
@@ -160,7 +160,7 @@ def test_review_copy_holds_the_environment_setup_builds(
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            reviewer_turn([], seen),
+            quality_reviewer_turn([], seen),
             doc_reviewer_turn(seen=seen),
         ]
     )

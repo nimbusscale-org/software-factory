@@ -65,11 +65,11 @@ jobs:
 """
 
 # A new repo has no code yet, so there's nothing for these targets to build or check.
-# They pass, so a run can start (FR-36, FR-37).
+# They pass, so the factory doesn't refuse a run (FR-36, FR-37).
 NEW_MAKEFILE = """\
-# The targets the software factory runs before it starts a run on this repo. setup
-# builds the project's environment, and check runs the project's checks. Each does
-# nothing until the project gives it commands.
+# The software factory runs these targets on this repo. setup builds the project's
+# environment, and check runs the project's checks. Each does nothing until the
+# project gives it commands.
 .PHONY: setup check
 
 setup:
@@ -94,9 +94,9 @@ class FileChange:
 def file_changes(repo: Path, templates: Path) -> list[FileChange]:
     """The files that make the checkout at `repo` set up for the factory.
 
-    A file the repo already has is left as it is (FR-56), apart from the two files the
-    init script writes: the settings get only the factory plugin's entries, and the
-    GitHub Actions workflow is written whole.
+    A file the repo already has is left as it is (FR-56), apart from two. The settings
+    file gets the factory plugin's entries, and the GitHub Actions workflow is replaced
+    whole when it differs.
     """
     changes = [settings_change(repo), workflow_change(repo)]
     # Meets FR-54. A spec starts from its template, as the project contract allows.

@@ -26,7 +26,6 @@ STARTED_AT = datetime(2026, 11, 28, 17, 46, 13, tzinfo=UTC)
 INIT_BRANCH = "factory/init-20261128-174613"
 SPECS = ["docs/functional-spec.md", "docs/technical-spec.md"]
 READS = {"ReadRepoToSetUp", "ReadBoard"}
-# Every request that changes the repo on GitHub, or opens the PR.
 REPO_WRITES = {"LinkRepo", "CreateLabel", "UpdateLabel", "DeleteLabel"}
 
 

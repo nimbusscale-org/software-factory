@@ -24,7 +24,8 @@ ROLE_ENVIRONMENT = {
     # Empty, so the role's shell finds no GitHub token in its environment (AD-7).
     "GH_TOKEN": "",
     "GITHUB_TOKEN": "",
-    # Claude Code's memory would carry notes from one run to the next (TR-22).
+    # Otherwise Claude Code puts its memory in the system prompt, and a role may read
+    # only what TR-21 or TR-22 lists.
     "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
 }
 
@@ -76,10 +77,9 @@ def role_options[ResultT: ResultModel](
         effort=definition.effort,
         # Opus leaves the text of each thinking block out unless it's asked for. Without
         # it, a transcript shows what a role ran but not why, such as what a reviewer
-        # suspected before a command settled it (FR-40).
+        # suspected before a command settled it.
         thinking={"type": "adaptive", "display": "summarized"},
-        # The roles are coding agents, so they keep Claude Code's own guidance on
-        # its tools.
+        # Meets AD-13.
         system_prompt={
             "type": "preset",
             "preset": "claude_code",
@@ -94,17 +94,15 @@ def role_options[ResultT: ResultModel](
         # to ask.
         permission_mode="dontAsk",
         hooks=shell_limit_hooks(definition.tools, definition.allowed_rules),
-        # No settings file and no CLAUDE.md, the project's or any other, so a role's
-        # instructions come only from its prompt, Claude Code's own system prompt and
-        # the factory plugin (AD-13).
+        # No settings file and no CLAUDE.md, the project's or any other (AD-13).
         setting_sources=[],
         # Meets AD-14. Only the standards skill, since any other skill would give the
         # role instructions that aren't the factory's (AD-13).
         plugins=[{"type": "local", "path": str(FACTORY_PLUGIN)}],
         skills=[STANDARDS_SKILL],
         env=ROLE_ENVIRONMENT,
-        # The prompt holds text from GitHub, such as the issue's body. Without this,
-        # an @path in it makes Claude Code read that file into the prompt (TR-22).
+        # The prompt holds text from GitHub, such as the issue's body. Without this, an
+        # @path in it makes Claude Code read that file into the prompt (TR-21, TR-22).
         verbatim_prompts=True,
         # Meets FR-6.
         max_turns=definition.turn_cap,

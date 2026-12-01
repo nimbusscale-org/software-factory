@@ -13,8 +13,8 @@ REVIEW_TARGET_PLACEHOLDER = "{{review_target}}"
 QUALITY_REVIEWER = "quality reviewer"
 
 # The review target the workflow names, since the review diff is the review copy's
-# changes not yet committed (TD-29). The prompt names this target where it gives the
-# git command for it, so the words have to match.
+# changes not yet committed (TD-29). Each reviewer's prompt names this target where it
+# gives the git command for it, so the words have to match.
 UNCOMMITTED_CHANGES = "the changes not yet committed"
 
 

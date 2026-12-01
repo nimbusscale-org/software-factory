@@ -941,6 +941,30 @@ needs:**
 - Decided in: #206.
 - Likely home: the doc curator's prompt and the doc standards, when the curator is designed.
 
+**A review of the code comments in `src/`, done by hand as a second doc curator run, showed what the
+curator needs for comments:**
+- Check each comment against what's true today, not against a diff. The best finds were comments
+  that a later change somewhere else made wrong, such as a reason about memory written before each
+  run got its own SFE, or "a run" in code the review command came to share. A review of a change
+  never sees these, since the change didn't touch the comment.
+- Read each function with its callers, and follow a value through each type that carries it.
+  Comments that describe another file's order, or the same fact on each type a value passes
+  through, only show up that way.
+- Look for text copied between two comments, as well as between a comment and a spec. The doc
+  check script finds only the second. A spec Why restated in other words slips past its eight-word
+  check too.
+- Check every test marker against the asserts below it. About a dozen of some 320 cited IDs were
+  wrong, nearly all of them markers. Most were an assert added under a marker that fit only the
+  asserts before it.
+- Find each reason's source with `git log -S` and `git blame`. Most reasons were in commit messages
+  or in blueprint notes deleted since, not in the specs or issues. A few had no source at all, and
+  only the owner could confirm them.
+- Run the doc check script with the repo's first commit as the base, so every line counts as added.
+  The script still can't tell a comment from text the code prints or an agent reads, so its copy
+  check flags those too.
+- Decided in: #215.
+- Likely home: the doc curator's prompt and the doc standards, when the curator is designed.
+
 **By default, the doc check script flags a requirement that nothing cites only if something cited
 it on the base branch. With `--uncited`, it flags every requirement that nothing cites.**
 - Why: in the implementation loop, a requirement that loses its last citation is the useful

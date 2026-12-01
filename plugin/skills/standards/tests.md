@@ -2,7 +2,9 @@
 
 The standards for a project's tests: which tests are written, how each one names the rule it
 checks, and how an acceptance test is written. They cover each test a change adds or changes.
-Tests already in a repo aren't changed to meet them.
+Tests already in a repo aren't changed to meet them, with one exception. A comment that names a
+rule, and names the wrong one, or sits in the wrong place or form, is fixed wherever it's found,
+since a reader trusts it. A test that names no rule is still left as it is.
 
 A test is worth its cost when its expected value comes from somewhere the code's author didn't
 write, such as a spec item or a test written before the work. A test written after the code copies
@@ -25,6 +27,17 @@ assert "at least 1 round" in str(error.value)
 A comment can name several IDs, such as `# FR-5, FR-26.`, when the asserts below it check each of
 them. When one test checks different rules in different asserts, each group of asserts gets its own
 comment.
+
+When the asserts check a detail of how the code meets an item, and no spec item holds that detail,
+the comment names the item, then the detail:
+
+```python
+# AD-7: git gets the token only from the credential helper.
+assert logins == [f"Basic {login}"]
+```
+
+*Why:* whoever changes or deletes an item then finds every test it could affect, and the detail
+says how each one relates to it.
 
 A test that guards against a bug names it with `Bug:` and a sentence that says what went wrong,
 such as `# Bug: a settings file saved in Latin-1 was refused as invalid TOML.` The marker sets the

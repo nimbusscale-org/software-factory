@@ -12,12 +12,11 @@ if TYPE_CHECKING:
 
     from software_factory.git.command import CommitId
 
-# The project's settings file, at the root of its repo.
 SETTINGS_FILE = "software-factory.toml"
 
 
 class SettingsError(Exception):
-    """A setting isn't valid, so the run is refused (FR-26).
+    """A setting isn't valid (FR-26, FR-94).
 
     The message says why, in words for the owner.
     """

@@ -14,8 +14,7 @@ if TYPE_CHECKING:
 
     from software_factory.git.working_copy import Remote
 
-# Where the clone keeps the PR's head. GitHub keeps every PR's head at
-# refs/pull/<number>/head, also for a PR from a fork, whose branch isn't in the repo.
+# Where the clone keeps the PR's head.
 HEAD_REF = "refs/factory/pull-request-head"
 
 
@@ -40,6 +39,8 @@ async def pull_request_clone(
             cwd=folder,
             token=remote.token,
         )
+        # GitHub keeps every PR's head at refs/pull/<number>/head, also for a PR from a
+        # fork, whose branch isn't in the repo.
         await git(
             *(
                 "fetch",
@@ -53,8 +54,7 @@ async def pull_request_clone(
         )
         end = await commit_of(HEAD_REF, path)
         base = await commit_of(f"refs/remotes/origin/{base_branch}", path)
-        # Meets TR-25. Where the head branched off, so changes made on the base branch
-        # since then aren't in the review diff.
+        # Meets TR-25.
         start = CommitId(await git("merge-base", base, end, cwd=path))
         yield PullRequestClone(path=path, diff=ReviewDiff(start=start, end=end))
     finally:

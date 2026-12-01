@@ -139,6 +139,7 @@ def test_records_the_factory_version_and_the_command(tmp_path: Path) -> None:
     assert run["factory_version"] == IMAGE_VERSION
     assert run["arguments"] == ["example-org/example-repo", "1", "--rounds", "3"]
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", run["started_at"])
+    # FR-45: without a checkout, the run folder holds no changes.
     assert not (folder / "factory-changes.diff").exists()
 
 
@@ -163,7 +164,7 @@ def test_keeps_the_factory_checkouts_changes(tmp_path: Path) -> None:
     # Bug: run from a git hook, the diff held the files of the hook's repo.
     changed_files = re.findall(r"^diff --git a/(\S+)", changes, re.MULTILINE)
     assert sorted(changed_files) == ["README.md", "new.py"]
-    # FR-44.
+    # FR-44, TD-24, TD-25.
     commit = run_git("rev-parse", "--short=12", "HEAD", cwd=factory)
     assert json.loads((folder / "run.json").read_text())["factory_version"] == (
         f"{commit}-local"

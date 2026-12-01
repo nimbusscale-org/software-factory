@@ -41,7 +41,7 @@ def author(tmp_path: Path) -> Path:
     seed = tmp_path / "seed"
     seed.mkdir()
     run_git("init", "--quiet", cwd=seed)
-    commit_file(seed, "README.md", "Dust Law\n")
+    commit_file(seed, "README.md", "Example repo\n")
     run_git("clone", "--quiet", "--bare", str(seed), "remote.git", cwd=tmp_path)
     run_git("clone", "--quiet", "remote.git", "author", cwd=tmp_path)
     return tmp_path / "author"

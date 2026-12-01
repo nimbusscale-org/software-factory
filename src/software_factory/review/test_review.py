@@ -21,8 +21,8 @@ from software_factory.loop.conftest import (
     doc_reviewer_turn,
     finding,
     push_files,
-    reviewer_turn,
-    stopped_reviewer_turn,
+    quality_reviewer_turn,
+    stopped_quality_reviewer_turn,
 )
 from software_factory.review.review import (
     NOTHING_TO_FIX,
@@ -58,7 +58,8 @@ FAILING_SETUP_MAKEFILE = "setup:\n\t@echo no npm; exit 1\n"
 def open_pull_request(
     author: Path, makefile: str = SETUP_MAKEFILE, closes: list[int] | None = None
 ) -> FakeGitHub:
-    """Pushes a PR's head that adds TILES.md, and a fake GitHub that holds the PR.
+    """Pushes a PR's head that adds TILES.md, and hands back a fake GitHub that holds
+    the PR.
 
     The default branch gets RULES.md after the PR's head branched off it.
     """
@@ -101,7 +102,7 @@ def start_review(
         runner=RoleRunner(roles),
         remote=lambda repo: Remote(str(remote) if repo == REPO else ""),
         factory_version="0123456789ab",
-        run_folder="20261127T120000Z-review-example-org-example-repo-5",
+        run_folder_name="20261127T120000Z-review-example-org-example-repo-5",
         review_list=review_list,
     )
     request = ReviewRequest(repo=REPO, pull_request_number=PR_NUMBER)
@@ -116,7 +117,7 @@ def test_reviews_the_prs_changes_since_it_branched_off(
     author: Path, remote: Path, tmp_path: Path
 ) -> None:
     seen = SeenReviewCopies(tmp_path)
-    roles = ScriptedQuery([reviewer_turn([], seen), doc_reviewer_turn()])
+    roles = ScriptedQuery([quality_reviewer_turn([], seen), doc_reviewer_turn()])
 
     start_review(open_pull_request(author), roles, remote)
 
@@ -133,7 +134,7 @@ def test_reviews_the_prs_changes_since_it_branched_off(
 def test_reviewer_gets_the_body_of_the_issue_the_pr_closes(
     author: Path, remote: Path
 ) -> None:
-    roles = ScriptedQuery([reviewer_turn([]), doc_reviewer_turn()])
+    roles = ScriptedQuery([quality_reviewer_turn([]), doc_reviewer_turn()])
 
     start_review(open_pull_request(author), roles, remote)
 
@@ -148,7 +149,7 @@ def test_reviewer_gets_the_body_of_the_issue_the_pr_closes(
 def test_reviewer_gets_no_issue_when_the_pr_doesnt_close_one(
     author: Path, remote: Path, closes: list[int]
 ) -> None:
-    roles = ScriptedQuery([reviewer_turn([]), doc_reviewer_turn()])
+    roles = ScriptedQuery([quality_reviewer_turn([]), doc_reviewer_turn()])
 
     start_review(open_pull_request(author, closes=closes), roles, remote)
 
@@ -166,7 +167,7 @@ def test_prints_the_findings_the_implementer_would_get(
         finding("nit", "A name could be clearer."),
         finding("pre_existing", "The shuffle isn't seeded."),
     ]
-    roles = ScriptedQuery([reviewer_turn(findings), doc_reviewer_turn()])
+    roles = ScriptedQuery([quality_reviewer_turn(findings), doc_reviewer_turn()])
 
     printed = start_review(open_pull_request(author), roles, remote).printed()
 
@@ -179,7 +180,7 @@ def test_prints_the_findings_the_implementer_would_get(
 def test_prints_no_finding_without_an_important_one(author: Path, remote: Path) -> None:
     roles = ScriptedQuery(
         [
-            reviewer_turn([finding("nit", "A name could be clearer.")]),
+            quality_reviewer_turn([finding("nit", "A name could be clearer.")]),
             doc_reviewer_turn(),
         ]
     )
@@ -238,7 +239,7 @@ def test_comment_names_the_reviewer_of_each_finding(author: Path, remote: Path) 
         finding("pre_existing", "The shuffle isn't seeded."),
         finding("to_check", "The scores service may refuse a draw."),
     ]
-    roles = ScriptedQuery([reviewer_turn(findings), doc_reviewer_turn()])
+    roles = ScriptedQuery([quality_reviewer_turn(findings), doc_reviewer_turn()])
     github = open_pull_request(author)
 
     start_review(github, roles, remote)
@@ -256,7 +257,7 @@ def test_run_folder_keeps_the_review_with_its_finding_ids(
         finding("important", "The deal skips the last player."),
         finding("nit", "A name could be clearer."),
     ]
-    roles = ScriptedQuery([reviewer_turn(findings), doc_reviewer_turn()])
+    roles = ScriptedQuery([quality_reviewer_turn(findings), doc_reviewer_turn()])
     review_list = tmp_path / "reviews.jsonl"
 
     start_review(open_pull_request(author), roles, remote, review_list)
@@ -274,7 +275,7 @@ def test_run_folder_keeps_the_review_with_its_finding_ids(
 
 def test_setup_that_fails_ends_without_a_review(author: Path, remote: Path) -> None:
     roles = ScriptedQuery(
-        [reviewer_turn([]), doc_reviewer_turn(timing=Timing(hangs=True))]
+        [quality_reviewer_turn([]), doc_reviewer_turn(timing=Timing(hangs=True))]
     )
     github = open_pull_request(author, makefile=FAILING_SETUP_MAKEFILE)
 
@@ -290,7 +291,9 @@ def test_setup_that_fails_ends_without_a_review(author: Path, remote: Path) -> N
 def test_reviewer_that_stops_ends_without_a_review(author: Path, remote: Path) -> None:
     roles = ScriptedQuery(
         [
-            stopped_reviewer_turn("`python -c` printed: python: command not found."),
+            stopped_quality_reviewer_turn(
+                "`python -c` printed: python: command not found."
+            ),
             doc_reviewer_turn(timing=Timing(hangs=True)),
         ]
     )
@@ -312,7 +315,7 @@ def test_comment_that_fails_to_post_is_printed(author: Path, remote: Path) -> No
         finding("important", "The deal skips the last player."),
         finding("pre_existing", "The shuffle isn't seeded."),
     ]
-    roles = ScriptedQuery([reviewer_turn(findings), doc_reviewer_turn()])
+    roles = ScriptedQuery([quality_reviewer_turn(findings), doc_reviewer_turn()])
     github = open_pull_request(author)
     github.broken.add("AddComment")
 
@@ -325,7 +328,7 @@ def test_comment_that_fails_to_post_is_printed(author: Path, remote: Path) -> No
 
 
 def test_comment_names_the_prs_author(author: Path, remote: Path) -> None:
-    roles = ScriptedQuery([reviewer_turn([]), doc_reviewer_turn()])
+    roles = ScriptedQuery([quality_reviewer_turn([]), doc_reviewer_turn()])
     github = open_pull_request(author)
 
     start_review(github, roles, remote)
@@ -337,7 +340,7 @@ def test_comment_names_the_prs_author(author: Path, remote: Path) -> None:
 
 
 def test_pr_with_no_changes_ends_without_a_review(author: Path, remote: Path) -> None:
-    roles = ScriptedQuery([reviewer_turn([]), doc_reviewer_turn()])
+    roles = ScriptedQuery([quality_reviewer_turn([]), doc_reviewer_turn()])
     github = open_pull_request(author)
     # The PR's head merged into the base branch.
     run_git("merge", "--quiet", "--no-edit", "tiles", cwd=author)
@@ -357,7 +360,7 @@ def test_review_that_ended_is_kept_when_the_other_reviewer_stops(
     doc_review_ended = asyncio.Event()
     roles = ScriptedQuery(
         [
-            stopped_reviewer_turn(
+            stopped_quality_reviewer_turn(
                 "`python -c` printed: python: command not found.",
                 Timing(waits_for=doc_review_ended),
             ),

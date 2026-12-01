@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from software_factory.review.pull_request import PullRequestToReview
     from software_factory.roles.run import RoleRunner
 
-# The errors that end the review command with a reason for the owner.
+# Meets FR-64, FR-94 and FR-95.
 REVIEW_ENDING_ERRORS = (
     GitHubError,
     GitError,
@@ -62,8 +62,7 @@ class ReviewServices:
     runner: RoleRunner
     remote: Callable[[Repo], Remote]
     factory_version: str
-    # The run folder's name.
-    run_folder: str
+    run_folder_name: str
     # The run folder's list of reviews (FR-63), or None to keep no list.
     review_list: Path | None = None
 
@@ -121,6 +120,7 @@ async def review_pull_request(
     except REVIEW_ENDING_ERRORS as error:
         raise ReviewEndedError(str(error)) from error
     given = findings_to_give(findings)
+    # Meets FR-90.
     comment = (
         f"The factory's reviewers, {reviewer_names()}, reviewed this PR at"
         f" `{head}`.\n\n"
@@ -130,7 +130,7 @@ async def review_pull_request(
             author="the PR's author",
         )
         + f"\nReviewed by factory version `{services.factory_version}`."
-        f" {transcripts_line(services.run_folder)}\n"
+        f" {transcripts_line(services.run_folder_name)}\n"
     )
     review = Review(pull_request=pull_request, given=given, comment=comment)
     try:
@@ -146,22 +146,22 @@ async def review_clone(
     pull_request: PullRequestToReview,
     services: ReviewServices,
 ) -> list[NumberedFinding]:
-    """Runs every reviewer on the PR's review diff, each in a review copy of its own.
-
-    Keeps each review in the review list, and hands back the reviews' findings.
+    """Reviews the PR's review diff with every reviewer, keeps each review in the
+    review list, and hands back the reviews' findings.
     """
-    # From where the head branched off, so the PR's own changes don't set how it's
-    # reviewed.
+    # Meets FR-99.
     settings = project_settings(await settings_file_at(clone.path, clone.diff.start))
     # Meets TR-26: no earlier findings, as in a run's first round.
     message = reviewer_message(pull_request.issue_body(), [], (), ())
     review_context = ReviewContext(
         services.runner, clone.path, clone.diff, settings.turn_caps
     )
-    # The IDs of a run's first round, so the comment and the printed findings name
-    # each finding the way a run's would (TD-12).
     return await run_reviewers(
         review_context,
         lambda _: message,
-        lambda reviews: keep_reviews(services.review_list, 1, reviews),
+        # The IDs of a run's first round, so the comment and the printed findings
+        # name each finding the way a run's would (TD-12).
+        lambda reviews: keep_reviews(
+            services.review_list, round_number=1, reviews=reviews
+        ),
     )

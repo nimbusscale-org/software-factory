@@ -16,10 +16,11 @@ if TYPE_CHECKING:
 
 
 class ModelUse(BaseModel):
-    """What one model used in one start or resume of a role (FR-46).
+    """One model's use in a role's session by the end of one start or resume (FR-46).
 
-    Read from the `modelUsage` in Claude Code's result, by its names, which holds more
-    keys than these. Written to the list, and read back, by the names here.
+    Read from the `modelUsage` in Claude Code's result by its camelCase names, and that
+    object holds more keys than these. Written to the list, and read back, by the names
+    here.
     """
 
     model_config = ConfigDict(
@@ -46,7 +47,8 @@ class AgentListEntry(BaseModel):
     # the role stopped before Claude Code sent its result.
     session_id: str | None
     # The result's subtype, such as `success` or `error_max_turns`, or `no_result`, or
-    # `stopped_by_workflow` when the workflow stopped the role before it ended.
+    # `stopped_by_workflow` when the workflow stopped the role before Claude Code sent
+    # its result.
     ended: str
     error: str | None
     turns: int | None
@@ -76,8 +78,8 @@ def model_uses(model_usage: object) -> dict[str, ModelUse] | None:
 def add_entry(agent_list: Path, entry: AgentListEntry) -> None:
     """Adds the entry to the end of the list, one JSON object a line.
 
-    One line for each role as it ends, so a run that stops partway keeps the entries
-    for the roles before it.
+    Each start or resume gets its line as it ends, so a run that stops partway keeps the
+    lines written before it.
     """
     with agent_list.open("a", encoding="utf-8") as file:
         file.write(entry.model_dump_json() + "\n")

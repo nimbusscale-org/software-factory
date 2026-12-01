@@ -1,8 +1,9 @@
 """The tests of a whole run that call Claude (CS-4).
 
 Run them in the SFE with `tools/test-in-sfe.sh`. Each runs each role as the factory
-does, on a small project in a local git repo, with a fake GitHub. The roles run on
-Opus, or on the model `FACTORY_TEST_MODEL` names, such as Haiku to keep a run cheap.
+does, on a small project in a local git repo, with a fake GitHub. Each role runs on
+its own model, or on the model `FACTORY_TEST_MODEL` names, such as Haiku to keep a
+run cheap.
 """
 
 import asyncio
@@ -119,7 +120,7 @@ def run_on_project(remote: Path, tmp_path: Path) -> ReadingQuery:
         home=tmp_path / "home",
         remote=lambda _: Remote(str(remote)),
         factory_version=FACTORY_VERSION,
-        run_folder=RUN_FOLDER,
+        run_folder_name=RUN_FOLDER,
     )
     request = RunRequest(repo=REPO, issue_number=7, rounds=None, started_at=STARTED)
 
@@ -154,11 +155,11 @@ def test_run_on_a_project_with_no_standards_uses_the_factorys(
     prompts = IMPLEMENTER.prompt + quality_reviewer(UNCOMMITTED_CHANGES).prompt
     # AD-14.
     assert "/factory" not in prompts
-    # TR-21, TR-22.
+    # TD-26.
     for name in ("review-rubric.md", "tests.md", "check_docs.py"):
         assert f"`{name}`" in prompts
         assert (STANDARDS / name).is_file()
-    # TR-21.
+    # AD-14.
     assert RUBRIC in reading.reads
 
 
@@ -185,5 +186,5 @@ def test_run_on_a_project_with_rules_of_its_own_uses_the_factorys(
 
     # AD-13.
     assert not hook_ran.exists()
-    # TR-21.
+    # AD-13, AD-14.
     assert RUBRIC in reading.reads

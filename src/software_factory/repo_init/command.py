@@ -21,9 +21,9 @@ from software_factory.github.api import GitHubError, GraphQL, Repo, gh_graphql
 from software_factory.repo_init.files import InitError, file_changes, write
 from software_factory.repo_init.github import (
     RepoToSetUp,
+    find_open_init_pull_request,
     github_changes,
     init_branch_name,
-    open_init_pull_request,
     open_pull_request,
     read_repo,
 )
@@ -59,16 +59,16 @@ class InitResult:
 async def init_repo(graphql: GraphQL, request: InitRequest) -> InitResult:
     """Sets up the repo. Changes nothing when `request.check` (FR-57).
 
-    It finds every difference before it changes anything.
+    It finds every difference before it changes anything, so in the check mode, or when
+    it refuses the repo while finding them, it leaves the repo as it is.
     """
     found = await read_repo(graphql, request.repo)
     changes = await github_changes(graphql, found)
     warnings = repo_warnings(found)
-    open_one = open_init_pull_request(found)
+    open_one = find_open_init_pull_request(found)
     pull_request: PullRequest | None = open_one
     # A new branch for each of the init script's PRs, so nothing is ever overwritten and
-    # it never force pushes, which isn't good practice. While one of its PRs is open, it
-    # adds its commits to that PR's branch.
+    # it never force pushes, which isn't good practice.
     branch = (
         init_branch_name(request.started_at)
         if open_one is None
@@ -180,8 +180,6 @@ def main() -> None:
     sys.stdout.writelines(f"{line}\n" for line in result.lines)
     sys.stdout.writelines(f"Warning: {line}\n" for line in result.warnings)
     if result.pull_request is not None:
-        # Its files count as set up (FR-56), but they reach the default branch, and
-        # take effect, only once the PR merges.
         sys.stdout.write(
             f"The init script's files are in its PR, {result.pull_request.url}. They"
             " take effect once it's merged.\n"

@@ -1,5 +1,5 @@
-"""Makes the factory's board, and its owner's issue types, match the board file and the
-factory's config.
+"""Makes the factory's board, its owner's issue types, and the issue labels of each repo
+linked to the board match the board file and the factory's config.
 
 Run it from the repo root with `uv run set-up-board`. With `--check`, it lists how
 GitHub differs and changes nothing.

@@ -70,6 +70,8 @@ def test_shell_runs_git_diff_and_the_doc_check_script(command: str) -> None:
         "cat docs/functional-spec.md",
         "ls docs",
         "git log",
+        # Allowed commands joined to another by a shell operator, and commands that only
+        # start like an allowed one.
         "git diff HEAD | cat",
         "git diff HEAD && git log",
         "git diff HEAD > diff.txt",

@@ -54,16 +54,15 @@ RUN_ENDING_ERRORS = (
 
 
 class RunRefusedError(Exception):
-    """The run is refused, so the issue and its board are as they were (FR-77).
-
-    Raised for FR-26, FR-35, FR-36, FR-37, FR-38 and FR-78.
-
-    The message says why, in words for the owner.
-    """
+    """The run is refused. The message says why, in words for the owner."""
 
 
 class RunEndedError(Exception):
-    """The run ended without a PR, and the issue says why (FR-13, FR-14)."""
+    """The run ended without a PR.
+
+    The message says why, in words for the owner. When GitHub fails as the run ends,
+    the message says that too, since the issue may then not say why.
+    """
 
 
 @dataclass(frozen=True)
@@ -83,8 +82,7 @@ class Services:
     home: Path
     remote: Callable[[Repo], Remote]
     factory_version: str
-    # The run folder's name.
-    run_folder: str
+    run_folder_name: str
     # The run folder's list of reviews (FR-63), or None to keep no list.
     review_list: Path | None = None
 
@@ -124,6 +122,7 @@ async def run_in(
         settings = run_settings(await read_settings_file(copy), request.rounds)
         issue = await read_issue(services.graphql, request.repo, request.issue_number)
         await check_contract(copy)
+    # Meets FR-77 and FR-78.
     except (SettingsError, GitHubError, ContractError) as error:
         raise RunRefusedError(str(error)) from error
     try:
@@ -134,7 +133,7 @@ async def run_in(
                 copy,
                 settings,
                 services.runner,
-                services.run_folder,
+                services.run_folder_name,
                 services.review_list,
             )
         )
@@ -155,7 +154,10 @@ async def run_in(
 
 
 async def read_settings_file(copy: WorkingCopy) -> str | None:
-    """The settings file on the project's default branch, which the run starts with."""
+    """The settings file on the project's default branch, which the run starts with.
+
+    Meets FR-99.
+    """
     return await settings_file_at(copy.path, copy.start)
 
 
@@ -170,14 +172,16 @@ async def with_work_on_github(copy: WorkingCopy, reason: str) -> str:
         await commit(copy, LEFT_WHEN_THE_RUN_ENDED)
         await push(copy)
     except GitError as error:
+        # Meets FR-100.
         return f"{reason}\n\nThe run branch couldn't be put on GitHub: {error}"
+    # Meets FR-86.
     return f"{reason}\n\nThe run's work is on the branch `{copy.run_branch}`."
 
 
 async def end_run(services: Services, issue: Issue, reason: str) -> RunEndedError:
     """Moves the issue to Needs attention and posts why, and hands back the error."""
     # Meets FR-43.
-    reason = f"{reason}\n\n{transcripts_line(services.run_folder)}"
+    reason = f"{reason}\n\n{transcripts_line(services.run_folder_name)}"
     try:
         await end_without_pr(services.graphql, issue, reason)
     except GitHubError as error:

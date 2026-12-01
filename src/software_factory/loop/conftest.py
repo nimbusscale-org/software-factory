@@ -142,8 +142,7 @@ class SeenReviewCopies:
         self.copies.append(kept)
 
 
-def reviewer_result(findings: Sequence[JsonValue]) -> RawMessage:
-    """What the quality reviewer hands back with `findings`."""
+def quality_reviewer_result(findings: Sequence[JsonValue]) -> RawMessage:
     result: dict[str, JsonValue] = {
         "status": "done",
         "reason": f"{len(findings)} findings, and 0 dropped.",
@@ -153,23 +152,21 @@ def reviewer_result(findings: Sequence[JsonValue]) -> RawMessage:
     return result_message(structured_output=result)
 
 
-def reviewer_turn(
+def quality_reviewer_turn(
     findings: Sequence[JsonValue],
     seen: SeenReviewCopies | None = None,
     timing: Timing = AT_ONCE,
 ) -> RoleTurn:
-    """The quality reviewer hands back `findings`."""
-
     def turn(cwd: Path) -> list[RawMessage]:
         if seen is not None:
             seen.keep(cwd, "quality-review")
-        return [reviewer_result(findings) | {"session_id": str(cwd)}]
+        return [quality_reviewer_result(findings) | {"session_id": str(cwd)}]
 
     return RoleTurn(QUALITY_REVIEWER, turn, timing)
 
 
-def stopped_reviewer_turn(reason: str, timing: Timing = AT_ONCE) -> RoleTurn:
-    """The quality reviewer stops, since it couldn't do a step."""
+def stopped_quality_reviewer_turn(reason: str, timing: Timing = AT_ONCE) -> RoleTurn:
+    """The reviewer stops, since it couldn't do a step."""
     stopped: JsonValue = {
         "status": "stopped",
         "reason": reason,
@@ -217,7 +214,6 @@ def doc_reviewer_turn(
     return RoleTurn(DOC_REVIEWER, turn, timing)
 
 
-# A Makefile whose targets each pass, and do nothing.
 PASSING_MAKEFILE = "setup:\n\t@true\n\ncheck:\n\t@true\n"
 
 
@@ -263,7 +259,7 @@ def services(
         home=home,
         remote=lambda repo: Remote(str(remote) if repo == REPO else ""),
         factory_version=FACTORY_VERSION,
-        run_folder=RUN_FOLDER,
+        run_folder_name=RUN_FOLDER,
     )
 
 
