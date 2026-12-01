@@ -108,10 +108,22 @@ def test_a_role_cant_read_the_workflows_process(
 
 
 @pytest.mark.parametrize("role_user", ROLE_USERS)
-def test_a_role_cant_change_the_factorys_environment(role_user: str) -> None:
-    # The factory's Python environment, which comes from the image, whatever is mounted
-    # at /factory.
-    existing = Path("/opt/sfe/venv/pyvenv.cfg")
+@pytest.mark.parametrize(
+    "existing",
+    [
+        Path("/factory/pyproject.toml"),
+        # The factory's Python environment, which comes from the image, whatever is
+        # mounted at /factory.
+        Path("/opt/sfe/venv/pyvenv.cfg"),
+    ],
+)
+def test_a_role_cant_change_the_factory(role_user: str, existing: Path) -> None:
+    # A read-only mount refuses the writes for every user, so the test would pass
+    # whatever the role's user can do.
+    if os.statvfs(existing.parent).f_flag & os.ST_RDONLY:
+        pytest.skip(
+            f"{existing.parent} is a read-only mount, not the image's own copy."
+        )
     mark = f"written-by-{secrets.token_hex(8)}"
     new_file = existing.parent / mark
 

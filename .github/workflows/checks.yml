@@ -67,4 +67,4 @@ jobs:
           bash tools/test-in-sfe.sh
           # The container tests carry no marker, so this runs them with every other test not
           # marked claude.
-          bash tools/test-in-sfe.sh /factory/src
+          bash tools/test-in-sfe.sh --image software-factory-sfe:latest /factory/src
