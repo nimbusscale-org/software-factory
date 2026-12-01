@@ -60,7 +60,7 @@ async def init_repo(graphql: GraphQL, request: InitRequest) -> InitResult:
     """Sets up the repo. Changes nothing when `request.check` (FR-57).
 
     It finds every difference before it changes anything, so in the check mode, or when
-    it can't set up the repo, it leaves the repo as it is.
+    it refuses the repo while finding them, it leaves the repo as it is.
     """
     found = await read_repo(graphql, request.repo)
     changes = await github_changes(graphql, found)

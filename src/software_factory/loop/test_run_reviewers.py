@@ -79,7 +79,7 @@ def test_run_that_changes_a_spec_gets_both_reviews_each_round(
     [_, answer_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert "### R1-1, an important finding" in answer_prompt
     assert "### R1-2, a nit" in answer_prompt
-    # FR-23.
+    # FR-23: a nit reaches the implementer with its suggested rewrite.
     assert "**Suggested rewrite:** The game shall deal 7 tiles" in answer_prompt
     # TR-21, TR-10, TR-20.
     assert "R1-1" in quality_prompts[1]

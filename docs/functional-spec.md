@@ -249,8 +249,8 @@ sure to be there later.
 **FR-100.** When the factory can't put a run's run branch on GitHub, the comment that FR-14 calls
 for shall say that the run branch isn't on GitHub, and why.
 
-*Why:* the run's work may then be lost, since nothing kept on the machine is sure to be there later
-(FR-34). The owner needs to know that, rather than look for the branch.
+*Why:* without the run branch on GitHub, the run's work may be lost, for the reason FR-34 gives.
+The owner needs to know that, rather than look for the branch.
 
 **FR-88.** When an issue is closed, the factory shall delete each run branch of the issue's runs on
 GitHub.

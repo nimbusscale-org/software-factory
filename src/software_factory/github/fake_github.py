@@ -197,7 +197,7 @@ class FakeGitHub:
         number = integer(variables, "number")
         pull_request = next(p for p in self.pull_requests if p.number == number)
         closing = [self.issue(n) for n in pull_request.closes]
-        nodes: list[JsonValue] = [{"body": issue.body} for issue in closing[:2]]
+        nodes: list[JsonValue] = [{"body": issue.body} for issue in closing[:1]]
         node: dict[str, JsonValue] = {
             "id": pull_request.id,
             "number": pull_request.number,

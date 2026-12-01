@@ -43,7 +43,7 @@ MAKE_VARIABLES = frozenset(
     }
 )
 # The targets run the project's own commands, so they get neither Claude Code's token
-# nor the GitHub token (AD-7).
+# nor the GitHub token (AD-7 for the GitHub token).
 LEFT_OUT = (
     CLAUDE_TOKEN_VARIABLES | GITHUB_TOKEN_VARIABLES | REPO_ENV_VARS | MAKE_VARIABLES
 )
