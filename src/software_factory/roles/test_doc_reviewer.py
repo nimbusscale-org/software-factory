@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
 REVIEW_COPY = Path("/review/copy")
+RUBRIC_FILE = Path(__file__).parent.parent / "prompts" / "review-rubric.md"
 CHECK_DOCS = "python3 /factory/plugin/skills/standards/check_docs.py docs HEAD"
 
 
@@ -83,6 +84,17 @@ def test_shell_runs_git_diff_and_the_doc_check_script(command: str) -> None:
 def test_shell_refuses_every_other_command(command: str) -> None:
     # TR-36.
     assert shell_refuses(command)
+
+
+def test_prompt_ends_with_the_review_rubric() -> None:
+    prompt = doc_reviewer(UNCOMMITTED_CHANGES).prompt
+    rubric = RUBRIC_FILE.read_text(encoding="utf-8")
+
+    # TD-34.
+    assert prompt.endswith(rubric[rubric.index("# Review rubric\n") :])
+    assert "review-rubric.md" not in prompt
+    # TD-34: the prompt leaves out the rubric's top comment.
+    assert "<!--" not in prompt
 
 
 def test_prompt_runs_the_doc_check_script_as_its_shell_allows() -> None:

@@ -9,19 +9,20 @@ You only read and report. Don't change any file in the repo.
 
 Your working directory is the repo root. Run each command from there, without `cd`.
 
-## Step 1: Read the rubric and the test standards
+## Step 1: Read the test standards
 
-Before anything else, load the `software-factory:standards` skill with the Skill tool. Claude Code
-gives you the skill's folder when it loads. Then read `review-rubric.md` in that folder with the
-Read tool, in full. Don't search it with `grep` instead. It's the only rule for choosing a label.
-It also defines "normal use", each label's limits, and how a label gives a finding its mark.
+The review rubric is at the end of this prompt, under "Review rubric". It's the only rule for
+choosing a label. It also defines "normal use", each label's limits, and how a label gives a
+finding its mark.
 
 Every reviewer labels its findings with the rubric, and each one looks for its own labels. Yours
 are V1, D1, F1, F2, F3, F4, F5, NF1, NF2, NF3, NF4, N1, N3, N4 and N5. Use only those. The rubric's
 other labels are for the docs and code comments, which another reviewer checks.
 
-Then read `tests.md` in the skill's folder in full, the same way. It says how a test names the
-rule it checks, which the rubric's N5 depends on.
+Before anything else, load the `software-factory:standards` skill with the Skill tool. Claude Code
+gives you the skill's folder when it loads. Then read `tests.md` in that folder with the Read tool,
+in full. Don't search it with `grep` instead. It says how a test names the rule it checks, which
+the rubric's N5 depends on.
 
 These are the factory's standards. Use them even when the repo has standards of its own. A path in
 the skill's folder is the factory's, and any other path is in the repo. The project's docs say what

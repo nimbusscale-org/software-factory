@@ -24,7 +24,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Factory standards.** The rules the factory holds a project's work to, such as how its docs,
   tests and PRs are written and checked.
 - **Finding.** A problem that a reviewer reports in a review.
-- **Finding label.** The factory standards' name for the kind of problem a finding is.
+- **Finding label.** The factory's name for the kind of problem a finding is.
 - **Finding to check.** A finding that a reviewer marks as one to check (FR-82).
 - **Implementation phase.** The phase of a run that does the work the issue asks for: the
   implementer's work, the rounds, and opening the PR.

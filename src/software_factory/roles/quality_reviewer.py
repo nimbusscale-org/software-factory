@@ -1,3 +1,4 @@
+import re
 from typing import Literal
 
 from software_factory.config import factory_config
@@ -55,8 +56,21 @@ def stopped_reason(result: QualityReviewerResult) -> str | None:
     return None
 
 
-def quality_reviewer_prompt(review_target: str) -> str:
-    return fill_review_target(read_prompt("quality-reviewer.md"), review_target)
+def reviewer_prompt(file_name: str, review_target: str) -> str:
+    """A reviewer's prompt, with the review rubric at its end (TD-34)."""
+    prompt = fill_review_target(read_prompt(file_name), review_target)
+    return prompt + "\n" + review_rubric()
+
+
+RUBRIC_TOP_COMMENT = re.compile(r"\A<!--.*?-->\n+", re.DOTALL)
+
+
+def review_rubric() -> str:
+    """The review rubric, without its top comment.
+
+    The comment is for whoever changes a spec item it names, not for the reviewer.
+    """
+    return RUBRIC_TOP_COMMENT.sub("", read_prompt("review-rubric.md"), count=1)
 
 
 def fill_review_target(template: str, review_target: str) -> str:
@@ -84,7 +98,7 @@ def quality_reviewer(review_target: str) -> RoleDefinition[QualityReviewerResult
         name=QUALITY_REVIEWER,
         model=OPUS,
         effort="high",
-        prompt=quality_reviewer_prompt(review_target),
+        prompt=reviewer_prompt("quality-reviewer.md", review_target),
         tools=QUALITY_REVIEWER_TOOLS,
         allowed_rules=QUALITY_REVIEWER_TOOLS,
         turn_cap=factory_config().settings.turn_caps.quality_reviewer,
