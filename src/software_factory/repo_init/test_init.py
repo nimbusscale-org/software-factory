@@ -7,7 +7,7 @@ import pytest
 from software_factory.config import factory_config
 from software_factory.conftest import commit_file, run_git
 from software_factory.github.fake_board_setup import FakeLabel
-from software_factory.loop.contract import make
+from software_factory.loop.contract import has_target, make
 from software_factory.repo_init.command import TEMPLATES
 from software_factory.repo_init.conftest import (
     INIT_BRANCH,
@@ -73,8 +73,10 @@ def test_init_sets_up_a_new_repo_through_a_pr(remote: Path, tmp_path: Path) -> N
         str(checkout),
         cwd=tmp_path,
     )
-    for target in ("setup", "check"):
+    for target in ("setup", "check", "test"):
         asyncio.run(make(target, checkout, "the checkout"))
+    # FR-54, FR-65.
+    assert asyncio.run(has_target("test", checkout, "the checkout"))
     # FR-52.
     labels = github.repo_to_set_up.labels
     assert {(x.name, x.color, x.description) for x in labels} == factory_labels()
@@ -155,8 +157,8 @@ def test_parts_already_set_up_are_left_as_they_are(remote: Path, author: Path) -
     # FR-56.
     assert file_on(remote, INIT_BRANCH, SPECS[0]) == (author / SPECS[0]).read_text()
     assert file_on(remote, INIT_BRANCH, MAKEFILE) == (author / MAKEFILE).read_text()
-    # FR-59.
-    assert not any("check target does nothing" in line for line in result.lines)
+    # FR-102.
+    assert not any("target does nothing" in line for line in result.lines)
     # FR-56.
     assert not any("label" in line for line in result.lines)
     assert not {"CreateLabel", "UpdateLabel", "DeleteLabel"} & set(github.operations)

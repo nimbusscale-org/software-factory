@@ -229,7 +229,7 @@ FR-73, FR-74 and FR-75. The tasks that build them also make these changes:
   found no important finding. A test the implementer thinks is wrong still counts.
 - Replace FR-28, so a run with a failing acceptance test file doesn't show its PR as ready. Add an
   item next to FR-29, so it shows that the issue needs the owner.
-- Replace FR-59, so the init script says the new `Makefile`'s `test` target does nothing too.
+- FR-102 has the init script say the new `Makefile`'s `test` target does nothing too.
 - In the standards' `project-contract.md`, add the `test` target, with the rules above.
 - The implementer's prompt says which files are the acceptance tests, that it can run them with
   `make test FILE=<path>`, and that it can't change them.
