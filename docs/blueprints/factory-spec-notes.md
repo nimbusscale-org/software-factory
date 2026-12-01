@@ -1347,6 +1347,21 @@ to `transcripts/`.**
 - Decided in: #175.
 - Likely home: `TD`.
 
+**The docs evals stay on `claude plugin eval`. A docs case can have a twin: a role case that builds
+the same repo from the docs case's files, runs the role on it, and has its own graders, such as for
+the labels in the role's result. The twin points to the docs case, and copies nothing. A docs case
+is made to pass first, then its twin. Once the twin passes, the docs case goes to 0 runs, and
+`evals/run-docs-evals.sh` skips it unless the owner names it.**
+- Why: the docs evals check whether an agent finds a problem with the standards, in a session like
+  a person's. Only a role's prompt and result schema ask for labels, so only a role case can check
+  them. Joe: if the role's twin passes, the standards work for that case, so running the docs case
+  too would spend budget for little. A docs case without a twin keeps its run count, such as a
+  writer case. So do the checks a twin can't make, such as that a session loads the standards
+  skill. `claude plugin eval` can pick cases only by tag or name, and has no flag to leave one out,
+  so the runner does it.
+- Decided in: #175.
+- Likely home: `TD`.
+
 ## Issue checker
 
 **The issue checker checks that each requirement the issue asks for is clear enough to write as a
