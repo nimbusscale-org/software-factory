@@ -154,10 +154,12 @@ caused it.
 | A minor problem | Nit | Dropped candidate |
 | A problem only the owner can settle | Finding to check | Finding to check |
 
-**FR-71.** Where a finding is about an acceptance test, the reviewers shall each mark it as a
-finding to check.
+**FR-71.** Where a problem a reviewer finds is about an acceptance test, and isn't a minor problem
+that was there before the work, the reviewers shall each mark it as a finding to check.
 
-*Why:* the implementer can't change an acceptance test, so only the owner can fix one.
+*Why:* the implementer can't change an acceptance test, so only the owner can fix one. A minor
+problem that was there before the work is still dropped, since it isn't worth stopping the issue
+for.
 
 **FR-83.** When a reviewer finds a problem that one of its findings from an earlier round of the
 run already reported, and that finding was declined or wasn't given to the implementer, the
