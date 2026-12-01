@@ -269,6 +269,13 @@ was raised, whatever reviewer raises it. Which reviewer checks what is then a ma
 finding labels each one looks for, so a check can move from one reviewer to another, or to a new
 reviewer, without changing what its finding label means.
 
+**TD-34.** The review rubric, which defines the finding labels and how a reviewer picks one, is
+part of each reviewer's prompt, not of the factory standards. This meets FR-82.
+
+*Why:* the factory standards are in the factory plugin for the agents in people's sessions too,
+and those agents never label or mark findings. A reviewer can also skip a file its prompt tells it
+to read, but it can't skip text in its prompt.
+
 **TR-10.** The findings from earlier rounds that a reviewer gets shall say of each declined finding
 that it was declined, with no reason.
 

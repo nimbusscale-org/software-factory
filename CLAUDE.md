@@ -11,7 +11,7 @@
 | Doc check script | `plugin/skills/standards/check_docs.py` |
 | Code check script | `tools/check-code.sh` |
 | GitHub standards | `plugin/skills/standards/github.md` |
-| Review rubric | `plugin/skills/standards/review-rubric.md` |
+| Review rubric | `src/software_factory/prompts/review-rubric.md` |
 | Code comment standards | `plugin/skills/standards/code-comments.md` |
 | Test standards | `plugin/skills/standards/tests.md` |
 

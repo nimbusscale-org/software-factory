@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -9,6 +11,9 @@ from software_factory.roles.quality_reviewer import (
     fill_review_target,
     quality_reviewer,
 )
+
+RUBRIC_FILE = Path(__file__).parent.parent / "prompts" / "review-rubric.md"
+RUBRIC = RUBRIC_FILE.read_text(encoding="utf-8")
 
 FINDING = {
     "file": "src/trip.py",
@@ -26,6 +31,16 @@ def test_prompt_names_the_review_target_on_its_first_line() -> None:
 
     assert prompt.splitlines()[0] == "Review target: the changes not yet committed"
     assert REVIEW_TARGET_PLACEHOLDER not in prompt
+
+
+def test_prompt_ends_with_the_review_rubric() -> None:
+    prompt = quality_reviewer(UNCOMMITTED_CHANGES).prompt
+
+    # TD-34.
+    assert prompt.endswith(RUBRIC[RUBRIC.index("# Review rubric\n") :])
+    assert "review-rubric.md" not in prompt
+    # TD-34: the prompt leaves out the rubric's top comment.
+    assert "<!--" not in prompt
 
 
 def test_is_a_different_agent_from_the_implementer() -> None:

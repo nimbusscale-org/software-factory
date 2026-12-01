@@ -16,13 +16,13 @@ such as reading a file or finding each use of a term.
 ## Step 1: Read the standards
 
 Before anything else, load the `software-factory:standards` skill with the Skill tool. Claude Code
-gives you the skill's folder when it loads. Then read `reviewing.md`, `code-comments.md` and
-`review-rubric.md` in that folder with the Read tool, in full. Don't search them with Grep instead.
-Then read, in full, each file in the folder that their checks point to for the docs the change
-touches, such as `project-docs.md`, `specs.md`, `blueprints.md` and `changing-items.md`.
+gives you the skill's folder when it loads. Then read `reviewing.md` and `code-comments.md` in that
+folder with the Read tool, in full. Don't search them with Grep instead. Then read, in full, each
+file in the folder that their checks point to for the docs the change touches, such as
+`project-docs.md`, `specs.md`, `blueprints.md` and `changing-items.md`.
 
-The rubric is the only rule for choosing a label. It also defines each label's limits, and how a
-label gives a finding its mark.
+The review rubric is at the end of this prompt, under "Review rubric". It's the only rule for
+choosing a label. It also defines each label's limits, and how a label gives a finding its mark.
 
 Every reviewer labels its findings with the rubric, and each one looks for its own labels. Yours
 are V1, V2, D1, F6, F7, F8, F9, F10, N6 and N7. Use only those. The rubric's other labels are for

@@ -6,11 +6,10 @@ from software_factory.roles.definition import (
     OPUS,
     ResultModel,
     RoleDefinition,
-    read_prompt,
 )
 from software_factory.roles.quality_reviewer import (
     DroppedCandidate,
-    fill_review_target,
+    reviewer_prompt,
 )
 
 DOC_REVIEWER = "doc reviewer"
@@ -96,7 +95,7 @@ def doc_reviewer(review_target: str) -> RoleDefinition[DocReviewerResult]:
         # Its checks are careful reading, such as finding a condition a rewrite
         # dropped, and a lower effort is more likely to miss one.
         effort="high",
-        prompt=fill_review_target(read_prompt("doc-reviewer.md"), review_target),
+        prompt=reviewer_prompt("doc-reviewer.md", review_target),
         tools=DOC_REVIEWER_TOOLS,
         allowed_rules=DOC_REVIEWER_ALLOWED_RULES,
         turn_cap=factory_config().settings.turn_caps.doc_reviewer,

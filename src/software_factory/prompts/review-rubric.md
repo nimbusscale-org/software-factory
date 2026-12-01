@@ -1,18 +1,20 @@
-<!-- Restates TD-27, FR-82, FR-83 and FR-84 for projects, which can't read the factory's specs. -->
+<!-- Restates TD-27, FR-82, FR-83 and FR-84 for the reviewers, which can't read the factory's specs. -->
 
 # Review rubric
 
-The rubric of finding labels every reviewer gives its findings. "Label" in this rubric always means
-a finding label. Each reviewer's prompt names the labels it looks for, and the reviewer uses only
-those. The label decides whether the finding is fixed in the run, and it gives the finding its
-mark. The rubric describes kinds of findings, not
+The rubric of finding labels every reviewer gives its findings. It's part of each reviewer's
+prompt. "Label" in this rubric always means a finding label. Each reviewer's prompt names the
+labels it looks for, and the reviewer uses only those. The label decides whether the finding is
+fixed in the run, and it gives the finding its mark. The rubric describes kinds of findings, not
 real cases, so a finding can be labeled with it without pointing to one. It works for any project.
 Where a label hangs on a fact about one project, such as who reads the app's text or what its
 threat model is, the rubric points to the project's own docs.
 
-`reviewing.md` in this folder holds the steps for checking a doc change. This rubric says how each
-finding from those steps is labeled and marked. The steps stay in `reviewing.md` because people's
-own sessions and the doc curator use them too, and those don't mark findings.
+Each file this rubric names, such as `reviewing.md` or `tests.md`, is in the folder of the
+`software-factory:standards` skill. `reviewing.md` holds the steps for checking a doc change. This
+rubric says how each finding from those steps is labeled and marked. The steps stay in
+`reviewing.md` because people's own sessions and the doc curator use them too, and those don't mark
+findings.
 
 The quality reviewer checks whether the code is fit for use: whether it works. Other reviewers
 check the rest. The purpose reviewer checks whether the work meets each acceptance criterion in its
@@ -26,9 +28,9 @@ docs. Code comments are part of the docs, so checking a comment means checking t
 and a comment can't be checked on its own. The quality reviewer reads the project's docs only for
 the two facts F2 and F4 need: which agents the app runs, and its threat model.
 
-Every reviewer's labels are in this one file. When reviewers get confused by labels that aren't
-theirs, such as the doc reviewer raising a label about tests, the file is split into one rubric for
-each reviewer.
+Every reviewer's labels are in this one rubric. When reviewers get confused by labels that aren't
+theirs, such as the doc reviewer raising a label about tests, it's split into one rubric for each
+reviewer.
 
 ## The labels
 
@@ -188,7 +190,7 @@ Notes are below the bar. They aren't fixed in the run.
 - **N3: text the app's agents read is unclear, or says something twice, or is an error message
   with the wrong reason for a failure.**
 - **N4: advice about code that isn't written yet.**
-- **N5: a test the change adds or changes names no rule.** `tests.md` in this folder says how a
+- **N5: a test the change adds or changes names no rule.** `tests.md` in the standards skill says how a
   test names the spec item or the bug it checks, and that a test with no rule to name isn't
   written. A test that names a rule but can't catch a break in it is F5.
 

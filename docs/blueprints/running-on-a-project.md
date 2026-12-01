@@ -216,7 +216,7 @@ prompts. A checkout mounted at `/factory` brings its own `plugin/`, so a change 
 can be tried before an image is built.
 
 Each role's prompt tells it to load the skill, and names the standards files it reads by their
-paths in the skill's folder, such as `review-rubric.md` in the quality reviewer's prompt. No prompt
+paths in the skill's folder, such as `tests.md` in the quality reviewer's prompt. No prompt
 names a path under `/factory`.
 
 **In a person's session,** the project's `.claude/settings.json` asks for the factory plugin from
