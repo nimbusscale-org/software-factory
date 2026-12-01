@@ -65,12 +65,12 @@ jobs:
 """
 
 # A new repo has no code yet, so there's nothing for these targets to build, check or
-# test. They pass, so the factory doesn't refuse a run (FR-36, FR-37, FR-65).
+# test. setup and check pass (FR-36, FR-37), and test is there for FR-65.
 NEW_MAKEFILE = """\
 # The software factory runs these targets on this repo. setup builds the project's
 # environment, and check runs the project's checks. test runs the project's tests, or
-# only one file's with `make test FILE=<path>`, and check runs every test it runs.
-# Each does nothing until the project gives it commands.
+# only one file's with `make test FILE=<path>`. check has to run every test that test
+# runs. Each does nothing until the project gives it commands.
 .PHONY: setup check test
 
 setup:

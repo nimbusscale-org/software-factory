@@ -1,4 +1,4 @@
-# The project contract's three targets, in the factory plugin's project-contract.md.
+# The targets the project contract asks for, in the factory plugin's project-contract.md.
 .PHONY: setup check test
 
 # --locked fails when uv.lock doesn't match pyproject.toml, so setup never rewrites uv.lock, which

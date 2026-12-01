@@ -154,6 +154,8 @@ def test_project_with_no_test_target_refuses_the_run(
     "case",
     [
         ("test:\n", True),
+        # A catch-all rule, which make would otherwise use for the goal it's given.
+        ("test:\n\t@true\n\n%:\n\t@touch ran\n", True),
         ("setup check test:\n\t@true\n", True),
         ("test:: lint\n\t@true\n\nlint:\n", True),
         ("include more.mk\n", True),
@@ -173,16 +175,29 @@ def test_test_target_is_found_in_any_of_makes_forms(
     assert not (tmp_path / "ran").exists()
 
 
-def test_makefile_make_cant_read_refuses_the_run(
+def test_makefile_that_setup_completes_has_its_test_target_found(
     remote: Path, author: Path, tmp_path: Path
 ) -> None:
-    push_files(author, {"Makefile": "setup:\n\t@true\n  not a rule\n"})
+    makefile = (
+        "-include generated.mk\n\nsetup:\n\t@printf 'test:\\n' > generated.mk\n"
+        "\ncheck:\n\t@true\n"
+    )
+    push_files(author, {"Makefile": makefile, ".gitignore": "generated.mk\n"})
+    roles = ScriptedQuery(
+        [
+            implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
+            quality_reviewer_turn([]),
+            doc_reviewer_turn(),
+        ]
+    )
 
-    reason = refused_reason(remote, tmp_path)
+    github = fake_github()
 
-    # FR-77: the reason holds make's own error.
-    assert "`make --print-data-base` failed in the working copy" in reason
-    assert "missing separator" in reason
+    start_run(services(github, roles, remote, tmp_path / "home"))
+
+    # Bug: the test target was looked for before setup, in a makefile that setup
+    # completes, and the run was refused.
+    assert "CreatePullRequest" in github.operations
 
 
 def test_setup_that_runs_past_its_time_limit_fails(tmp_path: Path) -> None:

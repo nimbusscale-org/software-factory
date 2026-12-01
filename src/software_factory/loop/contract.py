@@ -49,8 +49,8 @@ LEFT_OUT = (
 )
 
 TEST_TARGET = "test"
-# A goal that has_target defines with no recipe, so make reads the project's
-# makefile and runs none of its recipes.
+# A goal that has_target gives an empty recipe, so make runs nothing for it, and none
+# of the project's pattern rules, such as a catch-all `%:`, applies to it.
 PROBE = ".software-factory-probe"
 
 # How much of the end of a target's output a reason holds.
@@ -73,7 +73,13 @@ async def check_contract(working_copy: WorkingCopy) -> None:
     ]
     if missing:
         raise ContractError(" ".join(missing))
+    for target in ("setup", "check"):
+        await make(target, working_copy.path, "the working copy")
+        # Checked after each target, so the reason names the one that left them.
+        await left_no_files(target, working_copy)
     # Only checked, not run, since `make check` runs every test `make test` runs.
+    # After setup, since make remakes the project's makefiles even to read them, and
+    # those recipes can need what setup builds.
     if not await has_target(TEST_TARGET, working_copy.path, "the working copy"):
         message = (
             f"The project's `Makefile` has no `{TEST_TARGET}` target, so the run can't"
@@ -81,10 +87,6 @@ async def check_contract(working_copy: WorkingCopy) -> None:
             f" `make {TEST_TARGET} FILE=<path>`."
         )
         raise ContractError(message)
-    for target in ("setup", "check"):
-        await make(target, working_copy.path, "the working copy")
-        # Checked after each target, so the reason names the one that left them.
-        await left_no_files(target, working_copy)
 
 
 async def left_no_files(target: str, working_copy: WorkingCopy) -> None:
@@ -123,14 +125,16 @@ async def make(
 
 
 async def has_target(target: str, cwd: Path, place: str) -> bool:
-    """Whether the project's make has a rule for `target` in `cwd`, without running it.
+    """Whether `target` is one of the targets of the project's make in `cwd`.
 
-    It reads make's database. `make -n <target>` would pass a project that has a
-    folder named for the target and no rule for it, since make counts the folder as
-    up to date. Raises ContractError when make can't read the project's makefile.
+    It reads make's database, and runs none of the target's recipe. `make -n <target>`
+    would pass a project that has a folder named for the target and no rule for it,
+    since make counts the folder as up to date. A name that's only listed in `.PHONY`
+    counts, since make prints it, and runs it, the same as a rule with no recipe.
+    Raises ContractError when make can't read the project's makefile.
     """
     command = "`make --print-data-base`"
-    arguments = ["--print-data-base", "--question", f"--eval={PROBE}:", PROBE]
+    arguments = ["--print-data-base", f"--eval={PROBE}: ;", PROBE]
     with tempfile.TemporaryFile() as database, tempfile.TemporaryFile() as errors:
         process = await start_make(arguments, cwd, database, errors)
         await finish(process, f"{command} in {place}", errors, TIME_LIMIT_SECONDS)
