@@ -13,7 +13,8 @@ from software_factory.roles.definition import (
     role_options,
 )
 from software_factory.roles.doc_reviewer import doc_reviewer
-from software_factory.roles.implementer import IMPLEMENTER
+from software_factory.roles.edit_guard import EDIT_TOOLS
+from software_factory.roles.implementer import implementer
 from software_factory.roles.quality_reviewer import (
     UNCOMMITTED_CHANGES,
     quality_reviewer,
@@ -29,11 +30,15 @@ VIEWS_FOLDER = Path(__file__).parent
 # time.
 ROLE_FOLDER = Path("/role-folder")
 
+# Stands for a run's acceptance test files. A run with none gives the implementer
+# neither the prompt's section on them nor the hook that refuses edits to them.
+ACCEPTANCE_TEST_FILES = ("<each acceptance test file>",)
+
 
 def role_views() -> dict[str, str]:
     """Each view file's name, and the text it should hold."""
     return {
-        "implementer.view.md": role_view(IMPLEMENTER),
+        "implementer.view.md": role_view(implementer(ACCEPTANCE_TEST_FILES)),
         "quality-reviewer.view.md": role_view(quality_reviewer(UNCOMMITTED_CHANGES)),
         "doc-reviewer.view.md": role_view(doc_reviewer(UNCOMMITTED_CHANGES)),
     }
@@ -67,6 +72,7 @@ def role_view[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> str:
         f"- Allowed: {code_list(options.allowed_tools)}.",
         f"- Denied: {code_list(options.disallowed_tools)}.",
         f"- Shell: {shell_text(definition)}.",
+        *edit_lines(definition),
         "",
         "## Settings",
         "",
@@ -101,6 +107,18 @@ def shell_text[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> str
         return "no limit beyond the rules above"
     allowed = code_list(commands) or "no command"
     return f"a PreToolUse hook refuses every command but {allowed}"
+
+
+def edit_lines[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> list[str]:
+    if not definition.acceptance_test_files:
+        return []
+    tools = " and ".join(f"`{tool}`" for tool in EDIT_TOOLS.split("|"))
+    files = code_list(definition.acceptance_test_files)
+    line = (
+        "- Edits: when the run has acceptance test files, a PreToolUse hook refuses"
+        f" each {tools} call on them: {files}."
+    )
+    return [line]
 
 
 def code_list(items: Iterable[str]) -> str:

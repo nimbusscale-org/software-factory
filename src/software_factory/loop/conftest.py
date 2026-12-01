@@ -46,7 +46,7 @@ def fake_github() -> FakeGitHub:
 
 
 def implementer_turn(
-    files: Mapping[str, str],
+    files: Mapping[str, str | None],
     commit_message: str,
     declined: Sequence[tuple[str, str]] = (),
     stopped: str | None = None,
@@ -54,12 +54,16 @@ def implementer_turn(
     """The implementer writes `files`, and hands back a result.
 
     `declined` holds the ID of each finding it declines, and the reason. `stopped` is
-    the reason the implementer stopped, or None when it's done.
+    the reason the implementer stopped, or None when it's done. A file whose text is
+    None is deleted.
     """
 
     def turn(cwd: Path) -> list[RawMessage]:
         for name, text in files.items():
-            (cwd / name).write_text(text)
+            if text is None:
+                (cwd / name).unlink()
+            else:
+                (cwd / name).write_text(text)
         result: dict[str, JsonValue] = {
             "status": "done" if stopped is None else "stopped",
             "reason": "`make check` passed." if stopped is None else stopped,
@@ -71,6 +75,7 @@ def implementer_turn(
             "disagreements": [],
             "decisions": [],
             "missing_reasons": [],
+            "wrong_acceptance_tests": [],
             "commit_message": commit_message,
         }
         return [

@@ -1,4 +1,5 @@
-from typing import Literal
+from dataclasses import replace
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import Field
 
@@ -9,6 +10,11 @@ from software_factory.roles.definition import (
     RoleDefinition,
     read_prompt,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+ACCEPTANCE_TEST_FILES_PLACEHOLDER = "{{acceptance_test_files}}"
 
 # Each description below goes in the result schema, which the implementer sees as the
 # StructuredOutput tool's input schema. The prompt says how the workflow uses the
@@ -39,6 +45,12 @@ class MissingReason(ResultModel):
     suggested_reason: str | None = Field(
         description="The reason you'd suggest, or null when you have none."
     )
+
+
+class WrongAcceptanceTest(ResultModel):
+    file: str = Field(description="The acceptance test file the test is in.")
+    test: str = Field(description="The test's name, as the file gives it.")
+    reason: str = Field(description="Why you think the test is wrong.")
 
 
 class ImplementerResult(ResultModel):
@@ -89,6 +101,13 @@ class ImplementerResult(ResultModel):
             " nor the docs give its reason. Covers your whole change so far."
         )
     )
+    wrong_acceptance_tests: list[WrongAcceptanceTest] = Field(
+        description=(
+            "Each acceptance test you think is wrong, with your reason. Covers your"
+            " whole change so far, so leave out one you no longer think is wrong."
+            " Empty when the issue has no acceptance tests."
+        )
+    )
     commit_message: str = Field(
         description=(
             "The message the workflow uses when it commits your changes. The commit"
@@ -135,3 +154,28 @@ IMPLEMENTER = RoleDefinition(
     result_model=ImplementerResult,
     aborts_job=stopped_reason,
 )
+
+
+def implementer(
+    acceptance_test_files: Sequence[str],
+) -> RoleDefinition[ImplementerResult]:
+    """The implementer of a run with these acceptance test files, which may be none.
+
+    Each file is a path from the root of the repo.
+    """
+    if not acceptance_test_files:
+        return IMPLEMENTER
+    return replace(
+        IMPLEMENTER,
+        prompt=IMPLEMENTER.prompt
+        + "\n"
+        + acceptance_tests_section(acceptance_test_files),
+        acceptance_test_files=tuple(acceptance_test_files),
+    )
+
+
+def acceptance_tests_section(acceptance_test_files: Sequence[str]) -> str:
+    """The part of the prompt that names the acceptance test files (FR-68, FR-69)."""
+    template = read_prompt("implementer-acceptance-tests.md")
+    files = "\n".join(f"- `{file}`" for file in acceptance_test_files)
+    return template.replace(ACCEPTANCE_TEST_FILES_PLACEHOLDER, files)

@@ -1,14 +1,17 @@
 """An issue's acceptance tests in a run: the check of its acceptance branch, taking its
-acceptance test files into the run branch, and running them one file at a time."""
+acceptance test files into the run branch, putting back the implementer's changes to
+them, and running them one file at a time."""
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from software_factory.git.command import CommitId, GitError, git
-from software_factory.git.working_copy import commit
+from software_factory.git.working_copy import commit, head
 from software_factory.loop.contract import left_no_files, listed, run_target
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.loop.contract import TargetResult
 
@@ -23,6 +26,15 @@ class AcceptanceTests:
     # Each file the acceptance branch adds since it left the default branch, as a
     # path from the root of the repo.
     files: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class TakenTests:
+    """An issue's acceptance tests, once the run has committed them."""
+
+    tests: AcceptanceTests
+    # The run's first commit, which holds the acceptance test files (FR-67).
+    first_commit: CommitId
 
 
 class AcceptanceBranchError(Exception):
@@ -103,15 +115,40 @@ def clashes_with(path: str, on_default: dict[str, str]) -> bool:
     return any(on_default.get(folder, "tree") != "tree" for folder in folders)
 
 
-async def take(working_copy: WorkingCopy, tests: AcceptanceTests) -> None:
+async def take(working_copy: WorkingCopy, tests: AcceptanceTests) -> TakenTests:
     """Commits the acceptance test files as the run's first commit (FR-67)."""
+    await check_out(working_copy, tests.tip, tests.files)
+    await commit(working_copy, f"Add the acceptance tests from `{tests.branch}`")
+    return TakenTests(tests, await head(working_copy))
+
+
+async def put_back(working_copy: WorkingCopy, taken: TakenTests) -> list[str]:
+    """Puts back each acceptance test file the working copy changed since the run's
+    first commit, and hands back each one (FR-68).
+    """
+    files = taken.tests.files
+    changes = await git(
+        *("--literal-pathspecs", "diff", "--name-only", "-z", "--no-renames"),
+        *(taken.first_commit, "--", *files),
+        cwd=working_copy.path,
+    )
+    changed = set(filter(None, changes.split("\0")))
+    to_put_back = [file for file in files if file in changed]
+    if to_put_back:
+        await check_out(working_copy, taken.first_commit, to_put_back)
+    return to_put_back
+
+
+async def check_out(
+    working_copy: WorkingCopy, commit_id: CommitId, files: Sequence[str]
+) -> None:
+    """Writes each of `files` as `commit_id` has it."""
     # Literal, since git would otherwise read a path such as `test_[ab].py` as a
     # pattern.
     await git(
-        *("--literal-pathspecs", "checkout", tests.tip, "--", *tests.files),
+        *("--literal-pathspecs", "checkout", commit_id, "--", *files),
         cwd=working_copy.path,
     )
-    await commit(working_copy, f"Add the acceptance tests from `{tests.branch}`")
 
 
 async def run_test_file(working_copy: WorkingCopy, file: str) -> TargetResult:

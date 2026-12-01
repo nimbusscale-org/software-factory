@@ -113,11 +113,11 @@ When `status` is `"stopped"`, the workflow ends the run, as "When to stop" says.
 
 - It commits your changes, with `commit_message` as the commit's message.
 - When the last review is done, it opens the PR. The PR's title is the issue's title. The workflow
-  writes the PR's description from `summary`, `disagreements`, `decisions` and `missing_reasons`
-  in your last result. It adds a line that closes the issue, and each finding you declined in any
-  round, with your reason.
+  writes the PR's description from `summary`, `disagreements`, `decisions`, `missing_reasons` and
+  `wrong_acceptance_tests` in your last result. It adds a line that closes the issue, and each
+  finding you declined in any round, with your reason.
 
-So those four fields cover your whole change so far, and each result replaces the one before. When
+So those five fields cover your whole change so far, and each result replaces the one before. When
 a later fix undoes a decision or settles a disagreement, leave it out. People read these fields in
 the PR without the findings, so don't point back to a finding or an earlier result, as in "Fixed
 R1-2". `declined` and `commit_message` cover only what you did since your last result.

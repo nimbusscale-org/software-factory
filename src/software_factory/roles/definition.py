@@ -6,10 +6,14 @@ from typing import TYPE_CHECKING
 from claude_agent_sdk import ClaudeAgentOptions, EffortLevel
 from pydantic import BaseModel, ConfigDict
 
+from software_factory.roles.edit_guard import edit_guard_hooks
 from software_factory.roles.shell_limit import shell_limit_hooks
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from claude_agent_sdk import HookMatcher
+    from claude_agent_sdk.types import HookEvent
 
 OPUS = "claude-opus-5-5"
 
@@ -59,6 +63,9 @@ class RoleDefinition[ResultT: ResultModel]:
     # Why a result that fits the schema still aborts the role's job, or None when it
     # doesn't.
     aborts_job: Callable[[ResultT], str | None] = never_aborts_job
+    # The run's acceptance test files, as paths from the role's folder, which the
+    # edit guard refuses the role's edits to.
+    acceptance_test_files: tuple[str, ...] = ()
 
 
 def read_prompt(file_name: str) -> str:
@@ -93,7 +100,7 @@ def role_options[ResultT: ResultModel](
         # Refuses each tool call the rules above don't allow, since no one is there
         # to ask.
         permission_mode="dontAsk",
-        hooks=shell_limit_hooks(definition.tools, definition.allowed_rules),
+        hooks=role_hooks(definition, cwd),
         # No settings file and no CLAUDE.md, the project's or any other (AD-13).
         setting_sources=[],
         # Meets AD-14. Only the standards skill, since any other skill would give the
@@ -117,3 +124,17 @@ def role_options[ResultT: ResultModel](
         cwd=cwd,
         resume=session_id,
     )
+
+
+def role_hooks[ResultT: ResultModel](
+    definition: RoleDefinition[ResultT], cwd: Path
+) -> dict[HookEvent, list[HookMatcher]] | None:
+    """The hooks a role starts with, or None when it has none."""
+    hooks: dict[HookEvent, list[HookMatcher]] = {}
+    for role_hook in (
+        shell_limit_hooks(definition.tools, definition.allowed_rules),
+        edit_guard_hooks(definition.acceptance_test_files, cwd),
+    ):
+        for event, matchers in (role_hook or {}).items():
+            hooks.setdefault(event, []).extend(matchers)
+    return hooks or None

@@ -16,6 +16,7 @@ Thinking: `{"type": "adaptive", "display": "summarized"}`.
 - Allowed: `Read`, `Glob`, `Grep`, `Edit`, `Write`, `Bash`, `WebSearch`, `WebFetch`, `Skill(software-factory:standards)`.
 - Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`.
 - Shell: no limit beyond the rules above.
+- Edits: when the run has acceptance test files, a PreToolUse hook refuses each `Edit` and `Write` call on them: `<each acceptance test file>`.
 
 ## Settings
 
@@ -146,16 +147,33 @@ When `status` is `"stopped"`, the workflow ends the run, as "When to stop" says.
 
 - It commits your changes, with `commit_message` as the commit's message.
 - When the last review is done, it opens the PR. The PR's title is the issue's title. The workflow
-  writes the PR's description from `summary`, `disagreements`, `decisions` and `missing_reasons`
-  in your last result. It adds a line that closes the issue, and each finding you declined in any
-  round, with your reason.
+  writes the PR's description from `summary`, `disagreements`, `decisions`, `missing_reasons` and
+  `wrong_acceptance_tests` in your last result. It adds a line that closes the issue, and each
+  finding you declined in any round, with your reason.
 
-So those four fields cover your whole change so far, and each result replaces the one before. When
+So those five fields cover your whole change so far, and each result replaces the one before. When
 a later fix undoes a decision or settles a disagreement, leave it out. People read these fields in
 the PR without the findings, so don't point back to a finding or an earlier result, as in "Fixed
 R1-2". `declined` and `commit_message` cover only what you did since your last result.
 
 Write in plain words, with one idea per sentence.
+
+## Acceptance tests
+
+The issue has acceptance tests. They were written before the work, from the issue's acceptance
+criteria, and the run's first commit holds them. They're in these files:
+
+- `<each acceptance test file>`
+
+You can read them and run them. `make test FILE=<path>` runs the tests in one file. `make check`
+runs them too, with the project's other checks.
+
+You can't change them. The workflow refuses your edits to these files. After each result, it also
+puts back any change you made to them another way, such as through the shell.
+
+When you think an acceptance test is wrong, leave it as it is. List it in `wrong_acceptance_tests`
+in your result, with your reason. The workflow lists each one in the PR's description, and the
+owner decides. List only a test you think is wrong, not one that's only hard to pass.
 ````
 
 ## Output format
@@ -267,6 +285,33 @@ Write in plain words, with one idea per sentence.
         ],
         "title": "MissingReason",
         "type": "object"
+      },
+      "WrongAcceptanceTest": {
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "description": "The acceptance test file the test is in.",
+            "title": "File",
+            "type": "string"
+          },
+          "test": {
+            "description": "The test's name, as the file gives it.",
+            "title": "Test",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why you think the test is wrong.",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "test",
+          "reason"
+        ],
+        "title": "WrongAcceptanceTest",
+        "type": "object"
       }
     },
     "additionalProperties": false,
@@ -322,6 +367,14 @@ Write in plain words, with one idea per sentence.
         "title": "Missing Reasons",
         "type": "array"
       },
+      "wrong_acceptance_tests": {
+        "description": "Each acceptance test you think is wrong, with your reason. Covers your whole change so far, so leave out one you no longer think is wrong. Empty when the issue has no acceptance tests.",
+        "items": {
+          "$ref": "#/$defs/WrongAcceptanceTest"
+        },
+        "title": "Wrong Acceptance Tests",
+        "type": "array"
+      },
       "commit_message": {
         "description": "The message the workflow uses when it commits your changes. The commit holds the changes you made since your last result, or since the start for your first result. Follow the project's docs on commit messages. In the message, give the history of the change, such as what you tried and why you chose this way.",
         "title": "Commit Message",
@@ -336,6 +389,7 @@ Write in plain words, with one idea per sentence.
       "disagreements",
       "decisions",
       "missing_reasons",
+      "wrong_acceptance_tests",
       "commit_message"
     ],
     "title": "ImplementerResult",
