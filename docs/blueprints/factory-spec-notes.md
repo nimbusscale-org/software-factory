@@ -1313,6 +1313,22 @@ such as Inspect AI or DeepEval.**
 - Decided in: #175.
 - Likely home: `TD`.
 
+**The owner decides when an eval run is worth its cost, and which cases it covers: one case, a
+group, or every case. When the owner accepts a run's result, such as 3 of 3 passing, or 2 of 3 with
+a known failure, that run's results are committed, for the cases it ran, with the factory commit
+it ran against and whether there were uncommitted changes. Runs before it, while tuning, aren't
+kept. A case's baseline is its newest committed result. This holds for the docs evals and the role
+evals.**
+- Why: Joe wants to keep the results that matter, so later they can be used to tune other things
+  or answer other questions. A run while tuning doesn't matter once a later one is accepted. A
+  full run can take a good part of Joe's 5-hour limit, so no rule can require one, and when a run
+  is worth it is his call. Runs often cover only some cases, such as one group, so a baseline is
+  per case, not per full run. The results are small: the docs evals' first 182 runs were 10 MB of
+  JSON. The factory commit shows which changes came after a case's baseline. Until now the docs
+  evals' results were git-ignored, so that a run without `--output-dir` left nothing behind.
+- Decided in: #175.
+- Likely home: `TD`.
+
 ## Issue checker
 
 **The issue checker checks that each requirement the issue asks for is clear enough to write as a
