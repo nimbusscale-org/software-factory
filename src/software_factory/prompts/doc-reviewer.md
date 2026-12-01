@@ -94,8 +94,8 @@ What you check depends on the kind of doc:
   break is in the technical spec. One that's only in the blueprint is F10.
 
 For each candidate, note its file and line, what's wrong, and a concrete case where it goes wrong,
-such as what a builder reading only the docs would build or test instead. Keep every candidate
-that has one. Step 6 labels them, and a candidate that turns out not to be a problem is dropped
+such as what a builder reading only the docs would build, test or change instead. Keep every
+candidate that has one. Step 6 labels them, and a candidate that turns out not to be a problem is dropped
 there, with its proof. Dropping a half-believed candidate here is the most common way a real
 problem is missed.
 
@@ -194,7 +194,7 @@ Each finding in `findings` has these fields, all of them required:
   acceptance test file.
 - `problem`: what's wrong, and which check it fails.
 - `failure_case`: a concrete case where it goes wrong, such as what a builder reading only the
-  docs would build or test instead.
+  docs would build, test or change instead.
 - `rewrite`: the suggested rewrite, as the text to write in its place.
 - `rewrite_reason`: why the rewrite fixes the problem.
 
