@@ -5,8 +5,9 @@
 #   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] --review <owner/name> <PR number>
 #
 # --factory mounts the checkout of the factory's repo at PATH at /factory, in place of the image's
-# copy, to try a change before building an image. --image picks the image, which is
-# software-factory-sfe:latest by default. --review runs the review command in place of the
+# copy, to try a change before building an image. --image picks the image. Without either, the SFE
+# runs software-factory-sfe:latest, which the script first builds from origin/main when the image
+# is from another commit. --review runs the review command in place of the
 # implementation loop's command. --entrypoint runs another command in the SFE, such as pytest.
 # --env NAME passes the variable NAME from this command's environment into the SFE, when it's set.
 # The other arguments go to the command the SFE runs.
@@ -24,6 +25,7 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 image=software-factory-sfe:latest
+chosen_image=""
 entrypoint=""
 other_entrypoint=""
 review=""
@@ -41,6 +43,7 @@ while (($# > 0)); do
       ;;
     --image)
       image="$2"
+      chosen_image=1
       shift 2
       ;;
     --review)
@@ -97,6 +100,21 @@ if [[ "$runs_folder" != /* ]]; then
   echo "FACTORY_RUNS_FOLDER in $env_file is $runs_folder, which isn't a full path." \
     "Give one that starts with / or ~/." >&2
   exit 1
+fi
+
+# With --factory or --image, the owner chose the factory code, so the image is left as it is
+# (FR-101). With --factory, the image can be one built from the checkout's own branch, such as in
+# the checks on a PR, and a build from main would replace it.
+if [[ -z "$factory" && -z "$chosen_image" ]]; then
+  git -C "$repo_root" fetch --quiet origin main
+  main_version="$(git -C "$repo_root" rev-parse --short=12 origin/main)"
+  image_version="$(docker image inspect --format '{{ index .Config.Labels "software-factory.version" }}' "$image" 2>/dev/null || true)"
+  if [[ "$image_version" != "$main_version" ]]; then
+    echo "Building the SFE's image from origin/main, at $main_version." >&2
+    # To stderr, so what the SFE prints, such as the review command's findings, is all that's on
+    # stdout.
+    bash "$repo_root/tools/build-sfe.sh" origin/main >&2
+  fi
 fi
 
 # Claude Code in the SFE writes each file as its user, so the files would belong to someone else

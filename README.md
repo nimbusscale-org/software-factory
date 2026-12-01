@@ -45,14 +45,15 @@ code or the check's config.
 Each run happens in its own SFE, a Docker container that holds the factory at `/factory` and is
 thrown away when the run ends.
 
-- `bash tools/build-sfe.sh` builds the SFE's image from the checkout's commit. It tags the image
-  with its factory version, which is the commit's short ID, and as `latest`. It refuses a checkout with changes
-  not committed.
+- `bash tools/build-sfe.sh [<commit>]` builds the SFE's image from a commit, `HEAD` by default.
+  It tags the image with its factory version, which is the commit's short ID, and as `latest`.
+  Building `HEAD` refuses a checkout with changes not committed.
 - `bash tools/run-sfe.sh <owner/name> <issue number>` runs the implementation loop on one issue of
   a project in a new SFE, and opens a PR for its work. `--rounds <number>` after the issue number
   sets the number of rounds for this run. `--factory <path>` before the repo mounts a checkout of
   this repo at `/factory` in place of the image's copy, to try a change before building an image.
-  A change to the Python packages still needs a new image.
+  A change to the Python packages still needs a new image. `--image <image>` before the repo runs
+  another image, such as `software-factory-sfe:<version>`.
 - `bash tools/run-sfe.sh --review <owner/name> <PR number>` runs every reviewer on a PR made
   outside a run, in a new SFE. It prints the findings for the PR's author to fix or decline, and
   posts the rest of the review as a comment on the PR. Its run folder is named like
@@ -60,6 +61,10 @@ thrown away when the run ends.
 - `bash tools/test-in-sfe.sh` runs the tests that call Claude in an SFE, with this checkout
   mounted at `/factory`. `tools/check-code.sh` leaves those tests out. The tests of a whole run use
   Opus, or the model `FACTORY_TEST_MODEL` names, such as `claude-haiku-5-5`.
+
+Without `--factory` or `--image`, `run-sfe.sh` fetches `origin/main` and runs
+`software-factory-sfe:latest`. When that image is from another commit, or there's none, it first
+builds the image from `origin/main`. So a run always uses the factory as it is on main.
 
 `run-sfe.sh` gives the SFE two tokens. It reads the Claude Code token from the line
 `FACTORY_CLAUDE_CODE_OAUTH_TOKEN=<token>` in `.env` at the repo's root, which git ignores, and

@@ -352,6 +352,13 @@ session had used with each model and what they had cost by the end of that time.
 run's cost, or the average cost of a PR. Those comparisons can only be made later if each run's
 token and cost detail is kept as it runs.
 
+**FR-101.** Where the owner doesn't choose the factory code that a run or the review command uses,
+the factory shall use the code at the head of the main branch of the factory's repo on GitHub when
+the run or the review command starts.
+
+*Why:* otherwise a run uses whatever factory code was last built, which can be older than main
+without anyone noticing.
+
 **FR-92.** The factory shall give each run, and each use of the review command, a factory version
 that names the factory code it uses.
 
