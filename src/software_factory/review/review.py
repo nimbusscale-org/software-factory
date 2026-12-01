@@ -22,7 +22,9 @@ from software_factory.loop.settings import (
     settings_file_at,
 )
 from software_factory.review.pull_request import read_pull_request
+from software_factory.role_users import SFE_ROLE_USERS, RoleCommandError, RoleUsers
 from software_factory.roles.run import RoleFailedError
+from software_factory.roles.transcripts import TranscriptError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -42,6 +44,8 @@ REVIEW_ENDING_ERRORS = (
     ContractError,
     SettingsError,
     RoleFailedError,
+    RoleCommandError,
+    TranscriptError,
 )
 
 NOTHING_TO_FIX = (
@@ -69,6 +73,8 @@ class ReviewServices:
     run_folder_name: str
     # The run folder's list of reviews (FR-63), or None to keep no list.
     review_list: Path | None = None
+    # The users the reviewers run as, the same as in a run (TD-32).
+    role_users: RoleUsers = SFE_ROLE_USERS
 
 
 @dataclass(frozen=True)
@@ -158,7 +164,11 @@ async def review_clone(
     # Meets TR-26: no earlier findings, as in a run's first round.
     message = reviewer_message(ReviewedWork(pull_request.issue_body()), [], (), ())
     review_context = ReviewContext(
-        services.runner, clone.path, clone.diff, settings.turn_caps
+        services.runner,
+        clone.path,
+        clone.diff,
+        settings.turn_caps,
+        services.role_users,
     )
     return await run_reviewers(
         review_context,

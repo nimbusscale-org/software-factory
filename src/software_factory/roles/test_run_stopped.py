@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 import pytest
 from claude_agent_sdk import ClaudeAgentOptions, Message, ResultMessage
 
+from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.roles.agent_list import AgentListEntry
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.run import RoleRunner
@@ -14,6 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
 WORKING_COPY = Path("/work/copy")
+USER = FAKE_ROLE_USERS.implementer
 
 
 @dataclass
@@ -46,7 +48,9 @@ def stop_after_reading(fake: HangingQuery, agent_list: Path) -> AgentListEntry:
     runner = RoleRunner(fake, agent_list)
 
     async def stop() -> None:
-        task = asyncio.create_task(runner.start(IMPLEMENTER, "Do it.", WORKING_COPY))
+        task = asyncio.create_task(
+            runner.start(IMPLEMENTER, "Do it.", WORKING_COPY, USER)
+        )
         await fake.read.wait()
         task.cancel()
         with pytest.raises(asyncio.CancelledError):

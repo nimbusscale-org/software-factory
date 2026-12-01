@@ -39,7 +39,9 @@ from software_factory.loop.settings import (
     run_settings,
     settings_file_at,
 )
+from software_factory.role_users import SFE_ROLE_USERS, RoleCommandError, RoleUsers
 from software_factory.roles.run import RoleFailedError, RoleRunner
+from software_factory.roles.transcripts import TranscriptError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -58,6 +60,8 @@ RUN_ENDING_ERRORS = (
     GitHubError,
     NothingToReviewError,
     ContractError,
+    RoleCommandError,
+    TranscriptError,
 )
 
 
@@ -93,6 +97,8 @@ class Services:
     run_folder_name: str
     # The run folder's list of reviews (FR-63), or None to keep no list.
     review_list: Path | None = None
+    # The users the roles run as (TD-32).
+    role_users: RoleUsers = SFE_ROLE_USERS
 
 
 def github_remote(repo: Repo, token: str) -> Remote:
@@ -111,15 +117,14 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
         "/", "-"
     )
     remote = services.remote(repo)
+    implementer = services.role_users.implementer
     try:
-        async with working_copy(
-            remote, request.issue_number, request.started_at, path
-        ) as copy:
+        async with working_copy(remote, branch, path, implementer) as copy:
             return await run_in(request, services, copy)
-    except GitError as error:
-        # Only the clone, the read of the settings file, the check of the acceptance
-        # branch and the checks of the project contract raise it here, since the run
-        # ends on any git error after them.
+    except (GitError, RoleCommandError) as error:
+        # The clone, the read of the settings file, the check of the acceptance branch,
+        # the checks of the project contract and the removal of the working copy raise
+        # them here. The run ends on any such error between the checks and the removal.
         raise RunRefusedError(str(error)) from error
 
 
@@ -146,6 +151,7 @@ async def run_in(
                 copy,
                 settings,
                 services.runner,
+                services.role_users,
                 services.run_folder_name,
                 services.review_list,
                 taken,
@@ -172,7 +178,7 @@ async def read_settings_file(copy: WorkingCopy) -> str | None:
 
     Meets FR-99.
     """
-    return await settings_file_at(copy.path, copy.start)
+    return await settings_file_at(copy.path, copy.start, copy.user)
 
 
 async def with_work_on_github(

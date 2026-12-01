@@ -2,7 +2,7 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from software_factory.git.review_copy import review_diff
-from software_factory.git.working_copy import commit, head
+from software_factory.git.working_copy import commit, head, reading_repo
 from software_factory.github.pull_request import NumberedFinding, RunRecord
 from software_factory.loop.acceptance import (
     failing_on_work,
@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from software_factory.github.pull_request import FailingFile
     from software_factory.loop.acceptance import TakenTests
     from software_factory.loop.reviewers import Review
+    from software_factory.role_users import RoleUsers
     from software_factory.roles.implementer import DeclinedFinding, ImplementerResult
     from software_factory.roles.run import RoleRunner
 
@@ -44,6 +45,7 @@ class RunContext:
     working_copy: WorkingCopy
     settings: Settings
     runner: RoleRunner
+    role_users: RoleUsers
     run_folder_name: str
     # The run folder's list of reviews (FR-63).
     review_list: Path | None
@@ -83,7 +85,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     # aren't the implementer's work (TR-3).
     diff_start = await head(copy)
     outcome = await context.runner.start(
-        implementer_role, context.issue.body, copy.path
+        implementer_role, context.issue.body, copy.path, copy.user
     )
     kept = Kept()
     # Meets TR-35.
@@ -108,7 +110,10 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         kept.given.update(n.finding_id for n in given)
         # Meets TD-3 and FR-70.
         outcome = await context.runner.resume(
-            outcome, implementer_role, round_message(given, failing_files), copy.path
+            outcome,
+            implementer_role,
+            round_message(given, failing_files),
+            copy.path,
         )
         # Meets TR-5. The acceptance test files aren't run again, since the work
         # they ran on is the same.
@@ -200,16 +205,18 @@ async def review(
         own = [n for n in kept.findings if n.finding.reviewer == reviewer]
         return reviewer_message(work, own, declined_ids, kept.given)
 
-    review_context = ReviewContext(
-        context.runner,
-        context.working_copy.path,
-        diff,
-        context.settings.turn_caps,
-    )
-    findings = await run_reviewers(
-        review_context,
-        message,
-        lambda reviews: keep_reviews(context.review_list, round_number, reviews),
-    )
+    async with reading_repo(context.working_copy) as repo:
+        review_context = ReviewContext(
+            context.runner,
+            repo,
+            diff,
+            context.settings.turn_caps,
+            context.role_users,
+        )
+        findings = await run_reviewers(
+            review_context,
+            message,
+            lambda reviews: keep_reviews(context.review_list, round_number, reviews),
+        )
     kept.findings.extend(findings)
     return findings

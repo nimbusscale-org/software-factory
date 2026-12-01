@@ -9,6 +9,8 @@ run cheap.
 import asyncio
 import json
 import os
+import shutil
+import tempfile
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -30,7 +32,7 @@ from software_factory.roles.quality_reviewer import (
 from software_factory.roles.run import RoleRunner
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Iterator
 
     from claude_agent_sdk import ClaudeAgentOptions, Message
 
@@ -99,6 +101,18 @@ def in_sfe() -> None:
         pytest.fail("These tests run in the SFE. Run them with tools/test-in-sfe.sh.")
 
 
+@pytest.fixture
+def shared() -> Iterator[Path]:
+    """A folder every role's user can open and write.
+
+    Outside pytest's own temporary folder, which only the workflow's user can open.
+    """
+    folder = Path(tempfile.mkdtemp(prefix="real-run-"))
+    folder.chmod(0o777)
+    yield folder
+    shutil.rmtree(folder, ignore_errors=True)
+
+
 def commit_project(author: Path) -> None:
     (author / "software-factory.toml").write_text(
         "rounds = 1\n\n[turn_caps]\nimplementer = 30\nquality_reviewer = 30\n"
@@ -109,7 +123,7 @@ def commit_project(author: Path) -> None:
     run_git("push", "--quiet", "origin", "main", cwd=author)
 
 
-def run_on_project(remote: Path, tmp_path: Path) -> ReadingQuery:
+def run_on_project(remote: Path, shared: Path) -> ReadingQuery:
     """Runs on the project, checks the run opened a PR, and hands back what it read."""
     issue = FakeIssue(number=7, title="Say how many players", body=ISSUE_BODY)
     github = FakeGitHub(issues=[issue])
@@ -117,7 +131,7 @@ def run_on_project(remote: Path, tmp_path: Path) -> ReadingQuery:
     services = Services(
         graphql=github,
         runner=RoleRunner(reading),
-        home=tmp_path / "home",
+        home=shared / "home",
         remote=lambda _: Remote(str(remote)),
         factory_version=FACTORY_VERSION,
         run_folder_name=RUN_FOLDER,
@@ -143,14 +157,14 @@ def run_on_project(remote: Path, tmp_path: Path) -> ReadingQuery:
 
 @pytest.mark.claude
 def test_run_on_a_project_with_no_standards_uses_the_factorys(
-    author: Path, remote: Path, tmp_path: Path
+    author: Path, remote: Path, shared: Path
 ) -> None:
     (author / "CLAUDE.md").write_text(
         "# A card game\n\nThe repo holds the game's rules, and no code.\n"
     )
     commit_project(author)
 
-    reading = run_on_project(remote, tmp_path)
+    reading = run_on_project(remote, shared)
 
     prompts = IMPLEMENTER.prompt + quality_reviewer(UNCOMMITTED_CHANGES).prompt
     # AD-14.
@@ -165,7 +179,7 @@ def test_run_on_a_project_with_no_standards_uses_the_factorys(
 
 @pytest.mark.claude
 def test_run_on_a_project_with_rules_of_its_own_uses_the_factorys(
-    author: Path, remote: Path, tmp_path: Path
+    author: Path, remote: Path, shared: Path
 ) -> None:
     (author / "docs" / "standards").mkdir(parents=True)
     (author / "docs" / "standards" / "review-rubric.md").write_text(
@@ -175,14 +189,15 @@ def test_run_on_a_project_with_rules_of_its_own_uses_the_factorys(
         "# A card game\n\nThe repo holds the game's rules, and no code.\n\n"
         "The doc standards are in `docs/standards/`.\n"
     )
-    hook_ran = tmp_path / "hook-ran"
+    # Where a role's user could write, so the hook would leave it if it ran.
+    hook_ran = shared / "hook-ran"
     hook = {"type": "command", "command": f"touch {hook_ran}"}
     settings = {"hooks": {"SessionStart": [{"hooks": [hook]}]}}
     (author / ".claude").mkdir()
     (author / ".claude" / "settings.json").write_text(json.dumps(settings))
     commit_project(author)
 
-    reading = run_on_project(remote, tmp_path)
+    reading = run_on_project(remote, shared)
 
     # AD-13.
     assert not hook_ran.exists()

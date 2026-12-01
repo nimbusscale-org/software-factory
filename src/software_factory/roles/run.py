@@ -1,16 +1,37 @@
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
-from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKError, Message, ResultMessage
+import claude_agent_sdk
+from claude_agent_sdk import (
+    ClaudeAgentOptions,
+    ClaudeSDKError,
+    Message,
+    MirrorErrorMessage,
+    ResultMessage,
+)
 from pydantic import ValidationError
 
+from software_factory.role_users import CLAUDE_AS_ROLE
 from software_factory.roles.agent_list import AgentListEntry, add_entry, model_uses
 from software_factory.roles.definition import ResultModel, RoleDefinition, role_options
+from software_factory.roles.transcripts import (
+    TRANSCRIPTS,
+    TranscriptError,
+    TranscriptStore,
+    claude_config_folder,
+    copy_tool_results,
+)
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
-    from pathlib import Path
+
+    from software_factory.role_users import RoleUser
+
+# The Claude Code that comes with the Agent SDK, which the SDK runs when it's given no
+# other.
+CLAUDE_CODE = Path(claude_agent_sdk.__file__).parent / "_bundled" / "claude"
 
 
 class Query(Protocol):
@@ -32,19 +53,66 @@ class RoleFailedError(Exception):
 class RoleOutcome[ResultT: ResultModel]:
     result: ResultT
     session_id: str
+    # The user the session ran as, which it resumes as too, since only that user can
+    # read the session (TD-3).
+    user: RoleUser
+
+
+@dataclass(frozen=True)
+class RoleCall[ResultT: ResultModel]:
+    """One time the workflow starts or resumes a role."""
+
+    definition: RoleDefinition[ResultT]
+    prompt: str
+    user: RoleUser
+    resumed: bool
+
+
+@dataclass
+class Streamed:
+    """What a role's session sent, read to its end."""
+
+    result_message: ResultMessage | None = None
+    sdk_error: ClaudeSDKError | None = None
+    # Why lines of the session's transcript couldn't be written to the run folder.
+    mirror_errors: list[str] = field(default_factory=list)
+
+    async def read(self, messages: AsyncIterator[Message]) -> None:
+        try:
+            async for message in messages:
+                if isinstance(message, ResultMessage):
+                    self.result_message = message
+                elif isinstance(message, MirrorErrorMessage):
+                    self.mirror_errors.append(message.error)
+        except ClaudeSDKError as error:
+            self.sdk_error = error
 
 
 class RoleRunner:
-    def __init__(self, query: Query, agent_list: Path | None = None) -> None:
-        """`agent_list` is the run folder's list of roles, or None to keep no list."""
+    def __init__(
+        self,
+        query: Query,
+        agent_list: Path | None = None,
+        transcripts: Path = TRANSCRIPTS,
+    ) -> None:
+        """`agent_list` is the run folder's list of roles, or None to keep no list.
+        `transcripts` is the run folder's folder of transcripts.
+        """
         self._query = query
         self._agent_list = agent_list
+        self._transcripts = transcripts
 
     async def start[ResultT: ResultModel](
-        self, definition: RoleDefinition[ResultT], prompt: str, cwd: Path
+        self,
+        definition: RoleDefinition[ResultT],
+        prompt: str,
+        cwd: Path,
+        user: RoleUser,
     ) -> RoleOutcome[ResultT]:
+        """Starts the role in `cwd`, as the role's user `user` (TD-32)."""
         options = role_options(definition, cwd, session_id=None)
-        return await self._run(definition, prompt, options, resumed=False)
+        call = RoleCall(definition, prompt, user, resumed=False)
+        return await self._run(call, options)
 
     async def resume[ResultT: ResultModel](
         self,
@@ -53,65 +121,121 @@ class RoleRunner:
         prompt: str,
         cwd: Path,
     ) -> RoleOutcome[ResultT]:
+        """Resumes the role's session in `cwd`, as the user it started as."""
         options = role_options(definition, cwd, session_id=outcome.session_id)
-        return await self._run(definition, prompt, options, resumed=True)
+        call = RoleCall(definition, prompt, outcome.user, resumed=True)
+        return await self._run(call, options)
 
     async def _run[ResultT: ResultModel](
-        self,
-        definition: RoleDefinition[ResultT],
-        prompt: str,
-        options: ClaudeAgentOptions,
-        *,
-        resumed: bool,
+        self, call: RoleCall[ResultT], options: ClaudeAgentOptions
     ) -> RoleOutcome[ResultT]:
-        result_message: ResultMessage | None = None
-        sdk_error: ClaudeSDKError | None = None
+        store = TranscriptStore(self._transcripts)
+        options = as_role_user(options, call.user, store)
+        streamed = Streamed()
+        name = call.definition.name
         try:
-            async for message in self._query(prompt=prompt, options=options):
-                if isinstance(message, ResultMessage):
-                    result_message = message
-        except ClaudeSDKError as error:
-            sdk_error = error
+            await streamed.read(self._query(prompt=call.prompt, options=options))
         except asyncio.CancelledError:
             # The workflow stopped the role, and the list still shows it ran (FR-46).
             # A role that already sent its result gets the entry its result gives,
             # since the stop came only while the SDK was closing the session.
             if self._agent_list is not None:
                 entry = (
-                    stopped_entry(definition.name, resumed=resumed)
-                    if result_message is None
+                    stopped_entry(name, resumed=call.resumed)
+                    if streamed.result_message is None
                     else agent_list_entry(
-                        definition.name,
-                        resumed=resumed,
-                        result_message=result_message,
+                        name,
+                        resumed=call.resumed,
+                        result_message=streamed.result_message,
                         sdk_error=None,
                     )
                 )
                 add_entry(self._agent_list, entry)
+            # A stopped session's long tool outputs are kept too. Why they couldn't be
+            # kept doesn't replace the stop.
+            await kept_transcript(store, call.user, streamed.mirror_errors)
             raise
         if self._agent_list is not None:
             entry = agent_list_entry(
-                definition.name,
-                resumed=resumed,
-                result_message=result_message,
-                sdk_error=sdk_error,
+                name,
+                resumed=call.resumed,
+                result_message=streamed.result_message,
+                sdk_error=streamed.sdk_error,
             )
             add_entry(self._agent_list, entry)
-        # When a role ends with an error result, such as at its turn cap, the SDK
-        # hands over the result message and then raises. The result message says
-        # more than the error does.
-        if sdk_error is not None and (
-            result_message is None or not result_message.is_error
-        ):
-            reason = f"The {definition.name} stopped with an error: {sdk_error}"
-            raise RoleFailedError(reason) from sdk_error
-        if result_message is None:
-            reason = f"The {definition.name} ended without a result."
-            raise RoleFailedError(reason)
-        return RoleOutcome(
-            result=read_result(definition, result_message),
-            session_id=result_message.session_id,
+        # Raised only after the role's own reasons are checked, which say more about
+        # why its job ends.
+        transcript_error = await kept_transcript(
+            store, call.user, streamed.mirror_errors
         )
+        result_message = ended_with_result(name, streamed)
+        result = read_result(call.definition, result_message)
+        if transcript_error is not None:
+            raise transcript_error
+        return RoleOutcome(
+            result=result, session_id=result_message.session_id, user=call.user
+        )
+
+
+def ended_with_result(name: str, streamed: Streamed) -> ResultMessage:
+    """The role's result message. Raises RoleFailedError when it sent none."""
+    result_message = streamed.result_message
+    sdk_error = streamed.sdk_error
+    # When a role ends with an error result, such as at its turn cap, the SDK hands
+    # over the result message and then raises. The result message says more than the
+    # error does.
+    if sdk_error is not None and (
+        result_message is None or not result_message.is_error
+    ):
+        reason = f"The {name} stopped with an error: {sdk_error}"
+        raise RoleFailedError(reason) from sdk_error
+    if result_message is None:
+        reason = f"The {name} ended without a result."
+        raise RoleFailedError(reason)
+    return result_message
+
+
+def as_role_user(
+    options: ClaudeAgentOptions, user: RoleUser, store: TranscriptStore
+) -> ClaudeAgentOptions:
+    """The options, with Claude Code started as the role's user, and its transcript
+    written into the run folder as Claude Code writes it (FR-40)."""
+    return replace(
+        options,
+        cli_path=CLAUDE_AS_ROLE,
+        env={
+            **options.env,
+            # What CLAUDE_AS_ROLE starts.
+            "FACTORY_ROLE_USER": user.name,
+            "FACTORY_CLAUDE_CODE": str(CLAUDE_CODE),
+            # Where the role's Claude Code writes its sessions, which is where the
+            # Agent SDK looks for the transcript lines it hands to the store.
+            "CLAUDE_CONFIG_DIR": str(claude_config_folder(user)),
+        },
+        session_store=store,
+        # Each line as Claude Code writes it, not once a turn, so a run that stops
+        # partway leaves each step it took.
+        session_store_flush="eager",
+    )
+
+
+async def kept_transcript(
+    store: TranscriptStore, user: RoleUser, mirror_errors: list[str]
+) -> TranscriptError | None:
+    """Copies the session's tool results into the run folder, when every line of its
+    transcript reached it. Hands back why the session's transcript isn't all in the run
+    folder, or None when it is."""
+    if mirror_errors:
+        message = (
+            "Lines of a role's transcript couldn't be written to the run folder:"
+            f" {'; '.join(mirror_errors)}"
+        )
+        return TranscriptError(message)
+    try:
+        await copy_tool_results(store, user)
+    except TranscriptError as error:
+        return error
+    return None
 
 
 def read_result[ResultT: ResultModel](

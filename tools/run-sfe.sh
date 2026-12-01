@@ -173,12 +173,10 @@ if [[ -n "$factory" ]]; then
     rm "$changes"
   fi
 fi
-# Claude Code writes each session's transcript under ~/.claude/projects as it goes, so mounting the
-# run folder there keeps every step, even of a run that stops partway (FR-40). The SFE gets only
-# this run's folder, so no role reads another run's transcripts (TR-21, TR-22).
+# The workflow writes each role's transcript into the run folder as the role works (FR-40). The SFE
+# gets only this run's folder, so no role reads another run's transcripts (TR-21, TR-22).
 docker_args+=(
   --volume "$run_folder:/home/sfe/run"
-  --volume "$run_folder/transcripts:/home/sfe/.claude/projects"
   --env "FACTORY_RUN_FOLDER=$run_name"
 )
 

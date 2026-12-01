@@ -138,8 +138,6 @@ def test_makes_the_run_folder_in_the_folder_the_env_file_sets(tmp_path: Path) ->
     assert re.fullmatch(r"\d{8}T\d{6}Z-example-org-example-repo-1", folder.name)
     assert f"{folder}:/home/sfe/run" in docker_args
     assert f"FACTORY_RUN_FOLDER={folder.name}" in docker_args
-    # FR-40.
-    assert f"{folder}/transcripts:/home/sfe/.claude/projects" in docker_args
 
 
 def test_only_the_owner_can_open_the_run_folder(tmp_path: Path) -> None:

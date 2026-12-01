@@ -9,9 +9,12 @@ from typing import TYPE_CHECKING
 
 from software_factory.git.command import CommitId, git
 from software_factory.git.working_copy import WorkingCopy, head, remove
+from software_factory.role_users import remove_as, share_tree
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
+
+    from software_factory.role_users import RoleUser
 
 # The base commit is only there so the review diff shows as changes not yet committed.
 # So it has a fixed author, and turns off signing and every hook, which have nothing to
@@ -47,13 +50,18 @@ async def review_diff(working_copy: WorkingCopy, start: CommitId) -> ReviewDiff:
 
 
 @asynccontextmanager
-async def review_copy(repo: Path, diff: ReviewDiff) -> AsyncIterator[Path]:
+async def review_copy(
+    repo: Path, diff: ReviewDiff, user: RoleUser
+) -> AsyncIterator[Path]:
     """A new folder that holds the review copy (TD-28, TD-29), removed when the block
     ends.
 
-    `repo` is a clone of the project's repo that holds both of the diff's commits.
+    `repo` is a repo of the workflow's own that holds both of the diff's commits. The
+    review copy belongs to the workflow's user, and the reviewer's user `user` reads
+    and writes it through its group.
     """
     path = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix="review-copy-"))
+    shared = False
     try:
         await git("init", "--quiet", cwd=path)
         await write_files(repo, diff.start, path)
@@ -64,11 +72,16 @@ async def review_copy(repo: Path, diff: ReviewDiff) -> AsyncIterator[Path]:
         # Staged, so `git diff HEAD` shows the files the review diff adds. Left
         # unstaged, they'd be untracked, and missing from it.
         await git(*ADD_EVERY_FILE, cwd=path)
+        await asyncio.to_thread(share_tree, path, user)
+        shared = True
         yield path
     finally:
-        # Not a plain rmtree, since the project setup or the quality reviewer's tests
-        # can leave a read-only folder in the review copy.
-        await asyncio.to_thread(remove, path)
+        # The reviewer's user empties it, since the project setup or the quality
+        # reviewer's commands leave files of that user's in it.
+        if shared:
+            await remove_as(user, path)
+        else:
+            await asyncio.to_thread(remove, path)
 
 
 async def write_files(repo: Path, commit: CommitId, path: Path) -> None:

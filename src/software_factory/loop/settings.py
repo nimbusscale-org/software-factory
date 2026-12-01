@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from software_factory.git.command import CommitId
+    from software_factory.role_users import RoleUser
 
 SETTINGS_FILE = "software-factory.toml"
 
@@ -22,10 +23,16 @@ class SettingsError(Exception):
     """
 
 
-async def settings_file_at(repo: Path, commit: CommitId) -> str | None:
-    """The text of the project's settings file at `commit`, or None when it has none."""
+async def settings_file_at(
+    repo: Path, commit: CommitId, user: RoleUser | None = None
+) -> str | None:
+    """The text of the project's settings file at `commit`, or None when it has none.
+
+    `user` is the role's user that owns `repo`, or None for a repo of the workflow's
+    own.
+    """
     try:
-        return await file_at(repo, commit, SETTINGS_FILE)
+        return await file_at(repo, commit, SETTINGS_FILE, user)
     except UnicodeDecodeError as error:
         message = f"The project's {SETTINGS_FILE} isn't UTF-8 text: {error}"
         raise SettingsError(message) from error

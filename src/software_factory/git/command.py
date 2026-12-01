@@ -7,6 +7,8 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
+    from software_factory.role_users import RoleUser
+
 CommitId = NewType("CommitId", str)
 
 # What `git rev-parse --local-env-vars` lists in git 2.34: the variables, such as
@@ -69,11 +71,17 @@ async def git(
     cwd: Path,
     extra_env: Mapping[str, str] | None = None,
     token: str | None = None,
+    user: RoleUser | None = None,
 ) -> str:
     """Hands back what git printed, without its trailing newline.
 
-    `token` is the token git sends when the remote asks for one.
+    `token` is the token git sends when the remote asks for one. `user` is the role's
+    user that runs git, or None for the workflow's own user. Git run as a role's user
+    gets a clean environment, so it takes neither `extra_env` nor `token`.
     """
+    if user is not None and (extra_env or token is not None):
+        message = "Git run as a role's user takes no environment and no token."
+        raise ValueError(message)
     left_out = REPO_ENV_VARS | GITHUB_TOKEN_VARIABLES
     env = {name: value for name, value in os.environ.items() if name not in left_out}
     # A run has no one at the terminal, so git fails rather than wait for a username.
@@ -92,11 +100,11 @@ async def git(
     if executable is None:
         message = "git isn't installed, or isn't on the PATH."
         raise GitError(message)
+    command = (executable, *STALL_CHECK, *auth, *args)
+    if user is not None:
+        command = user.command("git", *STALL_CHECK, *args)
     process = await asyncio.create_subprocess_exec(
-        executable,
-        *STALL_CHECK,
-        *auth,
-        *args,
+        *command,
         cwd=cwd,
         env=env,
         stdin=asyncio.subprocess.DEVNULL,
