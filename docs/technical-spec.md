@@ -69,10 +69,10 @@ the role has to follow.
 
 *Why:* Opus gives the best results, and the factory puts results ahead of cost.
 
-**AD-19.** Every explore agent (TD-35) uses Haiku.
+**AD-19.** Every explore agent (TD-35) uses Opus.
 
-*Why:* an Opus turn costs far more than a Haiku turn, and in people's own Claude Code sessions,
-agents that search a repo on Haiku work well.
+*Why:* the reason AD-8 gives for the roles holds for the agents they start. In people's own Claude
+Code sessions, the Explore agents that find where a change goes also run on Opus.
 
 **AD-12.** Each run, and each use of the review command, happens in its own SFE, which is thrown
 away when it ends.
