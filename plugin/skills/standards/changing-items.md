@@ -79,6 +79,12 @@ that cites the ID.
   but the older one no longer applies to new users. For each item that no longer holds, decide
   whether to change, replace or delete it, as "A changed item keeps its ID only if its meaning
   stayed the same" says.
+- **If you changed, replaced or deleted a spec item,** grep the whole repo for its ID. A doc for
+  readers who can't see the specs lists the items it restates in a comment at its top, as "Point,
+  don't restate" in `project-docs.md` says. For each doc whose comment lists the item, change the
+  doc's copy to match the item, and the comment too if the item's ID changed. The doc checks flag a
+  comment that cites a replaced or deleted ID, but not a copy that no longer matches an item
+  changed in place.
 - **If you added a name that shares a word with an existing one,** grep the docs and code comments
   for the shared word on its own, and change each use to the full name in the same change.
 
