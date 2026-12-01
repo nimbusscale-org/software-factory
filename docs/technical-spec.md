@@ -14,7 +14,7 @@ in the how-to doc for that setting.
 - **Result schema.** The shape of a role's result.
 - **Review copy.** The copy of the reviewed work that a reviewer works in.
 - **Review diff.** The part of the reviewed work that the reviewers review (TR-3, TR-4, TR-25).
-- **Role.** An agent that does one task in a run or in the review command.
+- **Role.** An agent the workflow starts to do one task in a run or in the review command.
 - **SFE.** The container a run, or a use of the review command, happens in.
 - **Workflow.** The code that carries out runs and the review command.
 - **Working copy.** The checkout of the project's repo that a run works in.
@@ -69,10 +69,9 @@ the role has to follow.
 
 *Why:* Opus gives the best results, and the factory puts results ahead of cost.
 
-**AD-19.** Every explore agent (TD-35) uses Opus.
+**AD-19.** Every agent a role starts uses Opus.
 
-*Why:* the reason AD-8 gives for the roles holds for the agents they start. In people's own Claude
-Code sessions, the Explore agents that find where a change goes also run on Opus.
+*Why:* the reason AD-8 gives for the roles holds for the agents they start.
 
 **AD-12.** Each run, and each use of the review command, happens in its own SFE, which is thrown
 away when it ends.
@@ -220,7 +219,7 @@ to read for its task, but the task may need more.
 what they found. This meets TR-36.
 
 *Why:* the implementer starts in a repo it hasn't read, and in people's own Claude Code sessions,
-explore agents are how a session in a new repo finds where a change goes. A reviewer starts from
+Claude Code's built-in Explore agents are how a session in a new repo finds where a change goes. A reviewer starts from
 the review diff, which tells it what changed and what to look at. An explore agent hands back a
 summary, not the files it read, so a wrong summary could cost a reviewer a finding.
 

@@ -129,25 +129,23 @@ async def record(hook_input, tool_use_id, _context):
 
 def usage_of(path: Path) -> tuple[int, dict[str, int], set[str]]:
     """Assistant messages, summed token usage, and models in one transcript file."""
-    seen: set[str] = set()
-    count = 0
-    totals: dict[str, int] = {}
-    models: set[str] = set()
-    for raw in path.read_text().splitlines():
+    # One API response is split over a line per content block, all with the same id.
+    # The last line holds the response's final usage, so each id keeps its last line.
+    responses: dict[str, dict] = {}
+    for index, raw in enumerate(path.read_text().splitlines()):
         entry = json.loads(raw)
         if entry.get("type") != "assistant":
             continue
         message = entry.get("message", {})
-        # One API response can be split over several lines with the same id.
-        if message.get("id") in seen:
-            continue
-        seen.add(message.get("id"))
-        count += 1
+        responses[message.get("id") or f"no-id-{index}"] = message
+    totals: dict[str, int] = {}
+    models: set[str] = set()
+    for message in responses.values():
         models.add(message.get("model"))
         for key, value in (message.get("usage") or {}).items():
             if isinstance(value, int):
                 totals[key] = totals.get(key, 0) + value
-    return count, totals, models
+    return len(responses), totals, models
 
 
 START = time.monotonic()

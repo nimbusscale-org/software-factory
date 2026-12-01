@@ -3,7 +3,8 @@
 2026-12-01. A record of what was tested on this date. It isn't kept up to date.
 
 Issue: #241. The decisions that came out of it are AD-19 and TD-35 in `docs/technical-spec.md`,
-and the issues that build them.
+which give the implementer explore agents on Opus, and a task list for every role, whose reason is
+a code comment. #252 and #253 build them.
 
 ## Why this was tested
 
