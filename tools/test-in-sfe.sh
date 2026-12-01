@@ -4,7 +4,8 @@
 #
 #   bash tools/test-in-sfe.sh [--image IMAGE] [pytest arguments]
 #
-# With no arguments it runs every test marked claude. run-sfe.sh says where the tokens come from.
+# With no arguments it runs every test marked claude, several at a time. run-sfe.sh says where the
+# tokens come from.
 # Set FACTORY_TEST_MODEL to run the roles in the tests of a whole run on that model, such as
 # claude-haiku-5-5, in place of Opus. Set FACTORY_CONTAINER_TESTS to 1 to run the container tests,
 # which need an SFE built from the change, in place of skipping them. They carry no marker, so
@@ -21,7 +22,9 @@ if [[ "${1:-}" == --image ]]; then
   shift 2
 fi
 if (($# == 0)); then
-  set -- -m claude /factory/src
+  # Each test that calls Claude spends most of its time waiting on Claude, so they run at the
+  # same time rather than one after another.
+  set -- -m claude --numprocesses auto /factory/src
 fi
 # No cache, since /factory is read-only.
 exec bash "$repo_root/tools/run-sfe.sh" "${factory[@]}" --env FACTORY_TEST_MODEL \
