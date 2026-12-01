@@ -64,15 +64,20 @@ jobs:
           git config --global user.email "actions@github.com"
 
           # The two SFE runs go at the same time, since neither needs the other. Each gets its own
-          # runs folder, because run-sfe.sh names a run folder after the second the run starts in,
-          # and refuses one that's already there. Each writes to its own log, so the two don't mix.
+          # runs folder, since two runs that start in the same second can't share one
+          # (tools/run-sfe.sh). Each line a run prints starts with the run's name, so the two runs'
+          # output can be told apart, and it reaches the log as it's printed, even when the job is
+          # cancelled.
           start_run() {
             local name="$1"
             shift
             printf 'FACTORY_CLAUDE_CODE_OAUTH_TOKEN=%s\nFACTORY_RUNS_FOLDER=%s\n' \
               "$CLAUDE_TOKEN" "$RUNNER_TEMP/runs-$name" > "$RUNNER_TEMP/$name.env"
-            FACTORY_ENV_FILE="$RUNNER_TEMP/$name.env" bash tools/test-in-sfe.sh "$@" \
-              > "$RUNNER_TEMP/$name.log" 2>&1 &
+            (
+              FACTORY_ENV_FILE="$RUNNER_TEMP/$name.env" bash tools/test-in-sfe.sh "$@" 2>&1 \
+                | sed -u "s/^/[$name] /"
+              exit "${PIPESTATUS[0]}"
+            ) &
           }
           start_run claude
           claude_pid=$!
@@ -86,8 +91,6 @@ jobs:
             name="${run%%:*}"
             status=0
             wait "${run#*:}" || status=$?
-            echo "===== The $name run's output ====="
-            cat "$RUNNER_TEMP/$name.log"
             if ((status != 0)); then
               echo "::error::The $name run failed, with exit status $status."
               failed=1
