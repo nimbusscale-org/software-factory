@@ -168,6 +168,14 @@ no reason goes.
 
 - `Bash(git diff:*)`: reads the review diff.
 
+**CS-12.** A test that needs an SFE built from the change skips unless the environment variable
+`FACTORY_CONTAINER_TESTS` is `1`. It carries no pytest marker for that.
+
+*Why:* a run can't build the SFE's image, so its project checks and acceptance tests pass such a
+test without running it. When pytest is given one file and a marker leaves out every test in it,
+pytest finds no test to run and fails. So an acceptance test file of such tests would fail for the
+whole run.
+
 ## T-SEC-4. A run's rounds and roles
 
 **TR-1.** The workflow shall act on a role's result only after checking it against that role's

@@ -108,6 +108,30 @@ def test_a_role_cant_read_the_workflows_process(
 
 
 @pytest.mark.parametrize("role_user", ROLE_USERS)
+@pytest.mark.parametrize(
+    "existing",
+    [
+        Path("/factory/pyproject.toml"),
+        # The factory's Python environment. A test's /factory is a read-only mount,
+        # which no user can write, and this folder comes from the image.
+        Path("/opt/sfe/venv/pyvenv.cfg"),
+    ],
+)
+def test_a_role_cant_change_the_factory(role_user: str, existing: Path) -> None:
+    mark = f"written-by-{secrets.token_hex(8)}"
+    new_file = existing.parent / mark
+
+    created = as_role(role_user, "touch", str(new_file))
+    changed = as_role(role_user, "sh", "-c", f"echo {mark} >> {existing}")
+
+    # AD-12: a role's shell can't change the factory (TD-32).
+    assert created.exit_code != 0
+    assert not new_file.exists()
+    assert changed.exit_code != 0
+    assert mark not in existing.read_text()
+
+
+@pytest.mark.parametrize("role_user", ROLE_USERS)
 def test_a_role_gets_a_clean_environment(role_user: str, planted: str) -> None:
     env = {**os.environ, PLANTED_VARIABLE: planted}
 
