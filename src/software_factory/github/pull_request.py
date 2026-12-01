@@ -97,6 +97,9 @@ class RunRecord:
     # The acceptance test files that FR-72 lists, or None when the run has no
     # acceptance test files.
     passed_before: Sequence[str] | None
+    # The acceptance test files that FR-73 lists, or None when the run has no
+    # acceptance test files.
+    changed_acceptance_files: Sequence[str] | None
     # The acceptance test files that FR-75 lists, or None when the run has no
     # acceptance test files.
     failing: Sequence[FailingFile] | None
@@ -244,6 +247,11 @@ def description(record: RunRecord, factory_version: str) -> str:
             f"  {indent(suggestion(m.suggested_reason))}"
             for m in result.missing_reasons
         ],
+        # Meets FR-74.
+        "Acceptance tests the implementer thinks are wrong": [
+            f"- `{w.test}`, in `{w.file}`: {indent(w.reason)}"
+            for w in result.wrong_acceptance_tests
+        ],
     }
     parts.extend(
         f"## {heading}\n\n" + "\n".join(lines)
@@ -296,11 +304,16 @@ def review_comment(record: RunRecord) -> str:
 
 
 def acceptance_comment(record: RunRecord) -> str:
-    """Meets FR-72 and FR-75. Empty when the run has no acceptance test files."""
+    """Meets FR-72, FR-73 and FR-75. Empty when the run has no acceptance test files."""
     sections: dict[str, list[str]] = {}
     if record.passed_before is not None:
         heading = "Acceptance test files that passed before the implementer started"
         sections[heading] = [f"- `{file}`" for file in record.passed_before]
+    if record.changed_acceptance_files is not None:
+        heading = (
+            "Acceptance test files the implementer changed, which the workflow put back"
+        )
+        sections[heading] = [f"- `{file}`" for file in record.changed_acceptance_files]
     if record.failing is not None:
         sections["Acceptance test files that fail"] = [
             f"- `{failing.file}`: {indent(failing.how_it_failed)}"

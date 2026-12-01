@@ -194,7 +194,21 @@ test and why.
 **FR-70.** While an acceptance test file fails, when a round's reviews end, the factory shall give
 the implementer each failing acceptance test file, with its output.
 
-**FR-103.** While no acceptance test file fails, whether or not the implementer thinks a test in it
+**FR-108.** When an acceptance test file's run after one of the implementer's results adds or
+changes a file that the project's repo doesn't ignore, the factory shall count the acceptance test
+file as failing.
+
+*Why:* the implementer's work can be what makes the test leave the file, so the implementer gets a
+round to fix it (FR-70), where ending the run would give it none.
+
+**FR-109.** When an acceptance test file's run after one of the implementer's results adds or
+changes a file that the project's repo doesn't ignore, the factory shall put back each such file as
+the run's last commit has it.
+
+*Why:* a run commits every change in its copy of the repo, so the file would otherwise be committed
+with the run's work.
+
+**FR-107.** While no acceptance test file fails, whether or not the implementer thinks a test in it
 is wrong (FR-69), when no review in a round reports an important finding, the factory shall make
 that round the run's last.
 
@@ -247,6 +261,10 @@ comment on the issue that gives the reason.
 
 **FR-43.** When a run ends after the admission phase without opening a PR, the comment that FR-14
 calls for shall name the run's run folder.
+
+**FR-103.** Where a run has acceptance test files, when the run ends after the admission phase
+without opening a PR, the comment that FR-14 calls for shall list each acceptance test file the
+implementer changed.
 
 **FR-86.** When a run that ends after the admission phase without opening a PR puts its run branch
 on GitHub, the comment that FR-14 calls for shall name the run branch.

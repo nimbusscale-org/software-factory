@@ -153,7 +153,11 @@ async def read_to_the_end(
 
 
 def role_name(options: ClaudeAgentOptions) -> str:
-    """The name of the role whose prompt the options' system prompt holds."""
+    """The name of the role whose prompt the options' system prompt starts with.
+
+    Starts with, since a run with acceptance tests adds a section to the
+    implementer's prompt.
+    """
     roles = (
         IMPLEMENTER,
         quality_reviewer(UNCOMMITTED_CHANGES),
@@ -162,7 +166,7 @@ def role_name(options: ClaudeAgentOptions) -> str:
     system_prompt = options.system_prompt
     if isinstance(system_prompt, dict):
         for role in roles:
-            if system_prompt.get("append") == role.prompt:
+            if str(system_prompt.get("append")).startswith(role.prompt):
                 return role.name
     message = "The options hold no role's prompt."
     raise ValueError(message)

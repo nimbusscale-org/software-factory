@@ -61,7 +61,7 @@ def test_failing_acceptance_test_goes_to_the_implementer_and_keeps_the_rounds_go
 
     start_run(services(github, roles, remote, tmp_path / "home"), rounds=3)
 
-    # FR-103: round 1 had no important finding, but its test file failed. Round 2
+    # FR-107: round 1 had no important finding, but its test file failed. Round 2
     # had neither, so it was the last of the 3.
     assert not roles.turns
     [_, answer_prompt] = roles.prompts_of(IMPLEMENTER.name)
@@ -103,7 +103,7 @@ def test_acceptance_test_that_still_fails_after_the_last_round_needs_the_owner(
 
     start_run(services(github, roles, remote, tmp_path / "home"), rounds=2)
 
-    # FR-103, FR-70: the file failed in both rounds, so each one gave it to the
+    # FR-107, FR-70: the file failed in both rounds, so each one gave it to the
     # implementer.
     assert not roles.turns
     for answer_prompt in roles.prompts_of(IMPLEMENTER.name)[1:]:
@@ -180,12 +180,12 @@ def test_acceptance_test_that_leaves_a_file_on_the_work_fails_and_the_rounds_go_
 
     start_run(services(github, roles, remote, tmp_path / "home"), rounds=3)
 
-    # Bug: a test that left a file on the implementer's work ended the run without a
-    # PR, and the file was committed with the work.
+    # FR-108, FR-107, FR-70.
     assert not roles.turns
     [_, answer_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert "Its tests passed. It added or changed files" in answer_prompt
     assert f"`{left}`" in answer_prompt
+    # FR-109.
     branch_files = run_git("ls-tree", "-r", "--name-only", RUN_BRANCH, cwd=remote)
     assert not any(name.startswith("report.json") for name in branch_files.split())
     # FR-104.

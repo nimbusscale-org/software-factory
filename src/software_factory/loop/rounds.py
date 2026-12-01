@@ -7,7 +7,7 @@ from software_factory.github.pull_request import NumberedFinding, RunRecord
 from software_factory.loop.acceptance import (
     failing_on_work,
     passing_before_work,
-    take,
+    put_back,
 )
 from software_factory.loop.messages import (
     ReviewedWork,
@@ -16,20 +16,21 @@ from software_factory.loop.messages import (
 )
 from software_factory.loop.review_list import add_review, review_entry
 from software_factory.loop.reviewers import ReviewContext, reviewer_names, run_reviewers
-from software_factory.roles.implementer import IMPLEMENTER
+from software_factory.roles.implementer import implementer
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
     from software_factory.config import Settings
+    from software_factory.git.command import CommitId
     from software_factory.git.review_copy import ReviewDiff
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.github.issue import Issue
     from software_factory.github.pull_request import FailingFile
-    from software_factory.loop.acceptance import AcceptanceTests
+    from software_factory.loop.acceptance import TakenTests
     from software_factory.loop.reviewers import Review
-    from software_factory.roles.implementer import DeclinedFinding
+    from software_factory.roles.implementer import DeclinedFinding, ImplementerResult
     from software_factory.roles.run import RoleRunner
 
 
@@ -46,8 +47,9 @@ class RunContext:
     run_folder_name: str
     # The run folder's list of reviews (FR-63).
     review_list: Path | None
-    # None when the issue has no acceptance test files.
-    acceptance: AcceptanceTests | None
+    # The acceptance test files, once the run has committed them, or None when the
+    # issue has none.
+    taken: TakenTests | None
 
 
 @dataclass
@@ -62,27 +64,35 @@ class Kept:
 
 
 async def work_and_rounds(context: RunContext) -> RunRecord:
-    """Takes the acceptance test files, and runs them. Then runs the implementer on
-    the issue (FR-2), then the rounds.
+    """Runs the acceptance test files. Then runs the implementer on the issue (FR-2),
+    then the rounds.
 
     Commits each of the implementer's results (TD-8), and runs the acceptance test
     files on each commit.
     """
-    implementer = replace(IMPLEMENTER, turn_cap=context.settings.turn_caps.implementer)
+    taken = context.taken
+    implementer_role = replace(
+        implementer(() if taken is None else taken.tests.files),
+        turn_cap=context.settings.turn_caps.implementer,
+    )
     copy = context.working_copy
     passed_before = None
-    if context.acceptance is not None:
-        await take(copy, context.acceptance)
-        passed_before = await passing_before_work(copy, context.acceptance)
+    if taken is not None:
+        passed_before = await passing_before_work(copy, taken.tests)
     # The first review diff starts after the acceptance test files, since they
     # aren't the implementer's work (TR-3).
     diff_start = await head(copy)
-    outcome = await context.runner.start(implementer, context.issue.body, copy.path)
+    outcome = await context.runner.start(
+        implementer_role, context.issue.body, copy.path
+    )
     kept = Kept()
-    kept.declined.extend(outcome.result.declined)
     # Meets TR-35.
-    if await commit(copy, outcome.result.commit_message) is None:
-        message = "The implementer handed back its result without changing any file."
+    if await keep_result(copy, taken, outcome.result, kept) is None:
+        changed = "" if taken is None or not taken.changed else " but acceptance tests"
+        message = (
+            "The implementer handed back its result without changing any file"
+            f"{changed}."
+        )
         raise NothingToReviewError(message)
     failing_files = await failing_after_result(context)
     # Meets FR-8 and FR-10.
@@ -92,18 +102,17 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         diff_start = diff.end
         findings = await review(context, round_number, diff, kept)
         given = findings_to_give(findings)
-        # Meets FR-103.
+        # Meets FR-107.
         if not given and not failing_files:
             break
         kept.given.update(n.finding_id for n in given)
         # Meets TD-3 and FR-70.
         outcome = await context.runner.resume(
-            outcome, implementer, round_message(given, failing_files), copy.path
+            outcome, implementer_role, round_message(given, failing_files), copy.path
         )
-        kept.declined.extend(outcome.result.declined)
         # Meets TR-5. The acceptance test files aren't run again, since the work
         # they ran on is the same.
-        if await commit(copy, outcome.result.commit_message) is None:
+        if await keep_result(copy, taken, outcome.result, kept) is None:
             break
         failing_files = await failing_after_result(context)
     return RunRecord(
@@ -116,15 +125,34 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         given=frozenset(kept.given),
         reviewers=reviewer_names(),
         passed_before=passed_before,
-        failing=None if context.acceptance is None else failing_files,
+        changed_acceptance_files=None if taken is None else taken.changed_files(),
+        failing=None if taken is None else failing_files,
     )
+
+
+async def keep_result(
+    copy: WorkingCopy,
+    taken: TakenTests | None,
+    result: ImplementerResult,
+    kept: Kept,
+) -> CommitId | None:
+    """Keeps what the run needs from one of the implementer's results, and commits
+    its changes. Hands back the commit, or None when it changed no file.
+
+    Puts back any change to the acceptance test files first, so the commit leaves
+    them as the run's first commit has them.
+    """
+    kept.declined.extend(result.declined)
+    if taken is not None:
+        await put_back(copy, taken)
+    return await commit(copy, result.commit_message)
 
 
 async def failing_after_result(context: RunContext) -> list[FailingFile]:
     """Each acceptance test file that fails on the implementer's committed result."""
-    if context.acceptance is None:
+    if context.taken is None:
         return []
-    return await failing_on_work(context.working_copy, context.acceptance)
+    return await failing_on_work(context.working_copy, context.taken.tests)
 
 
 def findings_to_give(findings: Sequence[NumberedFinding]) -> list[NumberedFinding]:
@@ -164,10 +192,8 @@ async def review(
 ) -> list[NumberedFinding]:
     """Runs the round's review, with every reviewer, and keeps its findings."""
     declined_ids = {declined.finding_id for declined in kept.declined}
-    acceptance = context.acceptance
-    work = ReviewedWork(
-        context.issue.body, () if acceptance is None else acceptance.files
-    )
+    taken = context.taken
+    work = ReviewedWork(context.issue.body, () if taken is None else taken.tests.files)
 
     def message(reviewer: str) -> str:
         # Meets TR-21: only the reviewer's own findings from earlier rounds.

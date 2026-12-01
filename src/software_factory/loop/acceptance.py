@@ -1,11 +1,12 @@
 """An issue's acceptance tests in a run: the check of its acceptance branch, taking its
-acceptance test files into the run branch, and running them one file at a time."""
+acceptance test files into the run branch, putting back the implementer's changes to
+them, and running them one file at a time."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from software_factory.git.command import CommitId, GitError, git
-from software_factory.git.working_copy import changed_files, commit
+from software_factory.git.working_copy import changed_files, commit, head
 from software_factory.github.pull_request import FailingFile
 from software_factory.loop.contract import (
     TIME_LIMIT_SECONDS,
@@ -31,6 +32,21 @@ class AcceptanceTests:
     # Each file the acceptance branch adds since it left the default branch, as a
     # path from the root of the repo.
     files: tuple[str, ...]
+
+
+@dataclass
+class TakenTests:
+    """An issue's acceptance tests, once the run has committed them."""
+
+    tests: AcceptanceTests
+    # The run's first commit, which holds the acceptance test files (FR-67).
+    first_commit: CommitId
+    # Each acceptance test file the run has put back.
+    changed: set[str] = field(default_factory=set)
+
+    def changed_files(self) -> list[str]:
+        """Each acceptance test file the run has put back, in the order of the files."""
+        return [file for file in self.tests.files if file in self.changed]
 
 
 class AcceptanceBranchError(Exception):
@@ -111,15 +127,53 @@ def clashes_with(path: str, on_default: dict[str, str]) -> bool:
     return any(on_default.get(folder, "tree") != "tree" for folder in folders)
 
 
-async def take(working_copy: WorkingCopy, tests: AcceptanceTests) -> None:
+async def take(working_copy: WorkingCopy, tests: AcceptanceTests) -> TakenTests:
     """Commits the acceptance test files as the run's first commit (FR-67)."""
+    await check_out(working_copy, tests.tip, tests.files)
+    await commit(working_copy, f"Add the acceptance tests from `{tests.branch}`")
+    return TakenTests(tests, await head(working_copy))
+
+
+async def put_back(working_copy: WorkingCopy, taken: TakenTests) -> list[str]:
+    """Puts back each acceptance test file the working copy changed since the run's
+    first commit, and hands back each one (FR-68). Adds each one to `taken.changed`.
+    """
+    files = taken.tests.files
+    changes = await git(
+        *("--literal-pathspecs", "diff", "--name-only", "-z", "--no-renames"),
+        *(taken.first_commit, "--", *files),
+        cwd=working_copy.path,
+    )
+    changed = set(filter(None, changes.split("\0")))
+    to_put_back = [file for file in files if file in changed]
+    if to_put_back:
+        await check_out(working_copy, taken.first_commit, to_put_back)
+        taken.changed.update(to_put_back)
+    return to_put_back
+
+
+def put_back_text(taken: TakenTests | None) -> str:
+    """Meets FR-103: the paragraph of a run's ending reason that names each acceptance
+    test file the run put back. Empty when it put back none.
+    """
+    if taken is None or not taken.changed:
+        return ""
+    return (
+        "\n\nThe implementer changed acceptance test files, and the run put each one"
+        f" back as its first commit has it: {listed(taken.changed_files())}."
+    )
+
+
+async def check_out(
+    working_copy: WorkingCopy, commit_id: CommitId, files: Sequence[str]
+) -> None:
+    """Writes each of `files` as `commit_id` has it."""
     # Literal, since git would otherwise read a path such as `test_[ab].py` as a
     # pattern.
     await git(
-        *("--literal-pathspecs", "checkout", tests.tip, "--", *tests.files),
+        *("--literal-pathspecs", "checkout", commit_id, "--", *files),
         cwd=working_copy.path,
     )
-    await commit(working_copy, f"Add the acceptance tests from `{tests.branch}`")
 
 
 async def run_test_file(working_copy: WorkingCopy, file: str) -> TargetResult:
@@ -149,25 +203,21 @@ async def failing_on_work(
     working_copy: WorkingCopy, tests: AcceptanceTests
 ) -> list[FailingFile]:
     """Each acceptance test file whose tests fail on the run's last commit, with how
-    its run ended.
-
-    A file whose run leaves files git doesn't ignore counts as failing, and the run
-    puts them back. The implementer's work can be what makes a test leave them, so
-    the implementer gets a round to fix it, and the files aren't committed with the
-    work.
+    its run ended. A file whose run leaves files git doesn't ignore counts as failing
+    (FR-108), and the run puts them back (FR-109).
     """
     failing = []
     for file in tests.files:
         result = await run_test_file(working_copy, file)
         left = await changed_files(working_copy)
         if left:
-            await put_back(working_copy)
+            await remove_left_files(working_copy)
         if result.exit_code != 0 or left:
             failing.append(FailingFile(file, how_it_failed(result, left)))
     return failing
 
 
-async def put_back(working_copy: WorkingCopy) -> None:
+async def remove_left_files(working_copy: WorkingCopy) -> None:
     """Puts the working copy back as its last commit has it, apart from the files git
     ignores, such as what the project setup built.
     """

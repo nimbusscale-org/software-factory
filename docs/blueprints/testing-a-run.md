@@ -224,7 +224,7 @@ each project's `Makefile` would still need a change, so `check` knows what to do
 ### The spec changes
 
 The functional spec holds the new items: FR-65, FR-66, FR-67, FR-68, FR-69, FR-70, FR-71, FR-72,
-FR-73, FR-74, FR-75, FR-103, FR-104, FR-105 and FR-106. The tasks that build them also make these
+FR-73, FR-74, FR-75, FR-103, FR-104, FR-105, FR-106, FR-107, FR-108 and FR-109. The tasks that build them also make these
 changes:
 
 - FR-102 has the init script say the new `Makefile`'s `test` target does nothing too.

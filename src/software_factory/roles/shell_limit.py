@@ -50,7 +50,7 @@ def runs_only(commands: Sequence[str], command_line: str) -> bool:
 def shell_limit_hooks(
     tools: Sequence[str], allowed_rules: Sequence[str]
 ) -> dict[HookEvent, list[HookMatcher]] | None:
-    """The hooks a role starts with, or None when it has no limit to keep."""
+    """The shell limit's hooks, or None when it has no limit to keep."""
     commands = allowed_commands(tools, allowed_rules)
     if commands is None:
         return None

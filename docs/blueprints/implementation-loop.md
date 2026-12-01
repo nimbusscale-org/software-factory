@@ -69,7 +69,7 @@ flowchart TD
    4. **Check.** The workflow checks the reviewer's result against its result schema (TR-1).
       It gives each finding an ID with the round in it, such as `R2-F3` (TD-12).
       When the reviewer stopped because it couldn't get the review diff, the workflow ends the
-      run, as for a result that doesn't fit its schema. When FR-103 makes this round the run's
+      run, as for a result that doesn't fit its schema. When FR-107 makes this round the run's
       last, it ends here.
    5. **Answer.** The workflow resumes the implementer's session (TD-3), and gives it the findings
       FR-23 and FR-106 call for, with each failing acceptance test file (FR-70). The implementer
