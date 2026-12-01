@@ -240,9 +240,9 @@ def test_implementer_of_a_run_with_acceptance_tests_is_told_of_them(
 
     [options] = roles.options_of(IMPLEMENTER.name)
     assert isinstance(options.system_prompt, dict)
-    # FR-69: the prompt names the run's acceptance test files, and the edit guard is
-    # on.
+    # FR-69: the prompt names the run's acceptance test files.
     assert "- `tests/needs_tiles.sh`\n" in str(options.system_prompt.get("append"))
+    # FR-68: the edit guard is on.
     assert options.hooks is not None
     [opened] = github.pull_requests
     # FR-74.
@@ -264,8 +264,8 @@ def test_change_only_to_an_acceptance_test_file_is_no_work(
     with pytest.raises(RunEndedError) as ended:
         start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # TR-35: once the file is put back, the result changed no file. The reason says
-    # the implementer changed the acceptance tests.
+    # TR-35, FR-14: once the file is put back, the result changed no file, and the
+    # reason says the implementer changed the acceptance tests.
     assert (
         "without changing any file but acceptance tests.\n\nThe implementer changed"
         " acceptance test files, and the run put each one back as its first commit"
@@ -296,6 +296,7 @@ def test_run_that_ends_without_a_pr_puts_back_the_acceptance_test_files(
     # FR-68: the changes no result holds leave the file as the first commit has it.
     assert run_git("diff", "--name-only", first, left, cwd=remote) == "TILES.md"
     [comment] = github.comments[github.issue(ISSUE_NUMBER).id]
+    # FR-14: the comment names each acceptance test file the run put back.
     assert "the run put each one back as its first commit has it:" in comment
     assert "`tests/needs_tiles.sh`" in comment
 
