@@ -77,7 +77,6 @@ Do these steps before you change any file, whatever the task:
 2. Read `tests.md` and `code-comments.md` in the skill's folder, in full. They say how a project's
    tests and code comments are written.
 3. Read each other file that "What to read for your task" in the skill lists for your task.
-   `project-docs.md` and `reports.md` are always among them.
 
 ## Doing the work
 
