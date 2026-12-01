@@ -60,11 +60,40 @@ jobs:
             echo "::error::The repo secret FACTORY_CLAUDE_CODE_OAUTH_TOKEN isn't set, or this PR comes from a fork, which gets no secrets."
             exit 1
           fi
-          export FACTORY_ENV_FILE="$RUNNER_TEMP/factory.env"
-          printf 'FACTORY_CLAUDE_CODE_OAUTH_TOKEN=%s\n' "$CLAUDE_TOKEN" > "$FACTORY_ENV_FILE"
           git config --global user.name "GitHub Actions"
           git config --global user.email "actions@github.com"
-          bash tools/test-in-sfe.sh
+
+          # The two SFE runs go at the same time, since neither needs the other. Each gets its own
+          # runs folder, since two runs that start in the same second can't share one
+          # (tools/run-sfe.sh). Each line a run prints starts with the run's name, so the two runs'
+          # output can be told apart, and it reaches the log as it's printed, even when the job is
+          # cancelled.
+          start_run() {
+            local name="$1"
+            shift
+            printf 'FACTORY_CLAUDE_CODE_OAUTH_TOKEN=%s\nFACTORY_RUNS_FOLDER=%s\n' \
+              "$CLAUDE_TOKEN" "$RUNNER_TEMP/runs-$name" > "$RUNNER_TEMP/$name.env"
+            (
+              FACTORY_ENV_FILE="$RUNNER_TEMP/$name.env" bash tools/test-in-sfe.sh "$@" 2>&1 \
+                | sed -u "s/^/[$name] /"
+              exit "${PIPESTATUS[0]}"
+            ) &
+          }
+          start_run claude
+          claude_pid=$!
           # The container tests carry no marker, so this runs them with every other test not
           # marked claude.
-          bash tools/test-in-sfe.sh --image software-factory-sfe:latest /factory/src
+          start_run other --image software-factory-sfe:latest /factory/src
+          other_pid=$!
+
+          failed=0
+          for run in "claude:$claude_pid" "other:$other_pid"; do
+            name="${run%%:*}"
+            status=0
+            wait "${run#*:}" || status=$?
+            if ((status != 0)); then
+              echo "::error::The $name run failed, with exit status $status."
+              failed=1
+            fi
+          done
+          exit "$failed"
