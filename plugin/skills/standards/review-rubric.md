@@ -40,7 +40,7 @@ it clearly fits. When you're unsure, treat it as not fitting, and keep going dow
 | Label | Kind | Rule |
 |---|---|---|
 | V1 | Check | The label depends on a fact the reviewer can't check from the repo, and that fact decides whether it's a fix |
-| V2 | Check | The change writes a rule or a reason that nothing in the issue or the docs settles |
+| V2 | Check | The change writes a rule or a reason that nothing in the issue or the docs settles, or leaves part of a reason out that nothing in the issue, the docs or the code gives |
 | D1 | Dropped | The claim is false |
 | F1 | Fix | The app does the wrong thing, crashes, or hangs, in normal use |
 | F2 | Fix | Text the app's agents read says something false, in normal use |
@@ -50,7 +50,7 @@ it clearly fits. When you're unsure, treat it as not fitting, and keep going dow
 | F6 | Fix | Something the source settled is missing from the docs, or changed |
 | F7 | Fix | A builder can't tell from the docs what to build or test |
 | F8 | Fix | Facts and items don't match one to one |
-| F9 | Fix | A code comment says something false, or only repeats what the code says |
+| F9 | Fix | A code comment or a Why misleads a reader who believes it, or a comment only repeats the code or states a fact about other code |
 | F10 | Fix | A fact whose home is a spec is written only somewhere else |
 | NF1 | Note | The app does the wrong thing, crashes, or hangs, but not in normal use |
 | NF2 | Note | Text the app's agents read says something false, but not in normal use |
@@ -60,8 +60,8 @@ it clearly fits. When you're unsure, treat it as not fitting, and keep going dow
 | N3 | Note | Text the app's agents read is unclear, or says something twice, or is an error message with the wrong reason for a failure |
 | N4 | Note | Advice about code that isn't written yet |
 | N5 | Note | A test the change adds or changes names no rule |
-| N6 | Note | The docs break a standard, but nothing different would get built |
-| N7 | Note | A code comment breaks a comment standard, but says nothing false |
+| N6 | Note | The docs break a standard, but nothing different would get built, tested or changed |
+| N7 | Note | A code comment breaks a comment standard, but misleads no reader and holds no copy |
 
 F5 to F10 have no NF label. Normal use is about the app, so it doesn't apply to them.
 
@@ -78,14 +78,18 @@ open. V1 applies only when all of these hold:
   copy would settle it, the reviewer runs it.
 - The answer decides whether it's a fix. A finding that's a note either way gets its note label.
 
-**V2: the change writes a rule or a reason that nothing in the issue or the docs settles, so only
-the owner can decide it.** For example, a made-up number, such as 30 minutes for "shortly before
-the slot starts". Or a vague word in place of one the source never defines, such as "every public
-item that fits it" for "eligible public content". Or a Why the implementer made up. It's a finding
-to check: the implementer doesn't get it, and the owner decides it once the run's PR is open. The
-implementer can't settle such a rule either. If it cut the guess from the spec, the code would
-still hold it, and the two would disagree. A new choice that nothing settles goes to the owner,
-not back and forth between agents.
+**V2: the change writes a rule or a reason that nothing in the issue or the docs settles, or leaves
+part of a reason out that nothing in the issue, the docs or the code gives, so only the owner can
+decide it.** For example, a made-up number, such as 30 minutes for "shortly before the slot
+starts". Or a vague word in place of one the source never defines, such as "every public item that
+fits it" for "eligible public content". Or a Why the implementer made up. Or a change that makes a
+rule cover refunds as well as orders, while its Why still gives the reason for orders only, and
+nothing gives the reason for refunds. It's a finding to check: the implementer doesn't get it, and
+the owner decides it once the run's PR is open. The implementer can't settle such a rule either.
+If it cut the guess from the spec, the code would still hold it, and the two would disagree. A new
+choice that nothing settles goes to the owner, not back and forth between agents. For a reason
+with a part left out, the suggested answer narrows the Why or the comment to the part it covers.
+The implementer isn't asked to find the rest, so it isn't pushed to guess one.
 
 ## Dropped
 
@@ -192,9 +196,12 @@ Notes are below the bar. They aren't fixed in the run.
 
 F6 to F10, N6 and N7 are the labels for the docs and code comments.
 
-**A doc problem is a fix when an agent building only from the docs would build or test something
-different from what's meant.** It's a note when the docs only read worse, or break a standard's
-shape. Doc labels have no NF labels, since normal use is about the app.
+**A doc problem is a fix when an agent working only from the docs would build, test or change
+something different from what's meant.** A change here is a later change to the code or the docs,
+made by a reader who believes what they say. For example, a maintainer raises a limit for one of the
+things its comment gives a reason for, and doesn't know the limit covers a third thing too. The doc
+fix labels below name the problems that pass this test. It's a note when the docs only read worse,
+or break a standard's shape. Doc labels have no NF labels, since normal use is about the app.
 
 ### Doc fix labels
 
@@ -208,17 +215,40 @@ with no ID, a rule in a plain line under a requirement, and an ID or a link that
 requirement with no ID is here since a test can't name it. A rule in a plain line is here since a
 builder can miss a rule that isn't in a requirement's text.
 
-**F8: facts and items don't match one to one: one fact in two items, or two facts in one item.**
-It covers "One item for each fact" in `reviewing.md`, a term that states a rule, and a copy of a
-fact whose home is somewhere else. One fact in two items is a fix because an agent may read any
-doc, so the two copies can drift apart and cause a bug. Duplicate code is often scoped
-differently, but docs are all at the same scope. Two facts in one item is a fix because a later
-change that drops one of the facts may delete the whole item and lose the other. "Nothing was
-dropped" should catch that loss, but the shape makes the mistake likely.
+**F8: facts and items don't match one to one: one fact in two items, or two facts in one item.** It
+covers "One item for each fact" in `reviewing.md`, a term that states a rule, and a copy of a fact
+whose home is somewhere else. That includes a Why that states a fact about the rest of the system
+today, such as "no check uses this yet", which `specs.md` keeps out of a Why. One fact in two items
+is a fix because an agent may read any doc, so the two copies can drift apart and cause a bug.
+Duplicate code is often scoped differently, but docs are all at the same scope. Two facts in one
+item is a fix because a later change that drops one of the facts may delete the whole item and lose
+the other. "Nothing was dropped" should catch that loss, but the shape makes the mistake likely.
 
-**F9: a code comment says something false, or only repeats what the code says.** A comment that
-repeats the code is one fact in two places, as in F8, and it turns false once the code changes.
-`code-comments.md` calls it a problem in the change, not a matter of taste.
+**F9: a code comment or a Why misleads a reader who believes it, or a code comment only repeats
+the code or states a fact about other code.** A Why here is the Why under a spec item, which works
+like a code comment, as "Lines under an item" in `specs.md` says.
+
+The test for misleading is whether a reader who believes the comment or the Why would make a wrong
+change. The reader is a caller or a maintainer of the code, or whoever changes the item. A comment
+or a Why misleads in one of two ways:
+
+- **It says something false.**
+- **It leaves out a case that what it explains covers.** For example, a docstring names one of the
+  two reasons its function raises an error, so a caller who trusts it reports the wrong reason. Or
+  a change makes a limit apply to the tests as well as to setup, and the comment on the limit
+  still gives the reason for setup only. A maintainer who raises the limit for a slow setup also
+  lengthens it for every test, without knowing. The same holds for a Why whose item the change
+  makes cover more than the Why explains.
+
+When the case left out is a reason, F9 fits only when the issue, the docs or the code give the
+reason. The rewrite adds it, and the rewrite's reason says where it came from. When nothing gives
+it, the finding is V2.
+
+A comment that repeats the code is one fact in two places, as in F8, and it turns false once the
+code changes. A comment that states a fact about other code is the same, such as how another module
+builds the data this code reads. Nothing in that other code points back to the comment, so whoever
+changes it never sees the comment. `code-comments.md` keeps both out of comments, and calls a
+comment that repeats the code a problem in the change, not a matter of taste.
 
 **F10: a fact whose home is a spec is written only somewhere else.** For example, a requirement
 written only in a blueprint, or a fact new code could break left in a retired blueprint. Work that
@@ -228,11 +258,15 @@ built.
 
 ### Doc notes
 
-- **N6: the docs break a standard, but nothing different would get built.** It covers history, a
-  rewrite past its scope, a citation in Terms or a scenario that doesn't earn its place, a Why that
-  fails its tests, and an item in a spec whose home is somewhere else, such as a fact with no other
-  option.
-- **N7: a code comment breaks a comment standard, but says nothing false,** such as history.
+- **N6: the docs break a standard, but nothing different would get built, tested or changed.** It
+  covers history, a rewrite past its scope, a citation in Terms or a scenario that doesn't earn its
+  place, a Why that isn't needed by the tests in `specs.md`, and an item in a spec whose home is
+  somewhere else, such as a fact with no other option.
+- **N7: a code comment breaks a comment standard, but misleads no reader and holds no copy,** such
+  as history, a comment that isn't needed, or a comment in the wrong place in its file. A comment
+  in the wrong place in its file is a note because an agent nearly always reads a file before it
+  edits it, as `code-comments.md` says, so it still sees the comment. A comment about code in
+  another file states a fact about other code, which is F9.
 
 ## From a label to a mark
 

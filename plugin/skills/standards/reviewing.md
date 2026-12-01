@@ -57,6 +57,7 @@ Copy this checklist into your task list and tick off each check:
 - [ ] Each requirement can be tested from its own text
 - [ ] Each scenario earns its place
 - [ ] Each requirement's Why passes both tests
+- [ ] Each Why on an item the change touched still holds
 - [ ] Every new item is in the right home
 - [ ] Code comments pass their own checks
 - [ ] Everything else in changing-items.md holds
@@ -191,6 +192,14 @@ a broken rule, so it's always a problem. A `SIGNAL` line is only something to lo
   happen under the other requirements, and it holds no rule that isn't in a requirement.
 - **Each requirement's Why passes both tests** in "Lines under an item" in `specs.md`. A Why that
   fails either test is a problem.
+- **Each Why on an item the change touched still holds.** Read each Why the change added or
+  changed, and the Why of each item it changed, against the item as it stands. A Why that says
+  something false about the item is a problem. So is one that gives the reason for only part of
+  it, such as a Why about orders on a rule the change made cover refunds too. A reader who trusts
+  it would change the rule as if orders were the whole reason. When the task, the source or the
+  code gives the reason for the rest, the suggested rewrite adds it, and its reason says where the
+  reason came from. When none of them gives it, don't write one. The suggested rewrite narrows
+  the Why to the part it covers, and the problem gives the question to ask, as `reports.md` says.
 - **Every new item is in the right home,** by the questions in "Which doc a fact goes in" in
   `project-docs.md`. Look twice at each decision with no Why. Ask whether anyone had another option. If the
   only reason anyone could give is that the rules or the domain work that way, it isn't a
