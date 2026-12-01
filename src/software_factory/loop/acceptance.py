@@ -147,8 +147,8 @@ async def put_back(working_copy: WorkingCopy, taken: TakenTests) -> list[str]:
 
 
 def put_back_text(taken: TakenTests | None) -> str:
-    """The paragraph of a run's ending reason that names each acceptance test file the
-    run put back. Empty when it put back none.
+    """Meets FR-103: the paragraph of a run's ending reason that names each acceptance
+    test file the run put back. Empty when it put back none.
     """
     if taken is None or not taken.changed:
         return ""

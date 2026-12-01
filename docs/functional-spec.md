@@ -237,6 +237,10 @@ comment on the issue that gives the reason.
 **FR-43.** When a run ends after the admission phase without opening a PR, the comment that FR-14
 calls for shall name the run's run folder.
 
+**FR-103.** Where a run has acceptance test files, when the run ends after the admission phase
+without opening a PR, the comment that FR-14 calls for shall list each acceptance test file the
+implementer changed.
+
 **FR-86.** When a run that ends after the admission phase without opening a PR puts its run branch
 on GitHub, the comment that FR-14 calls for shall name the run branch.
 

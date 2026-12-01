@@ -190,7 +190,8 @@ if the role had done its task. Ending a run shows on the board that the issue ne
 what's wrong.
 
 **TR-35.** When the implementer hands back its result for the work the issue asks for as done
-without changing any file, the implementer's job shall abort.
+without changing any file other than the acceptance test files that FR-68 puts back, the
+implementer's job shall abort.
 
 *Why:* the implementer's whole job is to change files, so a result that says it's done with no
 change means it didn't do the work.
@@ -214,8 +215,8 @@ implementer's answer to the previous round's findings.
 
 *Why:* the first round reviews all the work, so what it doesn't flag needs no more review.
 
-**TR-5.** When the implementer's answer to a round's findings changes nothing, the workflow shall
-make that round the run's last.
+**TR-5.** When the implementer's answer to a round's findings changes no file other than the
+acceptance test files that FR-68 puts back, the workflow shall make that round the run's last.
 
 **TR-6.** The reviewers shall each start every round in a new session.
 
