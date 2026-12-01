@@ -41,7 +41,8 @@ ROLE_ENVIRONMENT = {
     "CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS": "1",
     # Otherwise a role that starts an agent in the background can hand back its result
     # before the agent answers. Agents started in one message still run at the same
-    # time.
+    # time. It also stops a role from running a shell command in the background, which
+    # no role's task needs (TR-36).
     "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1",
 }
 

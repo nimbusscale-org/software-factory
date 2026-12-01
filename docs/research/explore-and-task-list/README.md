@@ -58,6 +58,14 @@ longer search would have left the first result standing. With
 `background: false` in an agent's definition doesn't do this: Claude Code runs an agent in the
 background unless the call itself asks it not to.
 
+**Turning background tasks off also turns off background shell commands.** Claude Code's
+[environment variables page](https://code.claude.com/docs/en/env-vars.md) says
+`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` removes the `run_in_background` parameter from the Bash
+tool as well as from agents. A shell command that runs too long also stays in the foreground. Before
+the setting went in, no role had run a shell command in the background. The 68 run folders on the
+owner's machine, from 2026-11-27 to 2026-12-01, held 2,527 Bash calls by roles. None set
+`run_in_background`, and none was moved to the background.
+
 **Agents started in one message run at the same time, in the foreground too.** In `fg-two` the two
 Explores started 0.4 seconds apart and both finished at 10.1 seconds. The role handed back one
 result, after both answered.
