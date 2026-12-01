@@ -1,4 +1,5 @@
 import asyncio
+import grp
 from datetime import UTC, datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
@@ -18,6 +19,7 @@ from software_factory.git.working_copy import (
 )
 
 if TYPE_CHECKING:
+    import os
     from contextlib import AbstractAsyncContextManager
     from pathlib import Path
 
@@ -51,6 +53,22 @@ def test_run_branch_starts_from_the_default_branch(
     assert copy.run_branch == branch == RUN_BRANCH
     # TR-3.
     assert copy.start == tip(author, "HEAD")
+
+
+def test_working_copy_belongs_to_the_implementers_group_alone(
+    remote: Path, tmp_path: Path
+) -> None:
+    async def run() -> tuple[os.stat_result, os.stat_result]:
+        async with started(remote, tmp_path / "runs" / "work") as copy:
+            return copy.path.stat(), copy.path.parent.stat()
+
+    folder, parent = asyncio.run(run())
+
+    # TD-32: the implementer's group can read the working copy, and other users can't
+    # reach it.
+    assert folder.st_gid == parent.st_gid == grp.getgrnam(IMPLEMENTER.group).gr_gid
+    assert folder.st_mode & 0o050 == 0o050
+    assert folder.st_mode & 0o007 == parent.st_mode & 0o007 == 0
 
 
 def test_run_branch_name_holds_the_start_time_in_utc() -> None:

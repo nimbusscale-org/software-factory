@@ -1,4 +1,6 @@
 import asyncio
+import grp
+import os
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -79,6 +81,29 @@ async def check_review_copy(path: Path) -> None:
     changes = await git("diff", "HEAD", "--name-status", cwd=path)
     assert changes.splitlines() == ["A\tLAWS.md", "D\tRULES.md", "M\tTILES.md"]
     assert (path / "TILES.md").read_text() == "Fixed tiles\n"
+
+
+def test_review_copy_belongs_to_the_reviewers_group_which_can_write_it(
+    remote: Path, tmp_path: Path
+) -> None:
+    async def run() -> list[os.stat_result]:
+        async with started(remote, tmp_path) as copy:
+            await committed(copy, {"TILES.md": "Tiles\n"})
+            diff = await review_diff(copy, copy.start)
+            async with review_copy(copy.path, diff, REVIEWER) as path:
+                entries = [path, *path.rglob("*")]
+                return [entry.lstat() for entry in entries]
+
+    folder, *entries = asyncio.run(run())
+
+    # TD-32: the review copy is the workflow's user's, the reviewer's group can write
+    # it, and other users can't reach it.
+    reviewer_group = grp.getgrnam(REVIEWER.group).gr_gid
+    assert folder.st_uid == os.getuid()
+    assert folder.st_mode & 0o007 == 0
+    for entry in (folder, *entries):
+        assert entry.st_gid == reviewer_group
+        assert entry.st_mode & 0o060 == 0o060
 
 
 def test_review_copy_is_removed_with_a_folder_made_read_only(
