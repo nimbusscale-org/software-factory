@@ -1,16 +1,16 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib.resources import files
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from claude_agent_sdk import ClaudeAgentOptions, EffortLevel
+from claude_agent_sdk import AgentDefinition, ClaudeAgentOptions, EffortLevel
 from pydantic import BaseModel, ConfigDict
 
 from software_factory.roles.edit_guard import edit_guard_hooks
 from software_factory.roles.shell_limit import shell_limit_hooks
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from claude_agent_sdk import HookMatcher
     from claude_agent_sdk.types import HookEvent
@@ -36,6 +36,13 @@ ROLE_ENVIRONMENT = {
     # Otherwise Claude Code puts its memory in the system prompt, and a role may read
     # only what TR-21 or TR-22 lists.
     "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+    # Leaves a role only the agents its definition gives it. No role's task needs
+    # Claude Code's own agents, such as `general-purpose`, which can edit files.
+    "CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS": "1",
+    # Otherwise a role that starts an agent in the background can hand back its result
+    # before the agent answers. Agents started in one message still run at the same
+    # time.
+    "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1",
 }
 
 
@@ -66,6 +73,10 @@ class RoleDefinition[ResultT: ResultModel]:
     allowed_rules: tuple[str, ...]
     turn_cap: int
     result_model: type[ResultT]
+    # The agents the role may start, by the name it starts each one by. The role also
+    # needs `Agent` in `tools`, and each agent's `Agent(<name>)` rule in
+    # `allowed_rules`.
+    agents: Mapping[str, AgentDefinition] = field(default_factory=dict)
     # Why a result that fits the schema still aborts the role's job, or None when it
     # doesn't.
     aborts_job: Callable[[ResultT], str | None] = never_aborts_job
@@ -121,7 +132,9 @@ def role_options[ResultT: ResultModel](
         # The prompt holds text from GitHub, such as the issue's body. Without this, an
         # @path in it makes Claude Code read that file into the prompt (TR-21, TR-22).
         verbatim_prompts=True,
-        # Meets FR-6.
+        agents=dict(definition.agents) or None,
+        # Meets FR-6. The cap counts only the role's own turns, and a call to an
+        # agent the role starts is one turn of the role.
         max_turns=definition.turn_cap,
         # The role hands back its result as the Agent SDK's structured output, the SDK's
         # own way to get a result in a set shape, so the workflow builds nothing of its
