@@ -22,6 +22,7 @@ from software_factory.roles.implementer import (
     DocCodeDisagreement,
     ImplementerResult,
     MissingReason,
+    WrongAcceptanceTest,
 )
 from software_factory.roles.quality_reviewer import Finding, QualityReviewerResult
 
@@ -58,6 +59,13 @@ LAST_RESULT = ImplementerResult(
     ],
     missing_reasons=[
         MissingReason(decision="The deck holds 40 tiles.", suggested_reason=None)
+    ],
+    wrong_acceptance_tests=[
+        WrongAcceptanceTest(
+            file="tests/test_deal.py",
+            test="test_deals_five_tiles",
+            reason="FR-3 says four tiles.\n\nThe test expects five.",
+        )
     ],
     commit_message="Deal the tiles",
 )
@@ -100,6 +108,7 @@ def record(*findings: NumberedFinding) -> RunRecord:
         given=frozenset({"R1-1", "R1-2"}),
         reviewers="the quality reviewer and the doc reviewer",
         passed_before=None,
+        changed_acceptance_files=None,
     )
 
 
@@ -135,6 +144,12 @@ def test_description_closes_the_issue_and_holds_the_implementers_text() -> None:
     # FR-21.
     assert "What's the reason for this decision?\n\n  > The deck holds 40" in text
     assert "no reason to suggest" in text
+    # FR-74.
+    assert (
+        "## Acceptance tests the implementer thinks are wrong\n\n"
+        "- `test_deals_five_tiles`, in `tests/test_deal.py`: FR-3 says four tiles."
+        "\n  \n  The test expects five.\n"
+    ) in text
 
 
 def test_description_lists_each_declined_finding_with_its_reason() -> None:
@@ -182,7 +197,12 @@ def test_text_with_a_blank_line_stays_in_its_list_item() -> None:
 
 def test_description_leaves_out_empty_lists() -> None:
     result = LAST_RESULT.model_copy(
-        update={"disagreements": [], "decisions": [], "missing_reasons": []}
+        update={
+            "disagreements": [],
+            "decisions": [],
+            "missing_reasons": [],
+            "wrong_acceptance_tests": [],
+        }
     )
     run = record(IMPORTANT)
     empty = replace(run, last_result=result, declined=[])
