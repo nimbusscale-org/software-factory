@@ -8,8 +8,8 @@ number = 2
 # The code names each status by its key, such as in_review. The board's statuses are set
 # from these, in this order, and agents in a project read them from the board. So each
 # description says what the status means. For a status a run moves an issue to, it says
-# what the requirement that moves it calls for the board to show (FR-11, FR-28, FR-29,
-# FR-13).
+# what the requirement that moves it calls for the board to show (FR-11, FR-29, FR-13,
+# FR-104, FR-105).
 
 [statuses.backlog]
 name = "Backlog"

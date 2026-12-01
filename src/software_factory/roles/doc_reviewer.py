@@ -41,8 +41,9 @@ class DocFinding(ResultModel):
     line: int
     label: str
     label_reason: str
-    # Meets FR-82. A finding to check goes in `to_check` or `questions` instead.
-    mark: Literal["important", "pre_existing", "nit"]
+    # Meets FR-82 and FR-71. A finding to check goes in `to_check` or `questions`
+    # instead, except one about an acceptance test, which keeps its F or N label.
+    mark: Literal["important", "pre_existing", "nit", "to_check"]
     problem: str
     failure_case: str
     rewrite: str

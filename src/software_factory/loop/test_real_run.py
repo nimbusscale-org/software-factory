@@ -133,7 +133,7 @@ def run_on_project(remote: Path, tmp_path: Path) -> ReadingQuery:
     # FR-2.
     readme = run_git("show", f"{opened.head}:README.md", cwd=remote)
     assert "2 to 4 players" in readme
-    # FR-28, FR-29.
+    # FR-29, FR-104.
     assert github.board.status_of(issue) in {"In review", "Needs attention"}
     # FR-40: each role's transcript is there before the role ends.
     assert len(reading.transcript_in_run_folder) >= 2

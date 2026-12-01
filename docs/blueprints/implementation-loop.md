@@ -70,7 +70,7 @@ flowchart TD
       It gives each finding an ID with the round in it, such as `R2-F3` (TD-12).
       When the reviewer stopped because it couldn't get the review diff, the workflow ends the
       run, as for a result that doesn't fit its schema. When the result has no important finding,
-      this round is the run's last, and it ends here (FR-24).
+      this round is the run's last, and it ends here (FR-103).
    5. **Answer.** The workflow resumes the implementer's session (TD-3), and gives it the round's
       important findings and nits (FR-23). The implementer fixes each one or declines it with a
       reason (FR-9), checks its change (TR-12, TR-13), and hands back its result. When its answer
@@ -150,13 +150,13 @@ Each role is its own agent, so the workflow sets its tools and permissions when 
 
 ## The board
 
-The workflow shows what FR-11, FR-28, FR-29 and FR-13 call for by moving the issue to a status on
+The workflow shows what FR-11, FR-104, FR-29 and FR-13 call for by moving the issue to a status on
 the project's board:
 
 | When | Status | Meets |
 |---|---|---|
 | A run starts | In development | FR-11 |
-| A run opens its PR, and no review reported a finding to check | In review | FR-28 |
+| A run opens its PR, and no review reported a finding to check | In review | FR-104 |
 | A run opens its PR, and a review reported a finding to check | Needs attention | FR-29 |
 | A run ends without a PR | Needs attention | FR-13 |
 

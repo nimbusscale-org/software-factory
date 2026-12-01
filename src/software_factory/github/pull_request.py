@@ -70,6 +70,16 @@ class NumberedFinding:
 
 
 @dataclass(frozen=True)
+class FailingFile:
+    """An acceptance test file whose tests fail."""
+
+    file: str
+    # Sentences on how the file's run ended, such as its exit code, then the end of
+    # its output.
+    how_it_failed: str
+
+
+@dataclass(frozen=True)
 class RunRecord:
     """What a run keeps for its PR."""
 
@@ -87,6 +97,9 @@ class RunRecord:
     # The acceptance test files that FR-72 lists, or None when the run has no
     # acceptance test files.
     passed_before: Sequence[str] | None
+    # The acceptance test files that FR-75 lists, or None when the run has no
+    # acceptance test files.
+    failing: Sequence[FailingFile] | None
 
     def to_check(self) -> list[NumberedFinding]:
         return to_check(self.findings)
@@ -168,12 +181,7 @@ async def open_pull_request(
     }
     reply = await ask(graphql, CREATE_PULL_REQUEST, variables, CreatePullRequestReply)
     pull_request = reply.create_pull_request.pull_request
-    # Meets FR-28 and FR-29.
-    moment = (
-        Moment.PR_OPENED_WITH_FINDING_TO_CHECK
-        if record.to_check()
-        else Moment.PR_OPENED
-    )
+    moment = board_moment(record)
     try:
         await post_comment(graphql, pull_request.id, review_comment(record))
     except GitHubError as error:
@@ -200,6 +208,18 @@ async def open_pull_request(
         failed = GitHubError("\n\n".join(str(error) for error in errors))
         raise OpenedPullRequestError(pull_request, failed) from errors[0]
     return pull_request
+
+
+def board_moment(record: RunRecord) -> Moment:
+    """The moment the PR opens at, which decides the issue's status on the board."""
+    # Meets FR-29.
+    if record.to_check():
+        return Moment.PR_OPENED_WITH_FINDING_TO_CHECK
+    # Meets FR-105.
+    if record.failing:
+        return Moment.PR_OPENED_WITH_FAILING_ACCEPTANCE_TEST
+    # Meets FR-104.
+    return Moment.PR_OPENED
 
 
 def description(record: RunRecord, factory_version: str) -> str:
@@ -276,14 +296,19 @@ def review_comment(record: RunRecord) -> str:
 
 
 def acceptance_comment(record: RunRecord) -> str:
-    """Meets FR-72. Empty when the run has no acceptance test files."""
-    if record.passed_before is None:
-        return ""
-    lines = [f"- `{file}`" for file in record.passed_before]
-    return (
-        "\n## Acceptance test files that passed before the implementer started\n\n"
-        + ("\n".join(lines) if lines else NONE)
-        + "\n"
+    """Meets FR-72 and FR-75. Empty when the run has no acceptance test files."""
+    sections: dict[str, list[str]] = {}
+    if record.passed_before is not None:
+        heading = "Acceptance test files that passed before the implementer started"
+        sections[heading] = [f"- `{file}`" for file in record.passed_before]
+    if record.failing is not None:
+        sections["Acceptance test files that fail"] = [
+            f"- `{failing.file}`: {indent(failing.how_it_failed)}"
+            for failing in record.failing
+        ]
+    return "".join(
+        f"\n## {heading}\n\n" + ("\n".join(lines) if lines else NONE) + "\n"
+        for heading, lines in sections.items()
     )
 
 

@@ -190,8 +190,11 @@ test and why.
 **FR-70.** While an acceptance test file fails, when a round's reviews end, the factory shall give
 the implementer each failing acceptance test file, with its output.
 
-**FR-24.** When no review in a round reports an important finding, the factory shall make that
+**FR-103.** While no acceptance test file fails, counting one with a test the implementer thinks is
+wrong (FR-69), when no review in a round reports an important finding, the factory shall make that
 round the run's last.
+
+*Why:* otherwise the implementer could call any test it finds hard wrong, and end the rounds.
 
 **FR-10.** While the run has rounds left, when a round ends, the factory shall start the next
 round.
@@ -213,11 +216,15 @@ branch, not on one an earlier run made.
 *Why:* a run then never has to delete or overwrite an earlier run's branch, which might still be
 needed.
 
-**FR-28.** While no review in a run has reported a finding to check, when the run opens its PR, the
-factory shall show on the board that the run's PR is ready for the owner.
+**FR-104.** While no review in a run has reported a finding to check and none of the run's
+acceptance test files fails, when the run opens its PR, the factory shall show on the board that the
+run's PR is ready for the owner.
 
 **FR-29.** While a review in a run has reported a finding to check, when the run opens its PR, the
 factory shall show on the board that the issue needs the owner before work on it can go on.
+
+**FR-105.** While one of a run's acceptance test files fails, when the run opens its PR, the factory
+shall show on the board that the issue needs the owner before work on it can go on.
 
 **FR-76.** While a review in a run has reported a finding to check, when the run opens its PR, the
 factory shall post a comment on the issue that says the run's PR waits on the owner because of the

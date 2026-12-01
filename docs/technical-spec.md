@@ -225,7 +225,7 @@ finding to be fixed, and may reject a fix that works but isn't the one it had in
 
 **TR-21.** The reviewers shall each have access only to the body of the run's issue, the docs and
 code as they stand when the round starts, the round's review diff, its own findings from the run's
-earlier rounds, and the factory standards.
+earlier rounds, the names of the run's acceptance test files, and the factory standards.
 
 *Why:* the author's reasons sway a review, such as in commit messages, the PR's description or the
 implementer's account of its work. A reviewer that reads them may accept a choice because it's
@@ -389,7 +389,8 @@ code it ran. FR-45 keeps those changes.
 
 **TD-30.** The board's settings that GitHub's API can set, the organization's issue types and each
 linked repo's issue labels are set by the factory's own code, not by Terraform or Pulumi. This
-meets FR-11, FR-13, FR-28, FR-29 and FR-85, which need the statuses on the board, and FR-52.
+meets FR-11, FR-13, FR-29, FR-85, FR-104 and FR-105, which need the statuses on the board, and
+FR-52.
 
 *Why:* neither the Terraform GitHub provider nor the Pulumi one built from it has resources for
 this kind of board, so a tool like Pulumi would need custom code making the same API calls, plus
@@ -397,7 +398,8 @@ its own state to keep.
 
 **TD-31.** The code TD-30 names sets them from a board file and the statuses, issue types and issue
 labels in the factory's config. It's safe to run again, and has a check mode that lists how GitHub
-differs without changing anything. This meets FR-11, FR-13, FR-28, FR-29, FR-52 and FR-85.
+differs without changing anything. This meets FR-11, FR-13, FR-29, FR-52, FR-85, FR-104 and
+FR-105.
 
 *Why:* the file is what's intended and committed, and the board is what's set up, so the check can
 tell the two apart.

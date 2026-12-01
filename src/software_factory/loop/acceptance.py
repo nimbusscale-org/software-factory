@@ -6,9 +6,17 @@ from typing import TYPE_CHECKING
 
 from software_factory.git.command import CommitId, GitError, git
 from software_factory.git.working_copy import commit
-from software_factory.loop.contract import left_no_files, listed, run_target
+from software_factory.github.pull_request import FailingFile
+from software_factory.loop.contract import (
+    TIME_LIMIT_SECONDS,
+    left_no_files,
+    listed,
+    run_target,
+)
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.loop.contract import TargetResult
 
@@ -126,11 +134,31 @@ async def run_test_file(working_copy: WorkingCopy, file: str) -> TargetResult:
     return result
 
 
-async def passing_files(working_copy: WorkingCopy, tests: AcceptanceTests) -> list[str]:
+async def run_files(
+    working_copy: WorkingCopy, tests: AcceptanceTests
+) -> dict[str, TargetResult]:
+    """Runs each acceptance test file on its own, and hands back each file's result."""
+    return {file: await run_test_file(working_copy, file) for file in tests.files}
+
+
+def passing(results: Mapping[str, TargetResult]) -> list[str]:
     """Each acceptance test file whose tests pass."""
-    passing = []
-    for file in tests.files:
-        result = await run_test_file(working_copy, file)
-        if result.exit_code == 0:
-            passing.append(file)
-    return passing
+    return [file for file, result in results.items() if result.exit_code == 0]
+
+
+def failing(results: Mapping[str, TargetResult]) -> list[FailingFile]:
+    """Each acceptance test file whose tests fail, with how its run ended."""
+    return [
+        FailingFile(file=file, how_it_failed=how_it_failed(result))
+        for file, result in results.items()
+        if result.exit_code != 0
+    ]
+
+
+def how_it_failed(result: TargetResult) -> str:
+    if result.exit_code is None:
+        return (
+            f"It ran past its time limit of {TIME_LIMIT_SECONDS / 60:g} minutes."
+            f"{result.output_end}"
+        )
+    return f"It failed with exit code {result.exit_code}.{result.output_end}"

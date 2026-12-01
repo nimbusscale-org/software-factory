@@ -5,13 +5,16 @@ import pytest
 from software_factory.conftest import run_git
 from software_factory.loop.conftest import (
     ISSUE_NUMBER,
+    MAKEFILE_WITH_TEST,
     RUN_BRANCH,
     SeenReviewCopies,
     board_status,
     doc_reviewer_turn,
     fake_github,
     implementer_turn,
+    push_acceptance_branch,
     push_files,
+    push_files_to,
     quality_reviewer_turn,
     services,
     start_run,
@@ -20,12 +23,9 @@ from software_factory.loop.run import RunEndedError, RunRefusedError
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Mapping
     from pathlib import Path
 
-ACCEPTANCE_BRANCH = "acceptance/issue-7"
-# Each test file is a shell script that the project's `test` target runs.
-MAKEFILE_WITH_TEST = "setup:\n\t@true\n\ncheck:\n\t@true\n\ntest:\n\t@sh '$(FILE)'\n"
 PASSED_BEFORE = "## Acceptance test files that passed before the implementer started"
 
 
@@ -33,26 +33,6 @@ PASSED_BEFORE = "## Acceptance test files that passed before the implementer sta
 def author(author: Path) -> Path:
     push_files(author, {"Makefile": MAKEFILE_WITH_TEST})
     return author
-
-
-def push_acceptance_branch(
-    author: Path, files: Mapping[str, str], deleted: Sequence[str] = ()
-) -> None:
-    """Puts the issue's acceptance branch on GitHub, from the default branch."""
-    run_git("switch", "--quiet", "--create", ACCEPTANCE_BRANCH, cwd=author)
-    for name in deleted:
-        run_git("rm", "--quiet", name, cwd=author)
-    push_files_to(author, files, ACCEPTANCE_BRANCH)
-    run_git("switch", "--quiet", "main", cwd=author)
-
-
-def push_files_to(author: Path, files: Mapping[str, str], branch: str) -> None:
-    for name, text in files.items():
-        (author / name).parent.mkdir(parents=True, exist_ok=True)
-        (author / name).write_text(text)
-    run_git("add", "--all", cwd=author)
-    run_git("commit", "--quiet", "--message", f"Change {branch}", cwd=author)
-    run_git("push", "--quiet", "origin", branch, cwd=author)
 
 
 def run_branch_commits(remote: Path) -> list[str]:

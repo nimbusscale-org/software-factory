@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from software_factory.github.pull_request import MARK_NAMES, where
@@ -5,12 +6,32 @@ from software_factory.github.pull_request import MARK_NAMES, where
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
 
-    from software_factory.github.pull_request import NumberedFinding
+    from software_factory.github.pull_request import FailingFile, NumberedFinding
 
 FINDINGS_INTRO = (
     "The reviewers reviewed your change. Here are their findings. Fix each one,"
     " or decline it with a reason."
 )
+
+FAILING_INTRO = (
+    "These acceptance test files fail. You can't change an acceptance test file, so"
+    " change your work until each one passes. Run one with `make test FILE=<path>`."
+)
+
+
+def round_message(
+    given: Sequence[NumberedFinding], failing: Sequence[FailingFile]
+) -> str:
+    """The message that gives the implementer a round's findings (FR-9), and each
+    acceptance test file that fails (FR-70). Leaves out a part that has nothing in it.
+    """
+    parts = []
+    if given:
+        parts.append(findings_message(given).rstrip("\n"))
+    if failing:
+        parts.append(FAILING_INTRO)
+        parts.extend(f"### `{f.file}`\n\n{f.how_it_failed}" for f in failing)
+    return "\n\n".join(parts) + "\n"
 
 
 def findings_message(given: Sequence[NumberedFinding]) -> str:
@@ -25,16 +46,27 @@ def findings_message(given: Sequence[NumberedFinding]) -> str:
     return "\n\n".join(parts) + "\n"
 
 
+@dataclass(frozen=True)
+class ReviewedWork:
+    """What a reviewer is told about the work it reviews, apart from its findings."""
+
+    # None when the work has no issue, such as a PR that closes no issue.
+    issue_body: str | None
+    # The message leaves the list out when it's empty, so a review that doesn't know
+    # the work's acceptance test files, such as the review command's, doesn't tell
+    # the reviewer there are none.
+    acceptance_files: Sequence[str] = ()
+
+
 def reviewer_message(
-    issue_body: str | None,
+    work: ReviewedWork,
     earlier: Sequence[NumberedFinding],
     declined_ids: Collection[str],
     given_ids: Collection[str],
 ) -> str:
     """The message that starts a reviewer (TR-21, TR-26).
 
-    `issue_body` is None when the work has no issue, such as a PR that closes no
-    issue. `earlier` holds the reviewer's own findings from the run's earlier rounds.
+    `earlier` holds the reviewer's own findings from the run's earlier rounds.
     `given_ids` holds the IDs of the ones the workflow gave the implementer, and
     `declined_ids` the IDs of the ones the implementer declined.
     """
@@ -47,11 +79,17 @@ def reviewer_message(
         else "None."
     )
     issue_text = "The change has no task issue."
-    if issue_body is not None:
+    if work.issue_body is not None:
         # Tags, not headings, since the issue's body has headings of its own.
         issue_text = (
             "The body of the change's task issue:\n\n"
-            f"<issue>\n{issue_body.strip()}\n</issue>"
+            f"<issue>\n{work.issue_body.strip()}\n</issue>"
+        )
+    if work.acceptance_files:
+        files_text = "\n".join(f"- `{file}`" for file in work.acceptance_files)
+        issue_text += (
+            "\n\nThe acceptance test files:\n\n"
+            f"<acceptance_test_files>\n{files_text}\n</acceptance_test_files>"
         )
     return (
         f"{issue_text}\n\n"
