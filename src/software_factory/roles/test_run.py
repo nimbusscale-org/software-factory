@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 import pytest
 from claude_agent_sdk import ClaudeAgentOptions, Message, query
 
+from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.roles.agent_list import AgentListEntry, ModelUse
 from software_factory.roles.definition import ResultModel, RoleDefinition
 from software_factory.roles.doc_reviewer import doc_reviewer
@@ -29,6 +30,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
 WORKING_COPY = Path("/work/copy")
+USER = FAKE_ROLE_USERS.implementer
 
 IMPLEMENTER_RESULT: dict[str, JsonValue] = {
     "status": "done",
@@ -47,7 +49,7 @@ def start[ResultT: ResultModel](
     definition: RoleDefinition[ResultT], messages: list[RawMessage]
 ) -> RoleOutcome[ResultT]:
     runner = RoleRunner(FakeQuery([messages]))
-    return asyncio.run(runner.start(definition, "Do the work.", WORKING_COPY))
+    return asyncio.run(runner.start(definition, "Do the work.", WORKING_COPY, USER))
 
 
 def test_hands_back_the_result_and_session() -> None:
@@ -123,7 +125,7 @@ def test_start_uses_a_new_session_and_resume_the_same_one() -> None:
     runner = RoleRunner(fake)
 
     async def start_and_resume() -> None:
-        outcome = await runner.start(IMPLEMENTER, "Do the work.", WORKING_COPY)
+        outcome = await runner.start(IMPLEMENTER, "Do the work.", WORKING_COPY, USER)
         await runner.resume(outcome, IMPLEMENTER, "Findings: F1.", WORKING_COPY)
 
     asyncio.run(start_and_resume())
@@ -154,7 +156,7 @@ def test_lists_each_start_and_resume_in_order(tmp_path: Path) -> None:
     runner = RoleRunner(fake, agent_list=agent_list)
 
     async def start_and_resume() -> None:
-        outcome = await runner.start(IMPLEMENTER, "Do the work.", WORKING_COPY)
+        outcome = await runner.start(IMPLEMENTER, "Do the work.", WORKING_COPY, USER)
         await runner.resume(outcome, IMPLEMENTER, "Findings: F1.", WORKING_COPY)
 
     asyncio.run(start_and_resume())
@@ -176,9 +178,9 @@ def test_lists_a_role_whose_job_aborts(tmp_path: Path) -> None:
     )
 
     with pytest.raises(RoleFailedError):
-        asyncio.run(runner.start(IMPLEMENTER, "Do the work.", WORKING_COPY))
+        asyncio.run(runner.start(IMPLEMENTER, "Do the work.", WORKING_COPY, USER))
     with pytest.raises(RoleFailedError):
-        asyncio.run(runner.start(IMPLEMENTER, "Do the work.", WORKING_COPY))
+        asyncio.run(runner.start(IMPLEMENTER, "Do the work.", WORKING_COPY, USER))
 
     at_turn_cap, no_result = listed(agent_list)
     # FR-46.
@@ -194,7 +196,7 @@ def test_lists_the_tokens_and_cost_of_each_model(tmp_path: Path) -> None:
     )
 
     with pytest.raises(RoleFailedError):
-        asyncio.run(runner.start(IMPLEMENTER, "Do the work.", WORKING_COPY))
+        asyncio.run(runner.start(IMPLEMENTER, "Do the work.", WORKING_COPY, USER))
 
     (entry,) = listed(agent_list)
     # FR-46.
@@ -225,7 +227,7 @@ def test_lists_no_models_when_the_model_usage_doesnt_fit(tmp_path: Path) -> None
     )
     runner = RoleRunner(fake, agent_list=agent_list)
 
-    asyncio.run(runner.start(IMPLEMENTER, "Do the work.", WORKING_COPY))
+    asyncio.run(runner.start(IMPLEMENTER, "Do the work.", WORKING_COPY, USER))
 
     (entry,) = listed(agent_list)
     # TR-14.
@@ -257,7 +259,7 @@ def test_gives_the_role_its_turn_cap_each_time() -> None:
     runner = RoleRunner(fake)
 
     async def start_and_resume() -> None:
-        outcome = await runner.start(implementer, "Do the work.", WORKING_COPY)
+        outcome = await runner.start(implementer, "Do the work.", WORKING_COPY, USER)
         await runner.resume(outcome, implementer, "Findings: F1.", WORKING_COPY)
 
     asyncio.run(start_and_resume())
@@ -268,7 +270,7 @@ def test_gives_the_role_its_turn_cap_each_time() -> None:
 def test_gives_the_role_its_result_schema() -> None:
     fake = FakeQuery([[result_message(structured_output=IMPLEMENTER_RESULT)]])
 
-    asyncio.run(RoleRunner(fake).start(IMPLEMENTER, "Do the work.", WORKING_COPY))
+    asyncio.run(RoleRunner(fake).start(IMPLEMENTER, "Do the work.", WORKING_COPY, USER))
 
     assert fake.options[0].output_format == {
         "type": "json_schema",
@@ -296,7 +298,7 @@ def test_sdk_error_after_a_success_result_aborts_the_job() -> None:
     runner = RoleRunner(crashing_query)
 
     with pytest.raises(RoleFailedError, match="exit code 2"):
-        asyncio.run(runner.start(IMPLEMENTER, "Do the work.", WORKING_COPY))
+        asyncio.run(runner.start(IMPLEMENTER, "Do the work.", WORKING_COPY, USER))
 
 
 @pytest.mark.parametrize(
@@ -313,7 +315,9 @@ def test_role_loads_no_settings_and_gets_no_github_token(
     fake = FakeQuery([[]])
 
     with pytest.raises(RoleFailedError):
-        asyncio.run(RoleRunner(fake).start(definition, "Do the work.", WORKING_COPY))
+        asyncio.run(
+            RoleRunner(fake).start(definition, "Do the work.", WORKING_COPY, USER)
+        )
 
     [options] = fake.options
     # AD-13.
@@ -336,7 +340,9 @@ def test_role_gets_the_factory_plugin_and_only_its_standards_skill(
     fake = FakeQuery([[]])
 
     with pytest.raises(RoleFailedError):
-        asyncio.run(RoleRunner(fake).start(definition, "Do the work.", WORKING_COPY))
+        asyncio.run(
+            RoleRunner(fake).start(definition, "Do the work.", WORKING_COPY, USER)
+        )
 
     [options] = fake.options
     # AD-14.

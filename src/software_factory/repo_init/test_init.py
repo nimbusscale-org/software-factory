@@ -6,8 +6,9 @@ import pytest
 
 from software_factory.config import factory_config
 from software_factory.conftest import commit_file, run_git
+from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.github.fake_board_setup import FakeLabel
-from software_factory.loop.contract import has_target, make
+from software_factory.loop.contract import TargetFolder, has_target, make
 from software_factory.repo_init.command import TEMPLATES
 from software_factory.repo_init.conftest import (
     INIT_BRANCH,
@@ -73,10 +74,11 @@ def test_init_sets_up_a_new_repo_through_a_pr(remote: Path, tmp_path: Path) -> N
         str(checkout),
         cwd=tmp_path,
     )
+    in_checkout = TargetFolder(checkout, "the checkout", FAKE_ROLE_USERS.implementer)
     for target in ("setup", "check", "test"):
-        asyncio.run(make(target, checkout, "the checkout"))
+        asyncio.run(make(target, in_checkout))
     # FR-54, FR-65.
-    assert asyncio.run(has_target("test", checkout, "the checkout"))
+    assert asyncio.run(has_target("test", in_checkout))
     # FR-52.
     labels = github.repo_to_set_up.labels
     assert {(x.name, x.color, x.description) for x in labels} == factory_labels()

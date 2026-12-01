@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from software_factory.conftest import run_git
+from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.git.working_copy import Remote
 from software_factory.github.fake_github import (
     REPO,
@@ -104,6 +105,7 @@ def start_review(
         factory_version="0123456789ab",
         run_folder_name="20261127T120000Z-review-example-org-example-repo-5",
         review_list=review_list,
+        role_users=FAKE_ROLE_USERS,
     )
     request = ReviewRequest(repo=REPO, pull_request_number=PR_NUMBER)
     return asyncio.run(review_pull_request(request, services))

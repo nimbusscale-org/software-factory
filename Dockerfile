@@ -5,7 +5,7 @@ FROM debian:trixie-slim
 # python3 runs the doc check script in the factory plugin. The factory's own Python, below,
 # isn't on the PATH.
 RUN apt-get update \
-    && apt-get install --yes --no-install-recommends ca-certificates curl git make python3 \
+    && apt-get install --yes --no-install-recommends ca-certificates curl git make python3 sudo \
     && curl --fail --silent --show-error --location \
         --output /usr/share/keyrings/githubcli-archive-keyring.gpg \
         https://cli.github.com/packages/githubcli-archive-keyring.gpg \
@@ -68,11 +68,28 @@ RUN uv sync --locked
 ARG SFE_UID=1000
 LABEL software-factory.sfe-uid=$SFE_UID
 RUN useradd --create-home --uid "$SFE_UID" sfe
+
+# A user for each role, with a group and a home folder of its own (TD-32). The workflow's user is
+# in each role's group, so it reads and writes a role's files through the group. The sudo rule
+# lets it run commands as each role's user, and as no other user, so it can't change anything
+# beyond what its own user and the role users can. A reviewer works in a review copy that the
+# workflow's user owns, and git refuses to work in a repo another user owns unless the user's git
+# config trusts it.
+RUN for role in implementer quality-reviewer doc-reviewer; do \
+        useradd --create-home --user-group "$role" \
+        && usermod --append --groups "$role" sfe; \
+    done \
+    && for reviewer in quality-reviewer doc-reviewer; do \
+        git config --file "/home/$reviewer/.gitconfig" safe.directory '*' \
+        && chown "$reviewer:$reviewer" "/home/$reviewer/.gitconfig"; \
+    done \
+    && echo 'sfe ALL=(implementer,quality-reviewer,doc-reviewer) NOPASSWD: ALL' \
+        > /etc/sudoers.d/software-factory \
+    && chmod 0440 /etc/sudoers.d/software-factory \
+    && visudo --check --quiet --file /etc/sudoers.d/software-factory
+
 USER sfe
 WORKDIR /home/sfe
-# Where run-sfe.sh mounts the run folder. Docker would make each missing folder on the way as root,
-# and then Claude Code couldn't write its other files in ~/.claude.
-RUN mkdir --parents /home/sfe/run /home/sfe/.claude/projects
 
 ARG FACTORY_VERSION
 ENV FACTORY_VERSION=$FACTORY_VERSION

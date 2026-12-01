@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from software_factory.conftest import run_git
+from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.loop.conftest import (
     SeenReviewCopies,
     doc_reviewer_turn,
@@ -14,12 +15,21 @@ from software_factory.loop.conftest import (
     services,
     start_run,
 )
-from software_factory.loop.contract import ContractError, has_target, make
+from software_factory.loop.contract import (
+    ContractError,
+    TargetFolder,
+    has_target,
+    make,
+)
 from software_factory.loop.run import RunRefusedError
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+
+def in_working_copy(path: Path) -> TargetFolder:
+    return TargetFolder(path, "the working copy", FAKE_ROLE_USERS.implementer)
 
 
 def refused_reason(remote: Path, tmp_path: Path) -> str:
@@ -171,7 +181,7 @@ def test_test_target_is_found_in_any_of_makes_forms(
     (tmp_path / "more.mk").write_text("test:\n\t@touch ran\n")
 
     # FR-65.
-    assert asyncio.run(has_target("test", tmp_path, "the working copy")) is found
+    assert asyncio.run(has_target("test", in_working_copy(tmp_path))) is found
     assert not (tmp_path / "ran").exists()
 
 
@@ -204,7 +214,7 @@ def test_setup_that_runs_past_its_time_limit_fails(tmp_path: Path) -> None:
     (tmp_path / "Makefile").write_text("setup:\n\t@echo Installing; sleep 30\n")
 
     with pytest.raises(ContractError) as failed:
-        asyncio.run(make("setup", tmp_path, "the working copy", time_limit_seconds=0.5))
+        asyncio.run(make("setup", in_working_copy(tmp_path), time_limit_seconds=0.5))
 
     # FR-79.
     assert "ran past its time limit" in str(failed.value)
@@ -218,7 +228,7 @@ def test_make_targets_get_no_github_token(
     monkeypatch.setenv("GITHUB_TOKEN", "github-token")
     (tmp_path / "Makefile").write_text("check:\n\t@env > environment\n")
 
-    asyncio.run(make("check", tmp_path, "the working copy"))
+    asyncio.run(make("check", in_working_copy(tmp_path)))
 
     # AD-7.
     assert "github-token" not in (tmp_path / "environment").read_text()

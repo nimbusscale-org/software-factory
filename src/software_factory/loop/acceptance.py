@@ -5,14 +5,15 @@ them, and running them one file at a time."""
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from software_factory.git.command import CommitId, GitError, git
-from software_factory.git.working_copy import changed_files, commit, head
+from software_factory.git.command import CommitId, GitError
+from software_factory.git.working_copy import changed_files, commit, head, in_copy
 from software_factory.github.pull_request import FailingFile
 from software_factory.loop.contract import (
     TIME_LIMIT_SECONDS,
     left_no_files,
     listed,
     run_target,
+    working_copy_folder,
 )
 
 if TYPE_CHECKING:
@@ -66,23 +67,23 @@ async def acceptance_tests(
     the default branch (FR-66), or shares no commit with it.
     """
     branch = acceptance_branch_name(issue_number)
-    tip = await git(
+    tip = await in_copy(
+        working_copy,
         *("for-each-ref", "--format=%(objectname)", f"refs/remotes/origin/{branch}"),
-        cwd=working_copy.path,
     )
     if not tip:
         return None
     try:
-        fork = await git("merge-base", working_copy.start, tip, cwd=working_copy.path)
+        fork = await in_copy(working_copy, "merge-base", working_copy.start, tip)
     except GitError as error:
         message = (
             f"The acceptance branch `{branch}` has no commit in common with the"
             " default branch."
         )
         raise AcceptanceBranchError(message) from error
-    changes = await git(
+    changes = await in_copy(
+        working_copy,
         *("diff", "--name-status", "-z", "--no-renames", fork, tip),
-        cwd=working_copy.path,
     )
     fields = changes.split("\0")
     added: list[str] = []
@@ -107,7 +108,7 @@ async def acceptance_tests(
 
 async def paths_at(working_copy: WorkingCopy, commit_id: CommitId) -> dict[str, str]:
     """Each path at `commit_id`, a folder's too, with its type, such as blob or tree."""
-    listing = await git("ls-tree", "-r", "-t", "-z", commit_id, cwd=working_copy.path)
+    listing = await in_copy(working_copy, "ls-tree", "-r", "-t", "-z", commit_id)
     paths = {}
     for entry in listing.split("\0"):
         if not entry:
@@ -139,10 +140,10 @@ async def put_back(working_copy: WorkingCopy, taken: TakenTests) -> list[str]:
     first commit, and hands back each one (FR-68). Adds each one to `taken.changed`.
     """
     files = taken.tests.files
-    changes = await git(
+    changes = await in_copy(
+        working_copy,
         *("--literal-pathspecs", "diff", "--name-only", "-z", "--no-renames"),
         *(taken.first_commit, "--", *files),
-        cwd=working_copy.path,
     )
     changed = set(filter(None, changes.split("\0")))
     to_put_back = [file for file in files if file in changed]
@@ -170,15 +171,15 @@ async def check_out(
     """Writes each of `files` as `commit_id` has it."""
     # Literal, since git would otherwise read a path such as `test_[ab].py` as a
     # pattern.
-    await git(
+    await in_copy(
+        working_copy,
         *("--literal-pathspecs", "checkout", commit_id, "--", *files),
-        cwd=working_copy.path,
     )
 
 
 async def run_test_file(working_copy: WorkingCopy, file: str) -> TargetResult:
     """Runs the tests in `file` with `make test FILE=<file>`. Exit code 0 is a pass."""
-    return await run_target(("test", f"FILE={file}"), working_copy.path)
+    return await run_target(("test", f"FILE={file}"), working_copy_folder(working_copy))
 
 
 async def passing_before_work(
@@ -221,13 +222,13 @@ async def remove_left_files(working_copy: WorkingCopy) -> None:
     """Puts the working copy back as its last commit has it, apart from the files git
     ignores, such as what the project setup built.
     """
-    await git(
+    await in_copy(
+        working_copy,
         *("reset", "--hard", "--quiet", "--recurse-submodules", "HEAD"),
-        cwd=working_copy.path,
     )
     # A second --force, since git otherwise leaves a git repo the test made, and the
     # next commit's `git add --all` would fail on it.
-    await git("clean", "-d", "--force", "--force", "--quiet", cwd=working_copy.path)
+    await in_copy(working_copy, "clean", "-d", "--force", "--force", "--quiet")
 
 
 def how_it_failed(result: TargetResult, left: Sequence[str]) -> str:

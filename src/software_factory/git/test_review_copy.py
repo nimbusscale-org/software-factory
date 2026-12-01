@@ -2,16 +2,19 @@ import asyncio
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.git.command import git
 from software_factory.git.review_copy import review_copy, review_diff
 from software_factory.git.working_copy import (
     Remote,
     WorkingCopy,
     commit,
+    run_branch_name,
     working_copy,
 )
 
 STARTED = datetime(2026, 11, 24, 21, 30, 0, tzinfo=UTC)
+REVIEWER = FAKE_ROLE_USERS.quality_reviewer
 
 if TYPE_CHECKING:
     from contextlib import AbstractAsyncContextManager
@@ -21,7 +24,12 @@ if TYPE_CHECKING:
 
 
 def started(remote: Path, tmp_path: Path) -> AbstractAsyncContextManager[WorkingCopy]:
-    return working_copy(Remote(str(remote)), 7, STARTED, tmp_path / "work")
+    return working_copy(
+        Remote(str(remote)),
+        run_branch_name(7, STARTED),
+        tmp_path / "work",
+        FAKE_ROLE_USERS.implementer,
+    )
 
 
 def work(path: Path, files: dict[str, str | None]) -> None:
@@ -54,7 +62,7 @@ def test_review_copy_holds_the_review_diff_as_changes_not_yet_committed(
             second = await review_diff(copy, first.end)
             (copy.path / "NOTES.md").write_text("Staged\n")
             await git("add", "NOTES.md", cwd=copy.path)
-            async with review_copy(copy.path, second) as path:
+            async with review_copy(copy.path, second, REVIEWER) as path:
                 # TD-28, TD-29.
                 await check_review_copy(path)
             assert not path.exists()
@@ -80,7 +88,7 @@ def test_review_copy_is_removed_with_a_folder_made_read_only(
         async with started(remote, tmp_path) as copy:
             await committed(copy, {"TILES.md": "Tiles\n"})
             async with review_copy(
-                copy.path, await review_diff(copy, copy.start)
+                copy.path, await review_diff(copy, copy.start), REVIEWER
             ) as path:
                 locked = path / ".cache"
                 locked.mkdir()
@@ -103,7 +111,7 @@ def test_review_copy_holds_files_marked_export_ignore(
             }
             await committed(copy, files)
             diff = await review_diff(copy, copy.start)
-            async with review_copy(copy.path, diff) as path:
+            async with review_copy(copy.path, diff, REVIEWER) as path:
                 # TD-28.
                 assert (path / "TILES.md").read_text() == "Tiles\n"
 
@@ -121,7 +129,7 @@ def test_review_copy_holds_tracked_files_the_project_ignores(
             first = await review_diff(copy, copy.start)
             await committed(copy, {"example.env": "A=2\n"})
             second = await review_diff(copy, first.end)
-            async with review_copy(copy.path, second) as path:
+            async with review_copy(copy.path, second, REVIEWER) as path:
                 changes = await git("diff", "HEAD", "--name-status", cwd=path)
                 # TD-29.
                 assert changes == "M\texample.env"
@@ -145,7 +153,7 @@ def test_base_commit_skips_the_machines_signing_and_hooks(
             for setting in ("commit.gpgsign=true", "gpg.program=false"):
                 await git("config", "--global", *setting.split("="), cwd=copy.path)
             await git("config", "--global", "core.hooksPath", str(hooks), cwd=copy.path)
-            async with review_copy(copy.path, diff) as path:
+            async with review_copy(copy.path, diff, REVIEWER) as path:
                 # TD-28.
                 assert await git("log", "--format=%s", cwd=path) == "base"
 

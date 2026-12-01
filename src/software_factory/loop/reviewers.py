@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from software_factory.git.review_copy import review_copy
-from software_factory.loop.contract import make
+from software_factory.loop.contract import TargetFolder, make
 from software_factory.loop.findings import (
     doc_reviewer_findings,
     quality_reviewer_findings,
@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from software_factory.config import TurnCaps
     from software_factory.git.review_copy import ReviewDiff
     from software_factory.github.pull_request import ReviewerFinding
+    from software_factory.role_users import RoleUser, RoleUsers
     from software_factory.roles.definition import ResultModel
     from software_factory.roles.run import RoleRunner
 
@@ -41,48 +42,64 @@ class Review:
 @dataclass(frozen=True)
 class ReviewContext:
     runner: RoleRunner
-    # A clone of the project's repo that holds both of the diff's commits.
+    # A repo of the workflow's own that holds both of the diff's commits.
     repo: Path
     diff: ReviewDiff
+    turn_caps: TurnCaps
+    role_users: RoleUsers
+
+
+@dataclass(frozen=True)
+class ReviewerStart:
+    """What a reviewer starts with."""
+
+    runner: RoleRunner
+    message: str
+    # The review copy the reviewer runs in.
+    path: Path
+    user: RoleUser
     turn_caps: TurnCaps
 
 
 @dataclass(frozen=True)
 class Reviewer:
     name: str
-    # Runs the reviewer in a review copy, with the message that starts it.
-    review: Callable[[RoleRunner, str, Path, TurnCaps], Awaitable[Review]]
+    # Runs the reviewer in its review copy.
+    review: Callable[[ReviewerStart], Awaitable[Review]]
+    # The reviewer's user, of the role users.
+    user: Callable[[RoleUsers], RoleUser]
 
 
-async def quality_review(
-    runner: RoleRunner, message: str, path: Path, turn_caps: TurnCaps
-) -> Review:
+async def quality_review(start: ReviewerStart) -> Review:
     # Meets TR-23, and TR-34 through the error it raises when it fails.
-    await make("setup", path, "the review copy")
+    await make("setup", TargetFolder(start.path, "the review copy", start.user))
     definition = replace(
-        quality_reviewer(UNCOMMITTED_CHANGES), turn_cap=turn_caps.quality_reviewer
+        quality_reviewer(UNCOMMITTED_CHANGES),
+        turn_cap=start.turn_caps.quality_reviewer,
     )
-    outcome = await runner.start(definition, message, path)
+    outcome = await start.runner.start(
+        definition, start.message, start.path, start.user
+    )
     return Review(
         QUALITY_REVIEWER, outcome.result, quality_reviewer_findings(outcome.result)
     )
 
 
-async def doc_review(
-    runner: RoleRunner, message: str, path: Path, turn_caps: TurnCaps
-) -> Review:
+async def doc_review(start: ReviewerStart) -> Review:
     # No project setup in its review copy, since it runs none of the project's code.
     definition = replace(
-        doc_reviewer(UNCOMMITTED_CHANGES), turn_cap=turn_caps.doc_reviewer
+        doc_reviewer(UNCOMMITTED_CHANGES), turn_cap=start.turn_caps.doc_reviewer
     )
-    outcome = await runner.start(definition, message, path)
+    outcome = await start.runner.start(
+        definition, start.message, start.path, start.user
+    )
     return Review(DOC_REVIEWER, outcome.result, doc_reviewer_findings(outcome.result))
 
 
 # Meets FR-61 and FR-47. This order is the order of a round's finding IDs.
 REVIEWERS = (
-    Reviewer(QUALITY_REVIEWER, quality_review),
-    Reviewer(DOC_REVIEWER, doc_review),
+    Reviewer(QUALITY_REVIEWER, quality_review, lambda users: users.quality_reviewer),
+    Reviewer(DOC_REVIEWER, doc_review, lambda users: users.doc_reviewer),
 )
 
 
@@ -142,12 +159,16 @@ async def review_in_copy(
     ended: dict[str, Review],
 ) -> None:
     """Runs the reviewer, and adds its review to `ended` by the reviewer's name."""
-    async with review_copy(review_context.repo, review_context.diff) as path:
+    user = reviewer.user(review_context.role_users)
+    async with review_copy(review_context.repo, review_context.diff, user) as path:
         # Added before the review copy is removed, since the task group can stop the
         # task while it's being removed.
         ended[reviewer.name] = await reviewer.review(
-            review_context.runner,
-            message(reviewer.name),
-            path,
-            review_context.turn_caps,
+            ReviewerStart(
+                review_context.runner,
+                message(reviewer.name),
+                path,
+                user,
+                review_context.turn_caps,
+            )
         )

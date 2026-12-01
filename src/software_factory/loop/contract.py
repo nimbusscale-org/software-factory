@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from software_factory.git.working_copy import WorkingCopy
+    from software_factory.role_users import RoleUser
 
 SPECS = {
     "functional spec": "docs/functional-spec.md",
@@ -27,6 +28,11 @@ SPECS = {
 # `make test` once for each acceptance test file. So a slow target slows every issue.
 # A project whose targets need longer needs faster targets, not a longer limit.
 TIME_LIMIT_SECONDS = 10 * 60
+# How much longer than the time limit a target's own stop waits. The workflow's user
+# can't stop a process of a role's user, so `timeout` stops the target as the role's
+# user. It waits longer than the workflow does, so the workflow always finds the time
+# limit passed first.
+ROLE_STOP_GRACE_SECONDS = 5
 
 CLAUDE_TOKEN_VARIABLES = frozenset(
     {"CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"}
@@ -75,14 +81,15 @@ async def check_contract(working_copy: WorkingCopy) -> None:
     ]
     if missing:
         raise ContractError(" ".join(missing))
+    folder = working_copy_folder(working_copy)
     for target in ("setup", "check"):
-        await make(target, working_copy.path, "the working copy")
+        await make(target, folder)
         # Checked after each target, so the reason names the one that left them.
         await left_no_files(target, working_copy)
     # Only checked, not run, since `make check` runs every test `make test` runs.
     # After setup, since make remakes the project's makefiles even to read them, and
     # those recipes can need what setup builds.
-    if not await has_target(TEST_TARGET, working_copy.path, "the working copy"):
+    if not await has_target(TEST_TARGET, folder):
         message = (
             f"The project's `Makefile` has no `{TEST_TARGET}` target, so the run can't"
             f" run the project's tests one file at a time, with"
@@ -112,6 +119,21 @@ def listed(files: Sequence[str]) -> str:
 
 
 @dataclass(frozen=True)
+class TargetFolder:
+    """A folder the project's make targets run in, and the role's user they run as,
+    the user of the role whose copy it is (TD-33)."""
+
+    path: Path
+    # The folder's name for the owner, such as "the working copy".
+    name: str
+    user: RoleUser
+
+
+def working_copy_folder(working_copy: WorkingCopy) -> TargetFolder:
+    return TargetFolder(working_copy.path, "the working copy", working_copy.user)
+
+
+@dataclass(frozen=True)
 class TargetResult:
     # None when the target ran past its time limit.
     exit_code: int | None
@@ -120,16 +142,16 @@ class TargetResult:
 
 
 async def make(
-    target: str, cwd: Path, place: str, time_limit_seconds: float = TIME_LIMIT_SECONDS
+    target: str, folder: TargetFolder, time_limit_seconds: float = TIME_LIMIT_SECONDS
 ) -> None:
-    """Runs `make <target>` in `cwd`, which `place` names for the owner.
+    """Runs `make <target>` in the folder.
 
     Raises ContractError when it fails, or runs past `time_limit_seconds`.
     """
-    result = await run_target((target,), cwd, time_limit_seconds)
+    result = await run_target((target,), folder, time_limit_seconds)
     refuse_failed(
         f"`make {target}`",
-        place,
+        folder.name,
         result,
         time_limit_seconds,
     )
@@ -137,21 +159,24 @@ async def make(
 
 async def run_target(
     arguments: Sequence[str],
-    cwd: Path,
+    folder: TargetFolder,
     time_limit_seconds: float = TIME_LIMIT_SECONDS,
 ) -> TargetResult:
-    """Runs make with `arguments` in `cwd`, such as `test FILE=tests/test_tiles.py`.
+    """Runs make with `arguments` in the folder, such as
+    `test FILE=tests/test_tiles.py`.
 
     Raises ContractError when make isn't installed.
     """
     with tempfile.TemporaryFile() as output:
-        process = await start_make(arguments, cwd, output, output)
+        process = await start_make(
+            arguments, folder, (output, output), time_limit_seconds
+        )
         code = await wait_for(process, time_limit_seconds)
         return TargetResult(exit_code=code, output_end=end_of(output))
 
 
-async def has_target(target: str, cwd: Path, place: str) -> bool:
-    """Whether `target` is one of the targets of the project's make in `cwd`.
+async def has_target(target: str, folder: TargetFolder) -> bool:
+    """Whether `target` is one of the targets of the project's make in the folder.
 
     It reads make's database, and runs none of the target's recipe. `make -n <target>`
     would pass a project that has a folder named for the target and no rule for it,
@@ -161,11 +186,13 @@ async def has_target(target: str, cwd: Path, place: str) -> bool:
     """
     arguments = ["--print-data-base", f"--eval={PROBE}: ;", PROBE]
     with tempfile.TemporaryFile() as database, tempfile.TemporaryFile() as errors:
-        process = await start_make(arguments, cwd, database, errors)
+        process = await start_make(
+            arguments, folder, (database, errors), TIME_LIMIT_SECONDS
+        )
         code = await wait_for(process, TIME_LIMIT_SECONDS)
         refuse_failed(
             "`make --print-data-base`",
-            place,
+            folder.name,
             TargetResult(exit_code=code, output_end=end_of(errors)),
             TIME_LIMIT_SECONDS,
         )
@@ -213,26 +240,34 @@ def refuse_failed(
 
 
 async def start_make(
-    arguments: Sequence[str], cwd: Path, output: IO[bytes], errors: IO[bytes]
+    arguments: Sequence[str],
+    folder: TargetFolder,
+    output_and_errors: tuple[IO[bytes], IO[bytes]],
+    time_limit_seconds: float,
 ) -> asyncio.subprocess.Process:
-    """Starts make with `arguments` in `cwd`, writing to `output` and `errors`.
+    """Starts make with `arguments` in the folder, writing its output and its errors
+    to the two files `output_and_errors` holds.
 
     They're files, not pipes, so a process the target leaves running can't keep the
     read from ending.
     """
-    executable = shutil.which("make")
-    if executable is None:
+    output, errors = output_and_errors
+    if shutil.which("make") is None:
         message = "make isn't installed, or isn't on the PATH."
         raise ContractError(message)
     env = {name: value for name, value in os.environ.items() if name not in LEFT_OUT}
+    stop_after = f"{time_limit_seconds + ROLE_STOP_GRACE_SECONDS:g}"
     return await asyncio.create_subprocess_exec(
-        *(executable, *arguments),
-        cwd=cwd,
+        *folder.user.command(
+            "timeout", "--signal=KILL", stop_after, "make", *arguments
+        ),
+        cwd=folder.path,
         env=env,
         stdin=asyncio.subprocess.DEVNULL,
         stdout=output,
         stderr=errors,
-        # So a stop at the time limit stops every process the target started.
+        # So a stop at the time limit reaches every process the target started that
+        # the workflow's user may signal.
         start_new_session=True,
     )
 
@@ -253,8 +288,10 @@ async def wait_for(
 
 
 def stop(process_group: int) -> None:
-    # The group can be gone already, when its last process ended on its own.
-    with contextlib.suppress(ProcessLookupError):
+    # The group can be gone already, when its last process ended on its own. The
+    # workflow's user may not signal it, when it runs as a role's user, and the
+    # target's own stop then ends it.
+    with contextlib.suppress(ProcessLookupError, PermissionError):
         os.killpg(process_group, signal.SIGKILL)
 
 
