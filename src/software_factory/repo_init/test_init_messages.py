@@ -79,16 +79,17 @@ def test_check_command_passes_on_a_set_up_private_repo_and_warns(
     assert f"{REPO_NAME} is set up for the factory." in out
 
 
-def test_added_makefile_says_its_check_does_nothing(remote: Path) -> None:
+def test_added_makefile_says_its_check_and_test_do_nothing(remote: Path) -> None:
     github = FakeInitGitHub()
 
     check = init(github, remote, check=True)
     result = init(github, remote)
 
-    # FR-59.
+    # FR-102.
     expected = (
-        f"{MAKEFILE} is missing. It gets added, with setup and check targets. Its"
-        " check target does nothing until the project gives it its checks."
+        f"{MAKEFILE} is missing. It gets added, with setup, check and test targets."
+        " Its check target does nothing until the project gives it its checks, and"
+        " its test target does nothing until the project gives it its tests."
     )
     assert expected in check.lines
     assert expected in result.lines

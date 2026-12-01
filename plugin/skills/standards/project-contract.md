@@ -1,5 +1,5 @@
-<!-- Restates FR-26, FR-35, FR-36, FR-37, FR-38, FR-79, FR-80, TR-23, TR-34 and AD-13 for projects,
-which can't read the factory's specs. -->
+<!-- Restates FR-26, FR-35, FR-36, FR-37, FR-38, FR-65, FR-79, FR-80, TR-23, TR-34 and AD-13 for
+projects, which can't read the factory's specs. -->
 
 # Project contract
 
@@ -18,26 +18,30 @@ nothing to look up first.
 
 ## The Makefile
 
-A `Makefile` at the repo's root has two targets:
+A `Makefile` at the repo's root has three targets:
 
 - `make setup` builds the project's environment in the folder it runs in, such as by installing the
   project's packages.
-- `make check` runs the project's checks, such as its tests and its linter. It fails when one of
-  them fails.
+- `make check` runs the project's checks, such as its tests and its linter. It runs every test
+  `make test` runs. It fails when one of them fails.
+- `make test` runs the project's tests, and `make test FILE=<path>` runs only the tests in that
+  file. It fails when one of the tests it runs fails.
 
-Neither target adds or changes a file that git doesn't ignore. Whatever `make setup` builds is
-ignored, such as through `.gitignore`, and `make check` changes no file, such as by formatting the
-code. A run commits every change in its copy of the repo, so such a file would be committed with
-its work.
+No target adds or changes a file that git doesn't ignore. Whatever `make setup` builds is ignored,
+such as through `.gitignore`, and `make check` and `make test` change no file, such as by
+formatting the code. A run commits every change in its copy of the repo, so such a file would be
+committed with its work.
 
 When a run starts, before it changes anything, the factory runs `make setup`, then `make check`, in
 the run's copy of the repo. It refuses the run when either one fails, or adds or changes a file
-that git doesn't ignore. Before each review, it also runs `make setup` in the quality reviewer's
-copy, and ends the run when that fails.
+that git doesn't ignore. It also refuses the run when the `Makefile` has no `test` target. It checks
+that the target is there, and doesn't run it then, since `make check` runs every test `make test`
+runs. Before each review, it also runs `make setup` in the quality reviewer's copy, and ends the
+run when that fails.
 
-Each target gets 10 minutes, and one that runs longer counts as failed. Every run waits for both
-targets before any work starts, so a project whose targets take longer needs a faster setup or
-check.
+Each target gets 10 minutes, and one that runs longer counts as failed. Every run waits for
+`make setup` and `make check` before any work starts, so a project whose setup or check takes
+longer needs a faster one.
 
 The targets get neither the GitHub token nor the Claude Code token in their environment.
 

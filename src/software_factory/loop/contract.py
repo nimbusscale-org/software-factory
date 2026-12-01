@@ -50,6 +50,11 @@ LEFT_OUT = (
     CLAUDE_TOKEN_VARIABLES | GITHUB_TOKEN_VARIABLES | REPO_ENV_VARS | MAKE_VARIABLES
 )
 
+TEST_TARGET = "test"
+# A goal that has_target gives an empty recipe, so make runs nothing for it, and none
+# of the project's pattern rules, such as a catch-all `%:`, applies to it.
+PROBE = ".software-factory-probe"
+
 # How much of the end of a target's output a reason holds.
 OUTPUT_LINES = 30
 OUTPUT_BYTES = 64 * 1024
@@ -62,7 +67,7 @@ class ContractError(Exception):
 
 
 async def check_contract(working_copy: WorkingCopy) -> None:
-    """Meets FR-35, FR-36, FR-37 and FR-38, before the run makes any change."""
+    """Meets FR-35, FR-36, FR-37, FR-38 and FR-65, before the run makes any change."""
     missing = [
         f"The project has no {name} at `{path}`."
         for name, path in SPECS.items()
@@ -74,6 +79,16 @@ async def check_contract(working_copy: WorkingCopy) -> None:
         await make(target, working_copy.path, "the working copy")
         # Checked after each target, so the reason names the one that left them.
         await left_no_files(target, working_copy)
+    # Only checked, not run, since `make check` runs every test `make test` runs.
+    # After setup, since make remakes the project's makefiles even to read them, and
+    # those recipes can need what setup builds.
+    if not await has_target(TEST_TARGET, working_copy.path, "the working copy"):
+        message = (
+            f"The project's `Makefile` has no `{TEST_TARGET}` target, so the run can't"
+            f" run the project's tests one file at a time, with"
+            f" `make {TEST_TARGET} FILE=<path>`."
+        )
+        raise ContractError(message)
 
 
 async def left_no_files(target: str, working_copy: WorkingCopy) -> None:
@@ -112,17 +127,12 @@ async def make(
     Raises ContractError when it fails, or runs past `time_limit_seconds`.
     """
     result = await run_target((target,), cwd, time_limit_seconds)
-    if result.exit_code is None:
-        message = (
-            f"`make {target}` in {place} ran past its time limit of"
-            f" {time_limit_seconds / 60:g} minutes."
-        )
-        raise ContractError(message + result.output_end)
-    if result.exit_code != 0:
-        message = (
-            f"`make {target}` failed in {place}, with exit code {result.exit_code}."
-        )
-        raise ContractError(message + result.output_end)
+    refuse_failed(
+        f"`make {target}`",
+        place,
+        result,
+        time_limit_seconds,
+    )
 
 
 async def run_target(
@@ -134,26 +144,97 @@ async def run_target(
 
     Raises ContractError when make isn't installed.
     """
+    with tempfile.TemporaryFile() as output:
+        process = await start_make(arguments, cwd, output, output)
+        code = await wait_for(process, time_limit_seconds)
+        return TargetResult(exit_code=code, output_end=end_of(output))
+
+
+async def has_target(target: str, cwd: Path, place: str) -> bool:
+    """Whether `target` is one of the targets of the project's make in `cwd`.
+
+    It reads make's database, and runs none of the target's recipe. `make -n <target>`
+    would pass a project that has a folder named for the target and no rule for it,
+    since make counts the folder as up to date. A name that's only listed in `.PHONY`
+    counts, since make prints it, and runs it, the same as a rule with no recipe.
+    Raises ContractError when make can't read the project's makefile.
+    """
+    arguments = ["--print-data-base", f"--eval={PROBE}: ;", PROBE]
+    with tempfile.TemporaryFile() as database, tempfile.TemporaryFile() as errors:
+        process = await start_make(arguments, cwd, database, errors)
+        code = await wait_for(process, TIME_LIMIT_SECONDS)
+        refuse_failed(
+            "`make --print-data-base`",
+            place,
+            TargetResult(exit_code=code, output_end=end_of(errors)),
+            TIME_LIMIT_SECONDS,
+        )
+        database.seek(0)
+        lines = database.read().decode(errors="replace").splitlines()
+    return target in targets_in(lines)
+
+
+def targets_in(database: list[str]) -> set[str]:
+    """The names of the targets in make's printed database."""
+    targets = set()
+    in_files = False
+    previous = ""
+    for line in database:
+        if line == "# Files":
+            in_files = True
+        elif line.startswith("# files hash-table stats"):
+            in_files = False
+        # make prints this line above a file it has no rule for, such as a
+        # prerequisite that's only a file.
+        elif in_files and previous != "# Not a target:":
+            name, colon, rest = line.partition(":")
+            # A target's own variable, as in `test: FILE := all`, comes on a line of
+            # its own, and isn't a rule.
+            is_rule = colon and name and "=" not in rest
+            if is_rule and not line.startswith(("#", "\t")):
+                targets.update(name.split())
+        previous = line
+    return targets
+
+
+def refuse_failed(
+    command: str, place: str, result: TargetResult, time_limit_seconds: float
+) -> None:
+    """Raises ContractError when `command` failed in `place`, named for the owner."""
+    if result.exit_code is None:
+        message = (
+            f"{command} in {place} ran past its time limit of"
+            f" {time_limit_seconds / 60:g} minutes."
+        )
+        raise ContractError(message + result.output_end)
+    if result.exit_code != 0:
+        message = f"{command} failed in {place}, with exit code {result.exit_code}."
+        raise ContractError(message + result.output_end)
+
+
+async def start_make(
+    arguments: Sequence[str], cwd: Path, output: IO[bytes], errors: IO[bytes]
+) -> asyncio.subprocess.Process:
+    """Starts make with `arguments` in `cwd`, writing to `output` and `errors`.
+
+    They're files, not pipes, so a process the target leaves running can't keep the
+    read from ending.
+    """
     executable = shutil.which("make")
     if executable is None:
         message = "make isn't installed, or isn't on the PATH."
         raise ContractError(message)
     env = {name: value for name, value in os.environ.items() if name not in LEFT_OUT}
-    # A file, not a pipe, so a process the target leaves running can't keep the
-    # read from ending.
-    with tempfile.TemporaryFile() as output:
-        process = await asyncio.create_subprocess_exec(
-            *(executable, *arguments),
-            cwd=cwd,
-            env=env,
-            stdin=asyncio.subprocess.DEVNULL,
-            stdout=output,
-            stderr=asyncio.subprocess.STDOUT,
-            # So a stop at the time limit stops every process the target started.
-            start_new_session=True,
-        )
-        code = await wait_for(process, time_limit_seconds)
-        return TargetResult(exit_code=code, output_end=end_of(output))
+    return await asyncio.create_subprocess_exec(
+        *(executable, *arguments),
+        cwd=cwd,
+        env=env,
+        stdin=asyncio.subprocess.DEVNULL,
+        stdout=output,
+        stderr=errors,
+        # So a stop at the time limit stops every process the target started.
+        start_new_session=True,
+    )
 
 
 async def wait_for(

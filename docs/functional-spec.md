@@ -462,8 +462,9 @@ it through a PR.
 *Why:* a PR works on any repo, whether or not its default branch is protected, so the init script
 has one way to add its files. A PR also shows the owner exactly what the init script changes.
 
-**FR-59.** When the init script adds a `Makefile` to a project's repo, the init script shall tell
-the owner that the `Makefile`'s `check` target does nothing until the project gives it its checks.
+**FR-102.** When the init script adds a `Makefile` to a project's repo, the init script shall tell
+the owner that the `Makefile`'s `check` target does nothing until the project gives it its checks,
+and that its `test` target does nothing until the project gives it its tests.
 
 **FR-60.** Where a project's repo is private, when the init script runs on the repo, the init script
 shall warn the owner that issues opened in the repo won't be added to the board, for the reason
