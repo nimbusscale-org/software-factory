@@ -8,12 +8,12 @@ Thinking: `{"type": "adaptive", "display": "summarized"}`.
 
 ## Tools
 
-`Read`, `Glob`, `Grep`, `Bash`, `Skill`
+`Read`, `Glob`, `Grep`, `Bash`, `Skill`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`
 
 ## Permission rules
 
 - Permission mode: `dontAsk`.
-- Allowed: `Read`, `Glob`, `Grep`, `Bash`, `Skill(software-factory:standards)`.
+- Allowed: `Read`, `Glob`, `Grep`, `Bash`, `Skill(software-factory:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`.
 - Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`.
 - Shell: no limit beyond the rules above.
 
