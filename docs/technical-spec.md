@@ -398,8 +398,9 @@ and process permissions are what stop it reading or changing what isn't its own,
 GitHub token in the workflow's process, or another role's working copy or review copy.
 
 **TD-33.** The workflow runs the project's code only as the user of the role whose copy it runs
-in, such as the project setup, the project checks, and the git hooks a commit runs. This meets
-AD-7 and TR-22.
+in, such as the project setup, the project checks, and every git command in the working copy,
+since git runs the hooks, filters and other commands that the working copy's git config names.
+This meets AD-7 and TR-22.
 
 *Why:* the implementer can change the project's code. Run as the workflow's user, that code could
 read the GitHub token from the workflow's process.
