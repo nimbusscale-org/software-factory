@@ -215,8 +215,9 @@ each project's `Makefile` would still need a change, so `check` knows what to do
    finding to check, which sends the issue to Needs attention under FR-29. As an important
    finding, it would cost a round that the implementer could only spend declining it.
 7. **During the rounds.** After each implementer result, the workflow runs the acceptance tests.
-   The failing files and their output go to the implementer with the next round's findings. A
-   failing acceptance test keeps the rounds going, the same as an important finding.
+   The failing files and their output go to the implementer (FR-70), with whatever findings FR-23
+   and FR-106 give it. A failing acceptance test keeps the rounds going, the same as an important
+   finding.
 8. **The end.** When an acceptance test still fails after the last round, the PR opens anyway. Its
    comment lists the failing tests, and the issue moves to Needs attention.
 

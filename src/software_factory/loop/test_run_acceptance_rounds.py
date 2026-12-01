@@ -150,18 +150,28 @@ def test_doc_finding_about_an_acceptance_test_is_a_finding_to_check(
     assert board_status(github) == "Needs attention"
 
 
+@pytest.mark.parametrize(
+    "leaves_and_left",
+    [
+        ("echo done > report.json", "report.json"),
+        # A git repo, which a plain `git clean --force` keeps.
+        ("git init --quiet report.json", "report.json/"),
+    ],
+)
 def test_acceptance_test_that_leaves_a_file_on_the_work_fails_and_the_rounds_go_on(
-    remote: Path, author: Path, tmp_path: Path
+    remote: Path, author: Path, tmp_path: Path, leaves_and_left: tuple[str, str]
 ) -> None:
-    writes_a_report = "test -f TILES.md || exit 1\necho done > report.json\n"
+    leaves, left = leaves_and_left
     run_git("switch", "--quiet", ACCEPTANCE_BRANCH, cwd=author)
-    push_files_to(author, {TEST_FILE: writes_a_report}, ACCEPTANCE_BRANCH)
+    # It leaves the file until the work has DONE.md.
+    test_script = f"test -f TILES.md || exit 1\ntest -f DONE.md || {leaves}\n"
+    push_files_to(author, {TEST_FILE: test_script}, ACCEPTANCE_BRANCH)
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
             quality_reviewer_turn([]),
             doc_reviewer_turn(),
-            implementer_turn({".gitignore": "report.json\n"}, "Ignore the report"),
+            implementer_turn({"DONE.md": "Done\n"}, "Stop writing the report"),
             quality_reviewer_turn([]),
             doc_reviewer_turn(),
         ]
@@ -175,8 +185,8 @@ def test_acceptance_test_that_leaves_a_file_on_the_work_fails_and_the_rounds_go_
     assert not roles.turns
     [_, answer_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert "Its tests passed. It added or changed files" in answer_prompt
-    assert "`report.json`" in answer_prompt
+    assert f"`{left}`" in answer_prompt
     branch_files = run_git("ls-tree", "-r", "--name-only", RUN_BRANCH, cwd=remote)
-    assert "report.json" not in branch_files.split()
+    assert not any(name.startswith("report.json") for name in branch_files.split())
     # FR-104.
     assert board_status(github) == "In review"

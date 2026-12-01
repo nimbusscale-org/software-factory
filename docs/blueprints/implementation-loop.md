@@ -71,10 +71,10 @@ flowchart TD
       When the reviewer stopped because it couldn't get the review diff, the workflow ends the
       run, as for a result that doesn't fit its schema. When FR-103 makes this round the run's
       last, it ends here.
-   5. **Answer.** The workflow resumes the implementer's session (TD-3), and gives it the round's
-      important findings and nits (FR-23). The implementer fixes each one or declines it with a
-      reason (FR-9), checks its change (TR-12, TR-13), and hands back its result. When its answer
-      changes nothing, this round is the run's last (TR-5).
+   5. **Answer.** The workflow resumes the implementer's session (TD-3), and gives it the findings
+      FR-23 and FR-106 call for, with each failing acceptance test file (FR-70). The implementer
+      fixes each finding or declines it with a reason (FR-9), checks its change (TR-12, TR-13), and
+      hands back its result. When its answer changes nothing, this round is the run's last (TR-5).
    6. **Commit.** As in step 5.
 7. **The PR.** When the last round ends, the workflow pushes the run branch and opens the PR
    (FR-15). The PR's title is the issue's title. Its description holds `Closes #<number>`, which the

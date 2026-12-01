@@ -171,8 +171,13 @@ async def put_back(working_copy: WorkingCopy) -> None:
     """Puts the working copy back as its last commit has it, apart from the files git
     ignores, such as what the project setup built.
     """
-    await git("reset", "--hard", "--quiet", "HEAD", cwd=working_copy.path)
-    await git("clean", "-d", "--force", "--quiet", cwd=working_copy.path)
+    await git(
+        *("reset", "--hard", "--quiet", "--recurse-submodules", "HEAD"),
+        cwd=working_copy.path,
+    )
+    # A second --force, since git otherwise leaves a git repo the test made, and the
+    # next commit's `git add --all` would fail on it.
+    await git("clean", "-d", "--force", "--force", "--quiet", cwd=working_copy.path)
 
 
 def how_it_failed(result: TargetResult, left: Sequence[str]) -> str:
