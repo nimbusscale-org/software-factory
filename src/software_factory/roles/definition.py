@@ -61,7 +61,8 @@ class RoleDefinition[ResultT: ResultModel]:
     prompt: str
     tools: tuple[str, ...]
     # The permission rules that let it call its tools, such as `Bash(git diff:*)` for a
-    # shell that runs only `git diff`. The standards skill's rule is added to them.
+    # shell that runs only `git diff`. The standards skill's rule and the task-list
+    # tools are added to them.
     allowed_rules: tuple[str, ...]
     turn_cap: int
     result_model: type[ResultT]

@@ -374,6 +374,6 @@ def test_role_gets_the_task_list_tools(
 
     [options] = fake.options
     task_list_tools = {"TaskCreate", "TaskUpdate", "TaskList", "TaskGet"}
-    # TR-36: the standards tell every role to copy a checklist into its task list.
+    # TR-36: every role gets the task-list tools, in its tools and its allowed rules.
     assert task_list_tools <= set(options.tools or [])
     assert task_list_tools <= set(options.allowed_tools)
