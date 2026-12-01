@@ -69,6 +69,11 @@ the role has to follow.
 
 *Why:* Opus gives the best results, and the factory puts results ahead of cost.
 
+**AD-19.** Every explore agent (TD-35) uses Haiku.
+
+*Why:* an Opus turn costs far more than a Haiku turn, and in people's own Claude Code sessions,
+agents that search a repo on Haiku work well.
+
 **AD-12.** Each run, and each use of the review command, happens in its own SFE, which is thrown
 away when it ends.
 
@@ -210,6 +215,14 @@ confused, and it can't use a tool it doesn't need.
 *Why:* reading the standards and comparing its work against them helps a role's consistency and
 quality, and nothing so far shows that having all of them hurts. Each role's prompt says which ones
 to read for its task, but the task may need more.
+
+**TD-35.** The implementer can start explore agents, which search the working copy and hand back
+what they found. This meets TR-36.
+
+*Why:* the implementer starts in a repo it hasn't read, and in people's own Claude Code sessions,
+explore agents are how a session in a new repo finds where a change goes. A reviewer starts from
+the review diff, which tells it what changed and what to look at. An explore agent hands back a
+summary, not the files it read, so a wrong summary could cost a reviewer a finding.
 
 **TR-3.** While a run is in its first round, the review diff shall be the work the implementer did
 before that round.
