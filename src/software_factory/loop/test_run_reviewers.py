@@ -14,10 +14,10 @@ from software_factory.loop.conftest import (
     fake_github,
     finding,
     implementer_turn,
-    reviewer_turn,
+    quality_reviewer_turn,
     services,
     start_run,
-    stopped_reviewer_turn,
+    stopped_quality_reviewer_turn,
 )
 from software_factory.loop.run import RunEndedError
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
@@ -38,7 +38,9 @@ def test_run_that_changes_a_spec_gets_both_reviews_each_round(
     roles = ScriptedQuery(
         [
             implementer_turn({SPEC: "# Functional spec\n\nDeal tiles.\n"}, "Deal"),
-            reviewer_turn([finding("important", "The deal skips the last player.")]),
+            quality_reviewer_turn(
+                [finding("important", "The deal skips the last player.")]
+            ),
             doc_reviewer_turn(
                 DocReview(
                     findings=[doc_finding("nit", "The item doesn't say how many.")],
@@ -51,7 +53,7 @@ def test_run_that_changes_a_spec_gets_both_reviews_each_round(
                 "Deal to every player",
                 declined=[("R1-2", "The count is in the next item.")],
             ),
-            reviewer_turn([]),
+            quality_reviewer_turn([]),
             doc_reviewer_turn(
                 DocReview(findings=[doc_finding("pre_existing", "An item has no Why.")])
             ),
@@ -77,6 +79,7 @@ def test_run_that_changes_a_spec_gets_both_reviews_each_round(
     [_, answer_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert "### R1-1, an important finding" in answer_prompt
     assert "### R1-2, a nit" in answer_prompt
+    # FR-23.
     assert "**Suggested rewrite:** The game shall deal 7 tiles" in answer_prompt
     # TR-21, TR-10, TR-20.
     assert "R1-1" in quality_prompts[1]
@@ -102,6 +105,7 @@ def test_run_that_changes_a_spec_gets_both_reviews_each_round(
     ]
     [opened] = github.pull_requests
     [comment] = github.comments[opened.id]
+    # FR-90.
     assert "the quality reviewer and the doc reviewer, reviewed" in comment
     # FR-25, FR-62.
     assert "**R2-1**, a pre-existing finding from the doc reviewer," in comment
@@ -119,10 +123,10 @@ def test_doc_reviewers_important_finding_goes_to_the_implementer(
     roles = ScriptedQuery(
         [
             implementer_turn({SPEC: "# Functional spec\n\nDeal tiles.\n"}, "Deal"),
-            reviewer_turn([finding("nit", "A name could be clearer.")]),
+            quality_reviewer_turn([finding("nit", "A name could be clearer.")]),
             doc_reviewer_turn(important),
             implementer_turn({SPEC: "# Functional spec\n\nDeal 7.\n"}, "Say how"),
-            reviewer_turn([]),
+            quality_reviewer_turn([]),
             doc_reviewer_turn(),
         ]
     )
@@ -143,7 +147,7 @@ def test_reviewer_that_ends_the_run_stops_the_other(
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            stopped_reviewer_turn(
+            stopped_quality_reviewer_turn(
                 "`python -c` printed: python: command not found.",
                 Timing(waits_for=doc_reviewer_started),
             ),
@@ -179,7 +183,7 @@ def test_doc_reviewer_that_stops_ends_the_run(remote: Path, tmp_path: Path) -> N
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            reviewer_turn([]),
+            quality_reviewer_turn([]),
             doc_reviewer_turn(stopped),
         ]
     )
@@ -200,7 +204,7 @@ def test_review_that_ended_is_kept_when_the_other_reviewer_ends_the_run(
     roles = ScriptedQuery(
         [
             implementer_turn({SPEC: "# Functional spec\n\nDeal tiles.\n"}, "Deal"),
-            stopped_reviewer_turn(
+            stopped_quality_reviewer_turn(
                 "`python -c` printed: python: command not found.",
                 Timing(waits_for=doc_review_ended),
             ),

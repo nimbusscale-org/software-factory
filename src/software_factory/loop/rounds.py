@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 
 class NothingToReviewError(Exception):
-    """The implementer's work changed no file, so the run ends."""
+    """The implementer's work changed no file."""
 
 
 @dataclass(frozen=True)
@@ -31,9 +31,8 @@ class RunContext:
     working_copy: WorkingCopy
     settings: Settings
     runner: RoleRunner
-    # The run folder's name.
-    run_folder: str
-    # The run folder's list of reviews (FR-63), or None to keep no list.
+    run_folder_name: str
+    # The run folder's list of reviews (FR-63).
     review_list: Path | None
 
 
@@ -58,6 +57,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     outcome = await context.runner.start(implementer, context.issue.body, copy.path)
     kept = Kept()
     kept.declined.extend(outcome.result.declined)
+    # Meets TR-35.
     if await commit(copy, outcome.result.commit_message) is None:
         message = "The implementer handed back its result without changing any file."
         raise NothingToReviewError(message)
@@ -71,6 +71,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         if not given:
             break
         kept.given.update(n.finding_id for n in given)
+        # Meets TD-3.
         outcome = await context.runner.resume(
             outcome, implementer, findings_message(given), copy.path
         )
@@ -81,7 +82,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     return RunRecord(
         issue=context.issue,
         run_branch=copy.run_branch,
-        run_folder=context.run_folder,
+        run_folder_name=context.run_folder_name,
         last_result=outcome.result,
         declined=kept.declined,
         findings=kept.findings,
@@ -98,14 +99,7 @@ def findings_to_give(findings: Sequence[NumberedFinding]) -> list[NumberedFindin
 
 
 def numbered(round_number: int, reviews: Sequence[Review]) -> list[NumberedFinding]:
-    """Meets TD-12.
-
-    The places follow the order of `reviews`, which is the order of REVIEWERS: the
-    quality reviewer's findings first, then the doc reviewer's. Within the doc
-    reviewer's, its `findings` come first, then its `to_check`, then its `questions`.
-    The order is fixed, not the order the reviewers end in, so a round's IDs don't
-    depend on which reviewer finished first.
-    """
+    """Meets TD-12. The places follow the order of `reviews`."""
     findings = [finding for review in reviews for finding in review.findings]
     return [
         NumberedFinding(finding_id=f"R{round_number}-{place}", finding=finding)
@@ -116,9 +110,9 @@ def numbered(round_number: int, reviews: Sequence[Review]) -> list[NumberedFindi
 def keep_reviews(
     review_list: Path | None, round_number: int, reviews: Sequence[Review]
 ) -> list[NumberedFinding]:
-    """Numbers the reviews' findings, and adds each review to the review list (FR-63).
+    """Numbers the reviews' findings, and adds each review to the review list.
 
-    `review_list` is None to keep no list.
+    Meets FR-63.
     """
     findings = numbered(round_number, reviews)
     for review in reviews:

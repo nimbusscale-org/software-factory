@@ -41,10 +41,10 @@ def review_entry(
 
 
 def add_review(review_list: Path | None, entry: ReviewListEntry) -> None:
-    """Adds the entry to the end of the list, one JSON object a line.
+    """Adds the entry to the end of the list, one JSON object a line, so a run that
+    stops partway keeps the reviews of its earlier rounds.
 
-    One line for each review as it ends, so a run that stops partway keeps the
-    reviews before it. Does nothing when `review_list` is None, which keeps no list.
+    Does nothing when `review_list` is None, which keeps no list.
     """
     if review_list is None:
         return

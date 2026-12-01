@@ -17,10 +17,10 @@ from software_factory.loop.conftest import (
     fake_github,
     finding,
     implementer_turn,
-    reviewer_turn,
+    quality_reviewer_turn,
     services,
     start_run,
-    stopped_reviewer_turn,
+    stopped_quality_reviewer_turn,
 )
 from software_factory.loop.run import RunEndedError
 from software_factory.roles.fake_agent_sdk import (
@@ -45,7 +45,7 @@ def issue_comments(github: FakeGitHub) -> list[str]:
 
 
 def assert_ended_without_pr(github: FakeGitHub, reason: str) -> None:
-    """Meets FR-13 and FR-14."""
+    # FR-13, FR-14.
     assert not github.pull_requests
     assert board_status(github) == "Needs attention"
     [comment] = issue_comments(github)
@@ -121,7 +121,9 @@ def test_implementer_that_stops_in_a_rounds_answer_ends_the_run(
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            reviewer_turn([finding("important", "The deal skips the last player.")]),
+            quality_reviewer_turn(
+                [finding("important", "The deal skips the last player.")]
+            ),
             doc_reviewer_turn(),
             implementer_turn(
                 {"TILES.md": "More tiles\n"}, "Stop", stopped=STOPPED_REASON
@@ -144,7 +146,7 @@ def test_quality_reviewer_that_stops_ends_the_run(remote: Path, tmp_path: Path) 
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            stopped_reviewer_turn(
+            stopped_quality_reviewer_turn(
                 "Bash(python -c ...) was refused by the permission rules."
             ),
             doc_reviewer_turn(),
@@ -168,7 +170,7 @@ def test_failed_git_command_ends_the_run(remote: Path, tmp_path: Path) -> None:
     roles = ScriptedQuery(
         [
             RoleTurn(IMPLEMENTER.name, implementer_that_loses_the_remote),
-            reviewer_turn([]),
+            quality_reviewer_turn([]),
             doc_reviewer_turn(),
         ]
     )
@@ -178,7 +180,7 @@ def test_failed_git_command_ends_the_run(remote: Path, tmp_path: Path) -> None:
         start_run(services(github, roles, remote, tmp_path / "home"))
 
     assert_ended_without_pr(github, "git push")
-    # FR-34.
+    # FR-100.
     assert_ended_without_pr(github, "The run branch couldn't be put on GitHub: git")
 
 
@@ -189,7 +191,7 @@ def test_setup_that_fails_in_the_review_copy_ends_the_run(
     roles = ScriptedQuery(
         [
             implementer_turn({"Makefile": broken_setup}, "Break it"),
-            reviewer_turn([]),
+            quality_reviewer_turn([]),
             doc_reviewer_turn(timing=Timing(hangs=True)),
         ]
     )
@@ -221,7 +223,7 @@ def test_run_that_ends_without_a_pr_leaves_its_work_on_github(
     with pytest.raises(RunEndedError):
         start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # FR-34.
+    # FR-34, FR-86.
     assert run_git("log", "--format=%s", "-1", RUN_BRANCH, cwd=remote) == (
         "Add the tiles"
     )
@@ -267,7 +269,7 @@ def test_run_that_ends_partway_through_a_turn_keeps_its_changes(
             )
         )
 
-    # FR-34.
+    # FR-34, FR-86.
     tiles = run_git("show", f"{RUN_BRANCH}:TILES.md", cwd=remote)
     assert tiles == "Half the tiles"
     assert_ended_without_pr(github, f"The run's work is on the branch `{RUN_BRANCH}`.")
@@ -295,7 +297,7 @@ def test_no_role_can_read_the_github_token(remote: Path, tmp_path: Path) -> None
         found.extend(files_with_token(cwd))
         if login in str(os.environ):
             found.append("the workflow's environment")
-        return reviewer_turn([]).play(cwd)
+        return quality_reviewer_turn([]).play(cwd)
 
     roles = ScriptedQuery(
         [
@@ -358,7 +360,7 @@ def test_reply_that_doesnt_fit_after_the_pr_opens_leaves_the_board(
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            reviewer_turn([finding("nit", "A name could be clearer.")]),
+            quality_reviewer_turn([finding("nit", "A name could be clearer.")]),
             doc_reviewer_turn(),
         ]
     )

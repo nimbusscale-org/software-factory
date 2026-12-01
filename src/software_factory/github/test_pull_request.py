@@ -93,7 +93,7 @@ def record(*findings: NumberedFinding) -> RunRecord:
     return RunRecord(
         issue=asyncio.run(read_issue(FakeGitHub(issues=[TILES]), REPO, 7)),
         run_branch=RUN_BRANCH,
-        run_folder=RUN_FOLDER,
+        run_folder_name=RUN_FOLDER,
         last_result=LAST_RESULT,
         declined=[DeclinedFinding(finding_id="R1-2", reason="It reads better.")],
         findings=findings,

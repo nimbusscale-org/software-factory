@@ -1,0 +1,24 @@
+SIGNAL src/software_factory/git/review_copy.py:16 may be history in a comment: yet
+SIGNAL src/software_factory/loop/run.py:169 may be history in a comment: yet
+SIGNAL src/software_factory/repo_init/files.py:67 may be history in a comment: yet
+SIGNAL src/software_factory/roles/definition.py:79 may be history in a comment: settled
+SIGNAL src/software_factory/roles/quality_reviewer.py:16 may be history in a comment: yet
+SIGNAL README.md:123 and docs/blueprints/running-on-a-project.md:208: "a session on any machine can install it" (12 new shared 8-word runs)
+SIGNAL README.md:27 and docs/functional-spec.md:33: "sets up a project's repo for the factory" (1 new shared 8-word runs)
+SIGNAL docs/blueprints/running-on-a-project.md:108 and src/software_factory/prompts/implementer.md:32: "to build and how its code is written" (2 new shared 8-word runs)
+SIGNAL docs/blueprints/running-on-a-project.md:15 and docs/blueprints/testing-a-run.md:13: "a spec disagree the spec wins why the" (19 new shared 8-word runs)
+SIGNAL docs/blueprints/running-on-a-project.md:155 and docs/functional-spec.md:80: "a project whose checks already fail would hand" (22 new shared 8-word runs)
+SIGNAL docs/blueprints/running-on-a-project.md:163 and src/software_factory/loop/contract.py:25: "a faster setup or check not a longer" (19 new shared 8-word runs)
+SIGNAL docs/blueprints/running-on-a-project.md:171 and src/software_factory/prompts/quality-reviewer.md:105: "a single test or a few when that" (6 new shared 8-word runs)
+SIGNAL docs/blueprints/running-on-a-project.md:78 and tools/run-sfe.sh:7: "at factory in place of the image's copy" (1 new shared 8-word runs)
+SIGNAL docs/blueprints/testing-a-run.md:52 and docs/functional-spec.md:71: "isn't a whole number of at least 1" (1 new shared 8-word runs)
+SIGNAL docs/functional-spec.md:172 and src/software_factory/loop/messages.py:11: "each one or decline it with a reason" (2 new shared 8-word runs)
+SIGNAL docs/functional-spec.md:354 and docs/technical-spec.md:382: "a run or the review command uses a" (25 new shared 8-word runs)
+SIGNAL docs/functional-spec.md:398 and src/software_factory/review/review.py:101: "when the review command ends without a review" (1 new shared 8-word runs)
+SIGNAL docs/functional-spec.md:413 and src/software_factory/repo_init/command.py:113: "a private repo's github actions workflows can't read" (9 new shared 8-word runs)
+SIGNAL docs/functional-spec.md:413 and src/software_factory/repo_init/test_init_messages.py:50: "a private repo's github actions workflows can't read" (12 new shared 8-word runs)
+SIGNAL docs/functional-spec.md:447 and src/software_factory/repo_init/files.py:111: "check target does nothing until the project gives" (4 new shared 8-word runs)
+SIGNAL docs/technical-spec.md:187 and src/software_factory/prompts/implementer.md:83: "is seldom seen so the work would go" (4 new shared 8-word runs)
+SIGNAL docs/technical-spec.md:239 and src/software_factory/roles/quality_reviewer.py:77: "runs the project's code to check a candidate" (1 new shared 8-word runs)
+SIGNAL docs/technical-spec.md:424 and src/software_factory/review/pull_request.py:39: "the body of the issue the pr closes" (1 new shared 8-word runs)
+SIGNAL docs/technical-spec.md:424 and src/software_factory/review/test_review.py:133: "the body of the issue the pr closes" (1 new shared 8-word runs)

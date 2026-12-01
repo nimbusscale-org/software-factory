@@ -43,8 +43,7 @@ class ReviewerFinding:
     """A finding from any reviewer, in the one shape the workflow uses for them all.
 
     Each reviewer's result schema stays its own, so that no role has a field it
-    doesn't fill in (CS-8). One function for each reviewer turns its result into
-    this shape.
+    doesn't fill in (CS-8).
     """
 
     # The reviewer the finding came from, which the PR's comment names (FR-62).
@@ -66,7 +65,6 @@ class ReviewerFinding:
 
 @dataclass(frozen=True)
 class NumberedFinding:
-    # Such as `R2-3`, the third finding of round 2 (TD-12).
     finding_id: str
     finding: ReviewerFinding
 
@@ -77,14 +75,11 @@ class RunRecord:
 
     issue: Issue
     run_branch: str
-    # The run folder's name.
-    run_folder: str
+    run_folder_name: str
     last_result: ImplementerResult
-    # From every one of the implementer's results (TD-5).
     declined: Sequence[DeclinedFinding]
     # From every round.
     findings: Sequence[NumberedFinding]
-    # The IDs of the findings the workflow gave the implementer.
     given: frozenset[str]
     # Every reviewer that reviewed the work, named in a sentence, such as "the quality
     # reviewer and the doc reviewer".
@@ -155,7 +150,7 @@ async def open_pull_request(
 ) -> PullRequest:
     """Opens the run's PR, posts its comment on the PR, and moves the issue on the
     board. When a review reported a finding to check, it also posts a comment on the
-    issue (FR-76).
+    issue.
 
     The run branch has to be pushed first.
     """
@@ -235,12 +230,12 @@ def description(record: RunRecord, factory_version: str) -> str:
     # Meets FR-33.
     parts.append(f"Made by factory version `{factory_version}`.")
     # Meets FR-42.
-    parts.append(transcripts_line(record.run_folder))
+    parts.append(transcripts_line(record.run_folder_name))
     return "\n\n".join(parts) + "\n"
 
 
-def transcripts_line(run_folder: str) -> str:
-    return f"The run's transcripts are in the run folder `{run_folder}`."
+def transcripts_line(run_folder_name: str) -> str:
+    return f"The run's transcripts are in the run folder `{run_folder_name}`."
 
 
 def declined_lines(record: RunRecord) -> list[str]:
@@ -268,11 +263,7 @@ def suggestion(suggested_reason: str | None) -> str:
 
 
 def review_comment(record: RunRecord) -> str:
-    """The comment on the run's PR.
-
-    It opens with the reviewers, so a reviewer that found nothing still shows it
-    reviewed the work.
-    """
+    """The comment on the run's PR (FR-89). It opens with the reviewers (FR-90)."""
     return (
         f"The factory's reviewers, {record.reviewers}, reviewed the run's work in each"
         " round.\n\n" + findings_comment(record.findings, record.given)

@@ -135,7 +135,7 @@ def test_check_lists_what_it_would_set_up_and_changes_nothing(remote: Path) -> N
 
 def test_parts_already_set_up_are_left_as_they_are(remote: Path, author: Path) -> None:
     (author / "docs").mkdir()
-    commit_file(author, SPECS[0], "# Functional spec\n\nDust Law's own.\n")
+    commit_file(author, SPECS[0], "# Functional spec\n\nThe example repo's own.\n")
     commit_file(author, MAKEFILE, "setup:\n\tnpm ci\ncheck:\n\tnpm test\n")
     (author / ".claude").mkdir()
     own_settings = {
@@ -157,6 +157,7 @@ def test_parts_already_set_up_are_left_as_they_are(remote: Path, author: Path) -
     assert file_on(remote, INIT_BRANCH, MAKEFILE) == (author / MAKEFILE).read_text()
     # FR-59.
     assert not any("check target does nothing" in line for line in result.lines)
+    # FR-56.
     assert not any("label" in line for line in result.lines)
     assert not {"CreateLabel", "UpdateLabel", "DeleteLabel"} & set(github.operations)
     settings = json.loads(file_on(remote, INIT_BRANCH, SETTINGS_FILE) or "")
@@ -185,10 +186,9 @@ def test_workflow_that_differs_is_replaced(remote: Path, author: Path) -> None:
 def test_repo_with_no_commits_is_refused_before_any_change(remote: Path) -> None:
     github = FakeInitGitHub(default_branch=None)
 
+    # TR-37, FR-98.
     with pytest.raises(InitError, match="has no commits") as error:
         init(github, remote)
-
-    # FR-58.
     assert "Push a first commit" in str(error.value)
     assert github.operations == ["ReadRepoToSetUp"]
 

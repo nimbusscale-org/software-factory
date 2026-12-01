@@ -111,11 +111,10 @@ class SetItemStatusReply(Reply):
 
 
 async def read_board(graphql: GraphQL) -> tuple[Board, StatusField]:
-    """The board the factory's config names.
+    """The board the factory's config names (AD-18).
 
-    Every project the factory runs on shares the one board, so a run goes straight to
-    it, and doesn't look for it through the repo's links. A repo can link to any number
-    of boards.
+    A run doesn't look for it through the repo's links, since a repo can link to any
+    number of boards.
     """
     name = factory_config().board
     variables: dict[str, JsonValue] = {"owner": name.owner, "number": name.number}

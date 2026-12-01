@@ -14,7 +14,7 @@ from software_factory.loop.conftest import (
     finding,
     implementer_turn,
     push_settings,
-    reviewer_turn,
+    quality_reviewer_turn,
     services,
     start_run,
 )
@@ -37,12 +37,11 @@ def changed_files(review_copy: Path) -> list[str]:
 
 
 def test_run_with_an_important_finding_each_round(remote: Path, tmp_path: Path) -> None:
-    """FR-15's scenario: the implementer's last answer goes to the PR unreviewed."""
     seen = SeenReviewCopies(tmp_path)
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            reviewer_turn(
+            quality_reviewer_turn(
                 [
                     finding("important", "The deal skips the last player."),
                     finding("nit", "A name could be clearer."),
@@ -56,7 +55,9 @@ def test_run_with_an_important_finding_each_round(remote: Path, tmp_path: Path) 
                 "Deal to every player",
                 declined=[("R1-2", "The name matches the rules' term.")],
             ),
-            reviewer_turn([finding("important", "The rules skip a turn.")], seen),
+            quality_reviewer_turn(
+                [finding("important", "The rules skip a turn.")], seen
+            ),
             doc_reviewer_turn(),
             implementer_turn({"RULES.md": "Better rules\n"}, "Keep every turn"),
         ]
@@ -67,6 +68,7 @@ def test_run_with_an_important_finding_each_round(remote: Path, tmp_path: Path) 
         services(github, roles, remote, tmp_path / "home"), rounds=2
     )
 
+    # FR-15.
     assert not roles.turns
     [opened] = github.pull_requests
     assert pull_request.number == opened.number
@@ -114,14 +116,16 @@ def test_run_with_an_important_finding_each_round(remote: Path, tmp_path: Path) 
     )
     # FR-33.
     assert "factory version `0123456789ab`" in opened.body
-    # TD-5 and FR-18.
+    # FR-16.
     assert "Closes #7" in opened.body
+    # TD-5, FR-18.
     assert "**R1-2**" in opened.body
     assert "The name matches the rules' term." in opened.body
     # FR-25.
     [comment] = github.comments[opened.id]
     assert "**R1-3**, a pre-existing finding" in comment
     assert "**R1-2**" not in comment
+    # FR-28.
     assert board_status(github) == "In review"
     # TR-8.
     assert not any((tmp_path / "home" / "working-copies").rglob("*.md"))
@@ -133,7 +137,7 @@ def test_run_folder_keeps_each_review_with_its_finding_ids(
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            reviewer_turn(
+            quality_reviewer_turn(
                 [
                     finding("important", "The deal skips the last player."),
                     finding("pre_existing", "The shuffle isn't seeded."),
@@ -141,7 +145,9 @@ def test_run_folder_keeps_each_review_with_its_finding_ids(
             ),
             doc_reviewer_turn(),
             implementer_turn({"TILES.md": "Dealt tiles\n"}, "Deal to every player"),
-            reviewer_turn([finding("to_check", "The scores service may refuse.")]),
+            quality_reviewer_turn(
+                [finding("to_check", "The scores service may refuse.")]
+            ),
             doc_reviewer_turn(),
         ]
     )
@@ -178,7 +184,7 @@ def test_round_with_no_important_finding_is_the_last(
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            reviewer_turn([finding("nit", "A name could be clearer.")]),
+            quality_reviewer_turn([finding("nit", "A name could be clearer.")]),
             doc_reviewer_turn(),
         ]
     )
@@ -199,7 +205,9 @@ def test_answer_that_changes_nothing_ends_the_rounds(
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            reviewer_turn([finding("important", "The deal skips the last player.")]),
+            quality_reviewer_turn(
+                [finding("important", "The deal skips the last player.")]
+            ),
             doc_reviewer_turn(),
             implementer_turn(
                 {},
@@ -229,7 +237,9 @@ def test_runs_the_rounds_and_turn_caps_the_project_sets(
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            reviewer_turn([finding("important", "The deal skips the last player.")]),
+            quality_reviewer_turn(
+                [finding("important", "The deal skips the last player.")]
+            ),
             doc_reviewer_turn(),
             implementer_turn({"TILES.md": "Dealt tiles\n"}, "Deal to every player"),
         ]
@@ -254,10 +264,12 @@ def test_rounds_the_command_sets_win_over_the_project(
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            reviewer_turn([finding("important", "The deal skips the last player.")]),
+            quality_reviewer_turn(
+                [finding("important", "The deal skips the last player.")]
+            ),
             doc_reviewer_turn(),
             implementer_turn({"TILES.md": "Dealt tiles\n"}, "Deal to every player"),
-            reviewer_turn([]),
+            quality_reviewer_turn([]),
             doc_reviewer_turn(),
         ]
     )
@@ -276,7 +288,7 @@ def test_project_with_no_settings_gets_2_rounds(remote: Path, tmp_path: Path) ->
                 turn
                 for answer in range(2)
                 for turn in (
-                    reviewer_turn(important),
+                    quality_reviewer_turn(important),
                     doc_reviewer_turn(),
                     implementer_turn({"TILES.md": f"Tiles {answer}\n"}, "Fix it"),
                 )

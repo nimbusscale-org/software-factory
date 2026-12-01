@@ -5,13 +5,14 @@ from software_factory.github.api import GraphQL, Reply, Repo, ask
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-# Two closing issues at most, since TR-26 only needs to know whether there's one.
+# Only the first closing issue's body, since `issue_body` uses it only when
+# `totalCount` is 1 (TR-26).
 READ_PULL_REQUEST = """
 query ReadPullRequest($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
       id number url baseRefName
-      closingIssuesReferences(first: 2) { totalCount nodes { body } }
+      closingIssuesReferences(first: 1) { totalCount nodes { body } }
     }
   }
 }

@@ -133,19 +133,19 @@ def test_new_board_with_another_number_says_to_set_it_in_the_config() -> None:
     with pytest.raises(SetUpError) as error:
         set_up(owner)
 
-    # TD-31.
+    # TD-31: a new board GitHub numbers differently stops the script.
     number = factory_config().board.number + 1
     assert f"Set board.number to {number} in the factory's config" in str(error.value)
     assert owner.operations[-1] == "CreateBoard"
 
 
 def test_board_with_another_title_is_left_as_it_is() -> None:
-    owner = FakeBoardOwner(boards=[FakeSetupBoard(title="road-trip-agent")])
+    owner = FakeBoardOwner(boards=[FakeSetupBoard(title="another-board")])
 
     with pytest.raises(SetUpError, match=r"Check board\.number"):
         set_up(owner)
 
-    # TD-31.
+    # TD-31: a board the config names by mistake is refused.
     assert owner.operations == ["ReadOwnerBoards"]
 
 
@@ -304,7 +304,7 @@ def test_owner_that_isnt_an_organization_is_refused_before_any_change() -> None:
     with pytest.raises(SetUpError, match="isn't an organization"):
         set_up(owner)
 
-    # TD-30.
+    # AD-17.
     assert owner.operations == ["ReadOwnerBoards"]
 
 

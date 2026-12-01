@@ -1,7 +1,7 @@
 """What the init script reads and changes on GitHub for a project's repo."""
 
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn
 
 from software_factory.github.api import GraphQL, Reply, Repo, ask
 from software_factory.github.board import read_board
@@ -97,10 +97,11 @@ async def read_repo(graphql: GraphQL, repo: Repo) -> RepoToSetUp:
         "name": repo.name,
     }
     reply = await ask(graphql, READ_REPO_TO_SET_UP, variables, ReadRepoToSetUpReply)
-    # Checked first, so a repo the script can't open a PR on is refused before any
-    # change.
-    base_branch(reply.repository)
-    return reply.repository
+    found = reply.repository
+    # Here, before any change, so the repo is left as it is (TR-37).
+    if found.default_branch_ref is None:
+        refuse_repo_with_no_commits(found)
+    return found
 
 
 def init_branch_name(started_at: datetime) -> str:
@@ -109,8 +110,7 @@ def init_branch_name(started_at: datetime) -> str:
     return f"{INIT_BRANCH_PREFIX}{started_at.astimezone(UTC):%Y%m%d-%H%M%S}"
 
 
-def open_init_pull_request(found: RepoToSetUp) -> OpenPullRequest | None:
-    """The init script's PR, when one is open."""
+def find_open_init_pull_request(found: RepoToSetUp) -> OpenPullRequest | None:
     return next(
         (
             pull_request
@@ -122,15 +122,20 @@ def open_init_pull_request(found: RepoToSetUp) -> OpenPullRequest | None:
     )
 
 
+def refuse_repo_with_no_commits(found: RepoToSetUp) -> NoReturn:
+    """Meets TR-37."""
+    message = (
+        f"{found.name_with_owner} has no commits, so there's no branch for the init"
+        " script's PR to go into. Push a first commit, such as a README, then run"
+        " this again."
+    )
+    raise InitError(message)
+
+
 def base_branch(found: RepoToSetUp) -> str:
-    """The branch the init script's PR goes into (FR-58). Meets TR-37."""
+    """The branch the init script's PR goes into (FR-58)."""
     if found.default_branch_ref is None:
-        message = (
-            f"{found.name_with_owner} has no commits, so there's no branch for the init"
-            " script's PR to go into. Push a first commit, such as a README, then run"
-            " this again."
-        )
-        raise InitError(message)
+        refuse_repo_with_no_commits(found)
     return found.default_branch_ref.name
 
 

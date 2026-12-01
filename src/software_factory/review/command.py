@@ -12,7 +12,12 @@ import sys
 from claude_agent_sdk import query
 
 from software_factory.github.api import Repo, gh_graphql
-from software_factory.loop.command import AGENT_LIST, REVIEW_LIST, RUN_FOLDER
+from software_factory.loop.command import (
+    AGENT_LIST,
+    REVIEW_LIST,
+    RUN_FOLDER,
+    workflow_github_token,
+)
 from software_factory.loop.run import github_remote
 from software_factory.review.review import (
     ReviewEndedError,
@@ -48,14 +53,13 @@ def from_environment(name: str) -> str:
 
 def main() -> None:
     request = parse_request()
-    # The GitHub CLI reads the same variable for the workflow's requests to GitHub.
-    token = from_environment("GH_TOKEN")
+    token = workflow_github_token(from_environment)
     services = ReviewServices(
         graphql=gh_graphql,
         runner=RoleRunner(query, agent_list=RUN_FOLDER / AGENT_LIST),
         remote=lambda repo: github_remote(repo, token),
         factory_version=from_environment("FACTORY_VERSION"),
-        run_folder=from_environment("FACTORY_RUN_FOLDER"),
+        run_folder_name=from_environment("FACTORY_RUN_FOLDER"),
         review_list=RUN_FOLDER / REVIEW_LIST,
     )
     try:

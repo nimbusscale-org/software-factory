@@ -39,7 +39,10 @@ class HangingQuery:
 
 
 def stop_after_reading(fake: HangingQuery, agent_list: Path) -> AgentListEntry:
-    """Stops the implementer once it has read every message. Hands back its entry."""
+    """Stops the implementer once the runner has read every message it sent.
+
+    Hands back its entry.
+    """
     runner = RoleRunner(fake, agent_list)
 
     async def stop() -> None:

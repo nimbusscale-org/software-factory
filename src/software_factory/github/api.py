@@ -13,17 +13,15 @@ if TYPE_CHECKING:
 
 
 class GitHubError(Exception):
-    """A request to GitHub failed, or its reply doesn't fit its schema (TR-33).
+    """A request to GitHub failed, its reply doesn't fit its schema (TR-33), or GitHub
+    lacks what the factory's config needs, such as a board with no Status field.
 
     The message says why, in words for the owner.
     """
 
 
 class GraphQL(Protocol):
-    """Sends one request to GitHub's GraphQL API, and hands back the reply's JSON.
-
-    `gh_graphql`, or a fake GitHub in tests.
-    """
+    """Sends one request to GitHub's GraphQL API, and hands back the reply's JSON."""
 
     async def __call__(
         self, query: str, variables: Mapping[str, JsonValue], /
@@ -34,8 +32,6 @@ class Reply(BaseModel):
     """The schema for the data in a reply from GitHub (TR-14, TD-10).
 
     Strict, so a field of the wrong type doesn't fit, such as a number given as text.
-    Each field is read from the camelCase name GitHub gives it, such as `commentEdge`
-    for `comment_edge`.
     """
 
     model_config = ConfigDict(strict=True, frozen=True, alias_generator=to_camel)

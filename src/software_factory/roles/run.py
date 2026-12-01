@@ -24,7 +24,7 @@ class Query(Protocol):
 class RoleFailedError(Exception):
     """A role's result, or the lack of one, aborts its job (TR-30, FR-81).
 
-    The message says why, in words for the owner, who reads it in the issue's comment.
+    The message says why, in words for the owner.
     """
 
 
@@ -43,7 +43,6 @@ class RoleRunner:
     async def start[ResultT: ResultModel](
         self, definition: RoleDefinition[ResultT], prompt: str, cwd: Path
     ) -> RoleOutcome[ResultT]:
-        """Starts the role in a new session (TR-6)."""
         options = role_options(definition, cwd, session_id=None)
         return await self._run(definition, prompt, options, resumed=False)
 
@@ -54,7 +53,6 @@ class RoleRunner:
         prompt: str,
         cwd: Path,
     ) -> RoleOutcome[ResultT]:
-        """Resumes the session that `outcome` came from (TD-3)."""
         options = role_options(definition, cwd, session_id=outcome.session_id)
         return await self._run(definition, prompt, options, resumed=True)
 

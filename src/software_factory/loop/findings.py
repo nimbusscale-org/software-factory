@@ -31,7 +31,7 @@ def quality_reviewer_findings(result: QualityReviewerResult) -> list[ReviewerFin
 
 
 def doc_reviewer_findings(result: DocReviewerResult) -> list[ReviewerFinding]:
-    # In the order the numbering of a round takes them, as numbered() says.
+    # This order is the order of the doc reviewer's finding IDs in a round.
     findings = [
         ReviewerFinding(
             reviewer=DOC_REVIEWER,

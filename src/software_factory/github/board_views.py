@@ -91,7 +91,8 @@ class DeleteViewReply(Reply):
 def view_changes(
     graphql: GraphQL, board: BoardSettings, board_file: BoardFile
 ) -> list[Change]:
-    """Creates or updates each view in the file, then deletes the board's others.
+    """The changes that create or update each view in the file, then delete the board's
+    other views.
 
     The deletes come last, since a board always keeps at least one view.
     """

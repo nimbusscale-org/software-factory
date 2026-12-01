@@ -57,13 +57,15 @@ class CheckDocs(ConfigModel):
 
 
 class Settings(ConfigModel):
-    """The settings a run uses. A project can set each one in its settings file."""
+    """The settings a run and the review command use. A project can set each one in its
+    settings file."""
 
-    # Meets FR-26.
+    # Meets FR-26 and FR-94.
     rounds: int = Field(ge=1)
     turn_caps: TurnCaps
-    # The doc check script reads it from the settings file itself. It's here so a run
-    # checks it, and doesn't refuse a project that sets it (TR-14, FR-26).
+    # The doc check script reads it from the settings file itself. It's here so the
+    # factory checks it, and doesn't treat it as a setting that isn't valid (TR-14,
+    # FR-26, FR-94).
     check_docs: CheckDocs
 
 

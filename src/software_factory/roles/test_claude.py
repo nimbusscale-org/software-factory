@@ -1,4 +1,5 @@
-"""The test that calls Claude (CS-4). Run it with `uv run pytest -m claude src`.
+"""The test that calls Claude (CS-4). Run it in an SFE with `bash tools/test-in-sfe.sh`,
+which runs every test that calls Claude.
 
 It checks what the fake Agent SDK takes for granted, on Haiku to keep it cheap.
 """

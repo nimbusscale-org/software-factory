@@ -40,13 +40,10 @@ class Review:
 
 @dataclass(frozen=True)
 class ReviewContext:
-    """What every reviewer reviews."""
-
     runner: RoleRunner
     # A clone of the project's repo that holds both of the diff's commits.
     repo: Path
     diff: ReviewDiff
-    # The project's turn caps, else the factory's defaults (FR-6).
     turn_caps: TurnCaps
 
 
@@ -82,8 +79,7 @@ async def doc_review(
     return Review(DOC_REVIEWER, outcome.result, doc_reviewer_findings(outcome.result))
 
 
-# Meets FR-61 and FR-47. In the order the numbering of a round takes them, as
-# numbered() says.
+# Meets FR-61 and FR-47. This order is the order of a round's finding IDs.
 REVIEWERS = (
     Reviewer(QUALITY_REVIEWER, quality_review),
     Reviewer(DOC_REVIEWER, doc_review),
@@ -91,9 +87,7 @@ REVIEWERS = (
 
 
 def reviewer_names() -> str:
-    """Every reviewer, named in a sentence, such as "the quality reviewer and the doc
-    reviewer".
-    """
+    """Every reviewer's name, joined into one phrase for a sentence."""
     names = [f"the {reviewer.name}" for reviewer in REVIEWERS]
     if len(names) == 1:
         return names[0]
@@ -136,6 +130,8 @@ async def run_reviewers[KeptT](
 
 
 def in_order(ended: dict[str, Review]) -> list[Review]:
+    # In the order of REVIEWERS, not the order the reviewers end in, so a round's
+    # finding IDs (TD-12) don't depend on which reviewer finished first.
     return [ended[r.name] for r in REVIEWERS if r.name in ended]
 
 

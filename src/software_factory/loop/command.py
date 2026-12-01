@@ -1,4 +1,4 @@
-"""The implementation loop's command (FR-1).
+"""The command that starts a run (FR-1).
 
 It runs only in an SFE, which `tools/run-sfe.sh` starts with the command's arguments.
 """
@@ -9,6 +9,7 @@ import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from claude_agent_sdk import query
 
@@ -23,6 +24,9 @@ from software_factory.loop.run import (
     run,
 )
 from software_factory.roles.run import RoleRunner
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 # Where tools/run-sfe.sh mounts the run folder.
 RUN_FOLDER = Path("/home/sfe/run")
@@ -67,17 +71,22 @@ def from_environment(name: str) -> str:
     return value
 
 
+def workflow_github_token(read: Callable[[str], str]) -> str:
+    """The workflow's GitHub token, from the environment variable `read` reads."""
+    # The GitHub CLI reads the same variable for the workflow's requests to GitHub.
+    return read("GH_TOKEN")
+
+
 def main() -> None:
     request = parse_request()
-    # The GitHub CLI reads the same variable for the workflow's requests to GitHub.
-    token = from_environment("GH_TOKEN")
+    token = workflow_github_token(from_environment)
     services = Services(
         graphql=gh_graphql,
         runner=RoleRunner(query, agent_list=RUN_FOLDER / AGENT_LIST),
         home=factory_home(),
         remote=lambda repo: github_remote(repo, token),
         factory_version=from_environment("FACTORY_VERSION"),
-        run_folder=from_environment("FACTORY_RUN_FOLDER"),
+        run_folder_name=from_environment("FACTORY_RUN_FOLDER"),
         review_list=RUN_FOLDER / REVIEW_LIST,
     )
     try:

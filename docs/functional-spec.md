@@ -126,6 +126,12 @@ code reviewers mostly find the same bugs as each other, so a third review adds l
 **FR-6.** The factory shall give the implementer and each reviewer the turn cap the project sets
 for it, else the factory's default for it, each time it starts or resumes that agent.
 
+**FR-99.** When a run or the review command reads the settings a project sets, the factory shall
+read them from the commit the work started from, not from the work.
+
+*Why:* the work then can't change the settings it's reviewed with, such as a PR that raises its own
+turn caps.
+
 **FR-80.** When a job after the admission phase aborts, the factory shall end the run.
 
 **FR-81.** When the implementer or a reviewer reaches its turn cap, that agent's job shall abort.
@@ -231,14 +237,20 @@ comment on the issue that gives the reason.
 **FR-43.** When a run ends after the admission phase without opening a PR, the comment that FR-14
 calls for shall name the run's run folder.
 
-**FR-86.** When a run ends after the admission phase without opening a PR, the comment that FR-14
-calls for shall name the run branch.
+**FR-86.** When a run that ends after the admission phase without opening a PR puts its run branch
+on GitHub, the comment that FR-14 calls for shall name the run branch.
 
 **FR-34.** When a run ends after the admission phase without opening a PR, the factory shall put
 the run branch on GitHub.
 
 *Why:* the factory can run on any machine, not only the owner's, so nothing kept on the machine is
 sure to be there later.
+
+**FR-100.** When the factory can't put a run's run branch on GitHub, the comment that FR-14 calls
+for shall say that the run branch isn't on GitHub, and why.
+
+*Why:* the run's work may then be lost, since nothing kept on the machine is sure to be there later
+(FR-34). The owner needs to know that, rather than look for the branch.
 
 **FR-88.** When an issue is closed, the factory shall delete each run branch of the issue's runs on
 GitHub.

@@ -90,7 +90,7 @@ def test_git_sends_the_token_when_the_remote_asks_for_one(tmp_path: Path) -> Non
 
     asyncio.run(run())
 
-    # AD-7.
+    # AD-7: git gets the token only from the credential helper.
     login = base64.b64encode(f"x-access-token:{GIT_LOGIN}".encode()).decode()
     assert logins == [f"Basic {login}"]
 

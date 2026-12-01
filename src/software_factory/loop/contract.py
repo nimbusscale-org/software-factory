@@ -26,8 +26,6 @@ SPECS = {
 # check, not a longer limit.
 TIME_LIMIT_SECONDS = 10 * 60
 
-# The targets run the project's own commands, so they get no token. These are the
-# variables Claude Code reads its token from (AD-7 for the GitHub token).
 CLAUDE_TOKEN_VARIABLES = frozenset(
     {"CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"}
 )
@@ -44,6 +42,8 @@ MAKE_VARIABLES = frozenset(
         "MAKE_TERMERR",
     }
 )
+# The targets run the project's own commands, so they get neither Claude Code's token
+# nor the GitHub token (AD-7).
 LEFT_OUT = (
     CLAUDE_TOKEN_VARIABLES | GITHUB_TOKEN_VARIABLES | REPO_ENV_VARS | MAKE_VARIABLES
 )
@@ -51,7 +51,7 @@ LEFT_OUT = (
 # How much of the end of a target's output a reason holds.
 OUTPUT_LINES = 30
 OUTPUT_BYTES = 64 * 1024
-# The most files a reason names.
+# The most files a reason names. Meets FR-77.
 LISTED_FILES = 10
 
 
@@ -90,11 +90,11 @@ async def left_no_files(target: str, working_copy: WorkingCopy) -> None:
 
 
 async def make(
-    target: str, cwd: Path, place: str, time_limit: float = TIME_LIMIT_SECONDS
+    target: str, cwd: Path, place: str, time_limit_seconds: float = TIME_LIMIT_SECONDS
 ) -> None:
     """Runs `make <target>` in `cwd`, which `place` names for the owner.
 
-    Raises ContractError when it fails, or runs past `time_limit`, in seconds.
+    Raises ContractError when it fails, or runs past `time_limit_seconds`.
     """
     executable = shutil.which("make")
     if executable is None:
@@ -115,12 +115,12 @@ async def make(
             start_new_session=True,
         )
         try:
-            async with asyncio.timeout(time_limit):
+            async with asyncio.timeout(time_limit_seconds):
                 code = await process.wait()
         except TimeoutError:
             message = (
                 f"`make {target}` in {place} ran past its time limit of"
-                f" {time_limit / 60:g} minutes."
+                f" {time_limit_seconds / 60:g} minutes."
             )
             raise ContractError(message + end_of(output)) from None
         finally:

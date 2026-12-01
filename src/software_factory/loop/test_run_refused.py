@@ -17,9 +17,7 @@ from software_factory.roles.fake_agent_sdk import ScriptedQuery
 @pytest.mark.parametrize(
     "case",
     [
-        # FR-26.
         ("rounds = 0\n", "rounds: Input should be greater than or equal to 1"),
-        # FR-26.
         ('rounds = "3"\n', "rounds: Input should be a valid integer"),
         ("rounds = 2.0\n", "rounds: Input should be a valid integer"),
         ("[turn_caps]\nimplementer = -1\n", "turn_caps.implementer: Input should"),
@@ -35,9 +33,11 @@ def test_setting_that_isnt_valid_refuses_the_run(
     push_settings(author, settings_file)
     github = fake_github()
 
+    # FR-26.
     with pytest.raises(RunRefusedError, match=reason):
         start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
 
+    # FR-77.
     assert github.operations == []
 
 

@@ -18,11 +18,11 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class Remote:
-    """The project's repo on GitHub, which each run clones."""
+    """The project's repo on GitHub."""
 
     url: str
-    # The token git sends when the remote asks for one, or None when it asks for
-    # none. Out of the repr, so an error that prints the remote doesn't print it.
+    # None when the remote needs no token. Out of the repr, so an error that prints
+    # the remote doesn't print it.
     token: str | None = field(default=None, repr=False)
 
 
@@ -37,8 +37,8 @@ class WorkingCopy:
 
 def run_branch_name(issue_number: int, started_at: datetime) -> str:
     """Meets FR-87, since each run starts at a time of its own."""
-    # A time, not a count of earlier runs, so naming a branch needs no lookup of the
-    # branches already there.
+    # A time, not a count of earlier runs, so the name is new without tracking or
+    # looking up the names used before.
     return f"factory/issue-{issue_number}-{started_at.astimezone(UTC):%Y%m%d-%H%M%S}"
 
 
@@ -46,10 +46,7 @@ def run_branch_name(issue_number: int, started_at: datetime) -> str:
 async def working_copy(
     remote: Remote, issue_number: int, started_at: datetime, path: Path
 ) -> AsyncIterator[WorkingCopy]:
-    """Clones the remote at `path`, on a new run branch, and removes it at the end.
-
-    Each run clones the remote afresh, and keeps nothing from an earlier run.
-    """
+    """Clones the remote at `path`, on a new run branch, and removes it at the end."""
     run_branch = run_branch_name(issue_number, started_at)
     try:
         await asyncio.to_thread(path.parent.mkdir, parents=True, exist_ok=True)

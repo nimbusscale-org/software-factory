@@ -33,10 +33,10 @@ def reviewer_message(
 ) -> str:
     """The message that starts a reviewer (TR-21, TR-26).
 
-    `issue_body` is None for work with no task issue. `earlier` holds the reviewer's
-    own findings from the run's earlier rounds. `given_ids` holds the IDs of the ones
-    the workflow gave the implementer, and `declined_ids` the IDs of the ones it
-    declined.
+    `issue_body` is None when the work has no issue, such as a PR that closes no
+    issue. `earlier` holds the reviewer's own findings from the run's earlier rounds.
+    `given_ids` holds the IDs of the ones the workflow gave the implementer, and
+    `declined_ids` the IDs of the ones the implementer declined.
     """
     earlier_text = (
         "\n\n".join(
@@ -65,7 +65,7 @@ def earlier_mark(
 ) -> str:
     """What the heading of an earlier finding adds after the finding's mark."""
     if finding_id in declined_ids:
-        # The mark alone, with no reason (TR-10).
+        # The implementer's reason stays out (TR-10).
         return ", declined by the implementer"
     if finding_id not in given_ids:
         # Meets TR-20.

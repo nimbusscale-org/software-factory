@@ -37,11 +37,11 @@ REPO_ENV_VARS = frozenset(
 
 # Over HTTPS, git waits with no limit for a server that accepted the connection and
 # then went silent. With these, it gives up once a transfer stays under 1000 bytes a
-# second for 60 seconds. A slow clone that's still moving never trips them.
+# second for 60 seconds.
 STALL_CHECK = (*("-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=60"),)
 
 # The GitHub token reaches git only in this variable, set for the one command that
-# needs it, so it's never in git's config or any other file a role can read (AD-7).
+# needs it, so it's never written to git's config or to any file on disk (AD-7).
 LOGIN_VARIABLE = "SOFTWARE_FACTORY_GIT_TOKEN"
 # The empty helper first clears any helper the repo's config names, so git asks only
 # this one. A helper is called with get, store or erase, and only get is answered.

@@ -1,4 +1,4 @@
-"""The changes that make each repo linked to the board have the factory's labels."""
+"""The changes that give each repo linked to the board the factory's issue labels."""
 
 from typing import TYPE_CHECKING
 
@@ -11,8 +11,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-# The labels GitHub adds to each new repo. `documentation` is among them, and goes
-# because a change to docs only is a task.
+# The issue labels GitHub adds to each new repo, which FR-52 replaces with the
+# factory's. `documentation` goes too, since a change to docs only is a Task issue.
 GITHUB_DEFAULT_LABELS = frozenset(
     {
         "accessibility",
