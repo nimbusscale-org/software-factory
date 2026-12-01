@@ -22,7 +22,9 @@ from software_factory.roles.quality_reviewer import (
 from software_factory.roles.shell_limit import allowed_commands
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Mapping
+
+    from claude_agent_sdk import AgentDefinition
 
 VIEWS_FOLDER = Path(__file__).parent
 
@@ -91,6 +93,9 @@ def role_view[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> str:
         definition.prompt.rstrip("\n"),
         "````",
         "",
+        "## Agents",
+        "",
+        *agent_lines(options.agents or {}),
         "## Output format",
         "",
         "```json",
@@ -99,6 +104,31 @@ def role_view[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> str:
         "",
     ]
     return "\n".join(lines)
+
+
+def agent_lines(agents: Mapping[str, AgentDefinition]) -> list[str]:
+    """The view's lines on each agent the role may start, ending in a blank line."""
+    if not agents:
+        return ["None.", ""]
+    lines: list[str] = []
+    for name, agent in agents.items():
+        lines += [
+            f"### `{name}`",
+            "",
+            f"Model: `{agent.model}`.",
+            "",
+            f"Tools: {code_list(agent.tools or [])}.",
+            "",
+            f"Description: {agent.description}",
+            "",
+            "Prompt:",
+            "",
+            "````text",
+            agent.prompt.rstrip("\n"),
+            "````",
+            "",
+        ]
+    return lines
 
 
 def shell_text[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> str:

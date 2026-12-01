@@ -23,7 +23,7 @@ Thinking: `{"type": "adaptive", "display": "summarized"}`.
 - Settings: none.
 - Plugins: `/factory/plugin`.
 - Skills: `software-factory:standards`.
-- Environment: `GH_TOKEN=`, `GITHUB_TOKEN=`, `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`.
+- Environment: `GH_TOKEN=`, `GITHUB_TOKEN=`, `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, `CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS=1`, `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`.
 - Verbatim prompts: on.
 
 ## System prompt
@@ -561,6 +561,10 @@ Among the labels, only D1 and a note about an older problem drop a candidate. Ea
 prompt also drops a candidate that an earlier round already raised, when that finding was declined
 or wasn't given to the implementer.
 ````
+
+## Agents
+
+None.
 
 ## Output format
 
