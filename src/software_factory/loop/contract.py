@@ -23,9 +23,9 @@ SPECS = {
     "technical spec": "docs/technical-spec.md",
 }
 
-# Every run waits for both targets before any work starts, so a slow setup or check
-# slows every issue. A project whose targets need longer needs a faster setup or
-# check, not a longer limit.
+# Every run waits for its targets before the implementer starts: setup, check, and
+# `make test` once for each acceptance test file. So a slow target slows every issue.
+# A project whose targets need longer needs faster targets, not a longer limit.
 TIME_LIMIT_SECONDS = 10 * 60
 
 CLAUDE_TOKEN_VARIABLES = frozenset(

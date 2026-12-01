@@ -50,6 +50,7 @@ async def working_copy(
     run_branch = run_branch_name(issue_number, started_at)
     try:
         await asyncio.to_thread(path.parent.mkdir, parents=True, exist_ok=True)
+        # A full clone, so the run sees the issue's acceptance branch (FR-67).
         await git(
             *("clone", "--quiet", "--", remote.url, str(path)),
             cwd=path.parent,

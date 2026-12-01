@@ -39,10 +39,9 @@ async def acceptance_tests(
     """The issue's acceptance test files, or None when it has none.
 
     Raises AcceptanceBranchError when the acceptance branch touches a file that's on
-    the default branch (FR-66).
+    the default branch (FR-66), or shares no commit with it.
     """
     branch = acceptance_branch_name(issue_number)
-    # The clone fetched every branch on GitHub, the acceptance branch too.
     tip = await git(
         *("for-each-ref", "--format=%(objectname)", f"refs/remotes/origin/{branch}"),
         cwd=working_copy.path,
