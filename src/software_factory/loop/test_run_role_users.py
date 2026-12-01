@@ -1,6 +1,7 @@
 """Tests of which role's user runs each command of the project's in a run, with the fake
 role users, which write each command they run to a log."""
 
+import shlex
 from typing import TYPE_CHECKING
 
 from software_factory.loop.conftest import (
@@ -28,7 +29,7 @@ def ran_as(log: Path) -> set[tuple[str, str]]:
     ran = set()
     for line in log.read_text().splitlines():
         user, command = line.split("\t")
-        words = command.split()
+        words = shlex.split(command)
         if words[0] == "timeout":
             words = words[words.index("make") :]
         if words[0] == "git":

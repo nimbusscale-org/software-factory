@@ -3,7 +3,7 @@
 # arguments, and runs the command as this script's own user, with a clean environment.
 #
 # When FAKE_AS_ROLE_LOG names a file, it adds a line to it for each command: the role user, a tab,
-# and the command.
+# and the command, with each argument quoted the way the shell reads it back.
 set -euo pipefail
 
 keep=""
@@ -14,7 +14,8 @@ fi
 user="$1"
 shift
 if [[ -n "${FAKE_AS_ROLE_LOG:-}" ]]; then
-  printf '%s\t%s\n' "$user" "$*" >> "$FAKE_AS_ROLE_LOG"
+  printf -v command '%q ' "$@"
+  printf '%s\t%s\n' "$user" "${command% }" >> "$FAKE_AS_ROLE_LOG"
 fi
 
 kept=(PATH="$PATH" HOME=/nonexistent)
