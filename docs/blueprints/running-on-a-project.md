@@ -333,10 +333,12 @@ an SFE. So the tests split in two:
   the script that switches users, the session store writes each line it gets into the run folder,
   the copy of `tool-results` runs as the role's user, and each copy gets the right group and
   access.
-- **Tests that need the new image,** with a pytest marker of their own, which `make check` leaves
-  out, as it does the `claude` marker. They check each point at the top of this phase in a real
-  SFE. After the run's PR opens, the session that started the run builds the image from the PR's
-  branch and runs them with `tools/test-in-sfe.sh`, before the PR merges.
+- **Container tests,** which need an SFE built from the change. They check the points at the top
+  of this phase in a real SFE. Each one skips unless `FACTORY_CONTAINER_TESTS` is `1`, so a run's
+  `make check` and `make test` pass them. A marker that `make test` leaves out wouldn't do: pytest
+  then finds no tests in an acceptance test file and fails, so the file would fail for the whole
+  run. CI's `claude-tests` job, which builds the SFE's image from the PR, runs them with the
+  variable set, so each PR that could change how roles start is checked against its own image.
 
 ### Spec changes
 
