@@ -151,6 +151,9 @@ class RoleRunner:
                     )
                 )
                 add_entry(self._agent_list, entry)
+            # A stopped session's long tool outputs are kept too. Why they couldn't be
+            # kept doesn't replace the stop.
+            await kept_transcript(store, call.user, streamed.mirror_errors)
             raise
         if self._agent_list is not None:
             entry = agent_list_entry(
@@ -219,8 +222,9 @@ def as_role_user(
 async def kept_transcript(
     store: TranscriptStore, user: RoleUser, mirror_errors: list[str]
 ) -> TranscriptError | None:
-    """Copies the session's tool results into the run folder. Hands back why the
-    session's transcript isn't all in the run folder, or None when it is."""
+    """Copies the session's tool results into the run folder, when every line of its
+    transcript reached it. Hands back why the session's transcript isn't all in the run
+    folder, or None when it is."""
     if mirror_errors:
         message = (
             "Lines of a role's transcript couldn't be written to the run folder:"

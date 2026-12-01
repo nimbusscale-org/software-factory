@@ -120,8 +120,8 @@ def listed(files: Sequence[str]) -> str:
 
 @dataclass(frozen=True)
 class TargetFolder:
-    """A folder the project's make targets run in, and the role's user they run as,
-    the user of the role whose copy it is (TD-33)."""
+    """A folder the project's make targets run in, and the role's user they run as
+    (TD-33)."""
 
     path: Path
     # The folder's name for the owner, such as "the working copy".
@@ -256,7 +256,7 @@ async def start_make(
         message = "make isn't installed, or isn't on the PATH."
         raise ContractError(message)
     env = {name: value for name, value in os.environ.items() if name not in LEFT_OUT}
-    stop_after = f"{time_limit_seconds + ROLE_STOP_GRACE_SECONDS:g}"
+    stop_after = f"{time_limit_seconds + ROLE_STOP_GRACE_SECONDS:.3f}"
     return await asyncio.create_subprocess_exec(
         *folder.user.command(
             "timeout", "--signal=KILL", stop_after, "make", *arguments

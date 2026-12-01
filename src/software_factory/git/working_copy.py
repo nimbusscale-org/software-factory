@@ -211,12 +211,8 @@ async def head(working_copy: WorkingCopy) -> CommitId:
 @asynccontextmanager
 async def reading_repo(working_copy: WorkingCopy) -> AsyncIterator[Path]:
     """A repo of the workflow's own, which reads the working copy's commits through
-    git's alternates file, and none of its config (AD-7).
-
-    The workflow never runs git in the working copy as its own user, since the
-    implementer can write the working copy's git config, such as a
-    remote.origin.receivepack that runs a command of the implementer's. It has a work
-    tree, so it can write a commit's files into a review copy.
+    git's alternates file, and none of its config (AD-7). It has a work tree, so it can
+    write a commit's files into a review copy.
     """
     with tempfile.TemporaryDirectory(prefix="reading-") as folder:
         repo = Path(folder)

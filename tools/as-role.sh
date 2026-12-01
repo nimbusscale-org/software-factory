@@ -9,9 +9,9 @@
 # token for claude-as-role.sh. The values stay off the command line, where any user in the SFE
 # could read them.
 #
-# It uses the SFE's sudo rule, which lets the workflow's user run commands as each role's user
-# and as no other user. sudo resets the environment to a few variables such as PATH and HOME, so
-# nothing else in the workflow's environment, such as the GitHub token, reaches the role (AD-7).
+# It uses the SFE's sudo rule for the role users, which the Dockerfile sets. sudo resets the
+# environment to a few variables such as PATH and HOME, so nothing else in the workflow's
+# environment, such as the GitHub token, reaches the role (AD-7).
 set -euo pipefail
 
 keep=()

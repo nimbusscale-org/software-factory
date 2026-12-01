@@ -3,6 +3,7 @@ transcript in the run folder, with the fake role users."""
 
 import asyncio
 import json
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 import pytest
@@ -15,8 +16,15 @@ from software_factory.roles.run import RoleRunner
 from software_factory.roles.transcripts import TranscriptError
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
     from pathlib import Path
 
+    from claude_agent_sdk import (
+        ClaudeAgentOptions,
+        Message,
+        SessionKey,
+        SessionStoreEntry,
+    )
     from pydantic import JsonValue
 
     from software_factory.role_users import RoleUser
@@ -183,3 +191,51 @@ def test_transcript_that_cant_be_written_ends_the_job(tmp_path: Path) -> None:
                 IMPLEMENTER, "Do the work.", tmp_path, user
             )
         )
+
+
+@dataclass
+class StoppedMidSession:
+    """Writes one line of the session's transcript to the session store, as the Agent
+    SDK does, then hangs until it's stopped."""
+
+    wrote: asyncio.Event = field(default_factory=asyncio.Event)
+
+    async def __call__(
+        self, *, prompt: str, options: ClaudeAgentOptions
+    ) -> AsyncIterator[Message]:
+        store = options.session_store
+        assert store is not None
+        key: SessionKey = {"project_key": PROJECT_KEY, "session_id": SESSION}
+        entry: SessionStoreEntry = {"type": "user", "uuid": prompt}
+        await store.append(key, [entry])
+        self.wrote.set()
+        await asyncio.Event().wait()
+        messages: list[Message] = []
+        for message in messages:
+            yield message
+
+
+def test_tool_results_of_a_stopped_session_are_copied(tmp_path: Path) -> None:
+    user = fake_role_users(tmp_path / "homes").implementer
+    tool_results = user.home / ".claude" / "projects" / PROJECT_KEY / SESSION
+    (tool_results / "tool-results").mkdir(parents=True)
+    (tool_results / "tool-results" / "make-check.txt").write_text("1 failed\n")
+    run_folder = tmp_path / "run"
+    fake = StoppedMidSession()
+
+    async def stop() -> None:
+        task = asyncio.create_task(
+            RoleRunner(fake, transcripts=run_folder).start(
+                IMPLEMENTER, "Do the work.", tmp_path, user
+            )
+        )
+        await fake.wrote.wait()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(stop())
+
+    copied = run_folder / PROJECT_KEY / SESSION / "tool-results" / "make-check.txt"
+    # FR-40: a session the workflow stops keeps its long tool outputs too.
+    assert copied.read_text() == "1 failed\n"

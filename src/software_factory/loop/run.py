@@ -122,9 +122,9 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
         async with working_copy(remote, branch, path, implementer) as copy:
             return await run_in(request, services, copy)
     except (GitError, RoleCommandError) as error:
-        # Only the clone, the read of the settings file, the check of the acceptance
-        # branch and the checks of the project contract raise them here, since the
-        # run ends on any such error after them.
+        # The clone, the read of the settings file, the check of the acceptance branch,
+        # the checks of the project contract and the removal of the working copy raise
+        # them here. The run ends on any such error between the checks and the removal.
         raise RunRefusedError(str(error)) from error
 
 

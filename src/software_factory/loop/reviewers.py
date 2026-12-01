@@ -51,8 +51,6 @@ class ReviewContext:
 
 @dataclass(frozen=True)
 class ReviewerStart:
-    """What a reviewer starts with."""
-
     runner: RoleRunner
     message: str
     # The review copy the reviewer runs in.

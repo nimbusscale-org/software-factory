@@ -67,7 +67,9 @@ RUN uv sync --locked
 # reads the label to check it.
 ARG SFE_UID=1000
 LABEL software-factory.sfe-uid=$SFE_UID
-RUN useradd --create-home --uid "$SFE_UID" sfe
+# Other users can go through the workflow's home folder, but not list it, since a role's user
+# works in the working copy the run keeps under it.
+RUN useradd --create-home --uid "$SFE_UID" sfe && chmod 0711 /home/sfe
 
 # A user for each role, with a group and a home folder of its own (TD-32). The workflow's user is
 # in each role's group, so it reads and writes a role's files through the group. The sudo rule
