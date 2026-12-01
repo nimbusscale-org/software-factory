@@ -58,9 +58,10 @@ Do these steps before you change any file, whatever the task:
 
 Don't commit, push or use `gh`. The workflow does that, using the commit message in your result.
 
-When the issue and the docs leave a point open, make the call yourself, and list it in
-`decisions`. That's how the owner sees it and settles it. Don't write your call into a spec, since
-a guess written as a rule looks settled to every later reader.
+When the issue and the docs leave a point open, choose an answer yourself, build it in the code,
+and list it in `decisions`. That's how the owner sees it and settles it. Don't write the answer you
+chose into a spec as a requirement or a decision. Leave the spec silent on that point, since a
+choice written in a spec looks settled to every later reader.
 
 When you write a decision into a spec and neither the issue nor the docs give its reason, leave
 out its Why. Never make up a reason. The doc check then flags the decision for having no Why.
