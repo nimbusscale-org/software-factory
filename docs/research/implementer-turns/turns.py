@@ -19,7 +19,7 @@ COLUMNS = [
     "run_folder", "repo", "issue", "starts", "first_start_turns", "resume_turns",
     "first_start_ended", "calls_before_first_edit", "check_runs", "pr", "pr_first_commit_files",
     "pr_first_commit_additions", "pr_first_commit_deletions", "issue_body_chars",
-    "issue_do_steps", "issue_spec_items",
+    "issue_body_words", "issue_do_steps", "issue_spec_items",
 ]
 WRITES = re.compile(r"write_text|cat >|sed -i|tee ")
 SPEC_ID = re.compile(r"\b(?:FR|TR|TD|AD|CS)-\d+")
@@ -51,11 +51,11 @@ def transcript_stats(path: str) -> tuple[int | None, int]:
     return first_edit, checks
 
 
-def issue_stats(repo: str, issue: str) -> tuple[int, int, int]:
+def issue_stats(repo: str, issue: str) -> tuple[int, int, int, int]:
     body = gh("issue", "view", issue, "--repo", repo, "--json", "body", "-q", ".body")
     do = re.search(r"^## Do\n(.*?)(?=^## |\Z)", body, re.S | re.M)
     steps = len(re.findall(r"^\d+\.", do.group(1), re.M)) if do else 0
-    return len(body), steps, len(set(SPEC_ID.findall(body)))
+    return len(body), len(body.split()), steps, len(set(SPEC_ID.findall(body)))
 
 
 def pr_stats(repo: str, branch: str) -> tuple[str, int | str, int | str, int | str]:

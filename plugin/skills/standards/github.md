@@ -124,22 +124,21 @@ else the implementer gets the factory's default. Its first start does most of th
 the one an issue has to fit. Size an issue to fit the cap the project's runs use: its own, else the
 default. When an issue looks too big for it, the fix is to split the issue, not to raise the cap.
 
-Suggest splitting an issue when two or more of these hold:
+Suggest splitting an issue when either of these holds:
 
-- It changes many files, or more than one layer of the system, such as an image, the scripts, CI
-  and the app's code.
-- Its body is long, with many steps in Do or many spec items in Design and Acceptance criteria.
-- The implementer has to learn how a library or a system works before it can start, such as by
-  reading the library's own code.
+1. Its body is long: more than about 650 words, more than 5 steps in Do, or more than about 10 spec
+   items in Design and Acceptance criteria.
+2. It changes more than one layer of the system, such as an image, the scripts, CI and the app's
+   code.
 
 *Why:* an issue too big for the cap ends the run partway, with no PR. A run that reaches the cap
-is taken as a sign that its issue is too big, not that the cap is too low. The implementer's
-turns go on reading before its first edit, on each file it changes, and on running the checks until
-they pass. Learning a library adds to the reading, and each part of the system adds files. New code
-with little existing code around it takes fewer turns than its size suggests, since there's less to
-read. An issue that meets all three of the signs above can reach the cap before the checks have run
-more than twice. Two signs are enough to suggest a split, since more, smaller issues are better than
-fewer, larger ones.
+is taken as a sign that its issue is too big, not that the cap is too low. Both signs can be seen
+while the issue is written. The files and lines a change touches track the turns too, but the
+implementer chooses them, so they can't be known then. The numbers fit the factory's default cap,
+and come from the factory's own runs. There, they flagged five of the six issues that took more
+than two thirds of the cap, and a few that took much less. One sign is enough, since more, smaller issues are better than fewer, larger
+ones. A long body can still be a small job when the work is new code with little existing code
+around it to read.
 
 When you split an issue, split it so its parts can be done at the same time, where the work
 allows it. One way is a small first issue that sets up what the others build on, such as the types,
