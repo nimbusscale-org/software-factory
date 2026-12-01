@@ -214,7 +214,7 @@ def doc_reviewer_turn(
     return RoleTurn(DOC_REVIEWER, turn, timing)
 
 
-PASSING_MAKEFILE = "setup:\n\t@true\n\ncheck:\n\t@true\n"
+PASSING_MAKEFILE = "setup:\n\t@true\n\ncheck:\n\t@true\n\ntest:\n\t@true\n"
 
 
 @pytest.fixture

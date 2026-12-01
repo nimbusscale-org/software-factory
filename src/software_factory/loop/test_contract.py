@@ -14,7 +14,7 @@ from software_factory.loop.conftest import (
     services,
     start_run,
 )
-from software_factory.loop.contract import ContractError, make
+from software_factory.loop.contract import ContractError, has_target, make
 from software_factory.loop.run import RunRefusedError
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
 
@@ -56,7 +56,7 @@ def test_project_with_a_spec_missing_refuses_the_run(
 def test_project_whose_setup_fails_refuses_the_run(
     remote: Path, author: Path, tmp_path: Path
 ) -> None:
-    makefile = "setup:\n\t@echo 'No package.json'; exit 1\n\ncheck:\n\t@true\n"
+    makefile = "setup:\n\t@echo 'No package.json'; exit 1\n\ncheck:\n\t@true\n\ntest:\n"
     push_files(author, {"Makefile": makefile})
 
     reason = refused_reason(remote, tmp_path)
@@ -69,7 +69,7 @@ def test_project_whose_setup_fails_refuses_the_run(
 def test_project_whose_checks_fail_refuses_the_run(
     remote: Path, author: Path, tmp_path: Path
 ) -> None:
-    makefile = "setup:\n\t@true\n\ncheck:\n\t@seq 1 40; exit 1\n"
+    makefile = "setup:\n\t@true\n\ncheck:\n\t@seq 1 40; exit 1\n\ntest:\n"
     push_files(author, {"Makefile": makefile})
 
     reason = refused_reason(remote, tmp_path)
@@ -82,7 +82,7 @@ def test_project_whose_checks_fail_refuses_the_run(
 def test_make_the_workflow_runs_under_doesnt_reach_the_project(
     remote: Path, author: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    makefile = "setup:\n\t@true\n\ncheck:\n\t@seq 1 40; exit 1\n"
+    makefile = "setup:\n\t@true\n\ncheck:\n\t@seq 1 40; exit 1\n\ntest:\n"
     push_files(author, {"Makefile": makefile})
     monkeypatch.setenv("MAKEFLAGS", "n")
     monkeypatch.setenv("MAKELEVEL", "1")
@@ -98,17 +98,20 @@ def test_make_the_workflow_runs_under_doesnt_reach_the_project(
     "case",
     [
         (
-            "setup:\n\t@mkdir .venv; touch .venv/python\n\ncheck:\n\t@true\n",
+            "setup:\n\t@mkdir .venv; touch .venv/python\n\ncheck:\n\t@true\n\ntest:\n",
             "`make setup` added or changed files that git doesn't ignore: `.venv/`.",
         ),
         # Bug: a path with a space or a letter outside ASCII was named the way git
         # quotes it, as "caf\303\251 notes.txt".
         (
-            "setup:\n\t@touch 'café notes.txt'\n\ncheck:\n\t@true\n",
+            "setup:\n\t@touch 'café notes.txt'\n\ncheck:\n\t@true\n\ntest:\n",
             "files that git doesn't ignore: `café notes.txt`.",
         ),
         (
-            "setup:\n\t@true\n\ncheck:\n\t@echo formatted >> docs/technical-spec.md\n",
+            (
+                "setup:\n\t@true\n\n"
+                "check:\n\t@echo formatted >> docs/technical-spec.md\n\ntest:\n"
+            ),
             (
                 "`make check` added or changed files that git doesn't ignore:"
                 " `docs/technical-spec.md`."
@@ -124,6 +127,62 @@ def test_target_that_leaves_files_git_doesnt_ignore_refuses_the_run(
 
     # FR-38.
     assert reason in refused_reason(remote, tmp_path)
+
+
+@pytest.mark.parametrize(
+    "files",
+    [
+        {"Makefile": "setup:\n\t@true\n\ncheck:\n\t@true\n"},
+        # A folder named for the target, with no rule for it, which make counts as
+        # an up-to-date target.
+        {
+            "Makefile": "setup:\n\t@true\n\ncheck: test\n\t@true\n",
+            "test/test_tiles.py": "def test_tiles() -> None:\n    pass\n",
+        },
+    ],
+)
+def test_project_with_no_test_target_refuses_the_run(
+    remote: Path, author: Path, tmp_path: Path, files: dict[str, str]
+) -> None:
+    push_files(author, files)
+
+    # FR-65.
+    assert "has no `test` target" in refused_reason(remote, tmp_path)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        ("test:\n", True),
+        ("setup check test:\n\t@true\n", True),
+        ("test:: lint\n\t@true\n\nlint:\n", True),
+        ("include more.mk\n", True),
+        ("check: test\n\t@true\n", False),
+        ("test: FILE := all\n\ncheck:\n", False),
+    ],
+)
+def test_test_target_is_found_in_any_of_makes_forms(
+    tmp_path: Path, case: tuple[str, bool]
+) -> None:
+    makefile, found = case
+    (tmp_path / "Makefile").write_text(makefile)
+    (tmp_path / "more.mk").write_text("test:\n\t@touch ran\n")
+
+    # FR-65.
+    assert asyncio.run(has_target("test", tmp_path, "the working copy")) is found
+    assert not (tmp_path / "ran").exists()
+
+
+def test_makefile_make_cant_read_refuses_the_run(
+    remote: Path, author: Path, tmp_path: Path
+) -> None:
+    push_files(author, {"Makefile": "setup:\n\t@true\n  not a rule\n"})
+
+    reason = refused_reason(remote, tmp_path)
+
+    # FR-77: the reason holds make's own error.
+    assert "`make --print-data-base` failed in the working copy" in reason
+    assert "missing separator" in reason
 
 
 def test_setup_that_runs_past_its_time_limit_fails(tmp_path: Path) -> None:
@@ -153,7 +212,10 @@ def test_make_targets_get_no_github_token(
 def test_review_copy_holds_the_environment_setup_builds(
     remote: Path, author: Path, tmp_path: Path
 ) -> None:
-    makefile = "setup:\n\t@echo built > environment\n\ncheck:\n\t@test -f environment\n"
+    makefile = (
+        "setup:\n\t@echo built > environment\n\ncheck:\n\t@test -f environment\n"
+        "\ntest:\n"
+    )
     push_files(author, {"Makefile": makefile, ".gitignore": "environment\n"})
     seen = SeenReviewCopies(tmp_path / "seen")
     seen.folder.mkdir()

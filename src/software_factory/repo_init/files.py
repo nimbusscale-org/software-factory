@@ -64,17 +64,20 @@ jobs:
           github-token: ${{ steps.token.outputs.token }}
 """
 
-# A new repo has no code yet, so there's nothing for these targets to build or check.
-# They pass, so the factory doesn't refuse a run (FR-36, FR-37).
+# A new repo has no code yet, so there's nothing for these targets to build, check or
+# test. They pass, so the factory doesn't refuse a run (FR-36, FR-37, FR-65).
 NEW_MAKEFILE = """\
 # The software factory runs these targets on this repo. setup builds the project's
-# environment, and check runs the project's checks. Each does nothing until the
-# project gives it commands.
-.PHONY: setup check
+# environment, and check runs the project's checks. test runs the project's tests, or
+# only one file's with `make test FILE=<path>`, and check runs every test it runs.
+# Each does nothing until the project gives it commands.
+.PHONY: setup check test
 
 setup:
 
 check:
+
+test:
 """
 
 
@@ -105,10 +108,11 @@ def file_changes(repo: Path, templates: Path) -> list[FileChange]:
             text = read_template(templates / Path(path).name)
             changes.append(FileChange(path, text, f"{path} is missing. It gets added."))
     if not (repo / MAKEFILE).exists():
-        # Meets FR-59.
+        # Meets FR-102.
         line = (
-            f"{MAKEFILE} is missing. It gets added, with setup and check targets. Its"
-            " check target does nothing until the project gives it its checks."
+            f"{MAKEFILE} is missing. It gets added, with setup, check and test targets."
+            " Its check target does nothing until the project gives it its checks, and"
+            " its test target does nothing until the project gives it its tests."
         )
         changes.append(FileChange(MAKEFILE, NEW_MAKEFILE, line))
     return [change for change in changes if change is not None]
