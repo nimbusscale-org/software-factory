@@ -1301,6 +1301,18 @@ eval` loads no CLAUDE.md, so `run-docs-evals.sh` also copies the same text into 
 - Decided in: #67.
 - Likely home: `TD`.
 
+**Role evals are pytest tests with the factory's own judge helper. They use no eval framework,
+such as Inspect AI or DeepEval.**
+- Why: a role's model calls happen inside the `claude` process the Agent SDK starts, in the SFE,
+  where neither framework can see them. That rules out the features each is for: Inspect AI's agent
+  bridge, Claude Code agent and cost tracking, and DeepEval's tracing. What's left in both is
+  running each case several times, asking a judge about each grader, and saving the results, which
+  is a small helper on top of the existing pytest setup. Neither compares two eval runs locally,
+  which the factory needs. Inspect AI's log viewer is the one thing given up. Joe agreed with this
+  reading of `docs/research/eval-frameworks.md`.
+- Decided in: #175.
+- Likely home: `TD`.
+
 ## Issue checker
 
 **The issue checker checks that each requirement the issue asks for is clear enough to write as a
