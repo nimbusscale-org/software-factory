@@ -1366,9 +1366,9 @@ confirmed yet.**
 such as the test standards, is a purpose reviewer's finding. A spec or a code comment that breaks
 the doc standards is the doc reviewer's finding. The review rubric's labels decide whether either
 finding goes to the implementer, who fixes it or declines it. A new choice that nothing settles is
-the decision reviewer's. It flags the choice for the owner, and it doesn't go back to the
-implementer. Until the decision reviewer is built, the doc reviewer flags such a choice in a spec
-as V2. The two reviewers stay separate.**
+the decision reviewer's. It decides which such choices go to the owner, and none goes back to
+the implementer. Until the decision reviewer is built, the doc reviewer flags such a choice in a
+spec as V2. The two reviewers stay separate.**
 - Why: a rule that's written down settles what the work should do, so the implementer can fix
   the work without the owner. A new choice is settled only by the owner. If the implementer and a
   reviewer pass it back and forth, one agent's guess replaces another's, and it still isn't
@@ -1381,13 +1381,35 @@ as V2. The two reviewers stay separate.**
 - Decided in: an interactive session that reviewed #160's decisions on open points.
 - Likely home: `FR`, with the decision reviewer and the purpose reviewer (#141).
 
-**Whether the decision reviewer finds new choices on its own, works from the implementer's list of
-decisions on open points (FR-20), or does both, isn't decided yet.**
-- Why it matters: the ideation doc has the decision reviewer find choices from the diff, the issue
-  and the docs, without the implementer's reasons. Working that way, it also catches choices the
-  implementer made without listing them. The implementer's list names the choices it knew it was
-  making, with what was unclear.
-- Raised in: the same session. It's settled when the decision reviewer is designed.
+**The decision reviewer gets the implementer's decisions on open points (FR-20) and each finding
+to check that the run's reviews raised. For each finding to check, it decides whether one of the
+implementer's decisions settles it, and whether that decision is reasonable. Only a finding to
+check that no reasonable decision settles puts the issue in Needs attention. Until the decision
+reviewer is built, every finding to check puts the issue in Needs attention (FR-29), and the owner
+settles each one.**
+- Why: Joe relies on Needs attention to tell him when an issue needs him, and doesn't review every
+  PR. A finding to check stops the issue, and the owner has to work it out in a session. Often the
+  implementer has already made the call: it settles an open point with a decision, and the doc
+  reviewer, which can't make a decision, raises the same point as V2. Joe can't think of a case
+  where he disagreed with the implementer's decisions. Neither side can settle it alone: the
+  implementer would be judging its own choice, and the doc reviewer can't choose. The decision
+  reviewer is the third agent, outside both. For example, in a run that locked an issue's
+  acceptance tests, both findings to check were choices the implementer had already listed under
+  "Decisions on open points", and Joe accepted both as they were. The issue still went to Needs
+  attention.
+- Rejected: sending each finding to check back to the implementer first, to settle with a decision
+  or send on to the owner. The implementer could settle a point it should have sent on.
+- Decided in: an interactive session reviewing the factory's runs on #199 and #200 (PRs #230 and
+  #231).
+- Likely home: `FR`.
+
+**Whether the decision reviewer also finds new choices on its own, from the diff, the issue and the
+docs, isn't decided yet.**
+- Why it matters: the ideation doc has the decision reviewer find choices that way, without the
+  implementer's reasons. Working that way, it also catches choices the implementer made without
+  listing them and that no reviewer raised.
+- Raised in: an interactive session that reviewed #160's decisions on open points. It's settled
+  when the decision reviewer is designed.
 - Likely home: `FR`.
 
 ## The factory board
