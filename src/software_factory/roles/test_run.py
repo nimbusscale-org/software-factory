@@ -352,3 +352,28 @@ def test_role_gets_the_factory_plugin_and_only_its_standards_skill(
     assert options.skills == ["software-factory:standards"]
     skill_rules = [rule for rule in options.allowed_tools if rule.startswith("Skill")]
     assert skill_rules == ["Skill(software-factory:standards)"]
+
+
+@pytest.mark.parametrize(
+    "definition",
+    [
+        IMPLEMENTER,
+        quality_reviewer(UNCOMMITTED_CHANGES),
+        doc_reviewer(UNCOMMITTED_CHANGES),
+    ],
+)
+def test_role_gets_the_task_list_tools(
+    definition: RoleDefinition[ResultModel],
+) -> None:
+    fake = FakeQuery([[]])
+
+    with pytest.raises(RoleFailedError):
+        asyncio.run(
+            RoleRunner(fake).start(definition, "Do the work.", WORKING_COPY, USER)
+        )
+
+    [options] = fake.options
+    task_list_tools = {"TaskCreate", "TaskUpdate", "TaskList", "TaskGet"}
+    # TR-36: the standards tell every role to copy a checklist into its task list.
+    assert task_list_tools <= set(options.tools or [])
+    assert task_list_tools <= set(options.allowed_tools)

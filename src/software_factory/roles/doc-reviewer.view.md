@@ -8,12 +8,12 @@ Thinking: `{"type": "adaptive", "display": "summarized"}`.
 
 ## Tools
 
-`Read`, `Grep`, `Glob`, `Bash`, `Skill`
+`Read`, `Grep`, `Glob`, `Bash`, `Skill`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`
 
 ## Permission rules
 
 - Permission mode: `dontAsk`.
-- Allowed: `Read`, `Grep`, `Glob`, `Bash(git diff:*)`, `Bash(python3 /factory/plugin/skills/standards/check_docs.py:*)`, `Skill(software-factory:standards)`.
+- Allowed: `Read`, `Grep`, `Glob`, `Bash(git diff:*)`, `Bash(python3 /factory/plugin/skills/standards/check_docs.py:*)`, `Skill(software-factory:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`.
 - Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`.
 - Shell: a PreToolUse hook refuses every command but `git diff`, `python3 /factory/plugin/skills/standards/check_docs.py`.
 
