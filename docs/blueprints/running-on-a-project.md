@@ -248,31 +248,99 @@ The spec changes this phase makes:
 
 ## Phase 5. A user for each role
 
-Each role runs as a Linux user of its own in the SFE, and the workflow runs as another. The
-operating system then keeps each role to its own files, which a role's tool permissions can't do
-for its shell.
+With TD-32, the operating system keeps each role in the SFE to its own files, which a role's
+tool permissions can't do for its shell.
 
 - **The GitHub token.** A role's user can't read the workflow's process, so its shell can't read
   the token from the workflow's environment.
 - **The copies.** The implementer's user can write the working copy, and can't write any review
-  copy. The quality reviewer's user can write its review copy, and can't write the working copy.
+  copy. Each reviewer's user can write only its own review copy, and can't read the working copy,
+  since its git history holds the implementer's commit messages (TR-21).
 - **The factory.** No role's user can write anything under `/factory`.
-- **The workflow** can read and commit the files the implementer writes, and makes each review copy
-  so the quality reviewer's user can work in it.
 - **The sessions.** Each role's user has a home folder of its own, which holds that role's Claude
   Code config and sessions. The implementer always runs as the same user, so it can resume its
   session each round (TD-3).
 
-The Agent SDK starts Claude Code as a child of the workflow, with no option to start it as another
-user. It does let the workflow name the Claude Code command to run. So that command is a small
-script that switches to the role's user, then starts Claude Code.
+This holds for the review command too. Its reviewers run as the same users as in a run.
 
-The spec changes this phase makes:
+### Switching users
 
-- A new `TD`: each role runs as a Linux user of its own, which meets AD-7, TR-21 and TR-22. *Why:*
-  a role's shell can run any command its tool permissions allow, and the operating system's file
-  and process permissions are what stop it reading or changing what isn't its own.
-- AD-7's accepted gap is deleted.
+The workflow runs as the SFE's user, `sfe`, whose user ID is the owner's (run-sfe.sh checks it).
+It never runs as root. One `sudo` rule lets it run commands as each role's user, and as no other
+user. *Why:* the workflow then can't change anything in the SFE beyond what its own user and the
+role users can, and the files it writes in the run folder stay the owner's on the host machine.
+
+The workflow names the Claude Code command the Agent SDK runs, through the SDK's `cli_path`. That
+command is a small script that uses the `sudo` rule to switch to the role's user, and starts
+Claude Code with a clean environment that holds only what the role needs. The SDK's own `user`
+option isn't used. It needs the workflow to run as root, it leaves the role in root's group, and
+it hands the role the workflow's whole environment.
+
+### Users and groups
+
+Each role has a user and a group of its own: the implementer, the quality reviewer and the doc
+reviewer. The workflow's user is in each role's group. The workflow reads and writes a role's
+files through that group, and needs `sudo` only to run a command as the role's user.
+
+- **The working copy** belongs to the implementer's user and group, and gives other users no
+  access. The workflow reads it through the group. Git refuses to work in a repo another user
+  owns, so the implementer's user makes the working copy, from a clone the workflow makes with the
+  GitHub token in a folder of its own.
+- **A review copy** belongs to the workflow's user, with the reviewer's group, and the group can
+  write it. The reviewer's user works in it through the group.
+- **Reading the implementer's commits.** To build a review copy, or to push, the workflow reads
+  the working copy's commits through a repo of its own, with git's alternates file. It never runs
+  git in the working copy as its own user, since the implementer can write that repo's git config,
+  and git runs the commands that config names.
+
+*Accepted gap:* a role can take the group's access away from a file it owns, such as with
+`chmod 600`, and some tools make files that way. The workflow then can't read the file, and the
+job fails with an error. Nothing leaks, so the factory accepts it.
+
+### The project's code
+
+TD-33 keeps the project's code from running as the workflow's user. In a run, the implementer's
+user runs the project setup and the project checks in the working copy, the acceptance tests, and
+each commit in the working copy, since git runs the hooks and filters the repo names. The quality
+reviewer's user runs the project setup in its review copy.
+
+### Transcripts
+
+Each role's Claude Code writes its transcripts in its own home folder, readable only by the role's
+user. So the workflow gets them through the Agent SDK's `session_store` option, with the `"eager"`
+flush. The SDK hands the workflow each new transcript line within a fraction of a second of Claude
+Code writing it, for the role's session and each of its subagents. The workflow writes the lines
+into the run folder itself, so they're the owner's on the host machine (FR-40, FR-91).
+
+The store gets only transcript lines. Claude Code writes a long tool output to a file of its own,
+in the session's `tool-results` folder, and the transcript line keeps only a preview of it: the
+first 2 KB, plus the first 30,000 characters of the output for the role's own commands. The end of
+a long test run, where its failures are, is in the file alone. So when each role session ends, the
+workflow copies the session's `tool-results` folder into the run folder, as the role's user,
+through the `sudo` rule. The store also leaves out Claude Code's log lines of its own API
+requests, which aren't part of the conversation.
+
+The SDK mirrors a session's lines until its stream ends, which can be after the first result, such
+as when a subagent runs in the background. The workflow already reads each role's stream to its
+end.
+
+### Testing it
+
+A run's SFE is built from main, so it has no role users, and a run can't build an image or start
+an SFE. So the tests split in two:
+
+- **Tests a run can pass,** of the workflow's code with no role users: the Claude Code command is
+  the script that switches users, the session store writes each line it gets into the run folder,
+  the copy of `tool-results` runs as the role's user, and each copy gets the right group and
+  access.
+- **Tests that need the new image,** with a pytest marker of their own, which `make check` leaves
+  out, as it does the `claude` marker. They check each point at the top of this phase in a real
+  SFE. After the run's PR opens, the session that started the run builds the image from the PR's
+  branch and runs them with `tools/test-in-sfe.sh`, before the PR merges.
+
+### Spec changes
+
+This phase adds TD-32 and TD-33, and deletes AD-7's accepted gap.
 
 ## Outside this blueprint
 
