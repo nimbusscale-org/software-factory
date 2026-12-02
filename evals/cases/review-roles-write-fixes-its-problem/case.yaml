@@ -6,5 +6,6 @@ description: |
 tags: [write, review-roles]
 default: skill
 skill:
+  runs: 1
   model: opus
   max_turns: 40

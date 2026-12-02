@@ -6,4 +6,5 @@ description: |
 tags: []
 default: role
 role:
+  runs: 1
   name: quality-reviewer
