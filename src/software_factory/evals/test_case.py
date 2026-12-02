@@ -87,7 +87,7 @@ def test_case_with_skill_runs_and_role_runs_loads_each(tmp_path: Path) -> None:
     assert (case.skill.model, case.skill.max_turns) == ("opus", 40)
     assert case.role.reviewer.name == QUALITY_REVIEWER
     assert case.role.issue_body == "## Why\n\nTotals.\n"
-    # TD-50: each kind of run runs 3 times when its case.yaml doesn't say.
+    # Each kind of run runs 3 times when its case.yaml doesn't say.
     assert (case.skill.runs, case.role.runs) == (3, 3)
     # TD-51.
     assert case.skill.graders == (
@@ -143,6 +143,10 @@ def test_skill_runs_graders_of_each_type_load(tmp_path: Path) -> None:
                 "---\ntype: regex\ntarget: last_message\nmatch: not_contains\n"
                 "flags: m\n---\n\n^FR-\\d+\n"
             ),
+            "graders/skill/05-token.md": (
+                "---\ntype: regex\ntarget: last_message\nmatch: contains\n---\n\n"
+                "room 5 \n"
+            ),
         },
     )
 
@@ -156,7 +160,7 @@ def test_skill_runs_graders_of_each_type_load(tmp_path: Path) -> None:
         "01-spec.md", spec, "The spec has a Why."
     )
     # TD-53.
-    assert case.skill.graders[1:] == (
+    assert case.skill.graders[1:4] == (
         ToolUsedGrader(
             "02-loads.md",
             "Skill",
@@ -172,6 +176,10 @@ def test_skill_runs_graders_of_each_type_load(tmp_path: Path) -> None:
             "not_contains",
             re.compile(r"^FR-\d+", re.MULTILINE),
         ),
+    )
+    # Bug: a regex grader's pattern lost the spaces at its ends.
+    assert case.skill.graders[4] == RegexGrader(
+        "05-token.md", "last_message", "contains", re.compile("room 5 ")
     )
 
 
@@ -253,7 +261,7 @@ def test_case_that_doesnt_fit_the_format_fails_and_names_the_file(
 ) -> None:
     folder = write_case(tmp_path / "limits", {"place-files.sh": PLACE_FILES, **files})
 
-    # TD-50, TD-51: a case that doesn't fit the format fails to load, and says where.
+    # A case that doesn't fit the format fails to load, and the error names the file.
     with pytest.raises(EvalCaseError, match=error):
         load_case(folder)
 
@@ -264,4 +272,6 @@ def test_every_eval_case_in_the_repo_loads() -> None:
     cases = find_cases(folder)
 
     # TD-50: each folder in evals/cases/ is an eval case in the format.
-    assert sorted(c.folder for c in cases) == sorted(folder.iterdir())
+    assert sorted(c.folder for c in cases) == sorted(
+        p for p in folder.iterdir() if p.is_dir()
+    )

@@ -145,10 +145,13 @@ def read_skill_grader(path: Path) -> SkillGrader:
         case ToolUsedFrontMatter():
             return tool_used_grader(path, grader, body)
         case RegexFrontMatter():
-            if not body:
+            # Only line breaks are stripped, since spaces at a pattern's ends are
+            # part of what it matches.
+            text = body.strip("\n")
+            if not text.strip():
                 message = f"{path} has no pattern after its front matter."
                 raise EvalCaseError(message)
-            pattern = compiled(path, body, grader.flags)
+            pattern = compiled(path, text, grader.flags)
             return RegexGrader(path.name, grader.target, grader.match, pattern)
 
 
@@ -169,12 +172,12 @@ def tool_used_grader(
         input_match=input_match,
         min=grader.min,
         max=grader.max,
-        statement=body,
+        statement=body.strip(),
     )
 
 
 def split_grader(path: Path) -> tuple[object, str]:
-    """The grader's front matter, as YAML loads it, and its body, stripped."""
+    """The grader's front matter, as YAML loads it, and its body."""
     lines = path.read_text(encoding="utf-8").split("\n")
     if lines[0] != FRONT_MATTER_LINE or FRONT_MATTER_LINE not in lines[1:]:
         message = f"{path} has no front matter between two {FRONT_MATTER_LINE} lines."
@@ -185,14 +188,15 @@ def split_grader(path: Path) -> tuple[object, str]:
     except yaml.YAMLError as error:
         message = f"{path} has front matter that isn't valid YAML: {error}"
         raise EvalCaseError(message) from error
-    return front_matter, "\n".join(lines[end + 1 :]).strip()
+    return front_matter, "\n".join(lines[end + 1 :])
 
 
 def statement_of(path: Path, body: str) -> str:
-    if not body:
+    statement = body.strip()
+    if not statement:
         message = f"{path} has no statement after its front matter."
         raise EvalCaseError(message)
-    return body
+    return statement
 
 
 def compiled(path: Path, pattern: str, flags: str | None) -> re.Pattern[str]:
