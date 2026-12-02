@@ -1,5 +1,7 @@
 scratch/
-evals/*/results/
+evals/docs/results/
+evals/roles/scratch/
+evals/roles/transcripts/
 
 
 # Byte-compiled / optimized / DLL files
