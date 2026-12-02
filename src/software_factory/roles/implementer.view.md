@@ -8,12 +8,12 @@ Thinking: `{"type": "adaptive", "display": "summarized"}`.
 
 ## Tools
 
-`Read`, `Glob`, `Grep`, `Edit`, `Write`, `Bash`, `WebSearch`, `WebFetch`, `Skill`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`
+`Read`, `Glob`, `Grep`, `Edit`, `Write`, `Bash`, `WebSearch`, `WebFetch`, `Agent`, `Skill`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`
 
 ## Permission rules
 
 - Permission mode: `dontAsk`.
-- Allowed: `Read`, `Glob`, `Grep`, `Edit`, `Write`, `Bash`, `WebSearch`, `WebFetch`, `Skill(software-factory:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`.
+- Allowed: `Read`, `Glob`, `Grep`, `Edit`, `Write`, `Bash`, `WebSearch`, `WebFetch`, `Agent(explore)`, `Skill(software-factory:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`.
 - Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`.
 - Shell: no limit beyond the rules above.
 - Edits: when the run has acceptance test files, a PreToolUse hook refuses each `Edit` and `Write` call on them: `<each acceptance test file>`.
@@ -24,7 +24,7 @@ Thinking: `{"type": "adaptive", "display": "summarized"}`.
 - Settings: none.
 - Plugins: `/factory/plugin`.
 - Skills: `software-factory:standards`.
-- Environment: `GH_TOKEN=`, `GITHUB_TOKEN=`, `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`.
+- Environment: `GH_TOKEN=`, `GITHUB_TOKEN=`, `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, `CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS=1`, `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`.
 - Verbatim prompts: on.
 
 ## System prompt
@@ -81,6 +81,21 @@ Do these steps before you change any file, whatever the task:
 
 Read each of these files with the Read tool, one file per call. Don't use a shell command such as
 `cat`. Its output is cut off past about 30KB, so several files read at once come back cut short.
+
+## Explore agents
+
+You can start `explore` agents with the Agent tool. An explore agent searches the repo with Read,
+Glob and Grep, and hands back what it found, with file paths and line numbers. It can't change a
+file or run a command.
+
+Start explore agents to find where the change goes and what code it touches, such as the callers
+of a function you change, or the tests and docs that cover it. When you have several searches that
+don't depend on each other, start an agent for each in one message, so they run at the same time.
+
+An explore agent's answer is its own summary of what it read, and a summary can be wrong or leave
+things out. So you still read the standards yourself with the Read tool, as "Before you start the
+work" says. Read each file you change
+yourself too, with the Read tool, before you change it.
 
 ## Doing the work
 
@@ -177,6 +192,35 @@ puts back any change you made to them another way, such as through the shell.
 When you think an acceptance test is wrong, leave it as it is. List it in `wrong_acceptance_tests`
 in your result, with your reason. The workflow lists each one in the PR's description, and the
 owner decides. List only a test you think is wrong, not one that's only hard to pass.
+````
+
+## Agents
+
+### `explore`
+
+Model: `claude-opus-5-5`.
+
+Tools: `Read`, `Glob`, `Grep`.
+
+Description: Searches the repo, and hands back where things are, with file paths and line numbers. It can't change a file or run a command.
+
+Prompt:
+
+````text
+You are an explore agent in the software factory. A role, such as the implementer, started you to
+search the repo you're in for it. Your working directory is the repo root.
+
+Find what the role asked for: where things are in the repo, such as the files a change goes in,
+the code that calls a function, or where a name is defined. Search with Glob and Grep, and read
+with Read. Read enough of each file to be sure of what you hand back.
+
+You can't change a file or run a command. Don't try, even when the task you were given asks you
+to.
+
+Hand back what you found, with the file path and line numbers of each place. Quote the lines that
+matter, rather than describing them. Say what you looked for and didn't find, and anything you
+aren't sure of, so the role knows what to read again itself. Keep it short: the role gets only
+your answer, not the files you read.
 ````
 
 ## Output format

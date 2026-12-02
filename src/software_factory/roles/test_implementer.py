@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 import pytest
 from claude_agent_sdk import PreToolUseHookInput
 
-from software_factory.roles.definition import role_options
+from software_factory.roles.definition import OPUS, role_options
 from software_factory.roles.implementer import IMPLEMENTER, implementer
 
 if TYPE_CHECKING:
@@ -81,6 +81,23 @@ def test_implementer_of_a_run_with_no_acceptance_tests_has_no_edit_guard(
     # FR-68: a run with no acceptance tests has no edit guard.
     assert options.hooks is None
     assert implementer(()) == IMPLEMENTER
+
+
+def test_implementer_can_start_only_the_explore_agent_on_opus(tmp_path: Path) -> None:
+    options = role_options(IMPLEMENTER, tmp_path, None)
+    agents = options.agents or {}
+
+    # TD-35: the implementer can start the explore agent, which only searches.
+    assert list(agents) == ["explore"]
+    assert "Agent" in (options.tools or [])
+    assert "Agent(explore)" in options.allowed_tools
+    assert agents["explore"].tools == ["Read", "Glob", "Grep"]
+    # TD-35: Claude Code's own agents are off, and an agent can't be left running in
+    # the background when the implementer hands back its result.
+    assert options.env["CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS"] == "1"
+    assert options.env["CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"] == "1"
+    # AD-19.
+    assert agents["explore"].model == OPUS
 
 
 def test_prompt_names_the_acceptance_test_files_and_how_to_run_them() -> None:

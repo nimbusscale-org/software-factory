@@ -48,6 +48,21 @@ Do these steps before you change any file, whatever the task:
 Read each of these files with the Read tool, one file per call. Don't use a shell command such as
 `cat`. Its output is cut off past about 30KB, so several files read at once come back cut short.
 
+## Explore agents
+
+You can start `explore` agents with the Agent tool. An explore agent searches the repo with Read,
+Glob and Grep, and hands back what it found, with file paths and line numbers. It can't change a
+file or run a command.
+
+Start explore agents to find where the change goes and what code it touches, such as the callers
+of a function you change, or the tests and docs that cover it. When you have several searches that
+don't depend on each other, start an agent for each in one message, so they run at the same time.
+
+An explore agent's answer is its own summary of what it read, and a summary can be wrong or leave
+things out. So you still read the standards yourself with the Read tool, as "Before you start the
+work" says. Read each file you change
+yourself too, with the Read tool, before you change it.
+
 ## Doing the work
 
 1. Do the work the issue asks for. Its Design section lists what the work has to follow, and its

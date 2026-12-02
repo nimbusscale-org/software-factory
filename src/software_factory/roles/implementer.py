@@ -10,6 +10,7 @@ from software_factory.roles.definition import (
     RoleDefinition,
     read_prompt,
 )
+from software_factory.roles.explore import EXPLORE, EXPLORE_AGENT
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -148,8 +149,12 @@ IMPLEMENTER = RoleDefinition(
     model=OPUS,
     effort="high",
     prompt=read_prompt("implementer.md"),
-    tools=IMPLEMENTER_TOOLS,
-    allowed_rules=IMPLEMENTER_TOOLS,
+    # Agent starts explore agents, which find where the change goes and what code it
+    # touches (TD-35).
+    tools=(*IMPLEMENTER_TOOLS, "Agent"),
+    # Agent(explore) lets it start only the explore agent.
+    allowed_rules=(*IMPLEMENTER_TOOLS, f"Agent({EXPLORE})"),
+    agents={EXPLORE: EXPLORE_AGENT},
     turn_cap=factory_config().settings.turn_caps.implementer,
     result_model=ImplementerResult,
     aborts_job=stopped_reason,
