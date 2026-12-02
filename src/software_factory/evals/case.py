@@ -15,7 +15,7 @@ from software_factory.evals.graders import (
     read_role_graders,
     read_skill_graders,
 )
-from software_factory.github.pull_request import NumberedFinding
+from software_factory.github.review_findings import NumberedFinding
 from software_factory.loop.reviewers import REVIEWERS, Reviewer
 from software_factory.loop.rounds import GIVEN_MARKS
 

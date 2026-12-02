@@ -88,7 +88,9 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
 - `reviews.jsonl`, with a line for each review: its `round_number`, which is 1 for the review
   command, the reviewer, the `result` the reviewer handed back, and `finding_ids`, which maps the
   ID the workflow gave each finding to where the finding is in the result, as a JSON Pointer such
-  as `/findings/0`.
+  as `/findings/0`. A fact check's line has `checker` in place of `reviewer`, the `result` the fact
+  checker handed back, which names each finding by its ID, and `reviewers`, which maps the ID of
+  each finding it was given to the reviewer the finding came from.
 - `run.json`, with the factory version, the image, the arguments and the time the run started.
 - `factory-changes.diff`, for a run with `--factory`, with the checkout's changes not committed,
   new files included. A PR's commits stay on GitHub under `refs/pull/<number>/head` after a squash

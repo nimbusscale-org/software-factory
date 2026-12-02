@@ -8,13 +8,13 @@ from software_factory.github.api import GitHubError
 from software_factory.github.fake_github import REPO, FakeGitHub, FakeIssue
 from software_factory.github.issue import read_issue
 from software_factory.github.pull_request import (
-    NumberedFinding,
     OpenedPullRequestError,
     RunRecord,
     description,
     open_pull_request,
     review_comment,
 )
+from software_factory.github.review_findings import NumberedFinding
 from software_factory.loop.findings import quality_reviewer_findings
 from software_factory.roles.implementer import (
     Decision,
@@ -105,6 +105,7 @@ def record(*findings: NumberedFinding) -> RunRecord:
         last_result=LAST_RESULT,
         declined=[DeclinedFinding(finding_id="R1-2", reason="It reads better.")],
         findings=findings,
+        fact_dropped=[],
         given=frozenset({"R1-1", "R1-2"}),
         reviewers="the quality reviewer and the doc reviewer",
         passed_before=None,
@@ -259,8 +260,8 @@ def test_comment_names_the_reviewer_of_each_finding() -> None:
 def test_comment_says_none_for_an_empty_list() -> None:
     comment = review_comment(record(IMPORTANT))
 
-    # FR-25, FR-30.
-    assert comment.count("None.") == 2
+    # FR-25, FR-30, FR-115.
+    assert comment.count("None.") == 3
 
 
 def test_pr_gets_the_review_comment() -> None:

@@ -1,15 +1,26 @@
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING
 
 from software_factory.github.api import GitHubError, GraphQL, Reply, Repo, ask
 from software_factory.github.board import Moment, move_issue
 from software_factory.github.issue import Issue, post_comment
+from software_factory.github.review_findings import (
+    MARK_NAMES,
+    not_given,
+    to_check,
+    where,
+    with_article,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Collection, Sequence
 
     from pydantic import JsonValue
 
+    from software_factory.github.review_findings import (
+        NumberedFinding,
+        ReviewerFinding,
+    )
     from software_factory.roles.implementer import DeclinedFinding, ImplementerResult
 
 READ_REPO = """
@@ -34,41 +45,6 @@ mutation CreatePullRequest(
 NONE = "None."
 
 
-# Meets FR-82.
-type Mark = Literal["important", "pre_existing", "nit", "to_check"]
-
-
-@dataclass(frozen=True)
-class ReviewerFinding:
-    """A finding from any reviewer, in the one shape the workflow uses for them all.
-
-    Each reviewer's result schema stays its own, so that no role has a field it
-    doesn't fill in (CS-8).
-    """
-
-    # The reviewer the finding came from, which the PR's comment names (FR-62).
-    reviewer: str
-    file: str
-    line: int
-    label: str
-    mark: Mark
-    # What the PR's comment and its description give for the finding. For a finding
-    # to check, it says what the owner checks (FR-30).
-    problem: str
-    # Each part the implementer and the reviewer's later rounds get after the
-    # problem, in order, as its heading and its text.
-    details: tuple[tuple[str, str], ...]
-    # Where the finding is in what the reviewer handed back, as a JSON Pointer, such
-    # as `/findings/0`. The run folder's review list keeps it with the finding's ID.
-    in_result: str
-
-
-@dataclass(frozen=True)
-class NumberedFinding:
-    finding_id: str
-    finding: ReviewerFinding
-
-
 @dataclass(frozen=True)
 class FailingFile:
     """An acceptance test file whose tests fail."""
@@ -90,6 +66,10 @@ class RunRecord:
     declined: Sequence[DeclinedFinding]
     # From every round.
     findings: Sequence[NumberedFinding]
+    # Each finding to check the fact checker made a dropped candidate, from every
+    # round. None of them is in `findings`, since each counts as its review's dropped
+    # candidate (FR-113).
+    fact_dropped: Sequence[NumberedFinding]
     given: frozenset[str]
     # Every reviewer that reviewed the work, named in a sentence, such as "the quality
     # reviewer and the doc reviewer".
@@ -106,22 +86,6 @@ class RunRecord:
 
     def to_check(self) -> list[NumberedFinding]:
         return to_check(self.findings)
-
-
-def not_given(
-    findings: Sequence[NumberedFinding], given: Collection[str]
-) -> list[NumberedFinding]:
-    """Meets FR-25."""
-    return [
-        numbered
-        for numbered in findings
-        if numbered.finding.mark in {"nit", "pre_existing"}
-        and numbered.finding_id not in given
-    ]
-
-
-def to_check(findings: Sequence[NumberedFinding]) -> list[NumberedFinding]:
-    return [n for n in findings if n.finding.mark == "to_check"]
 
 
 class BranchRef(Reply):
@@ -298,7 +262,7 @@ def review_comment(record: RunRecord) -> str:
     return (
         f"The factory's reviewers, {record.reviewers}, reviewed the run's work in each"
         " round.\n\n"
-        + findings_comment(record.findings, record.given)
+        + findings_comment(record.findings, record.given, record.fact_dropped)
         + acceptance_comment(record)
     )
 
@@ -338,21 +302,25 @@ def waits_on_owner(record: RunRecord, pull_request: PullRequest) -> str:
 def findings_comment(
     findings: Sequence[NumberedFinding],
     given: Collection[str],
+    fact_dropped: Sequence[NumberedFinding],
     author: str = "the implementer",
 ) -> str:
     """The lists of a comment on a PR. Says None. for a list that has nothing in it.
 
-    `given` holds the IDs of the findings that `author` got. Meets FR-25, FR-30 and
-    FR-62.
+    `given` holds the IDs of the findings that `author` got, and `fact_dropped` each
+    finding the fact checker made a dropped candidate. Meets FR-25, FR-30, FR-62,
+    FR-115 and FR-118.
     """
     not_given_lines = [
         f"- **{n.finding_id}**, a {MARK_NAMES[n.finding.mark]} from the"
         f" {n.finding.reviewer}, {where(n.finding)}: {indent(n.finding.problem)}"
+        + fact_check_evidence(n.finding)
         for n in not_given(findings, given)
     ]
     sections = {
         f"Nits and pre-existing findings {author} didn't get": not_given_lines,
         "Findings to check": to_check_lines(findings),
+        "Findings the fact checker settled": fact_checked_lines(findings, fact_dropped),
     }
     return (
         "\n\n".join(
@@ -366,21 +334,48 @@ def findings_comment(
 def to_check_lines(findings: Sequence[NumberedFinding]) -> list[str]:
     return [
         f"- **{n.finding_id}**, from the {n.finding.reviewer}, {where(n.finding)}:"
-        f" {indent(n.finding.problem)}"
+        f" {indent(n.finding.problem)}" + fact_check_evidence(n.finding)
         for n in to_check(findings)
     ]
 
 
-MARK_NAMES: dict[Mark, str] = {
-    "important": "important finding",
-    "pre_existing": "pre-existing finding",
-    "nit": "nit",
-    "to_check": "finding to check",
-}
+def fact_checked_lines(
+    findings: Sequence[NumberedFinding], fact_dropped: Sequence[NumberedFinding]
+) -> list[str]:
+    """Each finding the fact checker marked, then each one it made a dropped
+    candidate, with the label it gave it (FR-115).
+    """
+    outcomes = [
+        (n, check, with_article(MARK_NAMES[n.finding.mark]))
+        for n in findings
+        if (check := n.finding.fact_check) is not None
+    ]
+    outcomes.extend(
+        (n, check, "a dropped candidate")
+        for n in fact_dropped
+        if (check := n.finding.fact_check) is not None
+    )
+    return [
+        f"- **{numbered.finding_id}**, from the {numbered.finding.reviewer},"
+        f" {where(numbered.finding)}, labeled {check.reviewer_label} by its review and"
+        f" {numbered.finding.label} by the fact checker, which made it {outcome}:"
+        f" {indent(numbered.finding.problem)}\n\n"
+        f"  Why the fact checker's label fits: {indent(check.label_reason)}"
+        + fact_check_evidence(numbered.finding)
+        for numbered, check, outcome in outcomes
+    ]
 
 
-def where(finding: ReviewerFinding) -> str:
-    return f"`{finding.file}:{finding.line}`"
+EVIDENCE_HEADING = "What the fact checker ran or read, and what that showed"
+
+
+def fact_check_evidence(finding: ReviewerFinding) -> str:
+    """The fact checker's evidence, as a paragraph of a list item, or empty when the
+    fact checker didn't settle the finding (FR-118).
+    """
+    if finding.fact_check is None:
+        return ""
+    return f"\n\n  {EVIDENCE_HEADING}: {indent(finding.fact_check.evidence)}"
 
 
 def indent(text: str) -> str:

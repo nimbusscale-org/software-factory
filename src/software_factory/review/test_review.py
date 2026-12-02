@@ -228,7 +228,7 @@ def test_posts_the_rest_of_the_review_on_the_pr(author: Path, remote: Path) -> N
     start_review(github, roles, remote)
 
     [comment] = github.comments[PR_ID]
-    not_given, to_check = comment.split("## ")[1:]
+    not_given, to_check, _ = comment.split("## ")[1:]
     # FR-49.
     assert "R1-3" in not_given
     assert "R1-1" not in not_given

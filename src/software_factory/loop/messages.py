@@ -1,12 +1,14 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from software_factory.github.pull_request import MARK_NAMES, where
+from software_factory.github.pull_request import EVIDENCE_HEADING
+from software_factory.github.review_findings import MARK_NAMES, where, with_article
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
 
-    from software_factory.github.pull_request import FailingFile, NumberedFinding
+    from software_factory.github.pull_request import FailingFile
+    from software_factory.github.review_findings import NumberedFinding
 
 FINDINGS_INTRO = (
     "The reviewers reviewed your change. Here are their findings. Fix each one,"
@@ -42,8 +44,29 @@ def findings_message(given: Sequence[NumberedFinding]) -> str:
     it has no need to know.
     """
     parts = [FINDINGS_INTRO]
-    parts.extend(finding_text(numbered, mark="") for numbered in given)
+    parts.extend(
+        finding_text(numbered, mark="") + fact_check_text(numbered)
+        for numbered in given
+    )
     return "\n\n".join(parts) + "\n"
+
+
+def fact_check_text(numbered: NumberedFinding) -> str:
+    """What the fact checker found out about the finding (FR-114), or empty when it
+    didn't settle the finding.
+
+    Only the implementer gets it, not the reviewer's later rounds, since TR-21 gives a
+    reviewer no source the fact checker reads, such as an issue or a web page.
+    """
+    check = numbered.finding.fact_check
+    if check is None:
+        return ""
+    return (
+        f"\n\nThe review labeled it {check.reviewer_label}, and the fact checker"
+        f" labeled it {numbered.finding.label}."
+        f"\n\n**Why the fact checker's label fits:** {check.label_reason}"
+        f"\n\n**{EVIDENCE_HEADING}:** {check.evidence}"
+    )
 
 
 @dataclass(frozen=True)
@@ -120,7 +143,3 @@ def finding_text(numbered: NumberedFinding, mark: str) -> str:
     ]
     parts.extend(f"**{heading}:** {text}" for heading, text in finding.details)
     return "\n\n".join(parts)
-
-
-def with_article(name: str) -> str:
-    return f"{'an' if name[0] in 'aeiou' else 'a'} {name}"
