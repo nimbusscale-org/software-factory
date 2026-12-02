@@ -5,7 +5,10 @@ import asyncio
 import json
 import os
 import shutil
+import signal
 from pathlib import Path
+
+import pytest
 
 from software_factory.conftest import commit_file, run_git
 from software_factory.git.command import REPO_ENV_VARS
@@ -14,8 +17,9 @@ REPO_ROOT = Path(__file__).parents[3]
 EVALS = REPO_ROOT / "evals"
 
 # `docker image inspect` hands back this user's ID as the image's user's.
-# `docker run` writes its arguments, and the values of the variables the eval run gets,
-# to the file DOCKER_RUN names, one a line. Then it writes a summary and a transcript
+# `docker run` first makes the file DOCKER_RUN_SLEEPS names and sleeps, when that's set.
+# It writes its arguments, and the values of the variables the eval run gets, to the
+# file DOCKER_RUN names, one a line. Then it writes a summary and a transcript
 # into the folder it mounts at /home/sfe/run, as an eval run does.
 FAKE_DOCKER = """#!/usr/bin/env bash
 case "$1" in
@@ -24,6 +28,10 @@ case "$1" in
     ;;
   run)
     shift
+    if [[ -n "${DOCKER_RUN_SLEEPS:-}" ]]; then
+      touch "$DOCKER_RUN_SLEEPS"
+      sleep 30
+    fi
     {
       printf '%s\\n' "$@"
       echo "commit=$FACTORY_EVAL_COMMIT"
@@ -40,6 +48,15 @@ case "$1" in
     done
     ;;
 esac
+"""
+
+# Hands back second 25 of a minute on its first call, and second 26 on every call after
+# it, in the format the eval scripts ask for.
+FAKE_DATE = """#!/usr/bin/env bash
+calls=$(( $(cat "$DATE_CALLS" 2>/dev/null || echo 0) + 1 ))
+echo "$calls" > "$DATE_CALLS"
+second=$(( calls == 1 ? 25 : 26 ))
+echo "2026-12-02T00:40:${second}Z 20261202T0040${second}Z"
 """
 
 
@@ -140,23 +157,84 @@ def test_role_eval_run_is_copied_into_scratch(tmp_path: Path) -> None:
     assert (transcripts / "1" / "agents.jsonl").is_file()
 
 
-def test_eval_runs_one_after_another_each_get_a_scratch_folder(tmp_path: Path) -> None:
+def test_eval_run_started_in_the_second_of_another_takes_the_next(
+    tmp_path: Path,
+) -> None:
     checkout = factory_checkout(tmp_path)
     environment = script_environment(tmp_path)
-    script = checkout / "evals" / "run-role-evals.sh"
+    (tmp_path / "bin" / "date").write_text(FAKE_DATE)
+    (tmp_path / "bin" / "date").chmod(0o755)
+    environment["DATE_CALLS"] = str(tmp_path / "date-calls")
+    scratch = checkout / "evals" / "roles" / "scratch"
+    earlier = scratch / "20261202T004025Z"
+    earlier.mkdir(parents=True)
+    (earlier / "summary.json").write_text('{"eval_cases": ["earlier"]}\n')
 
-    run_script(script, environment=environment)
-    run_script(script, environment=environment)
+    run_script(checkout / "evals" / "run-role-evals.sh", environment=environment)
 
-    folders = list((checkout / "evals" / "roles" / "scratch").iterdir())
     # TR-39: an eval run's summary is never written over by another's, even one
     # started in the same second.
-    assert len(folders) == 2
-    for folder in folders:
-        assert sorted(p.name for p in folder.iterdir()) == [
-            "summary.json",
-            "transcripts",
-        ]
+    assert sorted(p.name for p in scratch.iterdir()) == [
+        "20261202T004025Z",
+        "20261202T004026Z",
+    ]
+    assert [p.name for p in earlier.iterdir()] == ["summary.json"]
+    assert "earlier" in (earlier / "summary.json").read_text()
+    assert (scratch / "20261202T004026Z" / "summary.json").is_file()
+
+
+def test_eval_run_stopped_by_ctrl_c_leaves_no_scratch_folder(tmp_path: Path) -> None:
+    checkout = factory_checkout(tmp_path)
+    sleeping = tmp_path / "docker-run-sleeping"
+    environment = script_environment(tmp_path) | {"DOCKER_RUN_SLEEPS": str(sleeping)}
+    scratch = checkout / "evals" / "roles" / "scratch"
+
+    code = asyncio.run(
+        stopped_by_ctrl_c(checkout / "evals" / "run-role-evals.sh", environment)
+    )
+
+    # Bug: an eval run stopped with Ctrl-C left an empty scratch folder, which
+    # accept-eval-run.sh then kept as an eval run with no summary.
+    assert code != 0
+    assert list(scratch.iterdir()) == []
+
+
+async def stopped_by_ctrl_c(script: Path, environment: dict[str, str]) -> int | None:
+    """Runs the script, and sends SIGINT to its process group, as Ctrl-C does, once
+    docker run is sleeping. Hands back the script's exit code."""
+    bash = shutil.which("bash")
+    assert bash is not None
+    process = await asyncio.create_subprocess_exec(
+        bash,
+        str(script),
+        env=environment,
+        cwd=script.parent,
+        stdout=asyncio.subprocess.DEVNULL,
+        stderr=asyncio.subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    sleeping = Path(environment["DOCKER_RUN_SLEEPS"])
+    for _ in range(200):
+        if await asyncio.to_thread(sleeping.exists):
+            break
+        await asyncio.sleep(0.05)
+    os.killpg(process.pid, signal.SIGINT)
+    return await process.wait()
+
+
+def test_empty_scratch_folder_isnt_accepted(tmp_path: Path) -> None:
+    checkout = factory_checkout(tmp_path)
+    scratch = checkout / "evals" / "roles" / "scratch" / "20261202T004022Z"
+    scratch.mkdir(parents=True)
+
+    # Bug: an empty scratch folder was kept as an eval run with no summary.
+    with pytest.raises(AssertionError, match="holds no eval run to keep"):
+        run_script(
+            checkout / "evals" / "accept-eval-run.sh",
+            str(scratch),
+            environment=script_environment(tmp_path),
+        )
+    assert not (checkout / "evals" / "roles" / "results").exists()
 
 
 def test_accepted_eval_run_keeps_its_summary_and_its_transcripts(

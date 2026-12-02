@@ -22,18 +22,33 @@ if [[ -n "$(git -C "$repo_root" status --porcelain)" ]]; then
   FACTORY_EVAL_CHANGES_NOT_COMMITTED=1
 fi
 
+stderr_log="$(mktemp)"
+scratch=""
+# Leaves no empty scratch folder when the eval run writes no summary, or when the owner stops it,
+# since a scratch folder is taken for an eval run's summary and transcripts. rmdir removes only an
+# empty folder. The INT and TERM traps make a stop by Ctrl-C or SIGTERM exit through the EXIT trap.
+remove_temporary() {
+  rm -f "$stderr_log"
+  if [[ -n "$scratch" ]]; then
+    rmdir "$scratch" 2>/dev/null || true
+  fi
+}
+trap remove_temporary EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 # The scratch folder is made before the eval run starts, and named by its start time. mkdir without
 # -p fails when another eval run started in the same second, so this one then takes the next
 # second, and the two never share a folder.
 mkdir -p "$evals/roles/scratch"
 while true; do
   read -r started_at run_name < <(date -u '+%Y-%m-%dT%H:%M:%SZ %Y%m%dT%H%M%SZ')
-  scratch="$evals/roles/scratch/$run_name"
-  if mkdir "$scratch" 2>/dev/null; then
+  if mkdir "$evals/roles/scratch/$run_name" 2>/dev/null; then
+    scratch="$evals/roles/scratch/$run_name"
     break
   fi
-  if [[ ! -d "$scratch" ]]; then
-    echo "Couldn't make the folder $scratch." >&2
+  if [[ ! -d "$evals/roles/scratch/$run_name" ]]; then
+    echo "Couldn't make the folder $evals/roles/scratch/$run_name." >&2
     exit 1
   fi
   sleep 1
@@ -42,8 +57,6 @@ export FACTORY_EVAL_STARTED_AT="$started_at"
 
 # run-sfe.sh prints on stderr the path of the folder it mounts in the SFE, where the eval run
 # writes its summary and transcripts.
-stderr_log="$(mktemp)"
-trap 'rm -f "$stderr_log"' EXIT
 status=0
 bash "$repo_root/tools/run-sfe.sh" --factory "$repo_root" \
   --env FACTORY_EVAL_STARTED_AT \
@@ -57,7 +70,6 @@ wait $!
 
 mounted="$(sed -n 's/^The run folder is //p' "$stderr_log" | tail -n 1)"
 if [[ -z "$mounted" || ! -f "$mounted/summary.json" ]]; then
-  rmdir "$scratch"
   echo "The eval run wrote no summary, so nothing was copied into evals/roles/scratch/." >&2
   exit $((status == 0 ? 1 : status))
 fi

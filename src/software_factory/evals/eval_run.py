@@ -31,8 +31,8 @@ if TYPE_CHECKING:
     from software_factory.evals.repo import CaseRepo
     from software_factory.roles.run import Query
 
-# Meets TD-45.
 STARTED_AT = "FACTORY_EVAL_STARTED_AT"
+# Meets TD-45.
 FACTORY_COMMIT = "FACTORY_EVAL_COMMIT"
 # `1` when the factory's checkout had changes not committed, and `0` when it didn't.
 CHANGES_NOT_COMMITTED = "FACTORY_EVAL_CHANGES_NOT_COMMITTED"

@@ -309,8 +309,8 @@ def test_summary_keeps_the_eval_cases_each_worker_added(tmp_path: Path) -> None:
     folder = tmp_path / "run"
     folder.mkdir()
 
-    # Each pytest-xdist worker starts from a summary of its own that holds no eval
-    # case.
+    # Each call passes a summary that holds no eval case, so the eval cases have to
+    # come from the summary already in `folder`.
     for name in ("skips-last-item", "skips-first-item"):
         add_to_summary(
             folder,

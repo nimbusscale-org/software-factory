@@ -87,9 +87,9 @@ def add_to_summary(
     """Adds the eval case's record, and the model its role ran on, to the summary in
     `folder`, or to `start` when `folder` holds no summary.
 
-    Each pytest-xdist worker runs its own eval cases, and adds each one to the same
-    summary. So each holds a lock while it reads the summary and writes it again, and
-    the summary is replaced whole, so it's never left half written.
+    Several processes, such as pytest-xdist workers, can add eval cases to the same
+    summary at once. So each holds a lock while it reads the summary and writes it
+    again, and the summary is replaced whole, so it's never left half written.
     """
     with (folder / SUMMARY_LOCK).open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)

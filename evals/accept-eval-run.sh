@@ -26,6 +26,12 @@ if [[ "$(basename "$scratch")" != scratch || "$(dirname "$kind_folder")" != "$ev
   echo "$1 isn't an eval run's folder in $evals/<kind>/scratch/." >&2
   exit 1
 fi
+# Not a check for summary.json, since another kind's eval run, such as a docs eval run, names its
+# files differently.
+if [[ -z "$(ls -A "$folder")" ]]; then
+  echo "$1 is empty, so it holds no eval run to keep." >&2
+  exit 1
+fi
 
 results="$kind_folder/results/$name"
 transcripts="$kind_folder/transcripts/$name"
