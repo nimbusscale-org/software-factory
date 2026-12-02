@@ -10,6 +10,7 @@ in the how-to doc for that setting.
 
 - **Ablation run.** A skill run without the factory plugin.
 - **Core eval case.** An eval case the owner has chosen for the smallest kind of eval run (TR-48).
+- **Check copy.** The copy of the reviewed work that the fact checker works in.
 - **Doc check script.** The factory's script that checks a project's docs for the problems in the
   doc standards that code can find.
 - **Doc standards.** The rules a project's docs are written and checked by.
@@ -19,6 +20,7 @@ in the how-to doc for that setting.
 - **Eval run.** One use of an eval, on some or all of its eval cases.
 - **Extended eval case.** An eval case that isn't a core eval case.
 - **Grader.** A statement about what the agent did in an eval case, which is true or false.
+- **Issue tool.** The tool the workflow gives the fact checker to read the project's issues.
 - **Judge.** One model call that decides whether a grader holds.
 - **Result schema.** The shape of a role's result.
 - **Review copy.** The copy of the reviewed work that a reviewer works in.
@@ -222,7 +224,7 @@ change means it didn't do the work.
 *Why:* a shorter list of tools means fewer choices for the agent, so it's less likely to be
 confused, and it can't use a tool it doesn't need.
 
-**TD-26.** Every role gets all of the factory standards. This meets TR-21 and TR-22.
+**TD-26.** Every role gets all of the factory standards. This meets TR-21, TR-22 and TR-50.
 
 *Why:* reading the standards and comparing its work against them helps a role's consistency and
 quality, and nothing so far shows that having all of them hurts. Each role's prompt says which ones
@@ -302,12 +304,53 @@ was raised, whatever reviewer raises it. Which reviewer checks what is then a ma
 finding labels each one looks for, so a check can move from one reviewer to another, or to a new
 reviewer, without changing what its finding label means.
 
-**TD-34.** The review rubric, which defines the finding labels and how a reviewer picks one, is
-part of each reviewer's prompt, not of the factory standards. This meets FR-82.
+**TD-34.** The review rubric, which defines the finding labels and how a reviewer or the fact
+checker picks one, is part of each reviewer's prompt and of the fact checker's, not of the factory
+standards. This meets FR-82 and FR-111.
 
 *Why:* the factory standards are in the factory plugin for the agents in people's sessions too,
-and those agents never label or mark findings. A reviewer can also skip a file its prompt tells it
-to read, but it can't skip text in its prompt.
+and those agents never label or mark findings. A role can also skip a file its prompt tells it to
+read, but it can't skip text in its prompt.
+
+**TD-58.** The fact checker is a role of its own, not a step in a reviewer's task. This meets
+FR-110.
+
+*Why:* what a reviewer reads sways what it looks for, so a reviewer has access to little beyond
+the work (TR-21). The fact checker answers a question a reviewer already raised, from sources
+outside the repo, so it can read what a reviewer can't.
+
+**TR-50.** The fact checker shall have access only to the body of the run's issue, the docs and
+code as they stand when the round starts, the round's review diff, the findings it checks, the
+names of the run's acceptance test files, the factory standards, the project's issues, and the web
+through web search and web fetch, apart from the project's PRs and commits on GitHub.
+
+*Why:* the author's reasons sway a check as they sway a review (TR-21), so the fact checker doesn't
+see them either. The facts it checks are outside the repo, so it also reads the project's issues
+and the web.
+
+**TD-59.** The fact checker works in a check copy of its own. This meets TR-50.
+
+*Why:* the reason TD-23 gives for a review copy of its own holds for the check copy.
+
+**TD-63.** Each check copy is a git repo with one commit, which holds the docs and code as they
+stood before the round's review diff, with the round's review diff added. This meets TR-50.
+
+*Why:* the implementer's commit messages stay out of the check copy.
+
+**TR-51.** When the fact checker's check starts, its check copy shall hold the environment the
+project setup builds.
+
+*Why:* the fact checker runs the project's code to find out a fact, and the code needs its
+environment to run.
+
+**TR-52.** When the project setup fails in the fact checker's check copy, the fact checker's job
+shall abort.
+
+**TD-60.** The fact checker reads the project's issues through the issue tool, which runs in the
+workflow's process. This meets TR-50 and AD-7.
+
+*Why:* the factory's GitHub token then never reaches the fact checker's Linux user (TD-32). Reading
+GitHub's web pages without a token would work only for a public repo.
 
 **TR-10.** The findings from earlier rounds that a reviewer gets shall say of each declined finding
 that it was declined, with no reason.
@@ -423,7 +466,7 @@ version ends in `-local`. This meets FR-92.
 code it ran. FR-45 keeps those changes.
 
 **TD-32.** Each role runs as a Linux user of its own in the SFE, and the workflow as another. This
-meets AD-7, TR-21 and TR-22.
+meets AD-7, TR-21, TR-22 and TR-50.
 
 *Why:* a role's shell can run any command its tool permissions allow. The operating system's file
 and process permissions are what stop it reading or changing what isn't its own, such as the
@@ -474,14 +517,16 @@ branch branched off its base branch.
 
 *Why:* that's the diff GitHub shows for the PR, so the review covers the work the PR would merge.
 
-**TR-26.** While the review command runs, each reviewer shall have access only to what TR-21 lets
-it have in a run's first round, with the body of the issue the PR closes in place of the
-body of the run's issue, or no issue's body when the PR closes no issue or more than one.
+**TR-26.** While the review command runs, each reviewer and the fact checker shall have access only
+to what TR-21 and TR-50 let it have in a run's first round, with the body of the issue the PR
+closes in place of the body of the run's issue, or no issue's body when the PR closes no issue or
+more than one.
 
 ## T-SEC-11. Evals
 
 **TR-38.** When an eval does a role run, the eval shall run the role as a run does, with the role's
-own model, effort, prompt, tools, permission rules, turn cap and result schema, in the SFE.
+own model, effort, prompt, tools other than those TR-53 rules out, permission rules, turn cap and
+result schema, in the SFE.
 
 *Why:* a change to any part of a role can change how it does its task, so the eval checks the role
 as a whole.
@@ -492,6 +537,24 @@ sets, from among the inputs a run gives that role, in the form a run gives them.
 *Why:* what a role decides depends on what it's given when it starts, such as earlier findings or
 the names of acceptance test files. An eval can check a decision only when its eval case can set
 up what leads to it.
+
+**TR-53.** When an eval does a role run or a skill run, the eval shall give the agent no tool whose
+answer comes from an outside service, such as web search, web fetch, or the issue tool reading
+GitHub.
+
+*Why:* the eval can't control what an outside service hands back, such as a web page that changes
+or an issue that closes. An eval case whose result depends on one can't be relied on.
+
+**TD-61.** In a role run, each tool the workflow defines answers from the eval case's files, in
+place of the outside service it reads in a run. This meets TR-53.
+
+*Why:* the role then keeps the tool, so the eval checks the role with the tools a run gives it
+(TR-38). A tool the workflow defines is the workflow's own code, so the eval can swap where its
+answers come from.
+
+**TD-62.** Role runs and skill runs leave out web search and web fetch. This meets TR-53.
+
+*Why:* they're built into Claude Code, so the eval can't swap where their answers come from.
 
 **TR-39.** When the owner accepts an eval run, the eval shall keep that eval run's record of each
 eval case it ran, with each grader's verdicts.
