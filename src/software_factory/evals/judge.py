@@ -22,8 +22,8 @@ JUDGE_MODEL = "claude-sonnet-5-5"
 JUDGES_PER_GRADER = 3
 
 VERDICT_INSTRUCTIONS = (
-    " Your verdict is pass when the statement is true, and fail when it isn't. Give"
-    " your reason in one or two sentences."
+    " Give your reason in one or two sentences, then your verdict: pass when the"
+    " statement is true, and fail when it isn't."
 )
 ROLE_JUDGE_INSTRUCTIONS = (
     "You judge one grader in an eval of an agent. The message holds the grader, a"

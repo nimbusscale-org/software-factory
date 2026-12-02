@@ -224,6 +224,13 @@ def test_judge_sees_only_the_grader_and_the_roles_result(tmp_path: Path) -> None
         assert options.thinking == {"type": "disabled"}
         # TD-41.
         assert options.tools == []
+        # Bug: with the verdict before the reason, judges failed statements that
+        # their own reasons showed were true.
+        assert options.output_format is not None
+        assert list(options.output_format["schema"]["properties"]) == [
+            "reason",
+            "verdict",
+        ]
 
 
 def test_time_whose_role_job_aborts_fails_and_the_next_time_runs(
