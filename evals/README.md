@@ -11,7 +11,8 @@ eval case in `cases/` builds a small repo, and has skill runs, role runs or both
   `plugin/`, changes not committed included (TR-43), and the repo's CLAUDE.md (TR-46), which says
   to load the `software-factory:standards` skill. So a skill run tests the standards you're working
   on, together with that CLAUDE.md and the task's prompt.
-- **A role run** runs one role on the eval case's repo, the way the review command runs it (TR-38).
+- **A role run** runs one role on the eval case's repo, the way a run runs it (TR-38), with the
+  inputs its eval case sets (TR-47).
 
 Then judges, or code for the graders TD-53 names, decide whether each of the eval case's graders
 holds.
@@ -34,6 +35,34 @@ An eval case is a folder `cases/<case>/`. It holds:
     its turn cap. `runs` says how many skill runs the eval case gets. Without it, it gets 3.
   - `role`: for an eval case with role runs. `name` names the role, `quality-reviewer` or
     `doc-reviewer`. `runs` says how many role runs the eval case gets. Without it, it gets 3.
+    Two more keys set what a run would give the role in a later round (TR-47). Without them,
+    the role starts as in a run's first round.
+    - `earlier_findings`: the role's own findings from the run's earlier rounds. Each has the
+      fields a finding has in the role's result schema, plus `id`, such as `R1-2`, and `status`.
+      `status` is `declined` when the implementer declined it, `not_given` when the implementer
+      didn't get it, and `given` when the implementer got it and didn't decline it. A doc
+      reviewer's finding with the label `V1` is one of its findings to check, and one with `V2`
+      one of its questions. An eval case whose earlier finding doesn't fit fails to load.
+    - `acceptance_test_files`: the paths of the run's acceptance test files in the eval case's
+      repo.
+
+    For example:
+
+    ```yaml
+    role:
+      name: quality-reviewer
+      earlier_findings:
+        - id: R1-1
+          status: declined
+          file: prices.py
+          line: 3
+          label: F1
+          mark: important
+          problem: The total leaves out the last price.
+          failure_case: A cart of 2, 3 and 5 totals 5.
+          label_reason: It breaks normal use.
+      acceptance_test_files: [test_prices.py]
+    ```
 - `place-files.sh`: builds the eval case's repo as a git repo, from `files/`, in a new empty folder.
   `base/` is what's on `main`. `change/` is copied over it on a branch, and is committed for a
   reviewer or left uncommitted for an agent checking its own change. For a role run, the script

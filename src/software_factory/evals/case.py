@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Final, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from software_factory.evals.earlier_findings import REVIEWER_FINDING
 from software_factory.evals.errors import EvalCaseError
 from software_factory.evals.graders import (
     FRONT_MATTER_LINE,
@@ -14,6 +15,7 @@ from software_factory.evals.graders import (
     read_role_graders,
     read_skill_graders,
 )
+from software_factory.github.pull_request import NumberedFinding
 from software_factory.loop.reviewers import REVIEWERS, Reviewer
 
 if TYPE_CHECKING:
@@ -30,6 +32,9 @@ ROLE: Final = "role"
 RunKind = Literal["skill", "role"]
 # A role's name as an eval case's `case.yaml` writes it.
 RoleName = Literal["quality-reviewer", "doc-reviewer"]
+# Whether the implementer declined an earlier finding, didn't get it, or got it and
+# didn't decline it.
+EarlierFindingStatus = Literal["declined", "not_given", "given"]
 
 
 class CaseFileModel(BaseModel):
@@ -42,9 +47,21 @@ class SkillSettings(CaseFileModel):
     max_turns: int = Field(ge=1)
 
 
+class EarlierFindingSettings(BaseModel):
+    # Its other keys are the finding's fields, which only the role's result schema can
+    # check, so they're checked once the role is known.
+    model_config = ConfigDict(extra="allow", strict=True, frozen=True)
+
+    # As a run numbers its findings (TD-12).
+    finding_id: str = Field(alias="id", pattern=r"^R[1-9][0-9]*-[1-9][0-9]*$")
+    status: EarlierFindingStatus
+
+
 class RoleSettings(CaseFileModel):
     name: RoleName
     runs: int = Field(default=3, ge=1)
+    earlier_findings: list[EarlierFindingSettings] = []
+    acceptance_test_files: list[str] = []
 
 
 class CaseFile(CaseFileModel):
@@ -67,6 +84,12 @@ class SkillRuns:
 
 
 @dataclass(frozen=True)
+class EarlierFinding:
+    numbered: NumberedFinding
+    status: EarlierFindingStatus
+
+
+@dataclass(frozen=True)
 class RoleRuns:
     reviewer: Reviewer
     role_name: RoleName
@@ -74,6 +97,10 @@ class RoleRuns:
     # The body of the issue the reviewed work is for, or None when it has none.
     issue_body: str | None
     graders: tuple[RoleGrader, ...]
+    # The reviewer's own findings from the run's earlier rounds.
+    earlier_findings: tuple[EarlierFinding, ...]
+    # Paths in the eval case's repo.
+    acceptance_test_files: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -171,13 +198,49 @@ def role_runs(folder: Path, settings: RoleSettings | None) -> RoleRuns | None:
     if settings is None:
         refuse_files_without(folder, ROLE, (issue, graders))
         return None
+    reviewer = reviewer_named(settings.name)
     return RoleRuns(
-        reviewer=reviewer_named(settings.name),
+        reviewer=reviewer,
         role_name=settings.name,
         runs=settings.runs,
         issue_body=issue.read_text(encoding="utf-8") if issue.is_file() else None,
         graders=read_role_graders(graders),
+        earlier_findings=earlier_findings(folder, settings, reviewer),
+        acceptance_test_files=tuple(settings.acceptance_test_files),
     )
+
+
+def earlier_findings(
+    folder: Path, settings: RoleSettings, reviewer: Reviewer
+) -> tuple[EarlierFinding, ...]:
+    ids = [earlier.finding_id for earlier in settings.earlier_findings]
+    if repeated := sorted({i for i in ids if ids.count(i) > 1}):
+        message = (
+            f"{folder / CASE_FILE} has more than one earlier finding with the ID"
+            f" {repeated[0]}."
+        )
+        raise EvalCaseError(message)
+    return tuple(
+        earlier_finding(folder, settings.name, reviewer, earlier)
+        for earlier in settings.earlier_findings
+    )
+
+
+def earlier_finding(
+    folder: Path,
+    role_name: RoleName,
+    reviewer: Reviewer,
+    earlier: EarlierFindingSettings,
+) -> EarlierFinding:
+    try:
+        finding = REVIEWER_FINDING[role_name](earlier.model_extra or {})
+    except ValidationError as error:
+        message = (
+            f"{folder / CASE_FILE} has the earlier finding {earlier.finding_id}, which"
+            f" isn't a finding in the {reviewer.name}'s result schema: {error}"
+        )
+        raise EvalCaseError(message) from error
+    return EarlierFinding(NumberedFinding(earlier.finding_id, finding), earlier.status)
 
 
 def refuse_files_without(folder: Path, kind: RunKind, paths: tuple[Path, ...]) -> None:
