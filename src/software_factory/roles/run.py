@@ -170,6 +170,9 @@ class RoleRunner:
         transcript_error = await kept_transcript(
             store, call.user, streamed.mirror_errors
         )
+        # Raised ahead of the role's own reasons, since a role whose tool failed may
+        # still hand back a result, or stop because of the failure.
+        raise_tool_failure(call.definition)
         result_message = ended_with_result(name, streamed)
         result = read_result(call.definition, result_message)
         if transcript_error is not None:
@@ -177,6 +180,17 @@ class RoleRunner:
         return RoleOutcome(
             result=result, session_id=result_message.session_id, user=call.user
         )
+
+
+def raise_tool_failure[ResultT: ResultModel](
+    definition: RoleDefinition[ResultT],
+) -> None:
+    """Raises RoleFailedError when a call to a tool the workflow defines failed."""
+    for tool in definition.workflow_tools:
+        if tool.failures:
+            error = tool.failures[0]
+            message = f"The {definition.name}'s tool {tool.name} failed: {error}"
+            raise RoleFailedError(message) from error
 
 
 def ended_with_result(name: str, streamed: Streamed) -> ResultMessage:

@@ -18,6 +18,9 @@ if TYPE_CHECKING:
 
 REPO = Repo(owner="example-org", name="example-repo")
 
+# The account each comment on an issue is from.
+COMMENT_AUTHOR = "example-owner"
+
 type Handler = Callable[[Mapping[str, JsonValue]], JsonValue]
 
 
@@ -26,6 +29,9 @@ class FakeIssue:
     number: int
     title: str
     body: str
+    state: str = "OPEN"
+    # The number of its parent issue, or None when it has none.
+    parent: int | None = None
 
     @property
     def id(self) -> str:
@@ -102,6 +108,7 @@ class FakeGitHub:
             return {"data": {"unexpected": True}}
         handlers: dict[str, Handler] = {
             "ReadIssue": self.read_issue,
+            "ReadIssueDetails": self.read_issue_details,
             "AddComment": self.add_comment,
             "ReadBoard": self.read_board,
             "AddItem": self.add_item,
@@ -128,6 +135,28 @@ class FakeGitHub:
             "number": issue.number,
             "title": issue.title,
             "body": issue.body,
+        }
+        return {"repository": {"issue": node}}
+
+    def read_issue_details(self, variables: Mapping[str, JsonValue]) -> JsonValue:
+        number = integer(variables, "number")
+        issue = next((i for i in self.issues if i.number == number), None)
+        if issue is None:
+            raise no_such_issue(number)
+        comments: list[JsonValue] = [
+            {"author": {"login": COMMENT_AUTHOR}, "body": body}
+            for body in self.comments.get(issue.id, [])
+        ]
+        parent = None if issue.parent is None else self.issue(issue.parent)
+        sub_issues = [i for i in self.issues if i.parent == number]
+        node: dict[str, JsonValue] = {
+            "number": issue.number,
+            "title": issue.title,
+            "body": issue.body,
+            "state": issue.state,
+            "comments": {"totalCount": len(comments), "nodes": comments},
+            "parent": None if parent is None else issue_link(parent),
+            "subIssues": {"nodes": [issue_link(i) for i in sub_issues]},
         }
         return {"repository": {"issue": node}}
 
@@ -206,6 +235,24 @@ class FakeGitHub:
             "closingIssuesReferences": {"totalCount": len(closing), "nodes": nodes},
         }
         return {"repository": {"pullRequest": node}}
+
+
+def no_such_issue(number: int) -> GitHubError:
+    """What the GitHub CLI raises when the repo has no issue `number`.
+
+    It fails on the error GitHub sends with the reply, and still prints the reply.
+    """
+    error = f"Could not resolve to an Issue with the number of {number}."
+    errors: list[JsonValue] = [
+        {"type": "NOT_FOUND", "path": ["repository", "issue"], "message": error}
+    ]
+    reply: JsonValue = {"data": {"repository": {"issue": None}}, "errors": errors}
+    message = f"A request to GitHub failed: gh: {error}"
+    return GitHubError(message, reply)
+
+
+def issue_link(issue: FakeIssue) -> JsonValue:
+    return {"number": issue.number, "title": issue.title, "state": issue.state}
 
 
 def json_options(board: FakeBoard) -> list[JsonValue]:

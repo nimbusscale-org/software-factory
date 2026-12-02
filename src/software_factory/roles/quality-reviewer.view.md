@@ -10,6 +10,10 @@ Thinking: `{"type": "adaptive", "display": "summarized"}`.
 
 `Read`, `Glob`, `Grep`, `Bash`, `Skill`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`
 
+## Tools the workflow defines
+
+None.
+
 ## Permission rules
 
 - Permission mode: `dontAsk`.

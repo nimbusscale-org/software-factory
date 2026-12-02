@@ -8,12 +8,15 @@ from pydantic import BaseModel, ConfigDict
 
 from software_factory.roles.edit_guard import edit_guard_hooks
 from software_factory.roles.shell_limit import shell_limit_hooks
+from software_factory.roles.workflow_tool import workflow_servers
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
     from claude_agent_sdk import HookMatcher
     from claude_agent_sdk.types import HookEvent
+
+    from software_factory.roles.workflow_tool import WorkflowTool
 
 OPUS = "claude-opus-5-5"
 
@@ -84,6 +87,9 @@ class RoleDefinition[ResultT: ResultModel]:
     # The run's acceptance test files, as paths from the role's `cwd`, which the edit
     # guard refuses the role's edits to.
     acceptance_test_files: tuple[str, ...] = ()
+    # The tools the workflow defines for the role. The role may call each one with no
+    # rule for it in `allowed_rules`.
+    workflow_tools: tuple[WorkflowTool, ...] = ()
 
 
 def read_prompt(file_name: str) -> str:
@@ -117,7 +123,9 @@ def role_options[ResultT: ResultModel](
             *definition.allowed_rules,
             f"Skill({STANDARDS_SKILL})",
             *TASK_LIST_TOOLS,
+            *(tool.permission_rule for tool in definition.workflow_tools),
         ],
+        mcp_servers=workflow_servers(definition.workflow_tools),
         disallowed_tools=list(DENIED_COMMANDS),
         # Refuses each tool call the rules above don't allow, since no one is there
         # to ask.

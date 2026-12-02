@@ -19,6 +19,12 @@ class GitHubError(Exception):
     The message says why, in words for the owner.
     """
 
+    def __init__(self, message: str, reply: JsonValue = None) -> None:
+        super().__init__(message)
+        # The JSON GitHub sent with a failed request, such as its errors, or None when
+        # it sent none.
+        self.reply = reply
+
 
 class GraphQL(Protocol):
     """Sends one request to GitHub's GraphQL API, and hands back the reply's JSON."""
@@ -90,10 +96,19 @@ async def gh_graphql(query: str, variables: Mapping[str, JsonValue]) -> JsonValu
     stdout, stderr = await process.communicate(request.encode())
     if process.returncode != 0:
         message = f"A request to GitHub failed: {stderr.decode().strip()}"
-        raise GitHubError(message)
+        # gh exits with 1 when GitHub's reply holds errors, and still prints the reply.
+        raise GitHubError(message, reply=json_or_none(stdout))
     try:
         reply: JsonValue = json.loads(stdout)
     except json.JSONDecodeError as error:
         message = f"A reply from GitHub isn't JSON: {error}"
         raise GitHubError(message) from error
     return reply
+
+
+def json_or_none(text: bytes) -> JsonValue:
+    try:
+        value: JsonValue = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    return value

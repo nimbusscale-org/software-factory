@@ -26,6 +26,8 @@ if TYPE_CHECKING:
 
     from claude_agent_sdk import AgentDefinition
 
+    from software_factory.roles.workflow_tool import WorkflowTool
+
 VIEWS_FOLDER = Path(__file__).parent
 
 # Stands for the working copy or review copy, since a role runs in a new folder each
@@ -68,6 +70,9 @@ def role_view[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> str:
         "",
         code_list(options.tools if isinstance(options.tools, list) else []),
         "",
+        "## Tools the workflow defines",
+        "",
+        *workflow_tool_lines(definition.workflow_tools),
         "## Permission rules",
         "",
         f"- Permission mode: `{options.permission_mode}`.",
@@ -126,6 +131,30 @@ def agent_lines(agents: Mapping[str, AgentDefinition]) -> list[str]:
             "````text",
             agent.prompt.rstrip("\n"),
             "````",
+            "",
+        ]
+    return lines
+
+
+def workflow_tool_lines(tools: tuple[WorkflowTool, ...]) -> list[str]:
+    """The view's lines on each tool the workflow defines for the role, ending in a
+    blank line."""
+    if not tools:
+        return ["None.", ""]
+    lines: list[str] = []
+    for tool in tools:
+        lines += [
+            f"### `{tool.permission_rule}`",
+            "",
+            "Runs in the workflow's process.",
+            "",
+            f"Description: {tool.description}",
+            "",
+            "Input schema:",
+            "",
+            "```json",
+            json.dumps(tool.input_schema, indent=2),
+            "```",
             "",
         ]
     return lines
