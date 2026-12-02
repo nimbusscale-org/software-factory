@@ -1,7 +1,7 @@
 ---
 status: active
 retired:
-issues: []
+issues: [299, 300, 301, 302, 303, 304, 305]
 ---
 
 # The fact checker
@@ -228,7 +228,8 @@ Done when no role run or skill run in tests is given web search or web fetch, an
 
 ## Retiring this blueprint
 
-The phase that lands last retires this blueprint, as `blueprints.md` says.
+Phases 4, 5 and 6 can land in any order, so no phase retires this blueprint. Once every issue in
+`issues` is closed, the session that runs the core eval case retires it, as `blueprints.md` says.
 
 ## Outside this blueprint
 
