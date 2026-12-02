@@ -121,7 +121,7 @@ async def run_skill_once(run: SkillRun, services: EvalServices) -> SkillRunRecor
     grades it when its session doesn't fail."""
     # Meets TD-56.
     user = services.role_users.implementer
-    async with skill_run_repo(run.case, user) as repo:
+    async with skill_run_repo(run.case, user, ablation=run.ablation) as repo:
         session = await run_session(run, services, repo, user)
         graded = (
             GradedSkillRun(graders=[], files={}, judge_cost_usd=0.0)
@@ -150,9 +150,11 @@ async def run_skill_once(run: SkillRun, services: EvalServices) -> SkillRunRecor
 
 
 @asynccontextmanager
-async def skill_run_repo(case: EvalCase, user: RoleUser) -> AsyncIterator[Path]:
+async def skill_run_repo(
+    case: EvalCase, user: RoleUser, *, ablation: bool
+) -> AsyncIterator[Path]:
     """The eval case's repo, built by the role's user `user` in a new folder that user
-    owns, and removed when the block ends.
+    owns, for an ablation run when `ablation` is true, and removed when the block ends.
 
     The workflow's user reads the files the session leaves in it through the role's
     group.
@@ -166,7 +168,7 @@ async def skill_run_repo(case: EvalCase, user: RoleUser) -> AsyncIterator[Path]:
         await run_as(user, "mkdir", "--mode=750", "--", str(repo))
         # As the role's user, since git refuses to work in a repo another user owns,
         # and the session runs git as that user.
-        await place_files(case, repo, user)
+        await place_files(case, repo, user, ablation=ablation)
         yield repo
     finally:
         await remove_as(user, folder)

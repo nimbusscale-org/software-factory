@@ -39,8 +39,9 @@ An eval case is a folder `cases/<case>/`. It holds:
   reviewer or left uncommitted for an agent checking its own change. For a role run, the script
   leaves `main` with the work before the change, and the change committed on a branch that's
   checked out. The review diff is from `main` to that branch's last commit. An eval case with
-  skill runs sources `../../add-claude-md.sh` before its first commit, which adds
-  `project-claude.md` as the repo's CLAUDE.md.
+  skill runs sources `../../add-claude-md.sh` before its first commit, with the script's
+  arguments, which adds `project-claude.md` as the repo's CLAUDE.md. An ablation run's script
+  gets `--ablation`, and its repo gets no CLAUDE.md (TD-57).
 - `files/`: the input files.
 - `prompt.md`: for skill runs, the task exactly as a user would type it, with no front matter.
 - `issue.md`: for role runs, the body of the issue the reviewed work is for, when it has one. The
@@ -181,8 +182,8 @@ pytest takes the last `-m` it's given, so a `-m` among them picks the tests in p
 - One eval case: `-k skips-last-item` runs its default test. To run each kind of run it has, add
   `-m "skill or role"`.
 - Ablation runs: `--ablation` makes each skill test do as many ablation runs as skill runs too.
-  An ablation run starts its session without the factory plugin, and without the loads-standards
-  grader. Ask for them only to check whether an eval case tests the factory standards (TR-45),
+  An ablation run starts its session without the factory plugin, in a repo with no CLAUDE.md, and
+  without the loads-standards grader. Ask for them only to check whether an eval case tests the factory standards (TR-45),
   since they double the cost of the skill runs.
 
 Each test is named for its eval case and its kind of run, such as `review-roles-review-clean[skill]`.

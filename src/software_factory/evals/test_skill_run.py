@@ -25,7 +25,6 @@ if TYPE_CHECKING:
     from software_factory.roles.fake_agent_sdk import RawMessage, Turn
 
 REPO_ROOT = Path(__file__).parents[3]
-CLAUDE_MD = "Load the software-factory:standards skill before you write a doc.\n"
 PROMPT = "Write a functional spec for the room booking app in docs/spec.md.\n"
 SPEC = "docs/spec.md"
 SPEC_TEXT = "**FR-1.** The app shall book rooms only.\n"
@@ -35,9 +34,9 @@ set -eu
 git init -q -b main
 git config user.name Eval
 git config user.email eval@example.com
-printf '%s' {shlex.quote(CLAUDE_MD)} > CLAUDE.md
+source {shlex.quote(str(REPO_ROOT / "evals" / "add-claude-md.sh"))} "$@"
 git add -A
-git commit -q -m 'Add the CLAUDE.md'
+git commit -q --allow-empty -m 'Start the repo'
 """
 
 
@@ -279,6 +278,8 @@ def test_ablation_runs_start_without_the_plugin_and_count_apart(
     # TR-43.
     assert plugins[:2] == [[{"type": "local", "path": "/factory/plugin"}]] * 2
     assert plugins[2:] == [[], []]
+    # TR-44, TD-57.
+    assert [call.files for call in sessions.calls] == [["CLAUDE.md"]] * 2 + [[]] * 2
     # TR-45.
     assert (record.runs, record.passed_runs) == (2, 2)
     assert (record.ablation_runs, record.passed_ablation_runs) == (2, 1)
