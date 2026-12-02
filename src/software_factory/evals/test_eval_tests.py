@@ -67,7 +67,8 @@ def test_ablation_runs_are_listed_only_when_asked_for(tmp_path: Path) -> None:
 
     tests = eval_tests([load_case(folder)], ablation=False)
 
-    # TR-45: an eval run lists ablation runs only when --ablation asks for them.
+    # Ablation runs are listed only when --ablation asks for them, since they double
+    # the cost of the skill runs.
     assert not any(t.ablation for t in tests)
     assert len(tests) == 6
 

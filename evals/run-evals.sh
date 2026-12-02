@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # Runs the eval's tests in evals/test_evals.py in an SFE, with this checkout mounted at /factory,
-# then copies the eval run's summary and transcripts into evals/scratch/<start time>/. Each test is
-# one run of one eval case, and 8 tests run at once, from one queue, so an eval case's runs start
-# together.
+# 8 at once, from one queue, then copies the eval run's summary and transcripts into
+# evals/scratch/<start time>/.
 #
 #   bash evals/run-evals.sh [pytest arguments]
 #
-# With no arguments, it runs -m "default and not regression": each run of each eval case's default
-# kind of run, leaving out the eval cases tagged regression. Those pass without the factory plugin too, so
+# With no arguments, it runs -m "default and not regression": each eval case's default kind of
+# run, leaving out the eval cases tagged regression. Those pass without the factory plugin too, so
 # what they check is unlikely to break, and a full run doesn't pay for them. Run them with
 # -m regression, such as for a large change or a change of model. The pytest arguments go on to
 # pytest after that -m, such as -m write, -k quality-review-marks or --ablation. pytest takes the last -m it's given, so a -m among them replaces it. The SFE's image

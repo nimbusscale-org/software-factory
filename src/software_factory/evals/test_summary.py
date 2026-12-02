@@ -99,7 +99,7 @@ def test_summary_holds_one_record_of_an_eval_cases_runs_in_order(
     for role_run in (third, first, second):
         add_to_summary(
             tmp_path,
-            role_case_record(case.name, QUALITY_REVIEWER, [role_run]),
+            role_case_record(case.name, QUALITY_REVIEWER, 3, [role_run]),
             role_model(role_of(case)),
             eval_run_summary(environment),
         )
@@ -111,3 +111,31 @@ def test_summary_holds_one_record_of_an_eval_cases_runs_in_order(
     assert (case_record["runs"], case_record["passed_runs"]) == (3, 2)
     assert [r["number"] for r in case_record["role_runs"]] == [1, 2, 3]
     assert [r["passed"] for r in case_record["role_runs"]] == [True, False, True]
+
+
+def test_run_that_never_added_itself_counts_as_not_passed(tmp_path: Path) -> None:
+    roles = ScriptedQuery([quality_reviewer_turn([SKIPS_FINDING])] * 2)
+    judges = FakeJudges({"skips": ["pass"] * 6, "names": ["pass"] * 6})
+    case = skips_case(tmp_path, runs=2)
+    first, third = run_skips_case(case, roles, judges, tmp_path / "t").role_runs
+    environment = {
+        "FACTORY_EVAL_STARTED_AT": "2026-12-02T00:40:22Z",
+        "FACTORY_EVAL_COMMIT": "88dcd86ab7a8e0b3c1d2e3f4a5b6c7d8e9f0a1b2",
+        "FACTORY_EVAL_CHANGES_NOT_COMMITTED": "0",
+    }
+
+    # Of 3 role runs, run 2's test fails before it adds itself.
+    for role_run in (first, third.model_copy(update={"number": 3})):
+        add_to_summary(
+            tmp_path,
+            role_case_record(case.name, QUALITY_REVIEWER, 3, [role_run]),
+            role_model(role_of(case)),
+            eval_run_summary(environment),
+        )
+
+    summary = json.loads((tmp_path / "summary.json").read_text())
+    [case_record] = summary["eval_cases"]
+    # TD-46: the counts are over the runs the eval run asked for, so the eval case
+    # doesn't read as passing every run.
+    assert (case_record["runs"], case_record["passed_runs"]) == (3, 2)
+    assert [r["number"] for r in case_record["role_runs"]] == [1, 3]

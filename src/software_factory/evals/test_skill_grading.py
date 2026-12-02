@@ -306,7 +306,8 @@ def test_summary_counts_skill_runs_and_ablation_runs_apart_in_one_record(
     )
 
     for run in runs:
-        add_to_summary(tmp_path, skill_case_record("limits", [run]), "opus", start)
+        record = skill_case_record("limits", [run], runs=3, ablation_runs=2)
+        add_to_summary(tmp_path, record, "opus", start)
 
     summary = json.loads((tmp_path / "summary.json").read_text())
     [case] = summary["eval_cases"]

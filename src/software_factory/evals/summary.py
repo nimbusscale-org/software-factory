@@ -39,8 +39,7 @@ class GraderRecord(SummaryModel):
 class RoleRunRecord(SummaryModel):
     """One time the role ran on an eval case."""
 
-    # Counts from 1 among the eval case's role runs, as the role run's folder of
-    # transcripts is named.
+    # Counts from 1 among the eval case's role runs.
     number: int
     # Whether every grader held. False when the role's job aborted.
     passed: bool
@@ -74,7 +73,7 @@ class SkillRunRecord(SummaryModel):
     """One skill run of an eval case."""
 
     # Counts from 1 among the eval case's skill runs that are ablation runs, or among
-    # those that aren't, as the skill run's folder of transcripts is named.
+    # those that aren't.
     number: int
     # Whether every grader held. False when the session failed.
     passed: bool
@@ -101,6 +100,8 @@ class RoleCaseRecord(SummaryModel):
     kind: Literal["role"] = "role"
     name: str
     role: str
+    # How many role runs the eval run asked for, so a run whose test failed before it
+    # added itself counts as a run that didn't pass.
     runs: int
     # How many times the role ran on the eval case and passed every grader.
     passed_runs: int
@@ -111,7 +112,9 @@ class RoleCaseRecord(SummaryModel):
 class SkillCaseRecord(SummaryModel):
     kind: Literal["skill"] = "skill"
     name: str
-    # `runs` and `passed_runs` leave out the ablation runs.
+    # `runs` and `passed_runs` leave out the ablation runs. `runs` and `ablation_runs`
+    # are how many the eval run asked for, so a run whose test failed before it added
+    # itself counts as a run that didn't pass.
     runs: int
     passed_runs: int
     ablation_runs: int
@@ -127,29 +130,31 @@ EvalCaseRecord = Annotated[
 
 
 def role_case_record(
-    name: str, role: str, role_runs: list[RoleRunRecord]
+    name: str, role: str, runs: int, role_runs: list[RoleRunRecord]
 ) -> RoleCaseRecord:
-    """The record of the eval case's role runs `role_runs`, in any order."""
+    """The record of the eval case's role runs `role_runs`, in any order, of the `runs`
+    role runs the eval run asked for."""
     return RoleCaseRecord(
         name=name,
         role=role,
-        runs=len(role_runs),
+        runs=runs,
         passed_runs=sum(r.passed for r in role_runs),
         role_runs=sorted(role_runs, key=lambda r: r.number),
     )
 
 
-def skill_case_record(name: str, skill_runs: list[SkillRunRecord]) -> SkillCaseRecord:
+def skill_case_record(
+    name: str, skill_runs: list[SkillRunRecord], *, runs: int, ablation_runs: int
+) -> SkillCaseRecord:
     """The record of the eval case's skill runs `skill_runs`, ablation runs included, in
-    any order. Meets TR-45."""
-    runs = [r for r in skill_runs if not r.ablation]
-    ablation_runs = [r for r in skill_runs if r.ablation]
+    any order, of the `runs` skill runs that aren't ablation runs and the
+    `ablation_runs` ablation runs the eval run asked for. Meets TR-45."""
     return SkillCaseRecord(
         name=name,
-        runs=len(runs),
-        passed_runs=sum(r.passed for r in runs),
-        ablation_runs=len(ablation_runs),
-        passed_ablation_runs=sum(r.passed for r in ablation_runs),
+        runs=runs,
+        passed_runs=sum(r.passed for r in skill_runs if not r.ablation),
+        ablation_runs=ablation_runs,
+        passed_ablation_runs=sum(r.passed for r in skill_runs if r.ablation),
         skill_runs=sorted(skill_runs, key=lambda r: (r.ablation, r.number)),
     )
 
@@ -157,9 +162,16 @@ def skill_case_record(name: str, skill_runs: list[SkillRunRecord]) -> SkillCaseR
 def merged_record(old: EvalCaseRecord, new: EvalCaseRecord) -> EvalCaseRecord:
     """The record of the runs of two records of the same eval case and kind of run."""
     if isinstance(old, RoleCaseRecord) and isinstance(new, RoleCaseRecord):
-        return role_case_record(new.name, new.role, [*old.role_runs, *new.role_runs])
+        return role_case_record(
+            new.name, new.role, new.runs, [*old.role_runs, *new.role_runs]
+        )
     if isinstance(old, SkillCaseRecord) and isinstance(new, SkillCaseRecord):
-        return skill_case_record(new.name, [*old.skill_runs, *new.skill_runs])
+        return skill_case_record(
+            new.name,
+            [*old.skill_runs, *new.skill_runs],
+            runs=new.runs,
+            ablation_runs=new.ablation_runs,
+        )
     message = f"The records of {old.name} and {new.name} hold different kinds of run."
     raise ValueError(message)
 

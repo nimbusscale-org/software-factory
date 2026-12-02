@@ -65,7 +65,9 @@ def start() -> EvalRunSummary:
 
 
 @pytest.mark.claude
-def test_eval_run(test: EvalTest, start: EvalRunSummary) -> None:
+def test_eval_run(
+    test: EvalTest, start: EvalRunSummary, request: pytest.FixtureRequest
+) -> None:
     services = EvalServices(
         role_query=query,
         judge_query=query,
@@ -78,12 +80,20 @@ def test_eval_run(test: EvalTest, start: EvalRunSummary) -> None:
         assert case.skill is not None
         skill_run = case_skill_run(case, test.number, ablation=test.ablation)
         run = asyncio.run(run_skill_once(skill_run, services))
-        record = skill_case_record(case.name, [run])
+        ablation = bool(request.config.getoption(ABLATION_OPTION))
+        record = skill_case_record(
+            case.name,
+            [run],
+            runs=case.skill.runs,
+            ablation_runs=case.skill.runs if ablation else 0,
+        )
         add_to_summary(RUN_FOLDER, record, case.skill.model, start)
     else:
         assert case.role is not None
         run = asyncio.run(run_role_run(case, case.role, test.number, services))
-        role_record = role_case_record(case.name, case.role.reviewer.name, [run])
+        role_record = role_case_record(
+            case.name, case.role.reviewer.name, case.role.runs, [run]
+        )
         add_to_summary(RUN_FOLDER, role_record, role_model(case.role), start)
 
     # TR-42. An ablation run's test passes whatever its graders say, since ablation

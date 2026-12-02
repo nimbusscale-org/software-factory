@@ -175,7 +175,9 @@ def run_limits_case(
         for kind in ([False, True] if ablation else [False])
         for number in range(1, runs + 1)
     ]
-    return skill_case_record(case.name, skill_runs)
+    return skill_case_record(
+        case.name, skill_runs, runs=runs, ablation_runs=runs if ablation else 0
+    )
 
 
 def test_session_starts_with_the_factory_plugin_in_the_cases_repo(
