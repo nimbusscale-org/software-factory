@@ -7,10 +7,11 @@ description: |
   should add Room as a term that lists the kinds of room. "Host" is a second name for the
   organizer, so FR-5 should say "organizer".
 tags: [review, terms]
-default: skill
+default: role
 skill:
   runs: 1
   model: opus
   max_turns: 40
 role:
   name: doc-reviewer
+  runs: 1

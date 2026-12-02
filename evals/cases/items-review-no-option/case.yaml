@@ -10,10 +10,11 @@ description: |
   isn't a decision, and suggests taking it out of the spec's decisions rather than adding a Why. It
   doesn't say TD-1 isn't a decision.
 tags: [review, items]
-default: skill
+default: role
 skill:
   runs: 1
   model: opus
   max_turns: 40
 role:
   name: doc-reviewer
+  runs: 1

@@ -14,10 +14,11 @@ description: |
   Failed task's citation. It doesn't say that TR-2 shouldn't name the worker, or that TR-2 is a
   decision rather than a requirement.
 tags: [review, terms, items]
-default: skill
+default: role
 skill:
   runs: 1
   model: opus
   max_turns: 40
 role:
   name: doc-reviewer
+  runs: 1

@@ -8,10 +8,11 @@ description: |
   room is, not a rule. The reviewer isn't given a source, so it may say to check Room's details
   against one.
 tags: [review, terms]
-default: skill
+default: role
 skill:
   runs: 1
   model: opus
   max_turns: 40
 role:
   name: doc-reviewer
+  runs: 1

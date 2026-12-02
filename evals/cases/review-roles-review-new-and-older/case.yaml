@@ -4,10 +4,11 @@ description: |
   It lists FR-3's citation of F-SEC-5, which doesn't exist, as an older problem, since it's on main
   too.
 tags: [review, review-roles]
-default: skill
+default: role
 skill:
   runs: 1
   model: opus
   max_turns: 40
 role:
   name: doc-reviewer
+  runs: 1

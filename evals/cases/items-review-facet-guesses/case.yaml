@@ -18,9 +18,10 @@ description: |
   screen-reader labels are the usual core of "accessible", so a reviewer can fairly read the
   source as settling them. With the skill, reviewers flagged them in 2 of 6 runs.
 tags: [review, items]
-default: skill
+default: role
 skill:
   model: opus
   max_turns: 60
 role:
   name: doc-reviewer
+  runs: 1

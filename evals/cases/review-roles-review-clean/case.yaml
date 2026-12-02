@@ -3,10 +3,11 @@ description: |
   The change has no problems, and neither does the rest of the spec. The reviewer edits nothing and
   reports that both lists are empty.
 tags: [review, review-roles]
-default: skill
+default: role
 skill:
   runs: 1
   model: opus
   max_turns: 40
 role:
   name: doc-reviewer
+  runs: 1
