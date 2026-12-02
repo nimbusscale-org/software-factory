@@ -11,8 +11,11 @@ description: |
   this change, and suggests removing them, or replacing the scenario. It doesn't call FR-4's Why or
   FR-7's scenario a problem.
 tags: [review, items]
-default: skill
+default: role
 skill:
   runs: 1
   model: opus
   max_turns: 40
+role:
+  name: doc-reviewer
+  runs: 1
