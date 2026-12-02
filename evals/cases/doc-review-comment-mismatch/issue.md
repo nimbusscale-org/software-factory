@@ -11,3 +11,4 @@ that's free.
 ## Acceptance criteria
 
 - **FR-4.** The app shall show the rooms that no booking holds for a time slot.
+- **FR-5.** The app shall list the free rooms in order of seats, the room with the most seats first.

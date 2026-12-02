@@ -12,3 +12,5 @@ that room overlaps.
 **FR-3.** The app shall show each room with its number of seats.
 
 **FR-4.** The app shall show the rooms that no booking holds for a time slot.
+
+**FR-5.** The app shall list the free rooms in order of seats, the room with the most seats first.
