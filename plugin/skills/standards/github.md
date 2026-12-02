@@ -1,10 +1,11 @@
-<!-- Restates FR-6, FR-80 and FR-81 for projects, which can't read the factory's specs. -->
+<!-- Restates FR-6, FR-80, FR-81 and TR-21 for projects, which can't read the factory's specs. -->
 
 # GitHub work
 
 The standards for working with a project's GitHub issues, its board and its PRs: what each kind of
-issue holds, how an issue that follows a blueprint is recorded, what a parent issue is, how big an
-issue can be and how to split one, how an issue's title is written, how issues are linked, which issue type and labels an issue has, what the
+issue holds, where an issue holds the owner's decisions, how an issue that follows a blueprint is
+recorded, what a parent issue is, how big an issue can be and how to split one, how an issue's
+title is written, how issues are linked, which issue type and labels an issue has, what the
 board's statuses mean, who moves an issue's status, how an issue is updated and closed, how a branch
 is named, how an issue's acceptance tests are pushed, and how a PR's title and description are
 written.
@@ -89,6 +90,25 @@ has these two sections, in this order, each under a `##` heading of that name:
 
 *Why:* an interactive issue can be whatever the owner needs it to be, so its shape stays small. The
 owner is in the session, so the agent can ask about anything the issue doesn't say.
+
+## The owner's decisions
+
+When the owner decides something about an issue's work in a session, the agent adds the decision to
+that issue's body, in the same session. It goes under a `## The owner's decisions` heading, after
+the sections the issue's kind lists. Any kind of issue can have the section. When another issue's
+work carries the decision out, the decision goes in that issue's body too. An issue with the
+`factory` label in Ready is changed only as "Updating an issue" says.
+
+Each entry quotes the owner's words. When the owner gave a reason, the entry quotes the reason too,
+in the owner's words.
+
+Only this section holds the owner's decisions. A summary of a decision in a comment, a PR or
+anywhere else isn't a source for it.
+
+*Why:* an agent makes every post and every issue edit for the owner, so who posted something can't
+show what the owner said. The owner's words, quoted in a fixed place in the body, can. A run's
+reviewers see the body of the run's issue, but not its comments or the session. A reviewer that can't see a
+decision asks about it, and the question stops the run until the owner answers.
 
 ## An issue that follows a blueprint
 
@@ -224,7 +244,7 @@ Backlog, stop any run on it, edit it, and move it back to Ready.
 *Why:* a run reads the issue when it starts, and nothing can tell it about a change after that.
 
 Any other issue can be edited at any time. In a person's session, the agent edits it when the
-owner asks.
+owner asks, and adds the owner's decisions to it as "The owner's decisions" says.
 
 ## Closing an issue without a PR
 
