@@ -13,6 +13,8 @@ specs, the entries about that part are sorted into them following the doc standa
 
 Each entry gives the rule, why, where it was decided, and a guess at its home: `FR`, `TR`, a
 decision (`AD`, `TD`) or a code standard (`CS`). The guess is only a starting point. "Why unknown" means no reason was given.
+An entry for a decision the owner made in a session quotes the owner's words, so a reviewer can
+check the items written from it.
 
 Reasons behind the earlier doc standard, such as why GEARS and why IDs, are in
 `docs/research/docs-retro/findings.md`, not here.
