@@ -125,8 +125,8 @@ number the project sets, else 2.
 *Why:* the first round reviews the work, and the second reviews the implementer's fixes. LLM
 code reviewers mostly find the same bugs as each other, so a third review adds little.
 
-**FR-6.** The factory shall give the implementer, each reviewer and the fact checker the turn cap
-the project sets for it, else the factory's default for it, each time it starts or resumes that agent.
+**FR-6.** The factory shall give each agent it starts the turn cap the project sets for that agent,
+else the factory's default for it, each time it starts or resumes the agent.
 
 **FR-99.** When a run or the review command reads the settings a project sets, the factory shall
 read them from the commit the work started from, not from the work.
@@ -136,7 +136,7 @@ turn caps.
 
 **FR-80.** When a job after the admission phase aborts, the factory shall end the run.
 
-**FR-81.** When the implementer, a reviewer or the fact checker reaches its turn cap, that agent's job shall abort.
+**FR-81.** When an agent the factory started reaches its turn cap, that agent's job shall abort.
 
 **FR-8.** When the implementer finishes the work the issue asks for, the factory shall start the
 run's first round.

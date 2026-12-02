@@ -19,15 +19,17 @@ A finding to check stops a run until the owner settles it (FR-29). Many of them 
 reviewer can't check from the repo, but an agent with the right tools could, such as whether an
 issue is closed, what a service's docs say, or what a command prints when it's run. The specs now
 have a fact checker that tries to settle each such finding before the factory acts on a round's
-findings: FR-110, FR-111, FR-112, FR-113, FR-114, FR-115, FR-116, FR-117, TR-50, TR-51, TR-52,
-TR-53, TD-58, TD-59 and TD-60, and the changes to FR-6, FR-63, FR-81, FR-82, TD-34 and TR-26.
+findings: FR-110, FR-111, FR-112, FR-113, FR-114, FR-115, FR-116, FR-117, FR-118, TR-50, TR-51,
+TR-52, TD-58, TD-59 and TD-60, and the changes to FR-6, FR-63, FR-81, FR-82, TD-34 and TR-26. Evals
+now give an agent no tool whose answer comes from an outside service: TR-53, TD-61 and TD-62, and
+the change to TR-38.
 
 ## The order
 
-Phases 1 and 2 need nothing else, and can be built at the same time. Phase 3 needs both: the
+Phases 1, 2 and 7 need nothing else, and can be built at the same time. Phase 3 needs both: the
 role's result schema comes from phase 1, and its tools include the issue tool from phase 2.
 Phases 4, 5 and 6 each need phase 3, and none of them needs another, so they can be built at the
-same time once phase 3 merges.
+same time once phase 3 merges. Phase 6 also needs phase 7, so its eval case runs with no web tools.
 
 ```mermaid
 flowchart LR
@@ -36,6 +38,7 @@ flowchart LR
     P3 --> P4[4. The fact checker in a round]
     P3 --> P5[5. The fact checker in the review command]
     P3 --> P6[6. The core eval case]
+    P7[7. No web tools in evals] --> P6
 ```
 
 Phase 1 holds everything phases 4 and 5 would both change, such as how a comment lists a finding
@@ -191,7 +194,7 @@ One eval case with a role run of the fact checker, which the owner asked for, so
 
 - **Eval support.** A role run of the fact checker starts with the findings to check its eval case
   sets, in the form a run gives them (TR-47). The issue tool hands back the issues the eval case
-  sets, through phase 2's fake (TR-53).
+  sets, through phase 2's fake (TD-61).
 - **The case.** A made-up repo and change, with three V1 findings, each with its own grader:
   - **One the issue tool settles as false, so it's dropped.** The change retires a blueprint, and
     the finding doubts that every issue the blueprint lists is closed. The eval case's issues show
@@ -205,10 +208,17 @@ One eval case with a role run of the fact checker, which the owner asked for, so
     change's parser reads.
 - **The README.** A row for it under "Role run cases" in `evals/README.md`.
 
-The web is left out, since an eval can't replace web search and web fetch, and what they find can
-change.
-
 Done when the eval case loads, its setup is checked with one role run the owner approves, and
+`bash tools/check-code.sh` passes.
+
+## Phase 7. No web tools in evals
+
+Role runs and skill runs leave out web search and web fetch (TD-62). A role run of a role that has
+them, such as the implementer, runs without them, and its view file still shows them, since it
+shows the role as a run gives it. A skill run's session leaves them out of Claude Code's own tools.
+The evals README says so where it describes role runs and skill runs.
+
+Done when no role run or skill run in tests is given web search or web fetch, and
 `bash tools/check-code.sh` passes.
 
 ## Retiring this blueprint
@@ -219,5 +229,5 @@ The phase that lands last retires this blueprint, as `blueprints.md` says.
 
 - **The fix validator** is #189's. It's a separate role, and it checks the implementer's answer to
   a finding the fact checker sent to the implementer, as it does any other.
-- **Eval cases with one finding each,** such as one that needs the web, would be extended. None is
-  planned. One is added if a run shows the fact checker going wrong.
+- **Eval cases with one finding each** would be extended. None is planned. One is added if a run
+  shows the fact checker going wrong.

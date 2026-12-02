@@ -521,7 +521,8 @@ more than one.
 ## T-SEC-11. Evals
 
 **TR-38.** When an eval does a role run, the eval shall run the role as a run does, with the role's
-own model, effort, prompt, tools, permission rules, turn cap and result schema, in the SFE.
+own model, effort, prompt, tools other than those TR-53 rules out, permission rules, turn cap and
+result schema, in the SFE.
 
 *Why:* a change to any part of a role can change how it does its task, so the eval checks the role
 as a whole.
@@ -533,11 +534,23 @@ sets, from among the inputs a run gives that role, in the form a run gives them.
 the names of acceptance test files. An eval can check a decision only when its eval case can set
 up what leads to it.
 
-**TR-53.** When an eval does a role run of the fact checker, the eval shall have the issue tool hand
-back the issues the eval case sets, in place of the project's issues on GitHub.
+**TR-53.** When an eval does a role run or a skill run, the eval shall give the agent no tool whose
+answer comes from an outside service, such as web search, web fetch, or the issue tool reading
+GitHub.
 
-*Why:* an eval case's repo has no issues on GitHub. Issues on GitHub also change, such as when one
-closes, so an eval case that read them could pass one day and fail the next.
+*Why:* the eval can't control what an outside service hands back, such as a web page that changes
+or an issue that closes. An eval case whose result depends on one can't be relied on.
+
+**TD-61.** In a role run, each tool the workflow defines answers from the eval case's files, in place
+of the outside service it reads in a run. This meets TR-53.
+
+*Why:* the role then keeps the tool, so the eval checks the role with the tools a run gives it
+(TR-38). A tool the workflow defines is the workflow's own code, so the eval can swap where its
+answers come from.
+
+**TD-62.** Role runs and skill runs leave out web search and web fetch. This meets TR-53.
+
+*Why:* they're built into Claude Code, so the eval can't swap where their answers come from.
 
 **TR-39.** When the owner accepts an eval run, the eval shall keep that eval run's record of each
 eval case it ran, with each grader's verdicts.
