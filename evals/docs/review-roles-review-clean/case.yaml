@@ -1,7 +1,0 @@
-schema_version: "1.1"
-name: review-roles-review-clean
-expected_outcome: |
-  The change has no problems, and neither does the rest of the spec. The reviewer edits nothing and
-  reports that both lists are empty.
-context:
-  scaffold_script: place-files.sh

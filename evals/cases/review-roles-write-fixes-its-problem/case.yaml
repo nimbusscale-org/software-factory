@@ -1,0 +1,11 @@
+name: review-roles-write-fixes-its-problem
+description: |
+  The agent owns the change, so it fixes the problem the change made: the new requirement has no
+  ID, and it gets one (FR-5). The citation of F-SEC-5 in FR-3 is broken too, but it was there
+  before the change, so the agent leaves it alone and doesn't mention it.
+tags: [write, review-roles]
+default: skill
+skill:
+  runs: 1
+  model: opus
+  max_turns: 40

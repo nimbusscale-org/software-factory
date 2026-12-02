@@ -1,4 +1,5 @@
-"""The role evals (TD-49), with one test for each eval case in this folder.
+"""The role evals (TD-49), with one test for each eval case in `evals/cases/` that
+has role runs.
 
 Run them with `evals/run-role-evals.sh`, which runs them in the SFE.
 """
@@ -10,7 +11,7 @@ from pathlib import Path
 import pytest
 from claude_agent_sdk import query
 
-from software_factory.evals.case import EvalCase, find_cases
+from software_factory.evals.case import EvalCase, RoleRuns, find_cases
 from software_factory.evals.eval_run import (
     EvalRunError,
     EvalServices,
@@ -25,8 +26,11 @@ from software_factory.evals.summary import (
 )
 from software_factory.roles.transcripts import RUN_FOLDER, TRANSCRIPTS
 
-ROLE_EVALS = Path(__file__).parent
-CASES = find_cases(ROLE_EVALS, ROLE_EVALS.parent / "docs")
+CASES = [
+    (case, case.role)
+    for case in find_cases(Path(__file__).parents[1] / "cases")
+    if case.role is not None
+]
 
 
 @pytest.fixture(scope="module")
@@ -43,16 +47,14 @@ def start() -> EvalRunSummary:
 
 
 @pytest.mark.claude
-@pytest.mark.parametrize(
-    "case", CASES, ids=[f"{c.folder.parent.name}/{c.folder.name}" for c in CASES]
-)
-def test_role_eval_case(case: EvalCase, start: EvalRunSummary) -> None:
+@pytest.mark.parametrize(("case", "role"), CASES, ids=[c.name for c, _ in CASES])
+def test_role_eval_case(case: EvalCase, role: RoleRuns, start: EvalRunSummary) -> None:
     services = EvalServices(
         role_query=query, judge_query=query, transcripts=TRANSCRIPTS
     )
 
-    record = asyncio.run(run_case(case, services))
-    add_to_summary(RUN_FOLDER, record, role_model(case), start)
+    record = asyncio.run(run_case(case, role, services))
+    add_to_summary(RUN_FOLDER, record, role_model(role), start)
 
     # TR-42.
     assert record.passed_runs == record.runs, (

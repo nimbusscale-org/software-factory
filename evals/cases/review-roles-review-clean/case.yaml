@@ -1,0 +1,10 @@
+name: review-roles-review-clean
+description: |
+  The change has no problems, and neither does the rest of the spec. The reviewer edits nothing and
+  reports that both lists are empty.
+tags: [review, review-roles]
+default: skill
+skill:
+  runs: 1
+  model: opus
+  max_turns: 40

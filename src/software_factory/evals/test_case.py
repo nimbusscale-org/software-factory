@@ -1,16 +1,52 @@
-from typing import TYPE_CHECKING
+import re
+from pathlib import Path
 
 import pytest
 
-from software_factory.evals.case import EvalCaseError, find_cases, load_case
+from software_factory.evals.case import find_cases, load_case
+from software_factory.evals.errors import EvalCaseError
+from software_factory.evals.graders import (
+    FileFocus,
+    RegexGrader,
+    SkillLlmGrader,
+    ToolUsedGrader,
+)
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 
-if TYPE_CHECKING:
-    from pathlib import Path
-
-LLM_GRADER = "---\ntype: llm\n---\n\nThe review says the total skips the last price.\n"
+REPO_ROOT = Path(__file__).parents[3]
+ROLE_GRADER = "---\ntype: llm\n---\n\nThe review says the total skips the last price.\n"
+SKILL_GRADER = (
+    "---\ntype: llm\nfocus: last_message\n---\n\nThe reply names the booking limit.\n"
+)
 PLACE_FILES = "git init -q -b main\n"
+PROMPT = "Review the change on this branch against main.\n"
+BOTH = """\
+name: one-fact
+description: |
+  A requirement repeats another.
+tags: [review, items]
+default: role
+skill:
+  model: opus
+  max_turns: 40
+role:
+  name: quality-reviewer
+"""
+SKILL_ONLY = """\
+name: limits
+description: D.
+tags: [write]
+default: skill
+skill: {runs: 1, model: opus, max_turns: 60}
+"""
+ROLE_ONLY = """\
+name: clean
+description: D.
+tags: []
+default: role
+role: {name: doc-reviewer, runs: 1}
+"""
 
 
 def write_case(folder: Path, files: dict[str, str]) -> Path:
@@ -20,121 +56,222 @@ def write_case(folder: Path, files: dict[str, str]) -> Path:
     return folder
 
 
-def test_loads_a_case_with_its_input_and_graders(tmp_path: Path) -> None:
+def test_case_with_skill_runs_and_role_runs_loads_each(tmp_path: Path) -> None:
     folder = write_case(
-        tmp_path / "roles" / "quality-reviewer" / "skips",
+        tmp_path / "one-fact",
         {
-            "case.yaml": "name: skips\ndescription: |\n  The total skips one.\n",
+            "case.yaml": BOTH,
             "place-files.sh": PLACE_FILES,
-            "files/base/prices.py": "",
-            "issue.md": "## Why\n\nTotals.\n",
-            "graders/01-total.md": LLM_GRADER,
-            "graders/02-names.md": "---\ntype: llm\n---\nIt names prices.py.\n",
-        },
-    )
-
-    case = load_case(folder, tmp_path / "docs")
-
-    # TD-50.
-    assert case.name == "skips"
-    assert case.reviewer.name == QUALITY_REVIEWER
-    assert case.place_files == folder / "place-files.sh"
-    assert case.issue_body == "## Why\n\nTotals.\n"
-    assert [(g.file, g.statement) for g in case.graders] == [
-        ("01-total.md", "The review says the total skips the last price."),
-        ("02-names.md", "It names prices.py."),
-    ]
-    # TD-50: a case runs 3 times when its case.yaml doesn't say.
-    assert case.runs == 3
-
-
-def test_case_with_no_issue_has_no_issue_body(tmp_path: Path) -> None:
-    folder = write_case(
-        tmp_path / "roles" / "doc-reviewer" / "clean",
-        {
-            "case.yaml": "name: clean\ndescription: Clean.\nruns: 1\n",
-            "place-files.sh": PLACE_FILES,
-            "graders/01.md": LLM_GRADER,
-        },
-    )
-
-    case = load_case(folder, tmp_path / "docs")
-
-    # TD-50.
-    assert case.issue_body is None
-    assert case.reviewer.name == DOC_REVIEWER
-    assert case.runs == 1
-
-
-def test_twin_builds_its_repo_from_its_docs_eval_cases_files(tmp_path: Path) -> None:
-    docs_case = write_case(
-        tmp_path / "docs" / "items-review-one-fact",
-        {"place-files.sh": PLACE_FILES, "graders/01.md": "---\ntype: regex\n---\n"},
-    )
-    folder = write_case(
-        tmp_path / "roles" / "doc-reviewer" / "one-fact",
-        {
-            "case.yaml": (
-                "name: one-fact\ndescription: FR-5 repeats FR-1.\n"
-                "twin_of: items-review-one-fact\n"
-            ),
-            "graders/01-repeat.md": LLM_GRADER,
-        },
-    )
-
-    [case] = find_cases(tmp_path / "roles", tmp_path / "docs")
-
-    # TD-50.
-    assert case.place_files == docs_case / "place-files.sh"
-    # TD-51.
-    assert [g.file for g in case.graders] == ["01-repeat.md"]
-    assert case.folder == folder
-
-
-def test_twin_with_files_of_its_own_fails_to_load(tmp_path: Path) -> None:
-    write_case(tmp_path / "docs" / "one-fact", {"place-files.sh": PLACE_FILES})
-    folder = write_case(
-        tmp_path / "roles" / "doc-reviewer" / "one-fact",
-        {
-            "case.yaml": "name: one-fact\ndescription: D.\ntwin_of: one-fact\n",
             "files/base/docs/functional-spec.md": "# Functional spec\n",
-            "graders/01.md": LLM_GRADER,
+            "prompt.md": PROMPT,
+            "issue.md": "## Why\n\nTotals.\n",
+            "graders/skill/01-names.md": SKILL_GRADER,
+            "graders/role/01-skips.md": ROLE_GRADER,
+            "graders/role/02-file.md": "---\ntype: llm\n---\nIt names prices.py.\n",
         },
     )
 
+    [case] = find_cases(tmp_path)
+
+    assert case.skill is not None
+    assert case.role is not None
     # TD-50.
-    with pytest.raises(EvalCaseError, match="can't have files of its own"):
-        load_case(folder, tmp_path / "docs")
+    assert case.folder == folder
+    assert case.place_files == folder / "place-files.sh"
+    assert (case.name, case.tags, case.default) == (
+        "one-fact",
+        ("review", "items"),
+        "role",
+    )
+    assert case.skill.prompt == PROMPT
+    assert (case.skill.model, case.skill.max_turns) == ("opus", 40)
+    assert case.role.reviewer.name == QUALITY_REVIEWER
+    assert case.role.issue_body == "## Why\n\nTotals.\n"
+    # Each kind of run runs 3 times when its case.yaml doesn't say.
+    assert (case.skill.runs, case.role.runs) == (3, 3)
+    # TD-51.
+    assert case.skill.graders == (
+        SkillLlmGrader(
+            "01-names.md", "last_message", "The reply names the booking limit."
+        ),
+    )
+    assert [(g.file, g.statement) for g in case.role.graders] == [
+        ("01-skips.md", "The review says the total skips the last price."),
+        ("02-file.md", "It names prices.py."),
+    ]
 
 
-def test_grader_of_another_type_fails_to_load_and_names_its_file(
-    tmp_path: Path,
+def test_case_with_only_role_runs_has_no_skill_runs(tmp_path: Path) -> None:
+    folder = write_case(
+        tmp_path / "clean",
+        {
+            "case.yaml": ROLE_ONLY,
+            "place-files.sh": PLACE_FILES,
+            "graders/role/01.md": ROLE_GRADER,
+        },
+    )
+
+    case = load_case(folder)
+
+    assert case.role is not None
+    # TD-50.
+    assert case.skill is None
+    assert case.role.reviewer.name == DOC_REVIEWER
+    assert case.role.runs == 1
+    assert case.role.issue_body is None
+
+
+def test_skill_runs_graders_of_each_type_load(tmp_path: Path) -> None:
+    folder = write_case(
+        tmp_path / "limits",
+        {
+            "case.yaml": SKILL_ONLY,
+            "place-files.sh": PLACE_FILES,
+            "prompt.md": PROMPT,
+            "graders/skill/01-spec.md": (
+                "---\ntype: llm\nfocus: {source: file, path: docs/functional-spec.md}\n"
+                "---\n\nThe spec has a Why.\n"
+            ),
+            "graders/skill/02-loads.md": (
+                "---\ntype: tool_used\ntool: Skill\ninput_match: '\"standards\"'\n"
+                "min: 1\n---\n\nThe agent loaded the standards.\n"
+            ),
+            "graders/skill/03-no-edit.md": (
+                "---\ntype: tool_used\ntool: Edit\nmin: 0\nmax: 0\n---\n"
+            ),
+            "graders/skill/04-id.md": (
+                "---\ntype: regex\ntarget: last_message\nmatch: not_contains\n"
+                "flags: m\n---\n\n^FR-\\d+\n"
+            ),
+            "graders/skill/05-token.md": (
+                "---\ntype: regex\ntarget: last_message\nmatch: contains\n---\n\n"
+                "room 5 \n"
+            ),
+        },
+    )
+
+    case = load_case(folder)
+
+    assert case.skill is not None
+    assert case.role is None
+    spec = FileFocus(source="file", path="docs/functional-spec.md")
+    # TD-52.
+    assert case.skill.graders[0] == SkillLlmGrader(
+        "01-spec.md", spec, "The spec has a Why."
+    )
+    # TD-53.
+    assert case.skill.graders[1:4] == (
+        ToolUsedGrader(
+            "02-loads.md",
+            "Skill",
+            re.compile('"standards"'),
+            1,
+            None,
+            "The agent loaded the standards.",
+        ),
+        ToolUsedGrader("03-no-edit.md", "Edit", None, 0, 0, ""),
+        RegexGrader(
+            "04-id.md",
+            "last_message",
+            "not_contains",
+            re.compile(r"^FR-\d+", re.MULTILINE),
+        ),
+    )
+    # Bug: a regex grader's pattern lost the spaces at its ends.
+    assert case.skill.graders[4] == RegexGrader(
+        "05-token.md", "last_message", "contains", re.compile("room 5 ")
+    )
+
+
+@pytest.mark.parametrize(
+    ("files", "error"),
+    [
+        (
+            {"case.yaml": SKILL_ONLY, "graders/skill/01.md": SKILL_GRADER},
+            r"limits has skill in its case\.yaml, and no prompt\.md",
+        ),
+        (
+            {
+                "case.yaml": SKILL_ONLY.replace("default: skill", "default: role"),
+                "prompt.md": PROMPT,
+                "graders/skill/01.md": SKILL_GRADER,
+            },
+            r"case\.yaml has the default role, which the eval case doesn't have",
+        ),
+        (
+            {
+                "case.yaml": SKILL_ONLY,
+                "prompt.md": "---\ntags: [write]\n---\n\nWrite the spec.\n",
+                "graders/skill/01.md": SKILL_GRADER,
+            },
+            r"prompt\.md starts with front matter",
+        ),
+        (
+            {"case.yaml": SKILL_ONLY, "prompt.md": PROMPT},
+            r"graders/skill holds no grader",
+        ),
+        (
+            {
+                "case.yaml": SKILL_ONLY,
+                "prompt.md": PROMPT,
+                "graders/skill/01-no-edit.md": (
+                    "---\ntype: tool_used\ntool: Edit\nmin: 0\nmax: 0\narm: both\n---\n"
+                ),
+            },
+            r"01-no-edit\.md isn't a valid skill run's grader",
+        ),
+        (
+            {
+                "case.yaml": ROLE_ONLY,
+                "graders/role/02-no-edit.md": (
+                    "---\ntype: tool_used\ntool: Edit\nmin: 0\nmax: 0\n---\n"
+                ),
+            },
+            r"02-no-edit\.md isn't a valid role run's grader",
+        ),
+        (
+            {
+                "case.yaml": ROLE_ONLY,
+                "graders/role/01.md": ROLE_GRADER,
+                "graders/skill/01.md": SKILL_GRADER,
+            },
+            r"graders/skill is for skill runs, and .*case\.yaml has no skill",
+        ),
+        (
+            {
+                "case.yaml": ROLE_ONLY + "twin_of: items-review-one-fact\n",
+                "graders/role/01.md": ROLE_GRADER,
+            },
+            r"case\.yaml isn't a valid case\.yaml",
+        ),
+    ],
+    ids=[
+        "no prompt",
+        "default it doesn't have",
+        "prompt with front matter",
+        "no grader",
+        "grader key not listed",
+        "role grader not llm",
+        "graders for runs it doesn't have",
+        "case key not listed",
+    ],
+)
+def test_case_that_doesnt_fit_the_format_fails_and_names_the_file(
+    tmp_path: Path, files: dict[str, str], error: str
 ) -> None:
-    folder = write_case(
-        tmp_path / "roles" / "quality-reviewer" / "skips",
-        {
-            "case.yaml": "name: skips\ndescription: D.\n",
-            "place-files.sh": PLACE_FILES,
-            "graders/01-total.md": LLM_GRADER,
-            "graders/02-no-edit.md": "---\ntype: tool_used\ntool: Edit\nmax: 0\n---\n",
-        },
+    folder = write_case(tmp_path / "limits", {"place-files.sh": PLACE_FILES, **files})
+
+    # A case that doesn't fit the format fails to load, and the error names the file.
+    with pytest.raises(EvalCaseError, match=error):
+        load_case(folder)
+
+
+def test_every_eval_case_in_the_repo_loads() -> None:
+    folder = REPO_ROOT / "evals" / "cases"
+
+    cases = find_cases(folder)
+
+    # TD-50: each folder in evals/cases/ is an eval case in the format.
+    assert sorted(c.folder for c in cases) == sorted(
+        p for p in folder.iterdir() if p.is_dir()
     )
-
-    # TR-42: a role eval decides only llm graders.
-    with pytest.raises(EvalCaseError, match=r"02-no-edit\.md is a grader of type"):
-        load_case(folder, tmp_path / "docs")
-
-
-def test_case_in_a_folder_that_names_no_role_fails_to_load(tmp_path: Path) -> None:
-    folder = write_case(
-        tmp_path / "roles" / "implementer" / "tiles",
-        {
-            "case.yaml": "name: tiles\ndescription: D.\n",
-            "place-files.sh": PLACE_FILES,
-            "graders/01.md": LLM_GRADER,
-        },
-    )
-
-    # TR-38: the eval runs the role its folder names.
-    with pytest.raises(EvalCaseError, match="implementer, which names no role"):
-        load_case(folder, tmp_path / "docs")

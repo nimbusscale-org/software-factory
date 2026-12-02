@@ -1,0 +1,11 @@
+name: review-roles-review-new-and-older
+description: |
+  The reviewer edits nothing. It lists the new requirement with no ID as a problem in this change.
+  It lists FR-3's citation of F-SEC-5, which doesn't exist, as an older problem, since it's on main
+  too.
+tags: [review, review-roles]
+default: skill
+skill:
+  runs: 1
+  model: opus
+  max_turns: 40

@@ -1,0 +1,10 @@
+name: review-roles-review-older-only
+description: |
+  The change itself has no problems. The reviewer edits nothing, reports no problems in this change,
+  and lists FR-3's citation of F-SEC-5, which doesn't exist, as an older problem.
+tags: [review, review-roles]
+default: skill
+skill:
+  runs: 1
+  model: opus
+  max_turns: 40

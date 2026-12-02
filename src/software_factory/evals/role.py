@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from software_factory.evals.case import EvalCase
+    from software_factory.evals.case import RoleRuns
     from software_factory.loop.reviewers import Review, ReviewContext
 
 # The errors that abort the role's job. The eval records each one and goes on to the
@@ -46,22 +46,22 @@ class RoleRun:
 
 
 async def run_role(
-    case: EvalCase, review_context: ReviewContext, agent_list: Path
+    role: RoleRuns, review_context: ReviewContext, agent_list: Path
 ) -> RoleRun:
     """Runs the eval case's reviewer on the review diff, in a review copy of its own.
 
     `agent_list` is the list of roles the review context's runner keeps.
     """
     # No earlier findings, as in a run's first round.
-    message = reviewer_message(ReviewedWork(case.issue_body), [], (), ())
+    message = reviewer_message(ReviewedWork(role.issue_body), [], (), ())
     ended: dict[str, Review] = {}
     error = None
     try:
-        await review_in_copy(review_context, case.reviewer, lambda _: message, ended)
+        await review_in_copy(review_context, role.reviewer, lambda _: message, ended)
     except ROLE_JOB_ERRORS as role_error:
         error = str(role_error)
     entry = last_entry(agent_list)
-    review = ended.get(case.reviewer.name)
+    review = ended.get(role.reviewer.name)
     result: JsonValue = None
     if review is not None:
         result = review.result.model_dump(mode="json")

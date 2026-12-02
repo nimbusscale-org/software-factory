@@ -1,0 +1,1 @@
+You've just made the app email a member when it cancels their booking because nobody checked in, to tell them that's why it was cancelled. The change, a new requirement in the functional spec and the code for it, is in this working tree. Get it ready to commit.
