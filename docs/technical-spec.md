@@ -484,6 +484,13 @@ own model, effort, prompt, tools, permission rules, turn cap and result schema, 
 *Why:* a change to any part of a role can change how it does its task, so the eval checks the role
 as a whole.
 
+**TR-47.** When an eval does a role run, the eval shall start the role with the inputs its eval case
+sets, from among the inputs a run gives that role, in the form a run gives them.
+
+*Why:* what a role decides depends on what it's given when it starts, such as earlier findings or
+the names of acceptance test files. An eval can check a decision only when its eval case can set
+up what leads to it.
+
 **TR-39.** When the owner accepts an eval run, the eval shall keep that eval run's record of each
 eval case it ran, with each grader's verdicts.
 
