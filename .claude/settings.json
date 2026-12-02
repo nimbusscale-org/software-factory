@@ -1,5 +1,8 @@
 {
   "permissions": {
+    "allow": [
+      "Bash(gh pr merge:*)"
+    ],
     "ask": [
       "Edit(/ruff.toml)",
       "Edit(/mypy.ini)",
