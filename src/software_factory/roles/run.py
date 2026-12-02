@@ -180,7 +180,8 @@ class RoleRunner:
 
 
 def ended_with_result(name: str, streamed: Streamed) -> ResultMessage:
-    """The role's result message. Raises RoleFailedError when it sent none."""
+    """The result message of the role, or of the skill run's session, that `name`
+    names. Raises RoleFailedError when it sent none."""
     result_message = streamed.result_message
     sdk_error = streamed.sdk_error
     # When a role ends with an error result, such as at its turn cap, the SDK hands

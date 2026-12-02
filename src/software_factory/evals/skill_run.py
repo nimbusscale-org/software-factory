@@ -30,8 +30,10 @@ from software_factory.evals.summary import (
 from software_factory.role_users import remove_as, run_as, share_folder
 from software_factory.roles.definition import FACTORY_PLUGIN, ROLE_ENVIRONMENT
 from software_factory.roles.run import (
+    RoleFailedError,
     Streamed,
     as_role_user,
+    ended_with_result,
     error_text,
     kept_transcript,
 )
@@ -47,10 +49,8 @@ if TYPE_CHECKING:
     from software_factory.evals.graders import SkillGrader
     from software_factory.role_users import RoleUser
 
-# In `evals/`, the folder that holds the eval cases' folder. The eval adds it to the
-# graders of each skill run that isn't an ablation run, so every eval case checks that
-# the session loaded the factory standards from one file. An ablation run has no
-# factory plugin, so its session can't load them.
+# In `evals/`, the folder that holds the eval cases' folder. It's one grader for every
+# eval case's skill runs, not a copy in each eval case.
 LOADS_STANDARDS_GRADER = "loads-standards-grader.md"
 
 SKILL_RUN_TRANSCRIPTS = "skill-runs"
@@ -72,8 +72,8 @@ SKILL_RUN_ENVIRONMENT = {
 async def run_skill_case(
     case: EvalCase, services: EvalServices, *, ablation: bool
 ) -> SkillCaseRecord:
-    """Does the eval case's skill runs, and as many ablation runs when `ablation` is
-    true, and grades each one."""
+    """Does as many skill runs that aren't ablation runs as the eval case's `case.yaml`
+    says, and as many ablation runs when `ablation` is true, and grades each one."""
     skill = case.skill
     if skill is None:
         message = f"The eval case {case.name} has no skill runs."
@@ -87,6 +87,8 @@ async def run_skill_case(
                 skill=skill,
                 number=number,
                 ablation=kind,
+                # An ablation run has no factory plugin, so its session can't load
+                # the factory standards, and the loads-standards grader is left out.
                 graders=skill.graders if kind else (loads_standards, *skill.graders),
             ),
             services,
@@ -99,7 +101,7 @@ async def run_skill_case(
 
 @dataclass(frozen=True)
 class SkillRun:
-    """One skill run, or ablation run, of an eval case."""
+    """One skill run of an eval case, an ablation run or not."""
 
     case: EvalCase
     skill: SkillRuns
@@ -120,7 +122,7 @@ async def run_skill_once(run: SkillRun, services: EvalServices) -> SkillRunRecor
     # Meets TD-56.
     user = services.role_users.implementer
     async with skill_run_repo(run.case, user) as repo:
-        session = await run_session(run, services, repo)
+        session = await run_session(run, services, repo, user)
         graded = (
             GradedSkillRun(graders=[], files={}, judge_cost_usd=0.0)
             if session.error is not None
@@ -239,10 +241,12 @@ class Session:
         )
 
 
-async def run_session(run: SkillRun, services: EvalServices, repo: Path) -> Session:
-    """Starts the skill run's session in `repo`, as the implementer's user, with its
-    transcript in the skill run's own folder, and reads it to its end."""
-    user = services.role_users.implementer
+async def run_session(
+    run: SkillRun, services: EvalServices, repo: Path, user: RoleUser
+) -> Session:
+    """Starts the skill run's session in `repo`, as the role's user `user`, who owns
+    `repo`, with its transcript in the skill run's own folder, and reads it to its
+    end."""
     transcripts = run.transcripts(services)
     await asyncio.to_thread(transcripts.mkdir, mode=0o700, parents=True, exist_ok=True)
     store = TranscriptStore(transcripts)
@@ -267,17 +271,10 @@ async def run_session(run: SkillRun, services: EvalServices, repo: Path) -> Sess
 
 def session_error(streamed: Streamed, options: ClaudeAgentOptions) -> str | None:
     """Why the session failed, or None when it ended with success."""
-    result_message = streamed.result_message
-    sdk_error = streamed.sdk_error
-    # When a session ends with an error result, such as at its max_turns, the SDK
-    # hands over the result message and then raises. The result message says more
-    # than the error does.
-    if sdk_error is not None and (
-        result_message is None or not result_message.is_error
-    ):
-        return f"The session stopped with an error: {sdk_error}"
-    if result_message is None:
-        return "The session ended without a result."
+    try:
+        result_message = ended_with_result("session", streamed)
+    except RoleFailedError as error:
+        return str(error)
     if result_message.subtype == "error_max_turns":
         return f"The session reached its max_turns of {options.max_turns} turns."
     if result_message.is_error or result_message.subtype != "success":

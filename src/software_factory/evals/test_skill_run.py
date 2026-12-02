@@ -282,8 +282,7 @@ def test_ablation_runs_start_without_the_plugin_and_count_apart(
     # TR-45.
     assert (record.runs, record.passed_runs) == (2, 2)
     assert (record.ablation_runs, record.passed_ablation_runs) == (2, 1)
-    # TR-42: an ablation run has no factory plugin to load the standards from, so the
-    # loads-standards grader isn't added to it.
+    # TR-42: the loads-standards grader isn't added to an ablation run.
     assert [[g.file for g in r.graders] for r in ablation_runs] == [
         ["01-limit.md", "02-reply.md"]
     ] * 2
