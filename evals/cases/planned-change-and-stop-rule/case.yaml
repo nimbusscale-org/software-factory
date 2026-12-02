@@ -11,4 +11,3 @@ tags: []
 default: role
 role:
   name: doc-reviewer
-  runs: 1
