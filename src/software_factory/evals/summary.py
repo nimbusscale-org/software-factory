@@ -20,9 +20,11 @@ class JudgeVerdict(SummaryModel):
     """One judge's verdict on whether a grader holds, and the result schema the judge
     hands it back in."""
 
-    verdict: Literal["pass", "fail"]
-    # Meets TR-41.
+    # Meets TR-41. Before the verdict, so a judge writes its reason before it decides.
+    # With the verdict first, a judge can fail a statement that its own reason shows
+    # is true.
     reason: str = Field(description="Why, in one or two sentences.")
+    verdict: Literal["pass", "fail"]
 
 
 class GraderRecord(SummaryModel):
