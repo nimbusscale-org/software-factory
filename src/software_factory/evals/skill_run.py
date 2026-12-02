@@ -49,15 +49,15 @@ if TYPE_CHECKING:
     from software_factory.evals.graders import SkillGrader
     from software_factory.role_users import RoleUser
 
-# In `evals/`, the folder that holds the eval cases' folder. It's one grader for every
-# eval case's skill runs, not a copy in each eval case.
+# In `evals/`, the folder that holds the eval cases' folder. One file holds it for every
+# eval case, not a copy in each.
 LOADS_STANDARDS_GRADER = "loads-standards-grader.md"
 
 SKILL_RUN_TRANSCRIPTS = "skill-runs"
 ABLATION_RUN_TRANSCRIPTS = "ablation-runs"
 
-# A role's environment, apart from the setting that takes Claude Code's own agents
-# away, since a person's session has them.
+# Leaves out ROLE_ENVIRONMENT's setting that takes Claude Code's own agents away,
+# since a person's session has them.
 SKILL_RUN_ENVIRONMENT = {
     name: ROLE_ENVIRONMENT[name]
     for name in (
@@ -182,7 +182,8 @@ def skill_run_options(
         max_turns=skill.max_turns,
         system_prompt={"type": "preset", "preset": "claude_code"},
         tools={"type": "preset", "preset": "claude_code"},
-        # Nobody is there to answer a permission prompt.
+        # Nobody is there to answer a permission prompt. dontAsk, which the roles use,
+        # refuses each tool no allow rule lists, and a skill run gives none.
         permission_mode="bypassPermissions",
         # Meets TR-44.
         setting_sources=["project"],
