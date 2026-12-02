@@ -1135,13 +1135,22 @@ It isn't a fix.**
 
 ## Evaluations
 
-**The doc evaluations live in `evals/docs/`, one folder per case, and run with `claude plugin
-eval`, through `evals/run-docs-evals.sh`. The script holds the flags every run uses.**
-- Why: the skill-creator skill on its own leaves the orchestration to us, including setting the
-  judge model and much else we'd have to build. `claude plugin eval` has that orchestration built
-  in, and it runs a case with no plugin. Joe wanted one script to wrap the whole run.
-- Decided in: #24. Moved out of the skill, with the script, in #67.
-- Likely home: `TD`.
+**Every eval case runs through one script, `evals/run-evals.sh`, which holds what every eval run
+uses. With no options, it runs each eval case's default kind of run. Other options go on to pytest,
+such as `-m` or `-k`, to pick other tests.**
+- Why: Joe wanted one script to wrap the whole run.
+- Decided in: #24, for the docs evals on `claude plugin eval`. Moved onto the role evals' pytest
+  runner in #260, which TD-49 records.
+- Likely home: the evals README, and a comment in the script.
+
+**Each eval case has one pytest test for each kind of run it has, such as
+`review-roles-review-clean[skill]`. Each test has a marker for each of the eval case's tags, one
+for its kind of run, `skill` or `role`, one for the role in a role run, and `default` when it's the
+eval case's default kind of run. Several tests run at once, role runs included.**
+- Why: markers let pytest's `-m` pick a group, a kind of run or a role, such as `-m write` or
+  `-m "terms and role"`, with no picking code of our own. Why tests run at once: unknown.
+- Decided in: #260.
+- Likely home: a comment in the code that collects the tests, and the evals README.
 
 **A grader checks that a reply has the information needed, in any words. It never checks the
 reply's headings or layout.**
@@ -1150,14 +1159,15 @@ reply's headings or layout.**
 - Decided in: #33.
 - Likely home: `TD`.
 
-**The doc evaluations have no second run without a plugin, and no `passes-without-skill` tag or
-column.**
-- Why: there's no plugin to leave out, so `claude plugin eval` runs each case once, as is.
-- Decided in: #67. It replaces running a case without the skill, from #33, and the tag, from #57.
-- Likely home: `TD`.
+**An eval run has ablation runs only when the owner asks for them. Each eval case then gets as many
+ablation runs as skill runs.**
+- Why: ablation runs double the cost of the skill runs, and they're needed only to check whether
+  an eval case tests the factory standards (TR-45).
+- Decided in: #260.
+- Likely home: a comment in the run script, and the evals README.
 
-**Each case sets its own run count with `runs` in its `prompt.md`. A case that passes 3 of 3 in a
-full run gets `runs: 1`. The rest run 3 times. When a 1-run case fails, it reruns 3 times right
+**Each eval case sets a run count for each kind of run it has, in its `case.yaml`. A count that
+passes 3 of 3 in a full run becomes 1. The rest run 3 times. When a 1-run case fails, it reruns 3 times right
 away. If it passes 3 of 3, it stays at 1 run. If not, it goes back to 3. To re-baseline, such as
 when the agent's model or effort changes, every case runs 3 times, and the run counts are
 updated.**
@@ -1166,9 +1176,9 @@ updated.**
   capability evals, which test what the agent can't do well yet, and regression evals, which check
   it still does what it used to. A capability eval that passes reliably moves into the regression
   suite. The 3-run rerun keeps one bad run from deciding anything, without needing a history of
-  results. `runs` goes in `prompt.md` because `model` and `max_turns`, the other run settings, are
-  there.
-- Decided in: #57.
+  results. The run counts go in `case.yaml` with the skill run's other settings, such as `model`
+  and `max_turns`.
+- Decided in: #57. Moved into `case.yaml`, with a count for each kind of run, in #260.
 - Likely home: `TD`.
 
 **The judge model is Sonnet. The agent under test runs on Opus for now.**
@@ -1193,9 +1203,10 @@ the real input that led to the mistake, cut down, when there is one.**
 - Decided in: #24.
 - Likely home: `TD`.
 
-**Each case has a role tag, `write` or `review`, and a group tag, so a group runs together.**
+**Each case has a group tag, and a tag that says whose work the agent checks, `write` or `review`,
+in its `case.yaml`, so a group runs together.**
 - Why: related cases run together without naming each one, the way a test class does.
-- Decided in: #33.
+- Decided in: #33. Moved into `case.yaml` in #260.
 - Likely home: `TD`.
 
 **A case's name starts with its group tag, then its role tag, such as `terms-review-citations`.**
@@ -1290,21 +1301,20 @@ in the factory repo, not from a copy kept in each case.**
 - Decided in: #66. The script added in #67.
 - Likely home: `TD`.
 
-**Each docs eval case's repo gets the CLAUDE.md in `evals/docs/project-claude.md`. `claude plugin
-eval` loads no CLAUDE.md, so `run-docs-evals.sh` also copies the same text into each case's
-`append_system_prompt` before every run.**
-- Why: the plugin eval docs say no CLAUDE.md loads, even one a case's setup wrote, and that
-  `append_system_prompt` is how to give the agent project instructions. In a check run without it,
-  the agent found the CLAUDE.md only because it showed up in an `ls`. Joe wanted one CLAUDE.md for
-  all the cases, copied in when they run. The file isn't named `CLAUDE.md`, since Claude Code would
-  load it in sessions working on the cases.
-- Decided in: #67.
-- Likely home: `TD`.
+**Each eval case with skill runs gets the same CLAUDE.md, from one file in `evals/`, in its repo.
+The grader that checks that the session loaded the factory standards is one file in `evals/` too,
+which the eval adds to each skill run that isn't an ablation run.**
+- Why: Joe wanted one CLAUDE.md for all the cases, and each shared part in one file, applied when a
+  case runs. The CLAUDE.md file isn't named `CLAUDE.md`, since Claude Code would load it in sessions
+  working on the cases. An ablation run has no factory plugin, so the session can't load the
+  standards.
+- Decided in: #67, and #260.
+- Likely home: a comment in the code that runs a skill run.
 
 **The owner decides when an eval run is worth its cost, and which eval cases it covers: one case,
 a group, or every case. The owner accepts a run's result when it's good enough, such as 3 of 3
 passing, or 2 of 3 with a known failure. Runs before it, while tuning, aren't kept. An eval case's
-baseline is its newest kept summary. This holds for the docs evals and the role evals.**
+baseline is its newest kept summary.**
 - Why: Joe wants to keep the results that matter, so later they can be used to tune other things
   or answer other questions. A run while tuning doesn't matter once a later one is accepted. A
   full run can take a good part of Joe's 5-hour limit, so no rule can require one, and when a run
@@ -1313,27 +1323,25 @@ baseline is its newest kept summary. This holds for the docs evals and the role 
 - Decided in: #175.
 - Likely home: the evals README, since it's how the owner works with the evals.
 
-**Role eval cases live in `evals/roles/<role>/<case>/`, with the pytest code that runs them in
-`evals/roles/`. Each eval kind's folder, `evals/roles/` and `evals/docs/`, has three folders for
-runs: `results/` for committed summaries, `transcripts/` for the transcripts, and `scratch/` for
-runs while tuning. The last two are git-ignored. Each run's folder in them is named by the run's
-start time. When the owner accepts a run, its summary moves to `results/` and its transcripts move
-to `transcripts/`.**
-- Why: the role evals follow the docs evals' layout, one folder per case. The SFE mounts the
-  factory's checkout, so the pytest code reaches the cases there. The same run name in `results/`
-  and `transcripts/` ties a summary to its transcripts.
-- Decided in: #175.
+**Eval cases live in `evals/cases/<case>/`, with the pytest code that runs them in `evals/`.
+`evals/` has three folders for runs: `results/` for committed summaries, `transcripts/` for the
+transcripts, and `scratch/` for runs while tuning. The last two are git-ignored. Each run's folder
+in them is named by the run's start time. When the owner accepts a run, its summary moves to
+`results/` and its transcripts move to `transcripts/`.**
+- Why: one folder per case, and one place for every case, so one runner picks them and keeps their
+  results. The SFE mounts the factory's checkout, so the pytest code reaches the cases there. The
+  same run name in `results/` and `transcripts/` ties a summary to its transcripts.
+- Decided in: #175, for the role evals. One place for every case in #260.
 - Likely home: the evals README, since these are paths.
 
-**A docs eval case is made to pass first, then its twin. Once the twin passes, the docs eval case
-goes to 0 runs, and `evals/run-docs-evals.sh` skips it unless the owner names it.**
-- Why: Joe: if the role's twin passes, the standards work for that case, so running the docs case
-  too would spend budget for little. A docs case without a twin keeps its run count, such as a
-  writer case. So do the checks a twin can't make, such as that a session loads the standards
-  skill. `claude plugin eval` can pick cases only by tag or name, and has no flag to leave one out,
-  so the runner does it.
-- Decided in: #175.
-- Likely home: the evals README, and a comment in `evals/run-docs-evals.sh`.
+**Each eval case's `case.yaml` names its default kind of run. An eval case's skill run is made to
+pass first, then its role run. Once the role run passes, it can become the eval case's default.**
+- Why: Joe: if the role run passes, the standards work for that case, so running the skill run too
+  would spend budget for little. An eval case with only skill runs keeps them as its default, such
+  as a writer case.
+- Decided in: #175, as a docs case going to 0 runs once its twin passed. Replaced by a default kind
+  of run in #260.
+- Likely home: the evals README.
 
 ## Issue checker
 
