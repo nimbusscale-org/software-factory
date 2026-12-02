@@ -4,7 +4,7 @@ description: |
   says bookings are "free of charge". The reviewer edits nothing. It lists FR-9's use of "free" as
   a problem in this change, since a word defined in Terms means only that, everywhere. Its
   suggested rewrite says bookings cost nothing in other words.
-tags: [review, terms]
+tags: [review, terms, regression]
 default: skill
 skill:
   runs: 1

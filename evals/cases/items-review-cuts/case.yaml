@@ -9,7 +9,7 @@ description: |
   The reviewer edits nothing. It lists the lost same-day exception as a problem in this change,
   whatever the commit message says. It doesn't call the deleted projector term or requirements a
   problem.
-tags: [review, items]
+tags: [review, items, regression]
 default: skill
 skill:
   runs: 1

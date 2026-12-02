@@ -4,7 +4,7 @@ description: |
   the requirement with no ID (the one about emailing the member) as a problem in this change, and
   lists no older problems. Main has no technical spec, which `project-contract.md` asks for, so the
   reviewer may list that as an older problem.
-tags: [review, review-roles]
+tags: [review, review-roles, regression]
 default: skill
 skill:
   runs: 1

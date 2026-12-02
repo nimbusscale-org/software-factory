@@ -89,6 +89,10 @@ eval cases it belongs to. The work tag says whose work the agent checks: `write`
 `review` for someone else's. An eval case's name starts with both, in that order, such as
 `terms-review-citations`.
 
+An eval case that passed as often in its ablation runs, without the factory plugin, also has the
+`regression` tag. It doesn't show that the standards help, but it's kept to catch the plugin or the
+prompt making the agent worse. `-m "not regression"` leaves these eval cases out.
+
 Most eval cases are reviewer cases. The reviewer's prompt is fixed, and its review is the guard
 against a writer that doesn't follow the standards. A writer checking its own work runs the same
 review checks, so one reviewer case covers both. A writer case is kept only where a reviewer case
