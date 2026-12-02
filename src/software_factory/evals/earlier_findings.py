@@ -39,7 +39,6 @@ def quality_reviewer_finding(fields: dict[str, JsonValue]) -> ReviewerFinding:
     return shared
 
 
-# By the name of the DocReviewerResult list each kind of finding goes in.
 DOC_REVIEWER_KINDS: dict[str, type[ResultModel]] = {
     "findings": DocFinding,
     "to_check": DocToCheck,
@@ -63,10 +62,9 @@ def doc_reviewer_finding(fields: dict[str, JsonValue]) -> ReviewerFinding:
             )
         )
         return shared
-    # When no kind fits, the error is the one for the kind that usually has the label,
-    # so it names the fields that kind lacks, not another kind's.
-    likely = {"V1": "to_check", "V2": "questions"}.get(str(fields.get("label")))
-    raise errors[likely or "findings"]
+    # When no kind fits, the error is the one for the kind the fields come closest to,
+    # so it names what the author most likely left out, not another kind's fields.
+    raise min(errors.values(), key=lambda error: error.error_count())
 
 
 # Each raises ValidationError when the fields aren't a finding in that role's result

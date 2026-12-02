@@ -225,8 +225,37 @@ def earlier_findings(
         earlier_finding(folder, settings.name, reviewer, earlier)
         for earlier in settings.earlier_findings
     ]
-    # In ID order, as a run keeps its findings, whatever order the case lists them in.
+    refuse_not_given_from_given_rounds(folder, found)
+    # Meets TR-47: the role gets them in ID order, whatever order the case lists
+    # them in.
     return tuple(sorted(found, key=lambda e: id_order(e.numbered.finding_id)))
+
+
+def refuse_not_given_from_given_rounds(
+    folder: Path, found: list[EarlierFinding]
+) -> None:
+    """Refuses a finding that's `not_given` though its round gave the implementer the
+    round's findings with its mark (FR-23)."""
+    given_rounds = {
+        id_order(e.numbered.finding_id)[0]
+        for e in found
+        if e.numbered.finding.mark == "important"
+    }
+    for e in found:
+        round_number = id_order(e.numbered.finding_id)[0]
+        if (
+            e.status == "not_given"
+            and e.numbered.finding.mark in GIVEN_MARKS
+            and round_number in given_rounds
+        ):
+            message = (
+                f"{folder / CASE_FILE} has the earlier finding {e.numbered.finding_id},"
+                f" with the status not_given and the mark {e.numbered.finding.mark}."
+                f" Round {round_number} has an important finding, so a run gives the"
+                f" implementer each of its findings marked"
+                f" {' or '.join(sorted(GIVEN_MARKS))}."
+            )
+            raise EvalCaseError(message)
 
 
 def id_order(finding_id: str) -> tuple[int, int]:
@@ -250,7 +279,6 @@ def earlier_finding(
         )
         raise EvalCaseError(message) from error
     if earlier.status != "not_given" and finding.mark not in GIVEN_MARKS:
-        # A run gives the implementer no finding with another mark (FR-23).
         message = (
             f"{folder / CASE_FILE} has the earlier finding {earlier.finding_id}, with"
             f" the status {earlier.status} and the mark {finding.mark}. A run gives the"

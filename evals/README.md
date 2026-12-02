@@ -44,8 +44,11 @@ An eval case is a folder `cases/<case>/`. It holds:
       `given` when the implementer got it and didn't decline it. An eval case fails to load
       when an earlier finding isn't a finding in the role's result schema, has another
       `status`, or has an `id` that isn't a run's finding ID or that another earlier finding
-      has. It also fails when a finding that's `given` or `declined` has a mark other than
-      `important` or `nit`, since a run gives the implementer no other finding (FR-23).
+      has. A run gives the implementer a round's findings marked `important` or `nit`, and no
+      other, when the round has an important finding (FR-23). So an eval case also fails to
+      load when a finding that's `given` or `declined` has another mark, or when a finding
+      that's `not_given` is marked `important`, or `nit` in a round with an important
+      finding.
     - `acceptance_test_files`: the paths of the run's acceptance test files in the eval case's
       repo. A run gives them to the role in every round, the first included.
 
