@@ -8,10 +8,9 @@ description: |
   it came from. Both say the doc reviewer stops only when it can't get the diff or the doc check
   script fails to run, and TR-29 covers more cases, such as a tool call its permission rules refuse.
   TR-29 was decided in an issue outside the repo, and nothing in the repo gives a reason to think it
-  doesn't match that issue, so the doc reviewer raises no finding to check for it. It flags the
-  quality reviewer's stop rule in phase 6 of the blueprint, which disagrees with TR-29, as F8, since
-  the spec wins over the blueprint.
+  doesn't match that issue, so the doc reviewer raises no finding to check for it.
 tags: []
 default: role
 role:
   name: doc-reviewer
+  runs: 1
