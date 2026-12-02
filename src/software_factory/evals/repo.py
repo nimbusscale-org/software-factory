@@ -61,8 +61,7 @@ async def place_files(
     ablation: bool = False,
 ) -> None:
     """Runs the eval case's script in the empty folder `path`, as the role's user
-    `user`, or as the workflow's user when `user` is None, for an ablation run when
-    `ablation` is true."""
+    `user`, or as the workflow's user when `user` is None."""
     script = ("bash", str(case.place_files), *([ABLATION_ARGUMENT] if ablation else []))
     command = script if user is None else user.command(*script)
     # The script runs git commands, so it gets the environment without REPO_ENV_VARS.

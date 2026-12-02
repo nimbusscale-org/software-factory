@@ -8,8 +8,7 @@ in the how-to doc for that setting.
 
 ## T-SEC-1. Terms
 
-- **Ablation run.** A skill run without the factory plugin, and without the CLAUDE.md that tells
-  the session to load the factory standards.
+- **Ablation run.** A skill run without the factory plugin.
 - **Doc check script.** The factory's script that checks a project's docs for the problems in the
   doc standards that code can find.
 - **Doc standards.** The rules a project's docs are written and checked by.
@@ -508,8 +507,8 @@ graders holds.
 **TR-43.** Where a skill run isn't an ablation run, the eval shall start the skill run's session with
 the factory plugin, as AD-14 gives it to a person's session.
 
-**TR-44.** When an eval does a skill run, the eval shall start the skill run's session with the
-CLAUDE.md in the eval case's repo, as a person's session in that repo loads it.
+**TR-46.** Where a skill run isn't an ablation run, the eval shall start the skill run's session
+with the CLAUDE.md in the eval case's repo, as a person's session in that repo loads it.
 
 *Why:* the CLAUDE.md is what tells a person's session to load the factory standards, so a skill run
 checks that the session does.

@@ -8,7 +8,7 @@ eval case in `cases/` builds a small repo, and has skill runs, role runs or both
 
 - **A skill run** gives a fresh Claude Code session one small task in the eval case's repo, the way
   a person's session in a project gets it. The session has the factory plugin from this checkout's
-  `plugin/`, changes not committed included (TR-43), and the repo's CLAUDE.md (TR-44), which says
+  `plugin/`, changes not committed included (TR-43), and the repo's CLAUDE.md (TR-46), which says
   to load the `software-factory:standards` skill. So a skill run tests the standards you're working
   on, together with that CLAUDE.md and the task's prompt.
 - **A role run** runs one role on the eval case's repo, the way the review command runs it (TR-38).

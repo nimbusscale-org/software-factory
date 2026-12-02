@@ -182,7 +182,7 @@ def test_session_starts_with_the_factory_plugin_in_the_cases_repo(
     options = call.options
     # TR-43.
     assert options.plugins == [{"type": "local", "path": "/factory/plugin"}]
-    # TR-44.
+    # TR-46.
     assert options.setting_sources == ["project"]
     assert call.files == ["CLAUDE.md"]
     # TR-42: the session gets the eval case's prompt, and the settings its case.yaml
@@ -278,7 +278,7 @@ def test_ablation_runs_start_without_the_plugin_and_count_apart(
     # TR-43.
     assert plugins[:2] == [[{"type": "local", "path": "/factory/plugin"}]] * 2
     assert plugins[2:] == [[], []]
-    # TR-44, TD-57.
+    # TR-46, TD-57.
     assert [call.files for call in sessions.calls] == [["CLAUDE.md"]] * 2 + [[]] * 2
     # TR-45.
     assert (record.runs, record.passed_runs) == (2, 2)

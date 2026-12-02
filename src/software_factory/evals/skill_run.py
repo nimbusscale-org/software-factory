@@ -154,7 +154,7 @@ async def skill_run_repo(
     case: EvalCase, user: RoleUser, *, ablation: bool
 ) -> AsyncIterator[Path]:
     """The eval case's repo, built by the role's user `user` in a new folder that user
-    owns, for an ablation run when `ablation` is true, and removed when the block ends.
+    owns, and removed when the block ends.
 
     The workflow's user reads the files the session leaves in it through the role's
     group.
@@ -187,7 +187,7 @@ def skill_run_options(
         # Nobody is there to answer a permission prompt. dontAsk, which the roles use,
         # refuses each tool no allow rule lists, and a skill run gives none.
         permission_mode="bypassPermissions",
-        # Meets TR-44.
+        # Meets TR-46.
         setting_sources=["project"],
         # Meets TR-43.
         plugins=[] if ablation else [{"type": "local", "path": str(FACTORY_PLUGIN)}],
