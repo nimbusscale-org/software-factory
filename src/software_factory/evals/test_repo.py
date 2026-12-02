@@ -50,8 +50,6 @@ def test_building_the_repo_from_a_git_hook_leaves_the_hooks_repo_alone(
             return await git("log", "--format=%s", cwd=repo.path)
 
     log = asyncio.run(build())
-    monkeypatch.delenv("GIT_DIR")
-    monkeypatch.delenv("GIT_INDEX_FILE")
 
     # Bug: run from a git hook, the script's git commands changed the hook's repo,
     # set core.bare there, and made its commits and branch there.

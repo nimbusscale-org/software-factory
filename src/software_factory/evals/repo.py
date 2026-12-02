@@ -52,8 +52,7 @@ async def case_repo(case: EvalCase) -> AsyncIterator[CaseRepo]:
 
 async def place_files(case: EvalCase, path: Path) -> None:
     """Runs the eval case's script in the empty folder `path`."""
-    # Otherwise, run from a git hook, such as the tests the pre-commit hook runs, the
-    # script's git commands work in the hook's repo, not in `path`.
+    # The script runs git commands, so it gets the environment without REPO_ENV_VARS.
     env = {k: v for k, v in os.environ.items() if k not in REPO_ENV_VARS}
     process = await asyncio.create_subprocess_exec(
         "bash",
