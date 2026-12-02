@@ -50,7 +50,7 @@ async def case_repo(case: EvalCase) -> AsyncIterator[CaseRepo]:
 
 
 async def place_files(case: EvalCase, path: Path) -> None:
-    """Runs the eval case's script in the empty folder `path`, as the docs evals do."""
+    """Runs the eval case's script in the empty folder `path`."""
     process = await asyncio.create_subprocess_exec(
         "bash",
         str(case.place_files),

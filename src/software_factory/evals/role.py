@@ -20,7 +20,8 @@ if TYPE_CHECKING:
     from software_factory.evals.case import EvalCase
     from software_factory.loop.reviewers import Review, ReviewContext
 
-# The errors that abort the role's job, as they would end the review command's review.
+# The errors that abort the role's job. The eval records each one and goes on to the
+# next time the role runs.
 ROLE_JOB_ERRORS = (
     RoleFailedError,
     ContractError,

@@ -1,9 +1,8 @@
 # Role evaluations
 
-These eval cases test the factory's roles, each as a whole: its model, effort, prompt, tools,
-permission rules, turn cap and result schema. Each eval case runs one role on a small repo, in the
-SFE, the way the review command runs it (TR-38). Then judges decide whether each of the eval case's
-graders holds for the role's result.
+These eval cases test the factory's roles, each as a whole, as TR-38 says. Each eval case runs one
+role on a small repo, in the SFE, the way the review command runs it. Then judges decide whether
+each of the eval case's graders holds for the role's result.
 
 The code that runs an eval case is in `src/software_factory/evals/`. `test_role_evals.py` here has
 one pytest test for each eval case.
@@ -26,8 +25,8 @@ An eval case is a folder `<role>/<case>/`, where `<role>` names the role it runs
   as a run's reviewer gets the run's issue.
 - `graders/`: one grader a file, in the docs evals' format: front matter, then the statement. Only
   `type: llm` graders work here. An eval case with any other type fails to load. Each grader is
-  asked of 3 judges, which see only its statement and the role's result, and it holds when at least
-  2 of them pass it.
+  asked of several judges, which see what TD-42 gives them, and it holds when most of them pass it
+  (TD-43).
 
 ## Running them
 
@@ -50,9 +49,9 @@ as this checkout locks them, so after a change to them, build the image from the
 
 These are real, billed model runs. A test passes when every time the role ran on its eval case,
 every grader held. When the eval run ends, its summary, `summary.json`, and the roles' transcripts
-are in `scratch/<start time>/`, which git ignores. The summary holds what the eval run ran against,
-and each time the role ran on each eval case: whether it passed, what the role and the judges cost,
-the role's result, and each grader with each judge's verdict and reason.
+are in `scratch/<start time>/`, which git ignores. The summary holds what TD-45 and TD-46 say, and
+for each time the role ran on each eval case, whether it passed and what the role and the judges
+cost.
 
 ## Accepting an eval run
 

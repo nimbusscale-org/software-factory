@@ -14,9 +14,7 @@ evals="$(cd "$(dirname "$0")" && pwd)"
 repo_root="$(cd "$evals/.." && pwd)"
 
 # Worked out here, since /factory is read-only in the SFE (TD-45). Changes not committed include
-# files git doesn't track and doesn't ignore, as the run folder's factory-changes.diff does.
-read -r started_at run_name < <(date -u '+%Y-%m-%dT%H:%M:%SZ %Y%m%dT%H%M%SZ')
-export FACTORY_EVAL_STARTED_AT="$started_at"
+# files git doesn't track and doesn't ignore, since the eval run runs them too.
 FACTORY_EVAL_COMMIT="$(git -C "$repo_root" rev-parse HEAD)"
 export FACTORY_EVAL_COMMIT
 export FACTORY_EVAL_CHANGES_NOT_COMMITTED=0
@@ -24,8 +22,26 @@ if [[ -n "$(git -C "$repo_root" status --porcelain)" ]]; then
   FACTORY_EVAL_CHANGES_NOT_COMMITTED=1
 fi
 
-# run-sfe.sh prints the run folder's path on stderr, and the eval run writes its summary and
-# transcripts there.
+# The scratch folder is made before the eval run starts, and named by its start time. mkdir without
+# -p fails when another eval run started in the same second, so this one then takes the next
+# second, and the two never share a folder.
+mkdir -p "$evals/roles/scratch"
+while true; do
+  read -r started_at run_name < <(date -u '+%Y-%m-%dT%H:%M:%SZ %Y%m%dT%H%M%SZ')
+  scratch="$evals/roles/scratch/$run_name"
+  if mkdir "$scratch" 2>/dev/null; then
+    break
+  fi
+  if [[ ! -d "$scratch" ]]; then
+    echo "Couldn't make the folder $scratch." >&2
+    exit 1
+  fi
+  sleep 1
+done
+export FACTORY_EVAL_STARTED_AT="$started_at"
+
+# run-sfe.sh prints on stderr the path of the folder it mounts in the SFE, where the eval run
+# writes its summary and transcripts.
 stderr_log="$(mktemp)"
 trap 'rm -f "$stderr_log"' EXIT
 status=0
@@ -39,14 +55,13 @@ bash "$repo_root/tools/run-sfe.sh" --factory "$repo_root" \
 # Waits for tee to write the last of stderr to the log.
 wait $!
 
-run_folder="$(sed -n 's/^The run folder is //p' "$stderr_log" | tail -n 1)"
-if [[ -z "$run_folder" || ! -f "$run_folder/summary.json" ]]; then
+mounted="$(sed -n 's/^The run folder is //p' "$stderr_log" | tail -n 1)"
+if [[ -z "$mounted" || ! -f "$mounted/summary.json" ]]; then
+  rmdir "$scratch"
   echo "The eval run wrote no summary, so nothing was copied into evals/roles/scratch/." >&2
   exit $((status == 0 ? 1 : status))
 fi
-scratch="$evals/roles/scratch/$run_name"
-mkdir -p "$scratch"
-cp "$run_folder/summary.json" "$scratch/"
-cp -R "$run_folder/transcripts" "$scratch/transcripts"
+cp "$mounted/summary.json" "$scratch/"
+cp -R "$mounted/transcripts" "$scratch/transcripts"
 echo "The eval run's summary and transcripts are in $scratch" >&2
 exit "$status"

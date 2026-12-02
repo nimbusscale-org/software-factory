@@ -1,5 +1,6 @@
 """An eval run's summary, `summary.json` (TD-46)."""
 
+import fcntl
 from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
@@ -8,6 +9,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 SUMMARY_FILE = "summary.json"
+SUMMARY_LOCK = "summary.lock"
 
 
 class SummaryModel(BaseModel):
@@ -78,7 +80,28 @@ class EvalRunSummary(SummaryModel):
             }
         )
 
-    def write(self, folder: Path) -> None:
-        (folder / SUMMARY_FILE).write_text(
-            self.model_dump_json(indent=2) + "\n", encoding="utf-8"
+
+def add_to_summary(
+    folder: Path, record: EvalCaseRecord, model: str, start: EvalRunSummary
+) -> None:
+    """Adds the eval case's record, and the model its role ran on, to the summary in
+    `folder`, or to `start` when `folder` holds no summary.
+
+    Each pytest-xdist worker runs its own eval cases, and adds each one to the same
+    summary. So each holds a lock while it reads the summary and writes it again, and
+    the summary is replaced whole, so it's never left half written.
+    """
+    with (folder / SUMMARY_LOCK).open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        path = folder / SUMMARY_FILE
+        summary = (
+            EvalRunSummary.model_validate_json(path.read_text(encoding="utf-8"))
+            if path.is_file()
+            else start
         )
+        written = folder / f"{SUMMARY_FILE}.new"
+        written.write_text(
+            summary.with_case(record, model).model_dump_json(indent=2) + "\n",
+            encoding="utf-8",
+        )
+        written.replace(path)

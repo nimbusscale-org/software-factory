@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Accepts an eval run, which keeps it: its summary goes in evals/<kind>/results/<start time>/, which
-# git tracks (TD-44), and its transcripts in evals/<kind>/transcripts/<start time>/, which git
-# ignores (TD-48).
+# Accepts an eval run, which keeps it (TR-39): its summary goes in
+# evals/<kind>/results/<start time>/, and its transcripts in evals/<kind>/transcripts/<start time>/,
+# under the same name (TD-48).
 #
 #   bash evals/accept-eval-run.sh evals/<kind>/scratch/<start time>
 #

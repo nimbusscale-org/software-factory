@@ -31,8 +31,7 @@ if TYPE_CHECKING:
     from software_factory.evals.repo import CaseRepo
     from software_factory.roles.run import Query
 
-# What evals/run-role-evals.sh works out on the host and passes into the SFE, since
-# /factory is read-only there (TD-45).
+# Meets TD-45.
 STARTED_AT = "FACTORY_EVAL_STARTED_AT"
 FACTORY_COMMIT = "FACTORY_EVAL_COMMIT"
 # `1` when the factory's checkout had changes not committed, and `0` when it didn't.
@@ -47,8 +46,8 @@ class EvalRunError(Exception):
 class EvalServices:
     role_query: Query
     judge_query: Query
-    # The run folder's folder of transcripts. Each time the role runs on an eval case
-    # gets a folder of its own in it.
+    # The eval run's folder of transcripts. Each time the role runs on an eval case gets
+    # a folder of its own in it.
     transcripts: Path
     role_users: RoleUsers = SFE_ROLE_USERS
 
@@ -88,7 +87,7 @@ def role_model(case: EvalCase) -> str:
 
 async def run_case(case: EvalCase, services: EvalServices) -> EvalCaseRecord:
     """Runs the role on the eval case as many times as the eval case says, and judges
-    each of its graders each time (TR-42)."""
+    each of its graders each time the role's job doesn't abort (TR-42)."""
     async with case_repo(case) as repo:
         role_runs = [
             await run_once(case, repo, number, services)

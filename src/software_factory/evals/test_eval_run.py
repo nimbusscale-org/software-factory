@@ -16,6 +16,7 @@ from software_factory.evals.eval_run import (
     role_model,
     run_case,
 )
+from software_factory.evals.summary import add_to_summary
 from software_factory.evals.test_case import write_case
 from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.loop.conftest import (
@@ -157,7 +158,7 @@ def test_each_time_the_role_runs_gets_a_transcripts_folder_of_its_own(
     record = run_skips_case(skips_case(tmp_path, runs=2), roles, judges, transcripts)
 
     case_transcripts = transcripts / "quality-reviewer" / "skips-last-item"
-    # TR-38, TD-48.
+    # TR-38: each time the role runs gets a transcripts folder of its own.
     assert sorted(p.name for p in case_transcripts.iterdir()) == ["1", "2"]
     assert (case_transcripts / "2" / "agents.jsonl").is_file()
     assert (record.runs, record.passed_runs) == (2, 2)
@@ -281,7 +282,7 @@ def test_summary_records_the_factory_code_the_eval_run_ran(tmp_path: Path) -> No
         "FACTORY_EVAL_CHANGES_NOT_COMMITTED": "1",
     }
 
-    eval_run_summary(environment).with_case(record, role_model(case)).write(tmp_path)
+    add_to_summary(tmp_path, record, role_model(case), eval_run_summary(environment))
 
     summary = json.loads((tmp_path / "summary.json").read_text())
     # TD-45.
@@ -293,6 +294,37 @@ def test_summary_records_the_factory_code_the_eval_run_ran(tmp_path: Path) -> No
     [case_record] = summary["eval_cases"]
     assert case_record["name"] == "skips-last-item"
     assert case_record["role_runs"][0]["graders"][0]["statement"] == SKIPS
+
+
+def test_summary_keeps_the_eval_cases_each_worker_added(tmp_path: Path) -> None:
+    roles = ScriptedQuery([quality_reviewer_turn([SKIPS_FINDING])])
+    judges = FakeJudges({"skips": ["pass"] * 3, "names": ["pass"] * 3})
+    case = skips_case(tmp_path)
+    record = run_skips_case(case, roles, judges, tmp_path / "t")
+    environment = {
+        "FACTORY_EVAL_STARTED_AT": "2026-12-02T00:40:22Z",
+        "FACTORY_EVAL_COMMIT": "88dcd86ab7a8e0b3c1d2e3f4a5b6c7d8e9f0a1b2",
+        "FACTORY_EVAL_CHANGES_NOT_COMMITTED": "0",
+    }
+    folder = tmp_path / "run"
+    folder.mkdir()
+
+    # Each pytest-xdist worker starts from a summary of its own that holds no eval
+    # case.
+    for name in ("skips-last-item", "skips-first-item"):
+        add_to_summary(
+            folder,
+            record.model_copy(update={"name": name}),
+            role_model(case),
+            eval_run_summary(environment),
+        )
+
+    summary = json.loads((folder / "summary.json").read_text())
+    # TR-39.
+    assert [c["name"] for c in summary["eval_cases"]] == [
+        "skips-last-item",
+        "skips-first-item",
+    ]
 
 
 def test_eval_run_without_the_factory_commit_doesnt_start() -> None:

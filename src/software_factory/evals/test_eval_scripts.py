@@ -16,7 +16,7 @@ EVALS = REPO_ROOT / "evals"
 # `docker image inspect` hands back this user's ID as the image's user's.
 # `docker run` writes its arguments, and the values of the variables the eval run gets,
 # to the file DOCKER_RUN names, one a line. Then it writes a summary and a transcript
-# into the run folder it mounts, as an eval run does.
+# into the folder it mounts at /home/sfe/run, as an eval run does.
 FAKE_DOCKER = """#!/usr/bin/env bash
 case "$1" in
   image)
@@ -138,6 +138,25 @@ def test_role_eval_run_is_copied_into_scratch(tmp_path: Path) -> None:
     assert json.loads((scratch / "summary.json").read_text()) == {"eval_cases": []}
     transcripts = scratch / "transcripts" / "quality-reviewer" / "skips-last-item"
     assert (transcripts / "1" / "agents.jsonl").is_file()
+
+
+def test_eval_runs_one_after_another_each_get_a_scratch_folder(tmp_path: Path) -> None:
+    checkout = factory_checkout(tmp_path)
+    environment = script_environment(tmp_path)
+    script = checkout / "evals" / "run-role-evals.sh"
+
+    run_script(script, environment=environment)
+    run_script(script, environment=environment)
+
+    folders = list((checkout / "evals" / "roles" / "scratch").iterdir())
+    # TR-39: an eval run's summary is never written over by another's, even one
+    # started in the same second.
+    assert len(folders) == 2
+    for folder in folders:
+        assert sorted(p.name for p in folder.iterdir()) == [
+            "summary.json",
+            "transcripts",
+        ]
 
 
 def test_accepted_eval_run_keeps_its_summary_and_its_transcripts(
