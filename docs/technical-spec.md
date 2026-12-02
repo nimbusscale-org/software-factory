@@ -10,6 +10,7 @@ in the how-to doc for that setting.
 
 - **Ablation run.** A skill run without the factory plugin.
 - **Core eval case.** An eval case the owner has chosen for the smallest kind of eval run (TR-48).
+- **Check copy.** The copy of the reviewed work that the fact checker works in.
 - **Doc check script.** The factory's script that checks a project's docs for the problems in the
   doc standards that code can find.
 - **Doc standards.** The rules a project's docs are written and checked by.
@@ -19,6 +20,7 @@ in the how-to doc for that setting.
 - **Eval run.** One use of an eval, on some or all of its eval cases.
 - **Extended eval case.** An eval case that isn't a core eval case.
 - **Grader.** A statement about what the agent did in an eval case, which is true or false.
+- **Issue tool.** The tool the workflow gives the fact checker to read the project's issues.
 - **Judge.** One model call that decides whether a grader holds.
 - **Result schema.** The shape of a role's result.
 - **Review copy.** The copy of the reviewed work that a reviewer works in.
@@ -303,11 +305,49 @@ finding labels each one looks for, so a check can move from one reviewer to anot
 reviewer, without changing what its finding label means.
 
 **TD-34.** The review rubric, which defines the finding labels and how a reviewer picks one, is
-part of each reviewer's prompt, not of the factory standards. This meets FR-82.
+part of each reviewer's prompt and of the fact checker's, not of the factory standards. This meets
+FR-82 and FR-111.
 
 *Why:* the factory standards are in the factory plugin for the agents in people's sessions too,
 and those agents never label or mark findings. A reviewer can also skip a file its prompt tells it
 to read, but it can't skip text in its prompt.
+
+**TD-58.** The fact checker is a role of its own, not a step in a reviewer's task. This meets
+FR-110.
+
+*Why:* what a reviewer reads sways what it looks for, so a reviewer has access to little beyond
+the work (TR-21). The fact checker answers a question a reviewer already raised, from sources
+outside the repo, so it can read what a reviewer can't.
+
+**TR-50.** The fact checker shall have access only to the body of the run's issue, the docs and
+code as they stand when the round starts, the round's review diff, the findings it checks, the
+factory standards, the project's issues, and the web through web search and web fetch.
+
+*Why:* the author's reasons sway a check as they sway a review (TR-21), so the fact checker doesn't
+see them either. The facts it checks are outside the repo, so it also reads the project's issues
+and the web.
+
+**TD-59.** The fact checker works in a check copy of its own, made as TD-28 and TD-29 make a review
+copy. This meets TR-50.
+
+*Why:* the reasons TD-23, TD-28 and TD-29 give for a review copy hold for the check copy.
+
+**TR-51.** When the fact checker's check starts, its check copy shall hold the environment the
+project setup builds.
+
+*Why:* the fact checker runs the project's code to find out a fact, and the code needs its
+environment to run.
+
+**TR-52.** When the project setup fails in the fact checker's check copy, the fact checker's job
+shall abort.
+
+**TD-60.** The fact checker reads the project's issues through the issue tool, which runs in the
+workflow's process. Given an issue's number, it hands back the issue's state, title, body,
+comments, parent issue and sub-issues. This meets TR-50 and AD-7.
+
+*Why:* the factory's GitHub token then never reaches the fact checker's Linux user (TD-32). Reading
+GitHub's web pages without a token would work only for a public repo. An issue's number is enough,
+since a finding to check says where to check, such as the issue whose comments hold a decision.
 
 **TR-10.** The findings from earlier rounds that a reviewer gets shall say of each declined finding
 that it was declined, with no reason.
@@ -474,9 +514,10 @@ branch branched off its base branch.
 
 *Why:* that's the diff GitHub shows for the PR, so the review covers the work the PR would merge.
 
-**TR-26.** While the review command runs, each reviewer shall have access only to what TR-21 lets
-it have in a run's first round, with the body of the issue the PR closes in place of the
-body of the run's issue, or no issue's body when the PR closes no issue or more than one.
+**TR-26.** While the review command runs, each reviewer and the fact checker shall have access only
+to what TR-21 and TR-50 let it have in a run's first round, with the body of the issue the PR
+closes in place of the body of the run's issue, or no issue's body when the PR closes no issue or
+more than one.
 
 ## T-SEC-11. Evals
 
@@ -492,6 +533,12 @@ sets, from among the inputs a run gives that role, in the form a run gives them.
 *Why:* what a role decides depends on what it's given when it starts, such as earlier findings or
 the names of acceptance test files. An eval can check a decision only when its eval case can set
 up what leads to it.
+
+**TR-53.** When an eval does a role run of the fact checker, the eval shall have the issue tool hand
+back the issues the eval case sets, in place of the project's issues on GitHub.
+
+*Why:* an eval case's repo has no issues on GitHub. Issues on GitHub also change, such as when one
+closes, so an eval case that read them could pass one day and fail the next.
 
 **TR-39.** When the owner accepts an eval run, the eval shall keep that eval run's record of each
 eval case it ran, with each grader's verdicts.

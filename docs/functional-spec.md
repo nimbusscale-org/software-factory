@@ -17,8 +17,10 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Declined finding.** A finding that the implementer chose not to fix.
 - **Doc reviewer.** The agent that checks the docs in the work it reviews.
 - **Docs.** A project's specs, blueprints and code comments.
-- **Dropped candidate.** A possible problem that a reviewer looked into and didn't report as a
-  finding, such as one whose claim turned out to be false.
+- **Dropped candidate.** A possible problem that a reviewer or the fact checker looked into and
+  didn't keep as a finding, such as one whose claim turned out to be false.
+- **Fact checker.** The agent that finds out the facts outside a project's repo that findings to
+  check turn on.
 - **Factory.** The app this spec describes, which does a project's work from its issues and docs.
 - **Factory plugin.** The Claude Code plugin that holds the factory standards.
 - **Factory standards.** The rules the factory holds a project's work to, such as how its docs,
@@ -29,17 +31,17 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Implementation phase.** The phase of a run that does the work the issue asks for: the
   implementer's work, the rounds, and opening the PR.
 - **Implementer.** The agent that makes a run's changes and handles the findings.
-- **Important finding.** A finding that a reviewer marks as important (FR-82).
+- **Important finding.** A finding marked as important (FR-82).
 - **Init script.** The factory's script that sets up a project's repo for the factory.
 - **Issue.** A GitHub issue in a project's repo.
 - **Issue label.** A GitHub label on an issue or PR.
 - **Job.** One piece of the factory's work, with a set input and output, done by an agent or by
   code, such as the implementer's work on the issue, a reviewer's review or the project setup.
-- **Nit.** A finding that a reviewer marks as a nit (FR-82).
+- **Nit.** A finding marked as a nit (FR-82).
 - **Owner.** The person the factory does a project's work for.
 - **Phase.** A part of a run, made of the jobs that do one thing.
 - **PR.** A GitHub pull request in a project's repo.
-- **Pre-existing finding.** A finding that a reviewer marks as pre-existing (FR-82).
+- **Pre-existing finding.** A finding marked as pre-existing (FR-82).
 - **Project.** A piece of software the factory builds, with its own GitHub repo.
 - **Project checks.** A project's own checks of its code, such as its tests and its linter.
 - **Project contract.** What a project's repo must hold for the factory to run on it.
@@ -50,8 +52,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Review command.** The factory's command that runs the reviewers' jobs on an existing PR, one
   made outside the factory.
 - **Reviewer.** The quality reviewer or the doc reviewer.
-- **Round.** Each reviewer's review of a run's work, and any answer the implementer gives to their
-  findings.
+- **Round.** Each reviewer's review of a run's work, the fact checker's check of their findings to
+  check, and any answer the implementer gives to their findings.
 - **Run.** The factory's work on one issue, from its start to its end. Its phases, in order, are
   the admission phase and the implementation phase.
 - **Run branch.** The git branch that holds a run's work.
@@ -123,8 +125,8 @@ number the project sets, else 2.
 *Why:* the first round reviews the work, and the second reviews the implementer's fixes. LLM
 code reviewers mostly find the same bugs as each other, so a third review adds little.
 
-**FR-6.** The factory shall give the implementer and each reviewer the turn cap the project sets
-for it, else the factory's default for it, each time it starts or resumes that agent.
+**FR-6.** The factory shall give the implementer, each reviewer and the fact checker the turn cap
+the project sets for it, else the factory's default for it, each time it starts or resumes that agent.
 
 **FR-99.** When a run or the review command reads the settings a project sets, the factory shall
 read them from the commit the work started from, not from the work.
@@ -134,7 +136,7 @@ turn caps.
 
 **FR-80.** When a job after the admission phase aborts, the factory shall end the run.
 
-**FR-81.** When the implementer or a reviewer reaches its turn cap, that agent's job shall abort.
+**FR-81.** When the implementer, a reviewer or the fact checker reaches its turn cap, that agent's job shall abort.
 
 **FR-8.** When the implementer finishes the work the issue asks for, the factory shall start the
 run's first round.
@@ -152,7 +154,8 @@ caused it.
 |---|---|---|
 | A problem, not a minor one | Important finding | Pre-existing finding |
 | A minor problem | Nit | Dropped candidate |
-| A problem only the owner can settle | Finding to check | Finding to check |
+| A possible problem that turns on a fact outside the project's repo | Finding to check | Finding to check |
+| A choice only the owner can make | Finding to check | Finding to check |
 
 **FR-71.** Where a problem a reviewer finds is about an acceptance test, and isn't a minor problem
 that was there before the work, the reviewers shall each mark it as a finding to check.
@@ -169,6 +172,34 @@ reviewer shall make it a dropped candidate, not a finding.
 was dropped.
 
 *Why:* the owner can then check each call to drop a candidate.
+
+**FR-110.** When a review in a round reports a finding to check whose finding label names a
+possible problem that turns on a fact outside the project's repo, the factory shall have the fact
+checker check the finding before the factory acts on any of the round's findings.
+
+*Why:* a finding to check stops the work until the owner settles it (FR-29). An agent with tools a
+reviewer doesn't have can find out many such facts, such as by reading an issue on GitHub or a
+service's docs, or by running the project's code.
+
+**FR-111.** When the fact checker finds out the fact a finding to check turns on, the fact checker
+shall mark the finding, or make it a dropped candidate, as FR-82 has a reviewer do with that fact
+known.
+
+**FR-112.** When the fact checker can't find out the fact a finding to check turns on, the fact
+checker shall leave it a finding to check.
+
+**FR-113.** When the fact checker marks a finding to check, the finding shall have that mark in
+place of its mark as a finding to check.
+
+*Scenario:* Given a run with 2 rounds, where the only finding in round 1 is a finding to check,
+when the fact checker marks it important, then the implementer gets it, and round 2 starts.
+
+**FR-114.** When a finding the fact checker marked or dropped is given to the implementer, printed
+by the review command or listed in a comment, the finding shall come with what the fact checker ran
+or read to find out the fact, and what that showed.
+
+*Why:* the owner can then check the fact checker's call. The implementer, or the PR's author, sees
+what the fact checker found, not only the reviewer's doubt.
 
 **FR-23.** When a review in a round reports an important finding, the factory shall give the
 implementer only the round's important findings and nits, not its pre-existing findings.
@@ -331,6 +362,11 @@ wrong, with the implementer's reason.
 **FR-25.** The comment on a run's PR (FR-89) shall list each nit and pre-existing finding the
 implementer didn't get.
 
+**FR-115.** The comment on a run's PR (FR-89), and the comment that FR-49 calls for, shall each
+list each finding the fact checker marked important or made a dropped candidate.
+
+*Why:* the owner can then check each such call.
+
 **FR-30.** The comment on a run's PR (FR-89) shall list each finding to check from the run's
 reviews, with what to check.
 
@@ -408,8 +444,8 @@ committed, the factory shall keep those changes in its run folder.
 could tell later what factory code was used.
 
 **FR-63.** The factory shall keep in the run folder of each run, and of each use of the review
-command, what each reviewer handed back from each review, with the ID of each finding and the
-reviewer it came from.
+command, what each reviewer handed back from each review, and what the fact checker handed back
+from each check, with the ID of each finding and the reviewer it came from.
 
 *Why:* the owner uses the reviews to tune the reviewers and for evals, and to see what each
 review found.
@@ -422,11 +458,24 @@ command shall review the PR's work with each reviewer.
 *Why:* work done outside the factory, such as in the owner's own session, then gets the same review
 as a run's work.
 
+**FR-116.** When a review in the review command reports a finding to check that FR-110 would have
+the fact checker check in a run, the review command shall have the fact checker check it before the
+review command's review ends.
+
+*Why:* it makes the checking automatic. The tokens are spent either way, by the fact checker or by
+the PR's author checking it.
+
 **FR-48.** When the review command's review ends, the review command shall print the findings that
 FR-23 would give the implementer after a round with the same findings.
 
 *Why:* the PR's author starts the review command, and fixes or declines each of these findings, as
 FR-9 has the implementer do.
+
+**FR-117.** When the review command's review ends, the review command shall print each finding to
+check that the fact checker left a finding to check (FR-112), with what to check.
+
+*Why:* the PR's author can then try to settle it with what the fact checker doesn't have, such as
+asking the owner, or a call to Claude the owner approves.
 
 **FR-49.** When the review command's review ends, the review command shall post a comment on the
 PR that lists what FR-25 and FR-30 list for a run, from its review, with the findings it printed in
