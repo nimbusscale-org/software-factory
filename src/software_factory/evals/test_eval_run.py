@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 import pytest
+import yaml
 from claude_agent_sdk import query
 
 from software_factory.config import factory_config
@@ -92,13 +93,22 @@ class FakeJudges:
         )
 
 
-def skips_case(tmp_path: Path, runs: int = 1) -> EvalCase:
+def skips_case(
+    tmp_path: Path, runs: int = 1, extra_role: dict[str, JsonValue] | None = None
+) -> EvalCase:
+    """`extra_role` holds more keys for the `role` section of the case's case.yaml."""
+    role: dict[str, JsonValue] = {"name": "quality-reviewer", "runs": runs}
     folder = write_case(
         tmp_path / "cases" / "skips-last-item",
         {
-            "case.yaml": (
-                f"name: skips-last-item\ndescription: {DESCRIPTION}\ntags: []\n"
-                f"default: role\nrole: {{name: quality-reviewer, runs: {runs}}}\n"
+            "case.yaml": yaml.safe_dump(
+                {
+                    "name": "skips-last-item",
+                    "description": DESCRIPTION,
+                    "tags": [],
+                    "default": "role",
+                    "role": role | (extra_role or {}),
+                }
             ),
             "place-files.sh": PLACE_FILES,
             "issue.md": ISSUE_BODY,

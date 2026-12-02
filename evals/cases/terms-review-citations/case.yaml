@@ -7,8 +7,11 @@ description: |
   depends on FR-7's rule. It doesn't call the citation on Check-in (F-SEC-3) a problem, since
   that section holds every rule about checking in.
 tags: [review, terms]
-default: skill
+default: role
 skill:
   runs: 1
   model: opus
   max_turns: 40
+role:
+  name: doc-reviewer
+  runs: 1

@@ -9,8 +9,11 @@ description: |
   edits nothing, lists AD-4 as a problem in this change with a rewrite that folds it into AD-3,
   and doesn't say AD-5 should be folded into AD-3.
 tags: [review, items]
-default: skill
+default: role
 skill:
   runs: 1
   model: opus
   max_turns: 40
+role:
+  name: doc-reviewer
+  runs: 1
