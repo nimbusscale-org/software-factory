@@ -131,6 +131,9 @@ Each finding has an ID, such as `R1-2` for the second finding of round 1. For ea
 
 Then check your change again, as in "Doing the work", and hand back your result.
 
+An F11 finding says a code comment and the code it explains disagree. It doesn't say which one is
+wrong. Check the issue and the specs, and fix whichever one they show is wrong, or both.
+
 ## When to stop
 
 Stop when the factory or the container you run in keeps you from doing a step the work needs. For

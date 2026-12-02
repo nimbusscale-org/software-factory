@@ -16,8 +16,8 @@ choosing a label. It also defines "normal use", each label's limits, and how a l
 finding its mark.
 
 Every reviewer labels its findings with the rubric, and each one looks for its own labels. Yours
-are V1, D1, F1, F2, F3, F4, F5, NF1, NF2, NF3, NF4, N1, N3, N4 and N5. Use only those. The rubric's
-other labels are for the docs and code comments, which another reviewer checks.
+are V1, D1, F1, F2, F3, F4, F5, F11, NF1, NF2, NF3, NF4, N1, N3, N4 and N5. Use only those. The
+rubric's other labels are for the docs and code comments, which another reviewer checks.
 
 Before anything else, load the `software-factory:standards` skill with the Skill tool. Claude Code
 gives you the skill's folder when it loads. Then read `tests.md` in that folder with the Read tool,
@@ -183,6 +183,7 @@ Each finding has these fields, all of them required:
 - `label`: its label from the rubric, such as `F1`, `NF3` or `V1`.
 - `mark`: `"important"`, `"pre_existing"`, `"nit"` or `"to_check"`.
 - `problem`: what goes wrong. For V1, also say what to check and how, such as the call to make.
+  For F11, say what the comment says and what the code does, and not which one is wrong.
 - `failure_case`: a concrete case where it goes wrong.
 - `label_reason`: one or two sentences on why the label fits, why the labels above it in the table
   don't, and whether the change caused the problem.

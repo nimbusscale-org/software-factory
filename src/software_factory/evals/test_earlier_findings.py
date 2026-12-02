@@ -7,6 +7,7 @@ from software_factory.evals.case import load_case
 from software_factory.evals.test_case import PLACE_FILES, ROLE_GRADER, write_case
 from software_factory.loop.conftest import (
     doc_finding,
+    doc_mismatch,
     doc_question,
     doc_to_check,
     finding,
@@ -116,6 +117,7 @@ def test_role_runs_earlier_findings_and_acceptance_test_files_load(
 def test_doc_reviewers_earlier_findings_of_each_kind_load(tmp_path: Path) -> None:
     kinds = {
         "findings": doc_finding("pre_existing", "The spec deals no tiles."),
+        "mismatches": doc_mismatch("pre_existing", "Deals 7 tiles to each player."),
         "to_check": doc_to_check("The tile count may not match the notes."),
         "questions": doc_question("How many tiles each player gets."),
     }
@@ -155,7 +157,7 @@ def test_doc_reviewers_finding_with_a_v_label_and_a_doc_findings_fields_loads(
 
     result = DocReviewerResult.model_validate(
         {"status": "done", "reason": "", "findings": [fields]}
-        | {"to_check": [], "questions": [], "dropped": []}
+        | {"mismatches": [], "to_check": [], "questions": [], "dropped": []}
     )
     # TR-47: a run's result can hold it in its findings, so the eval gives it as one.
     assert in_message(e.numbered.finding for e in role.earlier_findings) == (

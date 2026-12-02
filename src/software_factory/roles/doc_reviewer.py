@@ -49,6 +49,20 @@ class DocFinding(ResultModel):
     rewrite_reason: str
 
 
+class DocMismatch(ResultModel):
+    """An F11 finding: a code comment and the code it explains disagree."""
+
+    file: str
+    line: int
+    label: Literal["F11"]
+    label_reason: str
+    # Meets FR-82 and FR-71. F11 is a fix label, so it's never a nit.
+    mark: Literal["important", "pre_existing", "to_check"]
+    # It has no rewrite, since a rewrite would pick which side is wrong.
+    comment_says: str
+    code_does: str
+
+
 class DocToCheck(ResultModel):
     file: str
     line: int
@@ -76,6 +90,7 @@ class DocReviewerResult(ResultModel):
     status: Literal["done", "stopped"]
     reason: str
     findings: list[DocFinding]
+    mismatches: list[DocMismatch]
     to_check: list[DocToCheck]
     questions: list[DocQuestion]
     dropped: list[DroppedCandidate]

@@ -49,8 +49,8 @@ choosing a label. It also defines "normal use", each label's limits, and how a l
 finding its mark.
 
 Every reviewer labels its findings with the rubric, and each one looks for its own labels. Yours
-are V1, D1, F1, F2, F3, F4, F5, NF1, NF2, NF3, NF4, N1, N3, N4 and N5. Use only those. The rubric's
-other labels are for the docs and code comments, which another reviewer checks.
+are V1, D1, F1, F2, F3, F4, F5, F11, NF1, NF2, NF3, NF4, N1, N3, N4 and N5. Use only those. The
+rubric's other labels are for the docs and code comments, which another reviewer checks.
 
 Before anything else, load the `software-factory:standards` skill with the Skill tool. Claude Code
 gives you the skill's folder when it loads. Then read `tests.md` in that folder with the Read tool,
@@ -216,6 +216,7 @@ Each finding has these fields, all of them required:
 - `label`: its label from the rubric, such as `F1`, `NF3` or `V1`.
 - `mark`: `"important"`, `"pre_existing"`, `"nit"` or `"to_check"`.
 - `problem`: what goes wrong. For V1, also say what to check and how, such as the call to make.
+  For F11, say what the comment says and what the code does, and not which one is wrong.
 - `failure_case`: a concrete case where it goes wrong.
 - `label_reason`: one or two sentences on why the label fits, why the labels above it in the table
   don't, and whether the change caused the problem.
@@ -281,6 +282,7 @@ it clearly fits. When you're unsure, treat it as not fitting, and keep going dow
 | V1 | Check | The label depends on a fact the reviewer can't check from the repo, and that fact decides whether it's a fix |
 | V2 | Check | The change writes a rule or a reason that nothing in the issue or the docs settles, or leaves part of a reason out that nothing in the issue, the docs or the code gives |
 | D1 | Dropped | The claim is false |
+| F11 | Fix | A code comment and the code it explains disagree |
 | F1 | Fix | The app does the wrong thing, crashes, or hangs, in normal use |
 | F2 | Fix | Text the app's agents read says something false, in normal use |
 | F3 | Fix | Data is lost or corrupted, in normal use |
@@ -302,7 +304,7 @@ it clearly fits. When you're unsure, treat it as not fitting, and keep going dow
 | N6 | Note | The docs break a standard, but nothing different would get built, tested or changed |
 | N7 | Note | A code comment breaks a comment standard, but misleads no reader and holds no copy |
 
-F5 to F10 have no NF label. Normal use is about the app, so it doesn't apply to them.
+F5 to F11 have no NF label. Normal use is about the app, so it doesn't apply to them.
 
 ## Check first
 
@@ -380,9 +382,18 @@ meant to be called.
 A finding is fixed in the run when its label is a fix label. That's "the bar". "Doc labels" says
 where the bar is for the docs and code comments.
 
+**F11: a code comment and the code it explains disagree.** For example, a docstring says a function
+returns the trips newest first, and the function doesn't sort them. The comment and the code alone
+can't show which one is wrong. Either one can be, or both, such as when the issue asks for
+something neither one does. So the finding names the mismatch: what the comment says, and what the code
+does. It doesn't say which one is wrong, and it suggests no fix. The implementer checks the issue
+and the specs, and fixes whichever one they show is wrong. F11 comes before F1 and F9 in the
+table, so a mismatch gets F11 whichever reviewer finds it.
+
 **F1: the app does the wrong thing, crashes, or hangs, in normal use.** "Wrong" means different
-from what the code says it does, such as in a function's name, its docstring or the message it
-returns, or different from what a user would plainly expect.
+from what the code says it does, such as in a function's name or the message it returns, or
+different from what a user would plainly expect. Code that differs from its docstring or another
+comment is F11.
 
 **F2: text the app's agents read says something false, in normal use.** The app's agents are the
 ones the project's docs say the app runs, such as models that call its tools. The agents that build
@@ -471,7 +482,8 @@ The test for misleading is whether a reader who believes the comment or the Why 
 change. The reader is a caller or a maintainer of the code, or whoever changes the item. A comment
 or a Why misleads in one of two ways:
 
-- **It says something false.**
+- **It says something false.** A comment that disagrees with the code it explains is F11, not
+  F9, since the code may be the one that's wrong.
 - **It leaves out a case that what it explains covers.** For example, a docstring names one of the
   two reasons its function raises an error, so a caller who trusts it reports the wrong reason. Or
   a change makes a limit apply to the tests as well as to setup, and the comment on the limit
