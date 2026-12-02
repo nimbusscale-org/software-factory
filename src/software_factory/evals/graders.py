@@ -2,10 +2,18 @@
 
 import re
 from dataclasses import dataclass
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Annotated, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    TypeAdapter,
+    ValidationError,
+    field_validator,
+)
 
 from software_factory.evals.errors import EvalCaseError
 
@@ -26,6 +34,15 @@ class FileFocus(FrontMatter):
     # The file's path in the eval case's repo.
     path: str
 
+    @field_validator("path")
+    @classmethod
+    def path_in_repo(cls, path: str) -> str:
+        # Meets TD-52.
+        if PurePosixPath(path).is_absolute() or ".." in PurePosixPath(path).parts:
+            message = f"{path} isn't a path inside the eval case's repo"
+            raise ValueError(message)
+        return path
+
 
 # What a skill run's grader is about: the session's last message, or a file.
 Focus = Literal["last_message"] | FileFocus
@@ -45,7 +62,8 @@ class SkillLlmFrontMatter(FrontMatter):
 class ToolUsedFrontMatter(FrontMatter):
     type: Literal["tool_used"]
     tool: str
-    # A regex for the tool call's input as JSON.
+    # A regex for the tool call's input as compact JSON, with no space after a `:` or
+    # a `,`.
     input_match: str | None = None
     min: int = Field(ge=0)
     max: int | None = Field(default=None, ge=0)

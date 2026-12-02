@@ -44,7 +44,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from software_factory.evals.case import EvalCase, RoleRuns
-    from software_factory.evals.summary import EvalCaseRecord
+    from software_factory.evals.summary import RoleCaseRecord
 
 ISSUE_BODY = "## Why\n\nThe cart needs a total.\n"
 DESCRIPTION = "A planted bug, where the loop stops one price short."
@@ -115,7 +115,7 @@ def role_of(case: EvalCase) -> RoleRuns:
 
 def run_skips_case(
     case: EvalCase, roles: ScriptedQuery, judges: FakeJudges, transcripts: Path
-) -> EvalCaseRecord:
+) -> RoleCaseRecord:
     services = EvalServices(
         role_query=roles,
         judge_query=judges,
@@ -304,6 +304,8 @@ def test_summary_records_the_factory_code_the_eval_run_ran(tmp_path: Path) -> No
     [case_record] = summary["eval_cases"]
     assert case_record["name"] == "skips-last-item"
     assert case_record["role_runs"][0]["graders"][0]["statement"] == SKIPS
+    # TD-46: an eval case's record says which kind of run it holds.
+    assert case_record["kind"] == "role"
 
 
 def test_summary_keeps_the_eval_cases_each_worker_added(tmp_path: Path) -> None:
