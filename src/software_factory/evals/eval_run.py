@@ -63,8 +63,8 @@ def eval_run_summary(environment: Mapping[str, str]) -> EvalRunSummary:
     ]
     if missing:
         message = (
-            f"{', '.join(missing)} isn't set. Run the role evals with"
-            " evals/run-role-evals.sh, which sets it."
+            f"{', '.join(missing)} isn't set. Run the evals with evals/run-evals.sh,"
+            " which sets it."
         )
         raise EvalRunError(message)
     return EvalRunSummary(

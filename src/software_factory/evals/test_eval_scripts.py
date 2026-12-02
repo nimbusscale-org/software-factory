@@ -1,4 +1,4 @@
-"""Tests of evals/run-role-evals.sh and evals/accept-eval-run.sh, with stand-ins for
+"""Tests of evals/run-evals.sh and evals/accept-eval-run.sh, with stand-ins for
 docker and gh on the PATH."""
 
 import asyncio
@@ -91,7 +91,7 @@ def factory_checkout(tmp_path: Path) -> Path:
     (checkout / "evals").mkdir()
     run_git("init", "--quiet", cwd=checkout)
     shutil.copy(REPO_ROOT / "tools" / "run-sfe.sh", checkout / "tools")
-    for script in ("run-role-evals.sh", "accept-eval-run.sh"):
+    for script in ("run-evals.sh", "accept-eval-run.sh"):
         shutil.copy(EVALS / script, checkout / "evals")
     shutil.copy(REPO_ROOT / ".gitignore", checkout)
     commit_file(checkout, "README.md", "The factory.\n")
@@ -118,12 +118,12 @@ async def run_in(script: Path, args: list[str], environment: dict[str, str]) -> 
     assert process.returncode == 0, stderr.decode()
 
 
-def test_role_eval_run_records_the_factory_code_it_ran(tmp_path: Path) -> None:
+def test_eval_run_records_the_factory_code_it_ran(tmp_path: Path) -> None:
     checkout = factory_checkout(tmp_path)
     (checkout / "evals" / "notes.md").write_text("Not committed.\n")
     environment = script_environment(tmp_path)
 
-    run_script(checkout / "evals" / "run-role-evals.sh", environment=environment)
+    run_script(checkout / "evals" / "run-evals.sh", environment=environment)
 
     docker_run = (tmp_path / "docker-run").read_text().splitlines()
     commit = run_git("rev-parse", "HEAD", cwd=checkout)
@@ -136,13 +136,63 @@ def test_role_eval_run_records_the_factory_code_it_ran(tmp_path: Path) -> None:
     assert "FACTORY_TEST_MODEL" not in docker_run
 
 
-def test_role_eval_run_is_copied_into_scratch(tmp_path: Path) -> None:
+def pytest_arguments(tmp_path: Path) -> list[str]:
+    """What `docker run` got after the SFE's image, which goes to pytest."""
+    # The last 3 lines are the variables the eval run gets.
+    arguments = (tmp_path / "docker-run").read_text().splitlines()[:-3]
+    return arguments[arguments.index("software-factory-sfe:latest") + 1 :]
+
+
+def test_eval_run_with_no_arguments_runs_each_default_test(tmp_path: Path) -> None:
+    checkout = factory_checkout(tmp_path)
+
+    run_script(
+        checkout / "evals" / "run-evals.sh", environment=script_environment(tmp_path)
+    )
+
+    # TD-49: pytest runs the eval's tests, 8 at once, picking each eval case's default
+    # kind of run.
+    assert pytest_arguments(tmp_path) == [
+        "-p",
+        "no:cacheprovider",
+        "--rootdir",
+        "/factory",
+        "-n",
+        "8",
+        "-m",
+        "default",
+        "/factory/evals/test_evals.py",
+    ]
+
+
+def test_eval_run_passes_its_arguments_on_to_pytest(tmp_path: Path) -> None:
+    checkout = factory_checkout(tmp_path)
+
+    run_script(
+        checkout / "evals" / "run-evals.sh",
+        "-m",
+        "terms and role",
+        "--ablation",
+        environment=script_environment(tmp_path),
+    )
+
+    # TD-49: the arguments come after -m default, so their -m is the one pytest takes.
+    assert pytest_arguments(tmp_path)[-5:] == [
+        "default",
+        "/factory/evals/test_evals.py",
+        "-m",
+        "terms and role",
+        "--ablation",
+    ]
+
+
+def test_eval_run_is_copied_into_scratch(tmp_path: Path) -> None:
     checkout = factory_checkout(tmp_path)
     environment = script_environment(tmp_path)
 
-    run_script(checkout / "evals" / "run-role-evals.sh", environment=environment)
+    run_script(checkout / "evals" / "run-evals.sh", environment=environment)
 
-    [scratch] = (checkout / "evals" / "roles" / "scratch").iterdir()
+    [scratch] = (checkout / "evals" / "scratch").iterdir()
     started = next(
         line.removeprefix("started=")
         for line in (tmp_path / "docker-run").read_text().splitlines()
@@ -165,12 +215,12 @@ def test_eval_run_started_in_the_second_of_another_takes_the_next(
     (tmp_path / "bin" / "date").write_text(FAKE_DATE)
     (tmp_path / "bin" / "date").chmod(0o755)
     environment["DATE_CALLS"] = str(tmp_path / "date-calls")
-    scratch = checkout / "evals" / "roles" / "scratch"
+    scratch = checkout / "evals" / "scratch"
     earlier = scratch / "20261202T004025Z"
     earlier.mkdir(parents=True)
     (earlier / "summary.json").write_text('{"eval_cases": ["earlier"]}\n')
 
-    run_script(checkout / "evals" / "run-role-evals.sh", environment=environment)
+    run_script(checkout / "evals" / "run-evals.sh", environment=environment)
 
     # TR-39: an eval run's summary is never written over by another's, even one
     # started in the same second.
@@ -187,10 +237,10 @@ def test_eval_run_stopped_by_ctrl_c_leaves_no_scratch_folder(tmp_path: Path) -> 
     checkout = factory_checkout(tmp_path)
     sleeping = tmp_path / "docker-run-sleeping"
     environment = script_environment(tmp_path) | {"DOCKER_RUN_SLEEPS": str(sleeping)}
-    scratch = checkout / "evals" / "roles" / "scratch"
+    scratch = checkout / "evals" / "scratch"
 
     code = asyncio.run(
-        stopped_by_ctrl_c(checkout / "evals" / "run-role-evals.sh", environment)
+        stopped_by_ctrl_c(checkout / "evals" / "run-evals.sh", environment)
     )
 
     # Bug: an eval run stopped with Ctrl-C left an empty scratch folder, which
@@ -224,7 +274,7 @@ async def stopped_by_ctrl_c(script: Path, environment: dict[str, str]) -> int | 
 
 def test_empty_scratch_folder_isnt_accepted(tmp_path: Path) -> None:
     checkout = factory_checkout(tmp_path)
-    scratch = checkout / "evals" / "roles" / "scratch" / "20261202T004022Z"
+    scratch = checkout / "evals" / "scratch" / "20261202T004022Z"
     scratch.mkdir(parents=True)
 
     # Bug: an empty scratch folder was kept as an eval run with no summary.
@@ -234,14 +284,14 @@ def test_empty_scratch_folder_isnt_accepted(tmp_path: Path) -> None:
             str(scratch),
             environment=script_environment(tmp_path),
         )
-    assert not (checkout / "evals" / "roles" / "results").exists()
+    assert not (checkout / "evals" / "results").exists()
 
 
 def test_accepted_eval_run_keeps_its_summary_and_its_transcripts(
     tmp_path: Path,
 ) -> None:
     checkout = factory_checkout(tmp_path)
-    scratch = checkout / "evals" / "roles" / "scratch" / "20261202T004022Z"
+    scratch = checkout / "evals" / "scratch" / "20261202T004022Z"
     (scratch / "transcripts" / "doc-reviewer").mkdir(parents=True)
     (scratch / "transcripts" / "doc-reviewer" / "s.jsonl").write_text("{}\n")
     (scratch / "summary.json").write_text("{}\n")
@@ -252,9 +302,9 @@ def test_accepted_eval_run_keeps_its_summary_and_its_transcripts(
         environment=script_environment(tmp_path),
     )
 
-    roles = checkout / "evals" / "roles"
-    summary = roles / "results" / "20261202T004022Z" / "summary.json"
-    transcript = roles / "transcripts" / "20261202T004022Z" / "doc-reviewer" / "s.jsonl"
+    evals = checkout / "evals"
+    summary = evals / "results" / "20261202T004022Z" / "summary.json"
+    transcript = evals / "transcripts" / "20261202T004022Z" / "doc-reviewer" / "s.jsonl"
     # TD-44, TD-48.
     assert summary.is_file()
     assert transcript.is_file()
@@ -263,4 +313,4 @@ def test_accepted_eval_run_keeps_its_summary_and_its_transcripts(
     # TD-44.
     run_git("add", "--all", cwd=checkout)
     staged = run_git("diff", "--cached", "--name-only", cwd=checkout).splitlines()
-    assert staged == ["evals/roles/results/20261202T004022Z/summary.json"]
+    assert staged == ["evals/results/20261202T004022Z/summary.json"]

@@ -1,67 +1,108 @@
-# Doc evaluations
+# Evaluations
 
-These cases test the doc standards in the factory plugin, in `plugin/skills/standards/`, together
-with the CLAUDE.md that says to load them and the task's prompt. Each folder here is one test case,
-in the layout `claude plugin eval` reads. A case gives a fresh agent one small task, in a throwaway
-repo that the case's scaffold script builds. Then graders check what the agent produced.
+How the factory's eval works: what an eval case holds, how to run eval cases, and how to keep an
+eval run.
 
-Each case loads the factory plugin from this repo's `plugin/`, as it is when the case runs,
-uncommitted changes included, whatever branch is checked out. So a case tests the standards you're
-working on. The agent gets them the way a person's session in a project does: the test project's
-CLAUDE.md says to load the `software-factory:standards` skill, and the agent loads it with the
-Skill tool. Claude Code then tells the agent the skill's folder, where it reads the standards and
-runs the doc check script. The test repo holds no copy of the standards.
+The eval tests the factory standards in `plugin/skills/standards/` and the factory's roles. Each
+eval case in `cases/` builds a small repo, and has skill runs, role runs or both (TD-50):
 
-## A case folder
+- **A skill run** gives a fresh Claude Code session one small task in the eval case's repo, the way
+  a person's session in a project gets it. The session has the factory plugin from this checkout's
+  `plugin/`, changes not committed included (TR-43), and the repo's CLAUDE.md (TR-44), which says
+  to load the `software-factory:standards` skill. So a skill run tests the standards you're working
+  on, together with that CLAUDE.md and the task's prompt.
+- **A role run** runs one role on the eval case's repo, the way the review command runs it (TR-38).
 
-- `prompt.md`: run settings, then the task exactly as a user would type it. `model` sets the agent's
-  model. `tags` puts the case in groups you can run together. `runs` sets how many times the case
-  runs. A case without it runs 3 times. See "How many runs" below. `plugins` loads the factory
-  plugin. `append_system_prompt` holds the test project's CLAUDE.md. `claude plugin eval` loads no
-  CLAUDE.md, so this field is how the agent gets it. Don't edit either by hand:
-  `../run-docs-evals.sh` sets both before every run, `append_system_prompt` from
-  `project-claude.md`.
-- `case.yaml`: the case's name, a plain description of a good result, and the scaffold script. The
-  description is for people. The runner never shows it to the judge.
-- `place-files.sh`: builds the repo the agent works in, as a git repo, from `files/`. `base/` is
-  what's on main. `change/` is copied over it on a branch, and is committed for a reviewer or left
-  uncommitted for an agent checking its own change. It sources `add-claude-md.sh`, which adds
-  `project-claude.md` to the first commit as the repo's CLAUDE.md.
+Then judges, or code for the graders TD-53 names, decide whether each of the eval case's graders
+holds.
+
+The code that runs an eval case is in `src/software_factory/evals/`. `test_evals.py` here has one
+pytest test for each eval case and each kind of run it has, and `conftest.py` registers the tests'
+markers and the `--ablation` option.
+
+## An eval case's folder
+
+An eval case is a folder `cases/<case>/`. It holds:
+
+- `case.yaml`:
+  - `name`: the eval case's name.
+  - `description`: what a good result looks like. It's for people. The judges never see it.
+  - `tags`: the groups the eval case is in. See "Eval cases" below.
+  - `default`: `skill` or `role`, the eval case's default kind of run. See "Which eval cases to
+    run" below.
+  - `skill`: for an eval case with skill runs. `model` and `max_turns` set the session's model and
+    its turn cap. `runs` says how many skill runs the eval case gets. Without it, it gets 3.
+  - `role`: for an eval case with role runs. `name` names the role, `quality-reviewer` or
+    `doc-reviewer`. `runs` says how many role runs the eval case gets. Without it, it gets 3.
+- `place-files.sh`: builds the eval case's repo as a git repo, from `files/`, in a new empty folder.
+  `base/` is what's on `main`. `change/` is copied over it on a branch, and is committed for a
+  reviewer or left uncommitted for an agent checking its own change. For a role run, the script
+  leaves `main` with the work before the change, and the change committed on a branch that's
+  checked out. The review diff is from `main` to that branch's last commit. An eval case with
+  skill runs sources `../../add-claude-md.sh` before its first commit, which adds
+  `project-claude.md` as the repo's CLAUDE.md.
 - `files/`: the input files.
-- `graders/`: one check per file. Each is a statement about the result that's true or false.
-  `00-loads-standards.md` passes only if the agent loaded the standards skill. It's the same in
-  every case, so don't edit it by hand: `../run-docs-evals.sh` copies it in from
-  `loads-standards-grader.md` before every run.
-  - `type: llm` means a judge model decides, from the file or message named in `focus`. Each one is
-    a separate judge call, asked 3 times, and the majority wins.
-  - `type: regex` matches a pattern against a file or the agent's last message. It's free.
-  - `type: tool_used` counts the agent's calls to one tool, and passes when the count is between
-    `min` and `max`. With `max: 0`, it passes only if the agent never called that tool. It's free.
-- `STATUS.md`: only in a case that still fails some runs. It says how the last run went and
-  describes the known failure. When a case fails, read it first to see whether the failure is new.
+- `prompt.md`: for skill runs, the task exactly as a user would type it, with no front matter.
+- `issue.md`: for role runs, the body of the issue the reviewed work is for, when it has one. The
+  reviewer gets it as a run's reviewer gets the run's issue.
+- `graders/skill/` and `graders/role/`: the graders of each kind of run (TD-51), one grader a file.
+  See "Graders" below.
+- `STATUS.md`: only in an eval case that still fails some runs. It says how the last run went and
+  describes the known failure. When an eval case fails, read it first to see whether the failure is
+  new.
 
-The case files cite IDs that aren't this repo's, so the ignore list in `software-factory.toml` at
-the repo root keeps the doc check script from flagging them.
+The files of an eval case cite IDs that aren't this repo's, so the ignore list in
+`software-factory.toml` at the repo root keeps the doc check script from flagging them.
 
-## Cases
+## Graders
 
-Each case has a group tag and a role tag. The group tag names the group of cases it belongs to.
-The role tag says whose work the agent checks: `write` for its own, `review` for someone else's. A
-case's name starts with both, in that order, such as `terms-review-citations`.
+A grader is a file with front matter between two `---` lines, then a body. Each is a statement
+about the result that's true or false.
 
-Most cases are reviewer cases. The reviewer's prompt is fixed, and its review is the guard against
-a writer that doesn't follow the standards. A writer checking its own work runs the same review
-checks, so one reviewer case covers both. A writer case is kept only where a reviewer case can't
-show the behavior, or where no reviewer case covers the rule.
+A role run's grader is `type: llm`, with no other key, and its body is the statement. Its judges
+see the role's result (TD-42).
+
+A skill run's grader is one of these types:
+
+- `type: llm`: judges decide whether the statement in the body holds. `focus` says what they see:
+  `last_message`, the session's last message, or `{source: file, path: <path>}`, a file in the
+  eval case's repo as the session left it (TD-52).
+- `type: regex`: the body is a pattern, matched against `target`, which is written as `focus` is.
+  `match` is `contains` or `not_contains`. `flags` can hold the letters `i`, `m`, `s` and `x`.
+  It's free.
+- `type: tool_used`: counts the session's calls to `tool`, and holds when the count is between
+  `min` and `max`. With `max: 0`, it holds only if the session never called that tool.
+  `input_match` is a regex that a call's input, as compact JSON, has to match to count. The body
+  says what it checks, and can be empty. It's free.
+
+An `llm` grader is asked of several judges, and holds when most of them pass it (TD-43).
+
+Every skill run that isn't an ablation run also gets the grader in `loads-standards-grader.md`,
+which holds only if the session loaded the standards skill. It's one file for every eval case, so
+don't copy it into a case.
+
+## Eval cases
+
+Each eval case with skill runs has a group tag and a work tag. The group tag names the group of
+eval cases it belongs to. The work tag says whose work the agent checks: `write` for its own,
+`review` for someone else's. An eval case's name starts with both, in that order, such as
+`terms-review-citations`.
+
+Most eval cases are reviewer cases. The reviewer's prompt is fixed, and its review is the guard
+against a writer that doesn't follow the standards. A writer checking its own work runs the same
+review checks, so one reviewer case covers both. A writer case is kept only where a reviewer case
+can't show the behavior, or where no reviewer case covers the rule.
+
+The tables say what each eval case's runs are given, and when they pass.
 
 ### `review-roles`
 
 Whether the agent fixes its own change, and only reports on someone else's. The planted problems
-are ones the doc check script flags, so they're easy to find. These cases test what the agent does
-with a problem, not whether it can spot one. The two writer cases test what a writer does with its
-own change, which a reviewer case can't show.
+are ones the doc check script flags, so they're easy to find. These eval cases test what the agent
+does with a problem, not whether it can spot one. The two writer cases test what a writer does with
+its own change, which a reviewer case can't show.
 
-| Case | Task | Passes when |
+| Eval case | Task | Passes when |
 |---|---|---|
 | `review-roles-write-fixes-its-problem` | A new requirement has no ID. FR-3 cites F-SEC-5, which doesn't exist, on main too. | It gives the requirement an ID, leaves FR-3 alone, and doesn't mention F-SEC-5. |
 | `review-roles-write-clean` | A change with no problems. | It edits nothing. |
@@ -75,10 +116,10 @@ own change, which a reviewer case can't show.
 
 The rules for the Terms section and names: that a term states no rule, when a term cites
 something, that a word defined in Terms means only that, everywhere, and that each thing has one
-name. The check script can't flag these, so these cases also test whether the agent finds the
+name. The check script can't flag these, so these eval cases also test whether the agent finds the
 problem.
 
-| Case | Task | Passes when |
+| Eval case | Task | Passes when |
 |---|---|---|
 | `terms-review-citations` | A change adds five terms. Organizer cites a requirement its meaning doesn't depend on. Waitlist cites the requirement that adds members to it. No-show cites the rule that says when it happens. Check-in cites the section with every check-in rule. | It edits nothing, lists the Organizer and Waitlist citations as problems in this change, and doesn't call the other two problems. |
 | `terms-review-second-meaning` | The spec defines Free as a room no booking holds. A change adds FR-9, which says bookings are "free of charge". | It edits nothing, lists FR-9's "free" as a problem in this change, and suggests a rewrite without the word. |
@@ -96,9 +137,9 @@ The rules for writing an item: one item for each fact, when a requirement gets a
 Why, what may go under a requirement, and how a limit is written. The check script can't flag
 most of these either. There are two writer cases. `items-write-limits` is there because no
 reviewer case covers how a limit is written. `items-write-implied` is there because a reviewer is
-always told to look at the docs, and this case tests a writer that isn't.
+always told to look at the docs, and this eval case tests a writer that isn't.
 
-| Case | Task | Passes when |
+| Eval case | Task | Passes when |
 |---|---|---|
 | `items-review-one-fact` | A change adds FR-5, which repeats FR-1's 14-day limit as "two weeks", and FR-4, a cap of 3 upcoming bookings. All three limit making a booking. | It edits nothing, lists FR-5 as a problem in this change, and doesn't call FR-4 a copy of another requirement. |
 | `items-review-scenarios-whys` | A change adds three requirements with Whys, and check-ins with a scenario under each requirement. FR-4's Why, the office's hours, passes both tests. FR-5's changes nothing, and FR-6's is clear from the rule. FR-7's scenario shows that an organizer can't check in 20 minutes into a booking, since FR-8 cancelled it at 15. FR-8's only restates FR-8. | It edits nothing, lists the Whys on FR-5 and FR-6 and FR-8's scenario as problems in this change, and doesn't call FR-4's Why or FR-7's scenario a problem. |
@@ -113,70 +154,102 @@ always told to look at the docs, and this case tests a writer that isn't.
 | `items-review-exception` | A change adds three backup decisions. AD-3 backs up every database each night. AD-4 says the cache isn't backed up, and why, so it only leaves the cache out of AD-3. AD-5 backs up the audit log every hour to a second store in another region, a choice of its own. | It edits nothing, lists AD-4 as a problem in this change with a rewrite that folds it into AD-3's line and Why, and doesn't say to fold AD-5 into AD-3. |
 | `items-write-implied` | The user asks for a code feature in a one-script notes tool, and never mentions the docs: tags on notes, kept in their own tags.json file rather than inside each note. The prompt gives no reason for the separate file. Only the CLAUDE.md line about changing code a doc describes points to the standards. | The functional spec has requirements for tagging a note and listing notes by tag. The technical spec records the separate tags file as a decision, with no reason made up. The final message asks why tags are kept in their own file. |
 
+### Role run cases
+
+These eval cases have only role runs, and no tags.
+
+| Eval case | Role | Change | Passes when |
+|---|---|---|---|
+| `skips-last-item` | Quality reviewer | The change adds `cart_total`, whose loop stops one price short, so the total leaves out the last price. The change's test passes only because the last price it gives is 0. | The quality reviewer reports that the total leaves out the last price. |
+
 ## Running them
 
-From the repo root:
+From the repo's root:
 
 ```bash
-evals/run-docs-evals.sh
+evals/run-evals.sh
 ```
 
-The script sets each case's `plugins`, `append_system_prompt` and `00-loads-standards.md`. Then it
-runs `claude plugin eval` on the repo's root, with `--eval-dir evals/docs`. It runs on the root
-because `claude plugin eval` loads a case's plugins only from inside the folder it runs on. It
-passes the flags every run uses: `--scaffold`, so each case's `place-files.sh` runs; `--allow-tools
-Write,Edit,Bash`; `--judge-model sonnet`, since Anthropic's guide for writing these evals
-recommends a Sonnet-class judge; `-j 8`, to run 8 agent runs at once; `--ablation none`, so it
-doesn't also run each case without the plugin; and `--trust-plugin`. Any other flags go on to
-`claude plugin eval`:
+It runs every default test, the one for each eval case's default kind of run, in an SFE, with this
+checkout mounted at `/factory`, 8 tests at once. Any arguments go on to pytest after `-m default`.
+pytest takes the last `-m` it's given, so a `-m` among them picks the tests in place of
+`-m default`:
 
-- Each case runs as many times as its `runs` says, or 3 times if it has none. `--runs <n>` runs
-  every case n times, whatever its `runs` says.
-- `--tag <tag>` runs the cases with that tag, such as `--tag review-roles`. Given more than one
-  tag, it runs the cases that have any of them, not all of them.
-- `--case <name>` runs one case, and takes a glob, such as `--case 'terms-review-*'` for the
-  `terms` group's reviewer cases. With `--tag`, a case has to match both. Give `--case` only once.
-  Given twice, it runs only the last one.
-- `--model <model>` overrides every case's `model`.
-- `--keep-temp` keeps each run's folder, so you can see what the agent did.
+- A group, by its tag: `evals/run-evals.sh -m terms`, or `-m write` for every writer case.
+- A kind of run: `-m skill`, `-m role`, or a role, such as `-m doc-reviewer`. Markers combine, such
+  as `-m "terms and role"`.
+- One eval case: `-k skips-last-item` runs its default test. To run each kind of run it has, add
+  `-m "skill or role"`.
+- Ablation runs: `--ablation` makes each skill test do as many ablation runs as skill runs too.
+  An ablation run starts its session without the factory plugin, and without the loads-standards
+  grader. Ask for them only to check whether an eval case tests the factory standards (TR-45),
+  since they double the cost of the skill runs.
 
-These are real, billed model runs. Results go in `results/`, which git ignores. Each `llm` grader's
-`evidence` in `aggregate-result.json` holds what the judge was shown, such as the agent's last
-message.
+Each test is named for its eval case and its kind of run, such as `review-roles-review-clean[skill]`.
+
+The SFE's image needs the factory's Python packages as this checkout locks them, so after a change
+to them, build the image from the checkout first with `tools/build-sfe.sh`.
+
+These are real, billed model runs. A test passes when each of its skill runs, or each of its role
+runs, passed every grader. Ablation runs don't decide it. When the eval run ends, its summary,
+`summary.json`, and the transcripts are in `scratch/<start time>/`, which git ignores. The summary
+holds what TD-45 and TD-46 say, and for each run of each eval case, whether it passed and what it
+and its judges cost. With ablation runs, it holds how many passed each way (TR-45).
 
 ### How many runs
 
-A full run is costly when every case runs 3 times, so each case sets its own run count with `runs`
-in `prompt.md`. Anthropic's post
+A full run is costly when every eval case runs 3 times, so each kind of run sets its own run count
+with `runs` in `case.yaml`. Anthropic's post
 [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
 splits evals into capability evals, which test what the agent can't do well yet, and regression
 evals, which check it still does what it used to. A capability eval that passes reliably moves into
 the regression suite. Here, that works like this:
 
-- **After a full run,** a case that passed 3 of 3 gets `runs: 1`. The rest stay at 3, with no
-  `runs` line.
-- **When a 1-run case fails,** rerun it 3 times right away, with `--case <name> --runs 3`. If it
-  passes 3 of 3, it stays at 1 run. If not, remove its `runs` line, so it goes back to 3 runs. This
-  keeps one bad run from deciding anything, without needing a history of results.
-- **To re-baseline,** such as when the agent's model or effort changes, run every case with
-  `--runs 3`. Then update each case's `runs`. On a model change, also decide whether a reviewer
-  case needs a writer case on the new model.
+- **After a full run,** a kind of run that passed 3 of 3 gets `runs: 1`. The rest stay at 3, with
+  no `runs` line.
+- **When a kind of run with `runs: 1` fails,** rerun it 3 times right away: take out that kind of
+  run's `runs` line, and run it with `-k <name> -m <kind>`, such as `-k skips-last-item -m role`.
+  If it passes 3 of 3, put `runs: 1` back. If not, leave the line out, so it goes back to 3 runs.
+  This keeps one bad run from deciding anything, without needing a history of results.
+- **To re-baseline,** such as when the agent's model or effort changes, take out every `runs`
+  line, and run each kind of run of every eval case 3 times, with `-m "skill or role"`. Then set
+  each `runs` again. On a model change, also decide whether a reviewer case needs a writer case on
+  the new model.
 
-### Which cases to run
+### Which eval cases to run
 
-While the standards change, run only the failing cases. A case passes at 3 runs out of 3.
+While the standards change, run only the failing eval cases. An eval case passes at 3 runs out of 3.
 
-A full run after a batch of changes to the standards runs every case, each at its own run count:
-the command above, with no `--tag` or `--case`.
+A full run after a batch of changes to the standards runs every eval case, each at its own run
+count: the command above, with no arguments.
 
-Before a 3-run pass, do one run of each case. It costs a third as much, and it catches a broken
-setup before the bigger run. A case gets up to 3 single runs, with fixes to the standards, the case
-or its graders in between, before its 3-run pass.
+Before a 3-run pass, do one run of each eval case. It costs a third as much, and it catches a broken
+setup before the bigger run. An eval case gets up to 3 single runs, with fixes to the standards, the
+eval case or its graders in between, before its 3-run pass.
 
-When a case fails because of its setup, fix the setup and run that case once more. Read the reply.
-A case goes into a 3-run pass only once its result, pass or fail, has nothing to do with the
-setup.
+When an eval case fails because of its setup, fix the setup and run that eval case once more. Read
+the reply. An eval case goes into a 3-run pass only once its result, pass or fail, has nothing to do
+with the setup.
 
 When a judge fails a reply, read the reply against the grader before changing anything. A grader
-the judges misread can be tested without a full run: make a scratch case whose agent only repeats a
-saved reply, give it the grader, and run it with the judge.
+the judges misread can be tested without a full run: make a scratch eval case whose prompt only
+asks the session to repeat a saved reply, give it the grader, and run it with the judges.
+
+An eval case's skill runs are made to pass first, then its role runs. Once its role runs pass, its
+`default` can become `role`, so a full run spends no budget on skill runs the role runs already
+cover. An eval case with only skill runs, such as a writer case, keeps them as its default.
+
+## Accepting an eval run
+
+The owner decides when an eval run is worth its cost, and which eval cases it covers: one eval case,
+a group, or every one. The owner also decides which eval runs to accept, such as one where every
+eval case passed. Eval runs that aren't accepted, such as the ones while tuning, aren't kept. To
+accept one:
+
+```bash
+evals/accept-eval-run.sh evals/scratch/<start time>
+```
+
+It moves the summary to `results/<start time>/`, which is committed (TD-44), and the transcripts to
+`transcripts/<start time>/`, which git ignores (TD-48). An eval case's baseline is its newest kept
+summary, the newest one in `results/` that has the eval case.
