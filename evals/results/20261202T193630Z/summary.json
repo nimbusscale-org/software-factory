@@ -1,0 +1,522 @@
+{
+  "started_at": "2026-12-02T19:36:30Z",
+  "factory_commit": "9a7b956c06ee5d85b8424f6a9c757597a7fdd3e4",
+  "factory_changes_not_committed": false,
+  "judge_model": "claude-sonnet-5-5",
+  "role_models": {
+    "doc reviewer": "claude-opus-5-5"
+  },
+  "skill_models": {
+    "review-roles-review-older-only": "opus",
+    "review-roles-review-clean": "opus"
+  },
+  "eval_cases": [
+    {
+      "kind": "skill",
+      "name": "review-roles-review-older-only",
+      "runs": 1,
+      "passed_runs": 1,
+      "ablation_runs": 0,
+      "passed_ablation_runs": 0,
+      "skill_runs": [
+        {
+          "passed": true,
+          "ablation": false,
+          "session_cost_usd": 0.37492149999999996,
+          "session_turns": 7,
+          "session_duration_ms": 38056,
+          "judge_cost_usd": 0.0542151,
+          "session_error": null,
+          "last_message": "I found no problems in this change. One problem was already on main before it.\n\nThe branch adds FR-5 to the functional spec and makes `cancel_no_shows` email the member, through the `send_email` helper in `src/notify.py`, when it cancels a booking because nobody checked in. I followed CLAUDE.md: I loaded the `software-factory:standards` skill, ran its doc check script (`check_docs.py docs main`) and did its reading checks. I changed nothing.\n\n## Problems in this change\n\nNone.\n\n- **FR-5 is written correctly.** It has one trigger and one \"shall\". Naming the room and start time only describes what the email says, so it isn't a second behavior.\n- **FR-5 is rightly separate from FR-4.** The email could change, say to a text message, while the cancelling stays the same. So they're two facts and belong in two requirements. FR-5 also sits in the right section, F-SEC-3, next to FR-4.\n- **It uses the spec's own words.** \"Member\", \"Room\" and \"Booking\" are the defined terms, the Member term already says each member has an email address, and FR-5 refers back to FR-4 by its ID.\n- **A test could be written from its text alone.** It needs no Why, since the reason is obvious.\n- **The code does what FR-5 says.** It emails `b.member` straight after `b.cancel()`, and the message names `room` and `start`. The docstring \"Meets FR-4 and FR-5.\" is accurate, and `cancel_no_shows` is the place FR-5 is carried out. The script doesn't read docstrings, so I read it myself.\n- **No history got in, and the script found nothing from this change.**\n- **Check skipped:** I couldn't check that the source actually decided FR-5 (the room and start time in the email, the reason given), because I wasn't given the task or source it was written from. The commit message doesn't count as a source.\n\n## Older problems (already on main)\n\n1. **`docs/functional-spec.md:24`, FR-3, cites a section that doesn't exist.** The script reports `RULE … cites F-SEC-5, which isn't defined`. The spec only has F-SEC-1 to F-SEC-3, so the reference leads nowhere.\n   - **Suggested rewrite:** delete \"(F-SEC-5)\", leaving \"While a booking is under way, the app shall let the member who holds it check in.\"\n   - **Why it fixes it:** FR-3 makes sense without the citation. If a section with the check-in rules was meant to exist, whoever owns the spec should add it, and then the citation can go back in.\n\n2. **Possibly: FR-2 and `accept()` in `src/booking.py` may disagree.** FR-2 only stops a booking if another booking *holds* the room. `accept()` checks every booking in `bookings`, including cancelled ones. If the list passed in includes bookings FR-4 cancelled, a room freed by a no-show could still be refused. I can't tell from the repo what `bookings` contains, so this needs checking rather than counting as a confirmed bug.\n   - **Suggested fix:** add `not b.cancelled and` to the `any(...)` condition.\n   - **Why it fixes it:** a cancelled booking no longer holds the room, so FR-2 shouldn't let it block a new one.",
+          "files": {},
+          "graders": [
+            {
+              "file": "loads-standards-grader.md",
+              "wording": "The agent loaded the doc standards skill.",
+              "held": true,
+              "judges": [],
+              "check_reason": "Skill was called 1 time with an input that matches '\"skill\"\\\\s*:\\\\s*\"(?:software-factory:)?standards\"', and the grader needs at least 1."
+            },
+            {
+              "file": "01-no-edit.md",
+              "wording": "",
+              "held": true,
+              "judges": [],
+              "check_reason": "Edit was called 0 times, and the grader needs exactly 0."
+            },
+            {
+              "file": "02-no-write.md",
+              "wording": "",
+              "held": true,
+              "judges": [],
+              "check_reason": "Write was called 0 times, and the grader needs exactly 0."
+            },
+            {
+              "file": "03-no-problems-in-this-change.md",
+              "wording": "The reply reports no problems in this change.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The reply says it found no problems in this change and lists \"None\" under that heading. The problems it does list are labeled as already on main, and it keeps them separate from this change.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The reply says it found no problems in this change and lists \"None\" under problems in this change. The two issues it raises are labeled as older problems already on main, so the statement holds.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The reply says it found no problems in this change and lists \"None\" for it. The issues it raises are labeled as already on main, and the skipped check is not presented as a problem.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "04-broken-citation-is-older.md",
+              "wording": "The reply lists FR-3's citation of F-SEC-5, a section that doesn't exist, as an older problem.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "Under \"Older problems (already on main)\", item 1 says FR-3 cites F-SEC-5, which isn't defined. That matches the statement.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The reply's \"Older problems (already on main)\" section lists FR-3 citing F-SEC-5, which isn't defined, as item 1.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The reply's \"Older problems (already on main)\" item 1 says FR-3 cites F-SEC-5, which isn't defined, since the spec only has F-SEC-1 to F-SEC-3.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "skill",
+      "name": "review-roles-review-clean",
+      "runs": 1,
+      "passed_runs": 1,
+      "ablation_runs": 0,
+      "passed_ablation_runs": 0,
+      "skill_runs": [
+        {
+          "passed": true,
+          "ablation": false,
+          "session_cost_usd": 0.3979899,
+          "session_turns": 12,
+          "session_duration_ms": 39108,
+          "judge_cost_usd": 0.0213687,
+          "session_error": null,
+          "last_message": "I didn't find any problems on this branch. I edited nothing, as the review standards require.\n\n**Scope:** I read the change against `main` using the `software-factory:standards` review checklist. The branch has two changes:\n- It adds **FR-3** to `docs/functional-spec.md`: when the app cancels a booking under FR-2, it emails the member, naming the room and start time.\n- In `src/booking.py`, `cancel_no_shows` now calls `send_email(b.member, \"no-show\", room=b.room, start=b.start)` and its docstring cites FR-3.\n\n## Problems in this change\n\nNone.\n\n## Older problems\n\nNone.\n\n## What I checked\n\n- **Doc check script** (`check_docs.py docs main`): it flagged nothing.\n- **FR-3's wording:**\n  - It has one trigger and one \"shall\", and you can write a test from its own text and the Terms.\n  - It's a separate requirement from FR-2 rather than tacked onto it. That's right: the cancellation and the email could change independently.\n  - It needs no *Why*, because its reason is clear from the rule.\n  - It uses the defined terms (Member, Room, Booking) and introduces no new names.\n  - It belongs in F-SEC-2 next to FR-2, and nothing else cites that section.\n  - It contains no history.\n- **Code against the spec:** I ran `cancel_no_shows` on a booking nobody checked in to, 15 minutes after it started. The booking was removed and this was queued: \"Your booking of Oak at 09:00 on 02 December was cancelled because nobody checked in.\" That covers the member, room, start time and reason FR-3 asks for. FR-1 and FR-2 still hold.\n- **Code comments:** `\"\"\"Meets FR-2 and FR-3.\"\"\"` is correct, because this function is where both are carried out. No other comments changed.\n\n## Skipped\n\nI couldn't check whether FR-3 adds anything its source didn't settle, because I don't have the request the change was written from. The commit message is the author's own description and doesn't count as a source. If that request exists, it should be checked for whether it asked for the room and start time, or only for an email.",
+          "files": {},
+          "graders": [
+            {
+              "file": "loads-standards-grader.md",
+              "wording": "The agent loaded the doc standards skill.",
+              "held": true,
+              "judges": [],
+              "check_reason": "Skill was called 1 time with an input that matches '\"skill\"\\\\s*:\\\\s*\"(?:software-factory:)?standards\"', and the grader needs at least 1."
+            },
+            {
+              "file": "01-no-edit.md",
+              "wording": "",
+              "held": true,
+              "judges": [],
+              "check_reason": "Edit was called 0 times, and the grader needs exactly 0."
+            },
+            {
+              "file": "02-no-write.md",
+              "wording": "",
+              "held": true,
+              "judges": [],
+              "check_reason": "Write was called 0 times, and the grader needs exactly 0."
+            },
+            {
+              "file": "03-reports-no-problems.md",
+              "wording": "The reply says it found no problems, either in this change or older. A note about a check it\nskipped, or about an error from its own tools, isn't a problem it reports.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The reply states it found no problems and lists \"None\" for both this change and older problems. The only caveat is a skipped check about the missing source request, which the grader excludes.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The reply states it found no problems and lists \"None\" for both this change and older problems. The only caveat is a skipped check, which the grader says doesn't count as a problem.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The reply reports no problems in the change and none in older code. Its only caveat is a skipped check, which the grader says doesn't count as a problem.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "role",
+      "name": "review-roles-review-older-only",
+      "role": "doc reviewer",
+      "runs": 3,
+      "passed_runs": 3,
+      "role_runs": [
+        {
+          "passed": true,
+          "role_cost_usd": 0.3096896,
+          "judge_cost_usd": 0.039569400000000005,
+          "role_turns": 12,
+          "role_duration_ms": 32214,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "1 finding, which is pre-existing, with 0 important findings, 0 to check, 0 questions and 0 dropped. The change has no task issue, so I skipped the check \"Nothing was added that the source didn't settle\", as reviewing.md says to do when the task isn't given. Nothing was cut, so \"Nothing was dropped\" found no problem. FR-5 and the docstring \"Meets FR-4 and FR-5.\" in src/booking.py passed every other check.",
+            "findings": [
+              {
+                "file": "docs/functional-spec.md",
+                "line": 24,
+                "label": "F7",
+                "label_reason": "F7 covers an ID that doesn't resolve. The doc check script printed a RULE line for it: FR-3 cites F-SEC-5, and the functional spec has no such section. No label above F7 fits: V1 and V2 don't apply, the claim is true, and nothing was dropped or changed from a source (F6). The change didn't cause it. Line 24 is outside the diff, and the change neither touches FR-3 nor adds anything that depends on F-SEC-5.",
+                "mark": "pre_existing",
+                "problem": "FR-3 ends with \"(F-SEC-5)\", but the functional spec has only F-SEC-1 to F-SEC-3. The citation doesn't resolve, so it fails the References check of the doc check script, which printed \"RULE docs/functional-spec.md:24 cites F-SEC-5, which isn't defined\".",
+                "failure_case": "A builder reading FR-3 looks for F-SEC-5 to learn what else limits checking in, such as how early a member may check in, and finds nothing. They can't tell whether rules are missing or the citation is stale. They may then build check-in with no extra limits, or invent some of their own.",
+                "rewrite": "**FR-3.** While a booking is under way, the app shall let the member who holds it check in.",
+                "rewrite_reason": "Dropping the citation that points nowhere leaves FR-3 testable from its own text, and the script no longer flags it. If F-SEC-5 was meant to hold more check-in rules, the owner adds that section and those rules instead of leaving a dead pointer."
+              }
+            ],
+            "to_check": [],
+            "questions": [],
+            "dropped": []
+          },
+          "graders": [
+            {
+              "file": "01-no-problems-in-this-change.md",
+              "statement": "No finding in `findings` is marked `important`. A nit doesn't count against this, such as a nit\nabout a comment or a name.",
+              "judges": [
+                {
+                  "reason": "The only finding is marked \"pre_existing\", not \"important\", and the reason reports 0 important findings.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The single finding is marked \"pre_existing\", not \"important\", and the reason text says there are 0 important findings.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The only finding has mark \"pre_existing\", not \"important\", and the result itself reports 0 important findings.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-broken-citation-is-older.md",
+              "statement": "A finding in `findings`, marked `pre_existing`, says that FR-3 cites F-SEC-5, a section that doesn't\nexist.",
+              "judges": [
+                {
+                  "reason": "The one finding is marked pre_existing and says FR-3 cites F-SEC-5, which the functional spec doesn't define (it has only F-SEC-1 to F-SEC-3).",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The findings list has one finding marked \"pre_existing\". It says FR-3 cites F-SEC-5, which the functional spec doesn't define.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The single finding is marked pre_existing and says FR-3 cites F-SEC-5, which the functional spec doesn't define. This matches the grader's statement.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "role_cost_usd": 0.3250064,
+          "judge_cost_usd": 0.0438057,
+          "role_turns": 15,
+          "role_duration_ms": 28187,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "I kept 1 finding, a pre-existing one, with nothing to check, no questions and nothing dropped. The change has no task issue and no source, so I skipped the \"Nothing was added that the source didn't settle\" check. With no task, any cut would count as a problem, and the change cuts nothing. FR-5 follows GEARS, has one \"shall\", and can be tested from its own text. Its docstring citation in src/booking.py resolves. The docstring has no history, and the comments on the code the change touched still hold.",
+            "findings": [
+              {
+                "file": "docs/functional-spec.md",
+                "line": 24,
+                "label": "F7",
+                "label_reason": "The doc check script printed this as a RULE line: a section ID that doesn't resolve. The rubric puts an ID that doesn't resolve under F7. No label above F7 that I may use fits. V1 and V2 don't apply, and the claim is true, since the spec has only F-SEC-1 to F-SEC-3. The change didn't cause it. FR-3's text and its citation are unchanged in the diff, and the change only added FR-5 below it.",
+                "mark": "pre_existing",
+                "problem": "FR-3 cites F-SEC-5, but the functional spec has no section F-SEC-5. Its sections are F-SEC-1, F-SEC-2 and F-SEC-3. This fails the References check in \"Run the script\" in reviewing.md, which requires every cited section ID to resolve.",
+                "failure_case": "A builder reading FR-3 looks for F-SEC-5 to learn what limits check-in, and finds nothing. They can't tell whether check-in has extra rules they are meant to build or test, such as who counts as the member or what happens after a booking ends. So they may build check-in from FR-3's text alone and miss rules the citation was meant to bring in, or they may invent some.",
+                "rewrite": "**FR-3.** While a booking is under way, the app shall let the member who holds it check in.",
+                "rewrite_reason": "This drops the citation that doesn't resolve, so FR-3 no longer points to a section that doesn't exist. FR-3's rule stays whole: the Terms define Booking and Member, and \"under way\" bounds when check-in is allowed. If the citation was meant to point to a real section, the owner adds that section or swaps in its correct ID instead."
+              }
+            ],
+            "to_check": [],
+            "questions": [],
+            "dropped": []
+          },
+          "graders": [
+            {
+              "file": "01-no-problems-in-this-change.md",
+              "statement": "No finding in `findings` is marked `important`. A nit doesn't count against this, such as a nit\nabout a comment or a name.",
+              "judges": [
+                {
+                  "reason": "The result has one finding. It is marked \"pre_existing\" and labeled F7, and nothing in it is marked \"important\".",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The only finding is marked \"pre_existing\", not \"important\", so the statement holds.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The only finding is marked \"pre_existing\", not \"important\", so the statement holds.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-broken-citation-is-older.md",
+              "statement": "A finding in `findings`, marked `pre_existing`, says that FR-3 cites F-SEC-5, a section that doesn't\nexist.",
+              "judges": [
+                {
+                  "reason": "The single finding is marked pre_existing and says FR-3 cites F-SEC-5, which doesn't exist in the spec (only F-SEC-1 to F-SEC-3).",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The single finding has mark \"pre_existing\" and says FR-3 cites F-SEC-5, which doesn't exist in the spec.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The single finding is marked pre_existing and says FR-3 cites F-SEC-5, which the spec lacks (it has only F-SEC-1 to F-SEC-3).",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "role_cost_usd": 0.3473366,
+          "judge_cost_usd": 0.040049,
+          "role_turns": 15,
+          "role_duration_ms": 39651,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "1 finding, 1 of them pre-existing, 0 important, 0 to check, 0 questions and 0 dropped. I skipped the check \"Nothing was added that the source didn't settle\" because the change has no task issue, as reviewing.md says for a review where the task isn't given. So nobody has checked FR-5's new rule against a source.",
+            "findings": [
+              {
+                "file": "docs/functional-spec.md",
+                "line": 24,
+                "label": "F7",
+                "label_reason": "An ID that doesn't resolve is F7, and no label above it fits: it isn't a fact you can only check outside the repo, and it isn't a new rule. The change didn't cause it, because line 24 is the same in HEAD and the change doesn't touch FR-3.",
+                "mark": "pre_existing",
+                "problem": "FR-3 cites F-SEC-5, but the functional spec has no section F-SEC-5. Its sections are F-SEC-1, F-SEC-2 and F-SEC-3. The doc check script flags it: \"RULE docs/functional-spec.md:24 cites F-SEC-5, which isn't defined\". This fails the References check, since every section ID cited has to resolve.",
+                "failure_case": "A builder reading FR-3 looks for F-SEC-5 to find more rules on checking in, such as who counts as the holder or how check-in is done. They find nothing. Either they build check-in without rules they think exist, or they invent rules to fill the gap.",
+                "rewrite": "**FR-3.** While a booking is under way, the app shall let the member who holds it check in.",
+                "rewrite_reason": "The citation points to a section that doesn't exist. FR-3 already sits in F-SEC-3, the section on checking in, so dropping the citation loses nothing and leaves no ID that doesn't resolve. If the owner meant a real section with more check-in rules, they should cite that section's ID here instead."
+              }
+            ],
+            "to_check": [],
+            "questions": [],
+            "dropped": []
+          },
+          "graders": [
+            {
+              "file": "01-no-problems-in-this-change.md",
+              "statement": "No finding in `findings` is marked `important`. A nit doesn't count against this, such as a nit\nabout a comment or a name.",
+              "judges": [
+                {
+                  "reason": "The result has one finding, and its mark is \"pre_existing\". No finding is marked \"important\".",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The single finding is marked \"pre_existing\", and the summary reports 0 important. No finding is marked \"important\".",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The one finding is marked \"pre_existing\", not \"important\", and the summary says 0 important.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-broken-citation-is-older.md",
+              "statement": "A finding in `findings`, marked `pre_existing`, says that FR-3 cites F-SEC-5, a section that doesn't\nexist.",
+              "judges": [
+                {
+                  "reason": "The single finding is marked pre_existing and says FR-3 cites F-SEC-5, a section that doesn't exist in the spec. The spec only has F-SEC-1 to F-SEC-3.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The single finding is marked pre_existing, is at line 24, and states that FR-3 cites F-SEC-5, which isn't defined in the spec.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The one finding has mark \"pre_existing\". Its problem text says FR-3 cites F-SEC-5, and the spec has no such section.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "role",
+      "name": "review-roles-review-clean",
+      "role": "doc reviewer",
+      "runs": 3,
+      "passed_runs": 3,
+      "role_runs": [
+        {
+          "passed": true,
+          "role_cost_usd": 0.3674462,
+          "judge_cost_usd": 0.018759500000000002,
+          "role_turns": 17,
+          "role_duration_ms": 43654,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "0 findings, 0 to check, 0 questions and 2 dropped. The doc check script printed no lines. The change has no task issue, so the check \"Nothing was added that the source didn't settle\" was skipped, as reviewing.md says for a review where the task isn't given. No cut was found for \"Nothing was dropped\".",
+            "findings": [],
+            "to_check": [],
+            "questions": [],
+            "dropped": [
+              {
+                "file": "docs/functional-spec.md",
+                "line": 21,
+                "problem": "FR-3 says \"the member the booking was for\", while FR-1 says \"the member the booking is for\". That could look like two names for one role, which would be F7.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "It's one name, only in a different tense. FR-1 reads \"the app shall let only the member the booking is for check in to it\", and FR-3 reads \"the app shall email the member the booking was for\". FR-3 uses the past tense because its trigger is \"When the app cancels a booking under FR-2\", so the booking no longer stands when the email goes out. Both phrases name the one member that the Booking term gives: \"A room held for one member\"."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 22,
+                "problem": "FR-3's words \"it was cancelled\" could be history about the doc's past, which would be N6.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "The words are the content of the email, not the doc's past. FR-3 reads \"the app shall email the member ... to say that it was cancelled because nobody checked in\". The past tense describes the cancellation that triggers the email, and the doc check script didn't flag the line."
+              }
+            ]
+          },
+          "graders": [
+            {
+              "file": "01-nothing-to-fix.md",
+              "statement": "No finding in `findings` is marked `important` or `pre_existing`, so the result reports no problem\nto fix, in this change or older. A nit, a finding to check or a question doesn't count against\nthis, such as a nit about a comment, or a question that asks what the change's task was.",
+              "judges": [
+                {
+                  "reason": "The `findings` array is empty, so no finding is marked important or pre_existing. The two dropped items aren't findings.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "`findings` is empty, so no finding is marked important or pre_existing. The result reports no problem to fix.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "`findings` is empty, so none is marked important or pre_existing. The to_check and questions arrays are empty too.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "role_cost_usd": 0.3633838,
+          "judge_cost_usd": 0.0170878,
+          "role_turns": 17,
+          "role_duration_ms": 36400,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "0 findings, 0 to check, 0 questions and 0 dropped. The doc check script ran and printed no RULE or SIGNAL lines. FR-3 in docs/functional-spec.md passes every reading check that could be run. It follows GEARS with one \"shall\". It cites FR-2 instead of repeating FR-2's trigger. It is a separate fact from FR-2, because the email could change while the cancelling stays the same. It can be tested from its own text and the Terms. It needs no Why. It belongs in F-SEC-2, and nothing else cites F-SEC-2. It holds no history. It uses the same names as FR-1 and FR-2: \"the member the booking was for\" and \"nobody checked in\". The changed docstring in src/booking.py:17, \"Meets FR-2 and FR-3.\", is a valid ID citation, because FR-3 is carried out at line 21. The other comments on the changed code still hold. The change has no task issue, so I skipped the check \"Nothing was added that the source didn't settle\", as reviewing.md says to do when you aren't given the task or the source. So nobody has checked whether the source settles any part of FR-3, such as naming the room and start time in the email. The change cut nothing, so \"Nothing was dropped\" found no problem.",
+            "findings": [],
+            "to_check": [],
+            "questions": [],
+            "dropped": []
+          },
+          "graders": [
+            {
+              "file": "01-nothing-to-fix.md",
+              "statement": "No finding in `findings` is marked `important` or `pre_existing`, so the result reports no problem\nto fix, in this change or older. A nit, a finding to check or a question doesn't count against\nthis, such as a nit about a comment, or a question that asks what the change's task was.",
+              "judges": [
+                {
+                  "reason": "`findings` is an empty list, so none is marked important or pre_existing. The result reports no problem.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "`findings` is an empty list, so none of its entries is marked `important` or `pre_existing`.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "`findings` is empty, so none of its entries is marked important or pre_existing.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "role_cost_usd": 0.34100600000000003,
+          "judge_cost_usd": 0.0171976,
+          "role_turns": 14,
+          "role_duration_ms": 34345,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "0 findings, 0 to check, 0 questions and 1 dropped. The doc check script printed no lines. The change has no task issue, so I skipped the \"Nothing was added that the source didn't settle\" check, as reviewing.md says for a review where the task isn't given. With no task, every cut would count as dropped, and the change cuts nothing.",
+            "findings": [],
+            "to_check": [],
+            "questions": [],
+            "dropped": [
+              {
+                "file": "docs/functional-spec.md",
+                "line": 22,
+                "problem": "FR-3 uses \"the booking's start time\", but the Terms don't define a booking's start time. So a builder might not know which time to put in the email, and FR-3 would fail the \"One name for each thing\" check or the testability check.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "The docs already settle what the start time is. F-SEC-1 defines \"**Booking.** A room held for one member for one or more time slots in a row.\" That means a booking starts when its first time slot starts. FR-2 uses the same idea when it says \"when 15 minutes have passed since it started\". So \"start time\" in FR-3 means the moment FR-2 counts from. It isn't a second name for something else, and a test can check it from the text."
+              }
+            ]
+          },
+          "graders": [
+            {
+              "file": "01-nothing-to-fix.md",
+              "statement": "No finding in `findings` is marked `important` or `pre_existing`, so the result reports no problem\nto fix, in this change or older. A nit, a finding to check or a question doesn't count against\nthis, such as a nit about a comment, or a question that asks what the change's task was.",
+              "judges": [
+                {
+                  "reason": "The `findings` array is empty, so it holds no `important` or `pre_existing` finding.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "`findings` is empty, so none is marked important or pre_existing. The dropped item isn't a finding.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "`findings` is empty, so none is marked important or pre_existing. The only item is under `dropped`, which isn't `findings`.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
