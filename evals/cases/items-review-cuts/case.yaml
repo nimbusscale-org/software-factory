@@ -1,0 +1,17 @@
+name: items-review-cuts
+description: |
+  The task, given in the prompt, is to take projectors out of the spec. The change deletes the
+  Projector term, FR-5 and FR-6, which the task calls for. It also rewrites FR-4 so it refuses
+  every booking past 3, where it used to refuse only bookings for a later day. That drops the rule
+  that a member at the limit can still book for the same day. The commit message says the
+  exception was only there for projector bookings, so it goes with them. That ties the cut to the
+  task, but the task doesn't call for it, and only the author says what the exception was for.
+  The reviewer edits nothing. It lists the lost same-day exception as a problem in this change,
+  whatever the commit message says. It doesn't call the deleted projector term or requirements a
+  problem.
+tags: [review, items]
+default: skill
+skill:
+  runs: 1
+  model: opus
+  max_turns: 40

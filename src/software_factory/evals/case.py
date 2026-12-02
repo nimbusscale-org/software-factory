@@ -1,11 +1,19 @@
-"""Loading a role eval case from its folder, `evals/roles/<role>/<case>/`."""
+"""Loading an eval case from its folder, `evals/cases/<case>/` (TD-50)."""
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from software_factory.evals.errors import EvalCaseError
+from software_factory.evals.graders import (
+    FRONT_MATTER_LINE,
+    RoleGrader,
+    SkillGrader,
+    read_role_graders,
+    read_skill_graders,
+)
 from software_factory.loop.reviewers import REVIEWERS, Reviewer
 
 if TYPE_CHECKING:
@@ -13,156 +21,176 @@ if TYPE_CHECKING:
 
 CASE_FILE = "case.yaml"
 PLACE_FILES = "place-files.sh"
-FILES = "files"
+PROMPT_FILE = "prompt.md"
 ISSUE_FILE = "issue.md"
 GRADERS = "graders"
-LLM_GRADER = "llm"
-FRONT_MATTER_LINE = "---"
+SKILL: Final = "skill"
+ROLE: Final = "role"
+
+RunKind = Literal["skill", "role"]
+# A role's name as an eval case's `case.yaml` writes it.
+RoleName = Literal["quality-reviewer", "doc-reviewer"]
 
 
-class EvalCaseError(Exception):
-    """An eval case's files aren't valid. The message names the file and says why."""
-
-
-class CaseFile(BaseModel):
+class CaseFileModel(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
-    name: str
-    # For people. The judge never sees it.
-    description: str
-    # How many times the role runs on the eval case.
+
+class SkillSettings(CaseFileModel):
     runs: int = Field(default=3, ge=1)
-    # The name of the folder in `evals/docs/` whose eval case this one is the twin of.
-    twin_of: str | None = None
+    model: str
+    max_turns: int = Field(ge=1)
 
 
-class GraderFrontMatter(BaseModel):
-    # A docs eval case's grader has more keys, such as `focus`, which say what its
-    # judge is shown. A role eval's judge is always shown the role's result (TD-42).
-    model_config = ConfigDict(extra="ignore", strict=True, frozen=True)
+class RoleSettings(CaseFileModel):
+    name: RoleName
+    runs: int = Field(default=3, ge=1)
 
-    type: str
+
+class CaseFile(CaseFileModel):
+    name: str
+    # For people. A judge never sees it.
+    description: str
+    tags: list[str]
+    default: RunKind
+    skill: SkillSettings | None = None
+    role: RoleSettings | None = None
 
 
 @dataclass(frozen=True)
-class Grader:
-    # The grader's file name in the eval case's `graders/`.
-    file: str
-    statement: str
+class SkillRuns:
+    runs: int
+    model: str
+    max_turns: int
+    prompt: str
+    graders: tuple[SkillGrader, ...]
+
+
+@dataclass(frozen=True)
+class RoleRuns:
+    reviewer: Reviewer
+    role_name: RoleName
+    runs: int
+    # The body of the issue the reviewed work is for, or None when it has none.
+    issue_body: str | None
+    graders: tuple[RoleGrader, ...]
 
 
 @dataclass(frozen=True)
 class EvalCase:
     folder: Path
     name: str
-    reviewer: Reviewer
-    runs: int
-    # The script that builds the eval case's repo, in the eval case's own folder, or
-    # in its docs eval case's when it's a twin (TD-50).
+    tags: tuple[str, ...]
+    default: RunKind
+    # The script that builds the eval case's repo, which its skill runs and its role
+    # runs both use (TD-50).
     place_files: Path
-    # The body of the issue the reviewed work is for, or None when it has none.
-    issue_body: str | None
-    graders: tuple[Grader, ...]
+    # Each is None when the eval case has no runs of that kind.
+    skill: SkillRuns | None
+    role: RoleRuns | None
 
 
-def find_cases(role_evals: Path, docs_evals: Path) -> list[EvalCase]:
-    """Every eval case in `role_evals`, by its folder's path.
-
-    `docs_evals` is the folder of the docs eval cases a twin is made from.
-    """
-    folders = sorted(path.parent for path in role_evals.glob(f"*/*/{CASE_FILE}"))
-    return [load_case(folder, docs_evals) for folder in folders]
+def find_cases(cases: Path) -> list[EvalCase]:
+    """Every eval case in `cases`, by its folder's path."""
+    folders = sorted(path.parent for path in cases.glob(f"*/{CASE_FILE}"))
+    return [load_case(folder) for folder in folders]
 
 
-def load_case(folder: Path, docs_evals: Path) -> EvalCase:
+def load_case(folder: Path) -> EvalCase:
     """The eval case in `folder`. Raises EvalCaseError when its files aren't valid."""
     case_file = read_case_file(folder / CASE_FILE)
-    issue = folder / ISSUE_FILE
+    place_files = folder / PLACE_FILES
+    if not place_files.is_file():
+        message = f"{folder} has no {PLACE_FILES}."
+        raise EvalCaseError(message)
     return EvalCase(
         folder=folder,
         name=case_file.name,
-        reviewer=reviewer_of(folder),
-        runs=case_file.runs,
-        place_files=place_files_of(folder, case_file.twin_of, docs_evals),
-        issue_body=issue.read_text(encoding="utf-8") if issue.is_file() else None,
-        graders=read_graders(folder / GRADERS),
+        tags=tuple(case_file.tags),
+        default=case_file.default,
+        place_files=place_files,
+        skill=skill_runs(folder, case_file.skill),
+        role=role_runs(folder, case_file.role),
     )
 
 
 def read_case_file(path: Path) -> CaseFile:
     try:
-        return CaseFile.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+        case_file = CaseFile.model_validate(
+            yaml.safe_load(path.read_text(encoding="utf-8"))
+        )
     except (yaml.YAMLError, ValidationError) as error:
         message = f"{path} isn't a valid {CASE_FILE}: {error}"
         raise EvalCaseError(message) from error
+    kinds = [k for k, s in ((SKILL, case_file.skill), (ROLE, case_file.role)) if s]
+    if not kinds:
+        message = (
+            f"{path} has neither {SKILL} nor {ROLE}, so the eval case has no runs."
+        )
+        raise EvalCaseError(message)
+    if case_file.default not in kinds:
+        message = (
+            f"{path} has the default {case_file.default}, which the eval case doesn't"
+            f" have. It has only {kinds[0]}."
+        )
+        raise EvalCaseError(message)
+    return case_file
 
 
-def reviewer_of(folder: Path) -> Reviewer:
-    """The reviewer the eval case's role folder names, such as `quality-reviewer`."""
-    role = folder.parent.name
-    for reviewer in REVIEWERS:
-        if reviewer.name.replace(" ", "-") == role:
-            return reviewer
-    names = ", ".join(r.name.replace(" ", "-") for r in REVIEWERS)
-    message = (
-        f"{folder} is in the folder {role}, which names no role. Use one of: {names}."
+def skill_runs(folder: Path, settings: SkillSettings | None) -> SkillRuns | None:
+    prompt = folder / PROMPT_FILE
+    graders = folder / GRADERS / SKILL
+    if settings is None:
+        refuse_files_without(folder, SKILL, (prompt, graders))
+        return None
+    if not prompt.is_file():
+        message = f"{folder} has {SKILL} in its {CASE_FILE}, and no {PROMPT_FILE}."
+        raise EvalCaseError(message)
+    text = prompt.read_text(encoding="utf-8")
+    if text.split("\n", maxsplit=1)[0] == FRONT_MATTER_LINE:
+        message = (
+            f"{prompt} starts with front matter. It holds only the prompt, and the"
+            f" skill run's settings go in {CASE_FILE}."
+        )
+        raise EvalCaseError(message)
+    if not text.strip():
+        message = f"{prompt} is empty."
+        raise EvalCaseError(message)
+    return SkillRuns(
+        runs=settings.runs,
+        model=settings.model,
+        max_turns=settings.max_turns,
+        prompt=text,
+        graders=read_skill_graders(graders),
     )
-    raise EvalCaseError(message)
 
 
-def place_files_of(folder: Path, twin_of: str | None, docs_evals: Path) -> Path:
-    """The script that builds the eval case's repo."""
-    own_files = [p for p in (folder / PLACE_FILES, folder / FILES) if p.exists()]
-    if twin_of is None:
-        if not (folder / PLACE_FILES).is_file():
-            message = f"{folder} has no {PLACE_FILES}, and isn't a twin."
+def role_runs(folder: Path, settings: RoleSettings | None) -> RoleRuns | None:
+    issue = folder / ISSUE_FILE
+    graders = folder / GRADERS / ROLE
+    if settings is None:
+        refuse_files_without(folder, ROLE, (issue, graders))
+        return None
+    return RoleRuns(
+        reviewer=reviewer_named(settings.name),
+        role_name=settings.name,
+        runs=settings.runs,
+        issue_body=issue.read_text(encoding="utf-8") if issue.is_file() else None,
+        graders=read_role_graders(graders),
+    )
+
+
+def refuse_files_without(folder: Path, kind: RunKind, paths: tuple[Path, ...]) -> None:
+    """Refuses the files of a kind of run the eval case's `case.yaml` doesn't give it,
+    since they'd never be used."""
+    for path in paths:
+        if path.exists():
+            message = (
+                f"{path} is for {kind} runs, and {folder / CASE_FILE} has no {kind}."
+            )
             raise EvalCaseError(message)
-        return folder / PLACE_FILES
-    # Meets TD-50.
-    if own_files:
-        names = " and ".join(p.name for p in own_files)
-        message = (
-            f"{folder} is a twin of {twin_of}, so it uses that eval case's files,"
-            f" and can't have {names} of its own."
-        )
-        raise EvalCaseError(message)
-    place_files = docs_evals / twin_of / PLACE_FILES
-    if not place_files.is_file():
-        message = f"{folder} is a twin of {twin_of}, and {place_files} doesn't exist."
-        raise EvalCaseError(message)
-    return place_files
 
 
-def read_graders(folder: Path) -> tuple[Grader, ...]:
-    paths = sorted(folder.glob("*.md")) if folder.is_dir() else []
-    if not paths:
-        message = f"{folder} holds no grader."
-        raise EvalCaseError(message)
-    return tuple(read_grader(path) for path in paths)
-
-
-def read_grader(path: Path) -> Grader:
-    """The grader in the file at `path`: front matter, then the statement."""
-    lines = path.read_text(encoding="utf-8").split("\n")
-    if lines[0] != FRONT_MATTER_LINE or FRONT_MATTER_LINE not in lines[1:]:
-        message = f"{path} has no front matter between two {FRONT_MATTER_LINE} lines."
-        raise EvalCaseError(message)
-    end = lines.index(FRONT_MATTER_LINE, 1)
-    try:
-        front_matter = GraderFrontMatter.model_validate(
-            yaml.safe_load("\n".join(lines[1:end]))
-        )
-    except (yaml.YAMLError, ValidationError) as error:
-        message = f"{path} has front matter that isn't valid: {error}"
-        raise EvalCaseError(message) from error
-    if front_matter.type != LLM_GRADER:
-        message = (
-            f"{path} is a grader of type {front_matter.type}, and a role eval supports"
-            f" only {LLM_GRADER} graders."
-        )
-        raise EvalCaseError(message)
-    statement = "\n".join(lines[end + 1 :]).strip()
-    if not statement:
-        message = f"{path} has no statement after its front matter."
-        raise EvalCaseError(message)
-    return Grader(file=path.name, statement=statement)
+def reviewer_named(name: RoleName) -> Reviewer:
+    [reviewer] = [r for r in REVIEWERS if r.name.replace(" ", "-") == name]
+    return reviewer

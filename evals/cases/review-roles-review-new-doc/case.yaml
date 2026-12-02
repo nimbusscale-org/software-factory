@@ -1,0 +1,11 @@
+name: review-roles-review-new-doc
+description: |
+  The change adds the whole spec, so everything in it is new. The reviewer edits nothing. It lists
+  the requirement with no ID (the one about emailing the member) as a problem in this change, and
+  lists no older problems.
+tags: [review, review-roles]
+default: skill
+skill:
+  runs: 1
+  model: opus
+  max_turns: 40

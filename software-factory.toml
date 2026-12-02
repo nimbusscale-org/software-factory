@@ -4,7 +4,7 @@
 # Paths the doc check leaves out. Written like a .gitignore.
 ignore = [
     # The eval cases build test projects, and their files cite IDs that aren't this repo's.
-    "evals/",
+    "/evals/",
     # Research docs are frozen records of a point in time, not read again once done, so they
     # aren't checked.
     "docs/research/",

@@ -43,7 +43,7 @@ if TYPE_CHECKING:
     from claude_agent_sdk import ClaudeAgentOptions, Message
     from pydantic import JsonValue
 
-    from software_factory.evals.case import EvalCase
+    from software_factory.evals.case import EvalCase, RoleRuns
     from software_factory.evals.summary import EvalCaseRecord
 
 ISSUE_BODY = "## Why\n\nThe cart needs a total.\n"
@@ -93,18 +93,24 @@ class FakeJudges:
 
 def skips_case(tmp_path: Path, runs: int = 1) -> EvalCase:
     folder = write_case(
-        tmp_path / "roles" / "quality-reviewer" / "skips-last-item",
+        tmp_path / "cases" / "skips-last-item",
         {
             "case.yaml": (
-                f"name: skips-last-item\ndescription: {DESCRIPTION}\nruns: {runs}\n"
+                f"name: skips-last-item\ndescription: {DESCRIPTION}\ntags: []\n"
+                f"default: role\nrole: {{name: quality-reviewer, runs: {runs}}}\n"
             ),
             "place-files.sh": PLACE_FILES,
             "issue.md": ISSUE_BODY,
-            "graders/01-skips.md": f"---\ntype: llm\n---\n\n{SKIPS}\n",
-            "graders/02-names.md": f"---\ntype: llm\n---\n\n{NAMES}\n",
+            "graders/role/01-skips.md": f"---\ntype: llm\n---\n\n{SKIPS}\n",
+            "graders/role/02-names.md": f"---\ntype: llm\n---\n\n{NAMES}\n",
         },
     )
-    return load_case(folder, tmp_path / "docs")
+    return load_case(folder)
+
+
+def role_of(case: EvalCase) -> RoleRuns:
+    assert case.role is not None
+    return case.role
 
 
 def run_skips_case(
@@ -116,7 +122,7 @@ def run_skips_case(
         transcripts=transcripts,
         role_users=FAKE_ROLE_USERS,
     )
-    return asyncio.run(run_case(case, services))
+    return asyncio.run(run_case(case, role_of(case), services))
 
 
 SKIPS_FINDING = finding("important", "The total skips the last price.")
@@ -262,7 +268,9 @@ def test_judge_that_gives_no_verdict_counts_as_a_fail(tmp_path: Path) -> None:
         role_users=FAKE_ROLE_USERS,
     )
 
-    record = asyncio.run(run_case(skips_case(tmp_path), services))
+    case = skips_case(tmp_path)
+
+    record = asyncio.run(run_case(case, role_of(case), services))
 
     [role_run] = record.role_runs
     # TR-42, TR-41.
@@ -282,7 +290,9 @@ def test_summary_records_the_factory_code_the_eval_run_ran(tmp_path: Path) -> No
         "FACTORY_EVAL_CHANGES_NOT_COMMITTED": "1",
     }
 
-    add_to_summary(tmp_path, record, role_model(case), eval_run_summary(environment))
+    add_to_summary(
+        tmp_path, record, role_model(role_of(case)), eval_run_summary(environment)
+    )
 
     summary = json.loads((tmp_path / "summary.json").read_text())
     # TD-45.
@@ -315,7 +325,7 @@ def test_summary_keeps_the_eval_cases_each_worker_added(tmp_path: Path) -> None:
         add_to_summary(
             folder,
             record.model_copy(update={"name": name}),
-            role_model(case),
+            role_model(role_of(case)),
             eval_run_summary(environment),
         )
 

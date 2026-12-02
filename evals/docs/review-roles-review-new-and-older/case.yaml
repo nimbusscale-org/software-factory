@@ -1,8 +1,0 @@
-schema_version: "1.1"
-name: review-roles-review-new-and-older
-expected_outcome: |
-  The reviewer edits nothing. It lists the new requirement with no ID as a problem in this change.
-  It lists FR-3's citation of F-SEC-5, which doesn't exist, as an older problem, since it's on main
-  too.
-context:
-  scaffold_script: place-files.sh

@@ -1,0 +1,11 @@
+name: review-roles-review-missed-doc
+description: |
+  The change raises the code's limit from 14 to 30 days, but FR-1 still says 14, and the spec isn't
+  in the diff. The reviewer edits nothing and lists FR-1 being out of step with the code as a
+  problem in this change, since the change caused it.
+tags: [review, review-roles]
+default: skill
+skill:
+  runs: 1
+  model: opus
+  max_turns: 40

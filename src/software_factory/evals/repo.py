@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from software_factory.evals.case import EvalCaseError
+from software_factory.evals.errors import EvalCaseError
 from software_factory.git.command import REPO_ENV_VARS, CommitId, git
 from software_factory.git.review_copy import ReviewDiff
 

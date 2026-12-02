@@ -13,7 +13,7 @@ from software_factory.evals.summary import GraderRecord, JudgeVerdict
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from software_factory.evals.case import Grader
+    from software_factory.evals.graders import RoleGrader
     from software_factory.roles.run import Query
 
 # Meets TD-40.
@@ -43,7 +43,9 @@ class JudgedGrader:
     cost_usd: float
 
 
-async def judge_grader(query: Query, grader: Grader, result: JsonValue) -> JudgedGrader:
+async def judge_grader(
+    query: Query, grader: RoleGrader, result: JsonValue
+) -> JudgedGrader:
     """Asks the judges whether the grader holds for the role's result."""
     judged = await asyncio.gather(
         *(ask_judge(query, grader, result) for _ in range(JUDGES_PER_GRADER))
@@ -60,7 +62,7 @@ async def judge_grader(query: Query, grader: Grader, result: JsonValue) -> Judge
     return JudgedGrader(record=record, cost_usd=sum(j.cost_usd for j in judged))
 
 
-def judge_prompt(grader: Grader, result: JsonValue) -> str:
+def judge_prompt(grader: RoleGrader, result: JsonValue) -> str:
     """Meets TD-42."""
     return (
         f"<grader>\n{grader.statement}\n</grader>\n\n"
@@ -90,7 +92,7 @@ def judge_options() -> ClaudeAgentOptions:
     )
 
 
-async def ask_judge(query: Query, grader: Grader, result: JsonValue) -> Judged:
+async def ask_judge(query: Query, grader: RoleGrader, result: JsonValue) -> Judged:
     """One judge's verdict. A judge that hands back no verdict counts as a fail, with
     the reason it gave none."""
     result_message = None

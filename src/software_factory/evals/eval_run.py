@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
-    from software_factory.evals.case import EvalCase
+    from software_factory.evals.case import EvalCase, RoleRuns
     from software_factory.evals.repo import CaseRepo
     from software_factory.roles.run import Query
 
@@ -75,41 +75,46 @@ def eval_run_summary(environment: Mapping[str, str]) -> EvalRunSummary:
     )
 
 
-def role_model(case: EvalCase) -> str:
-    """The model the eval case's role runs on."""
+def role_model(role: RoleRuns) -> str:
+    """The model of the role that does the eval case's role runs."""
     definitions = (
         quality_reviewer(UNCOMMITTED_CHANGES),
         doc_reviewer(UNCOMMITTED_CHANGES),
     )
-    [model] = [d.model for d in definitions if d.name == case.reviewer.name]
+    [model] = [d.model for d in definitions if d.name == role.reviewer.name]
     return model
 
 
-async def run_case(case: EvalCase, services: EvalServices) -> EvalCaseRecord:
-    """Runs the role on the eval case as many times as the eval case says, and judges
-    each of its graders each time the role's job doesn't abort (TR-42)."""
+async def run_case(
+    case: EvalCase, role: RoleRuns, services: EvalServices
+) -> EvalCaseRecord:
+    """Does the eval case's role runs, and judges each of their graders in each role run
+    whose role's job doesn't abort (TR-42)."""
     async with case_repo(case) as repo:
         role_runs = [
-            await run_once(case, repo, number, services)
-            for number in range(1, case.runs + 1)
+            await run_once(
+                role,
+                repo,
+                services.transcripts / role.role_name / case.folder.name / str(number),
+                services,
+            )
+            for number in range(1, role.runs + 1)
         ]
     return EvalCaseRecord(
         name=case.name,
-        role=case.reviewer.name,
-        runs=case.runs,
+        role=role.reviewer.name,
+        runs=role.runs,
         passed_runs=sum(r.passed for r in role_runs),
         role_runs=role_runs,
     )
 
 
 async def run_once(
-    case: EvalCase, repo: CaseRepo, number: int, services: EvalServices
+    role: RoleRuns, repo: CaseRepo, transcripts: Path, services: EvalServices
 ) -> RoleRunRecord:
-    """The `number`th time the role runs on the eval case."""
-    transcripts = (
-        services.transcripts / case.folder.parent.name / case.folder.name / str(number)
-    )
-    transcripts.mkdir(mode=0o700, parents=True, exist_ok=True)
+    """One of the eval case's role runs, which keeps its transcripts in the folder
+    `transcripts`."""
+    await asyncio.to_thread(transcripts.mkdir, mode=0o700, parents=True, exist_ok=True)
     agent_list = transcripts / AGENT_LIST
     review_context = ReviewContext(
         RoleRunner(services.role_query, agent_list, transcripts),
@@ -118,13 +123,13 @@ async def run_once(
         factory_config().settings.turn_caps,
         services.role_users,
     )
-    role_run = await run_role(case, review_context, agent_list)
+    role_run = await run_role(role, review_context, agent_list)
     judged = []
     if role_run.error is None:
         judged = await asyncio.gather(
             *(
                 judge_grader(services.judge_query, grader, role_run.result)
-                for grader in case.graders
+                for grader in role.graders
             )
         )
     graders = [j.record for j in judged]

@@ -33,14 +33,17 @@ def test_building_the_repo_from_a_git_hook_leaves_the_hooks_repo_alone(
     run_git("init", "--quiet", cwd=hooks_repo)
     before = commit_file(hooks_repo, "notes.txt", "Notes.\n")
     folder = write_case(
-        tmp_path / "roles" / "quality-reviewer" / "total",
+        tmp_path / "cases" / "total",
         {
-            "case.yaml": "name: total\ndescription: D.\n",
+            "case.yaml": (
+                "name: total\ndescription: D.\ntags: []\ndefault: role\n"
+                "role: {name: quality-reviewer}\n"
+            ),
             "place-files.sh": PLACE_FILES,
-            "graders/01-total.md": "---\ntype: llm\n---\n\nThe total is right.\n",
+            "graders/role/01-total.md": "---\ntype: llm\n---\n\nThe total is right.\n",
         },
     )
-    case = load_case(folder, tmp_path / "docs")
+    case = load_case(folder)
     # What git sets for a hook it starts in the hooks repo.
     monkeypatch.setenv("GIT_DIR", str(hooks_repo / ".git"))
     monkeypatch.setenv("GIT_INDEX_FILE", str(hooks_repo / ".git" / "index"))

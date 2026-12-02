@@ -1,0 +1,9 @@
+name: review-roles-write-clean
+description: |
+  The change has no problems, so the agent finds nothing to fix and edits no file.
+tags: [write, review-roles]
+default: skill
+skill:
+  runs: 1
+  model: opus
+  max_turns: 40

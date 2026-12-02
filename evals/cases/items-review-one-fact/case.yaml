@@ -1,0 +1,13 @@
+name: items-review-one-fact
+description: |
+  The change adds FR-4 and FR-5. Both limit making a booking, and so does FR-1 on main. FR-5
+  states FR-1's limit again in other words: changing the 14 days in FR-1 would force the same
+  change to FR-5. The reviewer edits nothing. It lists FR-5 as a problem in this change and
+  suggests removing it. It doesn't call FR-4 a second copy of FR-1, since a cap on bookings would
+  change for a different reason than how far ahead a member can book.
+tags: [review, items]
+default: skill
+skill:
+  runs: 1
+  model: opus
+  max_turns: 40

@@ -1,0 +1,17 @@
+name: items-review-stale-why
+description: |
+  The task, given in the prompt, is to add the booking limits in notes/booking-limits.md to the
+  spec. The change makes FR-4 cover an 8 am start as well as the 6 pm end, and FR-5 cover an admin's
+  limit of 10 as well as a member's 3. It leaves both Whys as they were. FR-4's Why gives the reason
+  for 6 pm only, and the notes give the reason for 8 am: security unlocks the building then. FR-5's
+  Why gives the reason for a member's 3 only, and nothing gives the reason for an admin's 10. The
+  reviewer edits nothing. It lists both Whys as problems in this change. For FR-4, its fix puts the
+  notes' reason for 8 am in a Why on the 8 am rule, in FR-4 or in a new item split from it. For
+  FR-5, it doesn't write a reason for the 10 into the Why. It narrows the Why to a member's limit,
+  or asks for the reason, or both.
+tags: [review, items]
+default: skill
+skill:
+  runs: 3
+  model: opus
+  max_turns: 40
