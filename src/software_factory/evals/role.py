@@ -52,6 +52,7 @@ async def run_role(
 
     `agent_list` is the list of roles the review context's runner keeps.
     """
+    # The eval case's prompt.md isn't part of a role run's input (TR-38).
     # No earlier findings, as in a run's first round.
     message = reviewer_message(ReviewedWork(role.issue_body), [], (), ())
     ended: dict[str, Review] = {}

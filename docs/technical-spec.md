@@ -507,6 +507,8 @@ graders holds.
 **TR-43.** Where a skill run isn't an ablation run, the eval shall start the skill run's session with
 the factory plugin, as AD-14 gives it to a person's session.
 
+*Why:* a skill run checks the factory standards as a person's session gets them.
+
 **TR-46.** Where a skill run isn't an ablation run, the eval shall start the skill run's session
 with the CLAUDE.md in the eval case's repo, as a person's session in that repo loads it.
 
@@ -537,11 +539,6 @@ case's one repo (TD-39). This meets TR-38 and TR-42.
 *Why:* a fix to an eval case's repo then reaches its skill runs and its role runs, and whoever
 writes eval cases learns one format.
 
-**TD-55.** A role run gets only the role's input, such as the commits a reviewer reviews, in place
-of the eval case's prompt. This meets TR-38.
-
-*Why:* a role's prompt is fixed.
-
 **TD-51.** An eval case's skill runs and its role runs each have graders of their own. This meets
 TR-42.
 
@@ -549,12 +546,13 @@ TR-42.
 and a role run's are about the role's result. Only a role's prompt and result schema ask for a
 finding label, so only a role run's graders can check one.
 
-**TD-54.** A skill run's session runs in the SFE. This meets TR-42.
+**TD-54.** A skill run's session runs in the SFE. This meets TR-43 and TR-46.
 
 *Why:* role runs happen in the SFE (TR-38), so one eval run then does skill runs and role runs, in
 one place.
 
-**TD-56.** A skill run's session runs as the implementer's user. This meets AD-7.
+**TD-56.** A skill run's session runs as the implementer's user. This meets TR-43, TR-46 and
+AD-7.
 
 *Why:* the session's shell can run any command, so the implementer's user keeps it from what TD-32
 keeps a role from, such as the GitHub token in the eval's process.
