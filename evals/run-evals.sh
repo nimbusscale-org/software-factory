@@ -4,11 +4,9 @@
 #
 #   bash evals/run-evals.sh core|extended|full [pytest arguments]
 #
-# The first argument picks which eval cases run, each by its default kind of run. A core run runs
-# the core eval cases. An extended run runs the extended ones too, leaving out the eval cases
-# tagged regression. A full run runs every eval case. "Tiers" in evals/README.md says when to use
-# each. The pytest arguments go on to pytest after the run's -m, such as -m write,
-# -k skips-last-item or --ablation. pytest takes the last -m it's given, so a -m among them
+# The first argument is the kind of eval run, which picks the eval cases (TR-48), each by its default
+# kind of run. "Tiers" in evals/README.md says when to use each. The pytest arguments go on to
+# pytest after the run's -m, such as -m write, -k quality-review-marks or --ablation. pytest takes the last -m it's given, so a -m among them
 # replaces it. The SFE's image needs the factory's Python packages as this checkout locks them, so
 # build it with tools/build-sfe.sh when they differ. tools/run-sfe.sh says where the tokens come
 # from. FACTORY_TEST_MODEL isn't passed on, since each role runs on its own model (TR-38), and each
@@ -19,6 +17,7 @@ case "${1:-}" in
   core) markers="default and core" ;;
   extended) markers="default and not regression" ;;
   full) markers="default" ;;
+  # TR-49.
   *)
     echo "Usage: bash evals/run-evals.sh core|extended|full [pytest arguments]" >&2
     exit 2

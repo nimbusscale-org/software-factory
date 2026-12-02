@@ -41,7 +41,7 @@ def test_core_case_without_its_issue_or_tagged_regression_fails_to_load(
         },
     )
 
-    # TD-50: a core eval case gives the issue it came from and its reason, and a
-    # regression case is never core, since only a full run picks it.
+    # TD-50, TR-48: a core eval case gives the issue it came from and its reason, and
+    # isn't tagged regression, so an extended run covers every core eval case.
     with pytest.raises(EvalCaseError, match=error):
         load_case(folder)

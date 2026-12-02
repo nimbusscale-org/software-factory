@@ -162,8 +162,8 @@ def test_eval_run_picks_each_default_test_of_its_run(
         environment=script_environment(tmp_path),
     )
 
-    # TD-49: pytest runs the eval's tests, 8 at once, picking each eval case's default
-    # kind of run in the eval cases the run names.
+    # TR-48, TD-49: pytest runs the eval's tests, 8 at once, picking each eval case's
+    # default kind of run in the eval cases the run names.
     assert pytest_arguments(tmp_path) == [
         "-p",
         "no:cacheprovider",
@@ -181,7 +181,7 @@ def test_eval_run_picks_each_default_test_of_its_run(
 def test_eval_run_without_its_run_named_fails(tmp_path: Path, args: list[str]) -> None:
     checkout = factory_checkout(tmp_path)
 
-    # TD-49: an eval run picks its eval cases only from the run it's given.
+    # TR-49.
     with pytest.raises(AssertionError, match=r"Usage: .* core\|extended\|full"):
         run_script(
             checkout / "evals" / "run-evals.sh",

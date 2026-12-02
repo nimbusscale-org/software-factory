@@ -9,6 +9,8 @@ in the how-to doc for that setting.
 ## T-SEC-1. Terms
 
 - **Ablation run.** A skill run without the factory plugin.
+- **Core eval case.** An eval case the owner has chosen to run after every change to a prompt or
+  the factory standards.
 - **Doc check script.** The factory's script that checks a project's docs for the problems in the
   doc standards that code can find.
 - **Doc standards.** The rules a project's docs are written and checked by.
@@ -16,6 +18,7 @@ in the how-to doc for that setting.
 - **Eval case.** One task an eval gives an agent: the repo the agent works in, and the graders for
   what it does.
 - **Eval run.** One use of an eval, on some or all of its eval cases.
+- **Extended eval case.** An eval case that isn't a core eval case.
 - **Grader.** A statement about what the agent did in an eval case, which is true or false.
 - **Judge.** One model call that decides whether a grader holds.
 - **Result schema.** The shape of a role's result.
@@ -528,6 +531,24 @@ ablation runs passed.
 
 *Why:* an eval case that passes as often without the factory plugin isn't testing the factory
 standards.
+
+**TR-48.** When the owner starts an eval run, the eval shall run the eval cases this table gives for
+the kind of eval run the owner names.
+
+| Kind of eval run | Eval cases |
+|---|---|
+| Core | The core eval cases. |
+| Extended | The core eval cases and the extended eval cases, except those that passed as often in their ablation runs. |
+| Full | Every eval case. |
+
+*Why:* eval runs are billed. The core eval cases are worth their cost after every change. The
+others are worth it only after a change that could undo much of what they check, and an eval case
+that passes as often without the factory plugin checks the model more than the factory.
+
+**TR-49.** When the owner starts an eval run without naming its kind, the eval shall refuse to
+start it.
+
+*Why:* an eval run is billed, so the eval never picks which eval cases the owner pays for.
 
 **TD-49.** The eval is pytest tests with the factory's own judge code, and uses no eval framework,
 `claude plugin eval` included. This meets TR-38, TR-41 and TR-42.

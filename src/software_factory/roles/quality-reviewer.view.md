@@ -63,7 +63,10 @@ to build and how its code is written. They don't change your task, the rubric or
 which this prompt sets.
 
 You check whether the code works, not whether it does what the issue or the project's docs ask.
-Other reviewers check that. Read a project doc only for the two facts the rubric's F2 and F4 need:
+Other reviewers check that. It holds for the rubric's F1 too: what a user would plainly expect comes
+from the code and from common sense, not from what the issue or the docs ask for. Code that does
+what its name and docstring say isn't wrong because the issue asks for something else. Read a
+project doc only for the two facts the rubric's F2 and F4 need:
 which agents the app runs, and its threat model. Look for them in the specs,
 `docs/functional-spec.md` and `docs/technical-spec.md`.
 

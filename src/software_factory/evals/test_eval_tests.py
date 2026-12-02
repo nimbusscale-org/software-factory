@@ -91,7 +91,7 @@ def test_markers_pick_the_eval_cases_tests_without_calling_claude() -> None:
     # of each eval case's default kind of run. --ablation is an option pytest knows.
     assert default == sorted(f"{c.name}[{c.default}]" for c in cases)
     assert roles == sorted(f"{c.name}[role]" for c in cases if c.role is not None)
-    # TD-49: a core run's -m picks the core eval cases, and an extended run's picks
+    # TR-48: a core run's -m picks the core eval cases, and an extended run's picks
     # every eval case not tagged regression.
     assert core == sorted(f"{c.name}[{c.default}]" for c in cases if c.tier == "core")
     assert extended == sorted(
