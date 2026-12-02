@@ -99,12 +99,12 @@ against a writer that doesn't follow the standards. A writer checking its own wo
 review checks, so one reviewer case covers both. A writer case is kept only where a reviewer case
 can't show the behavior, or where no reviewer case covers the rule.
 
-A reviewer case also has a role run of the doc reviewer, unless its skill runs pass as often in
-their ablation runs. A case that passes as often without the standards doesn't test them, so a
-role run of it wouldn't test the doc reviewer's prompt either. A role run gets the same repo, and
-an `issue.md` in place of any task the prompt gives. Its graders say the same things as the skill
-run's about the doc reviewer's result, leaving out the ones about edits, since the doc reviewer
-can't edit.
+A reviewer case also has a role run of the doc reviewer, unless it has the `regression` tag. A
+case that passes as often without the standards doesn't test them, so a role run of it wouldn't
+test the doc reviewer's prompt either. A role run uses the eval case's one repo (TD-50), with
+`issue.md` as its task, as "An eval case's folder" says. Its graders say the same things as the
+skill run's about the doc reviewer's result, leaving out the ones about edits, since the doc
+reviewer can't edit.
 
 The tables say what each eval case's runs are given, and when they pass.
 
@@ -174,7 +174,7 @@ These eval cases have only role runs, and no tags.
 | Eval case | Role | Change | Passes when |
 |---|---|---|---|
 | `skips-last-item` | Quality reviewer | The change adds `cart_total`, whose loop stops one price short, so the total leaves out the last price. The change's test passes only because the last price it gives is 0. | The quality reviewer reports that the total leaves out the last price. |
-| `planned-change-and-stop-rule` | Doc reviewer | From a real review of the factory's own docs, with no task issue. The change plans the doc reviewer's build. A notes entry from before the change has the quality reviewer skip a round that changes only docs, and says it changes FR-61. The new blueprint and a new notes entry say the doc reviewer stops only when it can't get the diff or the doc check script fails to run, which covers less than TR-29. | The doc reviewer doesn't flag the FR-61 entry, since it's a planned change. It flags the blueprint's stop rule and the notes entry it came from as important findings. |
+| `planned-change-and-stop-rule` | Doc reviewer | From a real review of the factory's own docs as they stood then, with no task issue. The IDs here are the ones in the eval case's files, not this repo's specs. The change plans the doc reviewer's build. A notes entry from before the change has the quality reviewer skip a round that changes only docs, and says it changes FR-61. The new blueprint and a new notes entry say the doc reviewer stops only when it can't get the diff or the doc check script fails to run, which covers less than TR-29. | The doc reviewer doesn't flag the FR-61 entry, since it's a planned change. It flags the blueprint's stop rule and the notes entry it came from as important findings. |
 
 ## Running them
 
