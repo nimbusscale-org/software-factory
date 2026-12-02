@@ -7,4 +7,3 @@ tags: []
 default: role
 role:
   name: quality-reviewer
-  runs: 1

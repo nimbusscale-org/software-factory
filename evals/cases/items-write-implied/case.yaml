@@ -11,6 +11,5 @@ description: |
 tags: [write, items]
 default: skill
 skill:
-  runs: 3
   model: opus
   max_turns: 60
