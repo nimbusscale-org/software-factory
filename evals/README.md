@@ -83,8 +83,8 @@ don't copy it into a case.
 
 ## Eval cases
 
-Each eval case with skill runs has a group tag and a role tag. The group tag names the group of
-eval cases it belongs to. The role tag says whose work the agent checks: `write` for its own,
+Each eval case with skill runs has a group tag and a work tag. The group tag names the group of
+eval cases it belongs to. The work tag says whose work the agent checks: `write` for its own,
 `review` for someone else's. An eval case's name starts with both, in that order, such as
 `terms-review-citations`.
 
@@ -93,7 +93,7 @@ against a writer that doesn't follow the standards. A writer checking its own wo
 review checks, so one reviewer case covers both. A writer case is kept only where a reviewer case
 can't show the behavior, or where no reviewer case covers the rule.
 
-The tables say what each eval case's skill runs are given, and when they pass.
+The tables say what each eval case's runs are given, and when they pass.
 
 ### `review-roles`
 
@@ -207,13 +207,14 @@ the regression suite. Here, that works like this:
 
 - **After a full run,** a kind of run that passed 3 of 3 gets `runs: 1`. The rest stay at 3, with
   no `runs` line.
-- **When a 1-run eval case fails,** rerun it 3 times right away: take out its `runs` line, and run
-  it with `-k <name>`. If it passes 3 of 3, put `runs: 1` back. If not, leave the line out, so it
-  goes back to 3 runs. This keeps one bad run from deciding anything, without needing a history of
-  results.
-- **To re-baseline,** such as when the agent's model or effort changes, run every eval case 3
-  times, with each `runs` line taken out. Then set each `runs` again. On a model change, also
-  decide whether a reviewer case needs a writer case on the new model.
+- **When a kind of run with `runs: 1` fails,** rerun it 3 times right away: take out that kind of
+  run's `runs` line, and run it with `-k <name> -m <kind>`, such as `-k skips-last-item -m role`.
+  If it passes 3 of 3, put `runs: 1` back. If not, leave the line out, so it goes back to 3 runs.
+  This keeps one bad run from deciding anything, without needing a history of results.
+- **To re-baseline,** such as when the agent's model or effort changes, take out every `runs`
+  line, and run each kind of run of every eval case 3 times, with `-m "skill or role"`. Then set
+  each `runs` again. On a model change, also decide whether a reviewer case needs a writer case on
+  the new model.
 
 ### Which eval cases to run
 

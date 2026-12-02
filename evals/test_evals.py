@@ -74,7 +74,7 @@ def test_eval_case(
         add_to_summary(RUN_FOLDER, record, role_model(test.case.role), start)
         runs = "role runs"
 
-    # TR-42. A skill record's counts leave out its ablation runs (TR-45).
+    # TR-42. Ablation runs don't decide the test.
     assert record.passed_runs == record.runs, (
         f"{record.passed_runs} of {record.runs} {runs} passed every grader."
         f" See the eval run's {SUMMARY_FILE}."
