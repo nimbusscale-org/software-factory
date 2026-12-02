@@ -62,7 +62,8 @@ class SkillLlmFrontMatter(FrontMatter):
 class ToolUsedFrontMatter(FrontMatter):
     type: Literal["tool_used"]
     tool: str
-    # A regex for the tool call's input as JSON.
+    # A regex for the tool call's input as compact JSON, with no space after a `:` or
+    # a `,`.
     input_match: str | None = None
     min: int = Field(ge=0)
     max: int | None = Field(default=None, ge=0)

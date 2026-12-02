@@ -82,7 +82,8 @@ class SkillRunRecord(SummaryModel):
     # None when the session sent no last message.
     last_message: str | None
     # The text of each file a grader read, by its path in the eval case's repo, or None
-    # when the session left no file there (TD-46).
+    # when the session left no file there, or left a symlink there that leads out of
+    # the repo (TD-46).
     files: dict[str, str | None]
     graders: list[SkillGraderRecord]
 
@@ -100,7 +101,7 @@ class RoleCaseRecord(SummaryModel):
 class SkillCaseRecord(SummaryModel):
     kind: Literal["skill"] = "skill"
     name: str
-    # Each of these counts leaves out the ablation runs.
+    # `runs` and `passed_runs` leave out the ablation runs.
     runs: int
     passed_runs: int
     ablation_runs: int

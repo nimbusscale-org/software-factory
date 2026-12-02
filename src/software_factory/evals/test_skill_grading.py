@@ -115,8 +115,7 @@ def test_tool_used_matches_the_input_as_json(tmp_path: Path) -> None:
         tool_used("Write", 1, None, re.compile(r'"file_path":"[^"]*\.md"')), left
     )
 
-    # TR-42: `input_match` searches the tool's input as compact JSON, as Claude
-    # Code's transcripts write it.
+    # TR-42: `input_match` searches the tool's input as compact JSON.
     assert record.held
 
 
@@ -139,6 +138,10 @@ def test_file_a_symlink_leads_out_of_the_repo_to_counts_as_missing(
     # TD-52: a judge sees only a file in the eval case's repo.
     assert judges.prompts == []
     assert not record.held
+    # TR-42: the reason says what's missing.
+    assert record.check_reason == (
+        f"The session left a symlink at {SPEC} that leads out of the eval case's repo."
+    )
 
 
 def test_regex_holds_by_whether_the_pattern_is_found(tmp_path: Path) -> None:

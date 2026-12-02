@@ -53,7 +53,8 @@ class DecidedGrader:
 class GradedSkillRun:
     graders: list[SkillGraderRecord]
     # The text of each file a grader read, by its path in the eval case's repo, or
-    # None when the session left no file there.
+    # None when the session left no file there, or left a symlink there that leads
+    # out of the repo.
     files: dict[str, str | None]
     judge_cost_usd: float
 
@@ -93,9 +94,13 @@ async def decide_grader(
             return DecidedGrader(tool_used(grader, outcome.tool_calls), 0.0)
         case RegexGrader():
             text = target_text(grader.target, outcome, files)
+            if text is None:
+                return missed(grader, grader.pattern.pattern, grader.target, outcome)
             return DecidedGrader(regex(grader, text), 0.0)
         case SkillLlmGrader():
             text = target_text(grader.focus, outcome, files)
+            if text is None:
+                return missed(grader, grader.statement, grader.focus, outcome)
             return await judged(query, grader, text)
 
 
@@ -153,11 +158,8 @@ def count_needed(grader: ToolUsedGrader) -> str:
     return f"from {grader.min} to {grader.max}"
 
 
-def regex(grader: RegexGrader, text: str | None) -> SkillGraderRecord:
+def regex(grader: RegexGrader, text: str) -> SkillGraderRecord:
     """Meets TD-53."""
-    wording = grader.pattern.pattern
-    if text is None:
-        return code_check(grader, wording, held=False, reason=missing(grader.target))
     found = grader.pattern.search(text) is not None
     held = found == (grader.match == "contains")
     where = target_name(grader.target)
@@ -166,17 +168,10 @@ def regex(grader: RegexGrader, text: str | None) -> SkillGraderRecord:
         if found
         else f"The pattern isn't found in {where}."
     )
-    return code_check(grader, wording, held=held, reason=reason)
+    return code_check(grader, grader.pattern.pattern, held=held, reason=reason)
 
 
-async def judged(
-    query: Query, grader: SkillLlmGrader, text: str | None
-) -> DecidedGrader:
-    if text is None:
-        record = code_check(
-            grader, grader.statement, held=False, reason=missing(grader.focus)
-        )
-        return DecidedGrader(record, 0.0)
+async def judged(query: Query, grader: SkillLlmGrader, text: str) -> DecidedGrader:
     verdicts = await ask_judges(
         query, SKILL_JUDGE_INSTRUCTIONS, judge_prompt(grader, text)
     )
@@ -208,11 +203,10 @@ def target_text(
 
 
 def read_file(repo: Path, path: str) -> str | None:
-    """The file's text, or None when the session left no file at `path` in `repo`."""
+    """The file's text, or None when the session left no file at `path` in `repo`, or
+    left a symlink there that leads out of `repo`."""
     file = repo / path
-    # A symlink the session left can point outside the repo, and a judge sees only a
-    # file in the eval case's repo (TD-52).
-    if not file.is_file() or not file.resolve().is_relative_to(repo.resolve()):
+    if not file.is_file() or leads_out(repo, path):
         return None
     # A file the session wrote in another encoding is still graded, rather than
     # stopping the eval case.
@@ -225,10 +219,28 @@ def target_name(focus: Focus) -> str:
     return "the last message"
 
 
-def missing(focus: Focus) -> str:
-    if isinstance(focus, FileFocus):
-        return f"The session left no file at {focus.path} in the eval case's repo."
-    return "The session sent no last message."
+def leads_out(repo: Path, path: str) -> bool:
+    # A symlink the session left can point outside the repo, and every grader on a
+    # file, regex or llm, reads only a file in the eval case's repo (TD-52).
+    return (repo / path).exists() and not (repo / path).resolve().is_relative_to(
+        repo.resolve()
+    )
+
+
+def missed(
+    grader: SkillGrader, wording: str, focus: Focus, outcome: SkillRunOutcome
+) -> DecidedGrader:
+    """The grader fails, with no judge asked, since its target isn't there."""
+    if not isinstance(focus, FileFocus):
+        reason = "The session sent no last message."
+    elif leads_out(outcome.repo, focus.path):
+        reason = (
+            f"The session left a symlink at {focus.path} that leads out of the eval"
+            " case's repo."
+        )
+    else:
+        reason = f"The session left no file at {focus.path} in the eval case's repo."
+    return DecidedGrader(code_check(grader, wording, held=False, reason=reason), 0.0)
 
 
 def code_check(
