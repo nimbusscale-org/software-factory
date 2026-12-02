@@ -50,7 +50,10 @@ def start() -> EvalRunSummary:
 @pytest.mark.parametrize(("case", "role"), CASES, ids=[c.name for c, _ in CASES])
 def test_role_eval_case(case: EvalCase, role: RoleRuns, start: EvalRunSummary) -> None:
     services = EvalServices(
-        role_query=query, judge_query=query, transcripts=TRANSCRIPTS
+        role_query=query,
+        judge_query=query,
+        session_query=query,
+        transcripts=TRANSCRIPTS,
     )
 
     record = asyncio.run(run_case(case, role, services))

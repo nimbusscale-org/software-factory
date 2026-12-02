@@ -26,6 +26,7 @@ from software_factory.loop.conftest import (
     stopped_quality_reviewer_turn,
 )
 from software_factory.roles.fake_agent_sdk import (
+    FakeQuery,
     ReplayTransport,
     ScriptedQuery,
     result_message,
@@ -119,6 +120,7 @@ def run_skips_case(
     services = EvalServices(
         role_query=roles,
         judge_query=judges,
+        session_query=FakeQuery([]),
         transcripts=transcripts,
         role_users=FAKE_ROLE_USERS,
     )
@@ -264,6 +266,7 @@ def test_judge_that_gives_no_verdict_counts_as_a_fail(tmp_path: Path) -> None:
     services = EvalServices(
         role_query=roles,
         judge_query=no_verdict,
+        session_query=FakeQuery([]),
         transcripts=tmp_path / "t",
         role_users=FAKE_ROLE_USERS,
     )

@@ -1301,13 +1301,10 @@ in the factory repo, not from a copy kept in each case.**
 - Decided in: #66. The script added in #67.
 - Likely home: `TD`.
 
-**Each eval case with skill runs gets the same CLAUDE.md, from one file in `evals/`, in its repo.
-The grader that checks that the session loaded the factory standards is one file in `evals/` too,
-which the eval adds to each skill run that isn't an ablation run.**
+**Each eval case with skill runs gets the same CLAUDE.md, from one file in `evals/`, in its repo.**
 - Why: Joe wanted one CLAUDE.md for all the cases, and each shared part in one file, applied when a
   case runs. The CLAUDE.md file isn't named `CLAUDE.md`, since Claude Code would load it in sessions
-  working on the cases. An ablation run has no factory plugin, so the session can't load the
-  standards.
+  working on the cases.
 - Decided in: #67, and #260.
 - Likely home: a comment in the code that runs a skill run.
 
