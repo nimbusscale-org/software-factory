@@ -121,7 +121,10 @@ What you check depends on the kind of doc:
   blueprint (F10). The other is a fact in the blueprint that disagrees with a spec (F8). A fact
   that names the spec item it changes, such as "a session lasts a week, which changes TR-12's one
   day", is a planned change, not a disagreement, since a blueprint holds changes
-  until they reach the specs. The blueprint is a working document until it's retired, so its own
+  until they reach the specs. A fact that says it meets a spec item disagrees with the item when
+  it covers less than the item does, so check it against each case the item covers. For example,
+  a step that retries a failed upload, and says it meets an item that covers every failed request,
+  disagrees with that item. The blueprint is a working document until it's retired, so its own
   wording and shape aren't findings.
 - **A blueprint whose `status` the change sets to `retired`:** each fact in it that new code could
   break is in the technical spec. One that's only in the blueprint is F10.
