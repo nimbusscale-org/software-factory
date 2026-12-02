@@ -411,7 +411,7 @@ could tell later what factory code was used.
 command, what each reviewer handed back from each review, with the ID of each finding and the
 reviewer it came from.
 
-*Why:* the owner uses the reviews to tune the reviewers and for evaluations, and to see what each
+*Why:* the owner uses the reviews to tune the reviewers and for evals, and to see what each
 review found.
 
 ## F-SEC-7. Reviewing a PR outside a run

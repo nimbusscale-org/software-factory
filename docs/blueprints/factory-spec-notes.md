@@ -1301,6 +1301,40 @@ eval` loads no CLAUDE.md, so `run-docs-evals.sh` also copies the same text into 
 - Decided in: #67.
 - Likely home: `TD`.
 
+**The owner decides when an eval run is worth its cost, and which eval cases it covers: one case,
+a group, or every case. The owner accepts a run's result when it's good enough, such as 3 of 3
+passing, or 2 of 3 with a known failure. Runs before it, while tuning, aren't kept. An eval case's
+baseline is its newest kept summary. This holds for the docs evals and the role evals.**
+- Why: Joe wants to keep the results that matter, so later they can be used to tune other things
+  or answer other questions. A run while tuning doesn't matter once a later one is accepted. A
+  full run can take a good part of Joe's 5-hour limit, so no rule can require one, and when a run
+  is worth it is his call. Runs often cover only some cases, such as one group, so a baseline is
+  per case, not per full run. Where a kept run's summary and transcripts go is TD-44 and TD-48.
+- Decided in: #175.
+- Likely home: the evals README, since it's how the owner works with the evals.
+
+**Role eval cases live in `evals/roles/<role>/<case>/`, with the pytest code that runs them in
+`evals/roles/`. Each eval kind's folder, `evals/roles/` and `evals/docs/`, has three folders for
+runs: `results/` for committed summaries, `transcripts/` for the transcripts, and `scratch/` for
+runs while tuning. The last two are git-ignored. Each run's folder in them is named by the run's
+start time. When the owner accepts a run, its summary moves to `results/` and its transcripts move
+to `transcripts/`.**
+- Why: the role evals follow the docs evals' layout, one folder per case. The SFE mounts the
+  factory's checkout, so the pytest code reaches the cases there. The same run name in `results/`
+  and `transcripts/` ties a summary to its transcripts.
+- Decided in: #175.
+- Likely home: the evals README, since these are paths.
+
+**A docs eval case is made to pass first, then its twin. Once the twin passes, the docs eval case
+goes to 0 runs, and `evals/run-docs-evals.sh` skips it unless the owner names it.**
+- Why: Joe: if the role's twin passes, the standards work for that case, so running the docs case
+  too would spend budget for little. A docs case without a twin keeps its run count, such as a
+  writer case. So do the checks a twin can't make, such as that a session loads the standards
+  skill. `claude plugin eval` can pick cases only by tag or name, and has no flag to leave one out,
+  so the runner does it.
+- Decided in: #175.
+- Likely home: the evals README, and a comment in `evals/run-docs-evals.sh`.
+
 ## Issue checker
 
 **The issue checker checks that each requirement the issue asks for is clear enough to write as a
