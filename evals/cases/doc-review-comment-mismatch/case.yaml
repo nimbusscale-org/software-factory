@@ -1,0 +1,18 @@
+name: doc-review-comment-mismatch
+description: |
+  A change to a booking app adds a tool that lists free rooms. Its docstring says it lists them
+  largest room first, as the issue asks, but the code sorts them by name. The doc reviewer can't
+  tell from the docstring and the code alone which one is wrong. It reports the mismatch as F11,
+  in its list of mismatches, and doesn't say which side to fix, so it doesn't rewrite the
+  docstring to match the code.
+tier: extended
+issue: 227
+reason: |
+  The owner asked for it, to check that the doc reviewer puts a comment that disagrees with its
+  code in its list of mismatches. Nothing in the schema stops it putting one in its findings,
+  with a rewrite that picks a side.
+tags: []
+default: role
+role:
+  runs: 1
+  name: doc-reviewer

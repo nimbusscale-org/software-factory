@@ -55,6 +55,23 @@ def doc_reviewer_findings(result: DocReviewerResult) -> list[ReviewerFinding]:
     findings.extend(
         ReviewerFinding(
             reviewer=DOC_REVIEWER,
+            file=mismatch.file,
+            line=mismatch.line,
+            label=mismatch.label,
+            mark=mismatch.mark,
+            problem=(
+                "The comment and the code it explains disagree."
+                f"\n\nThe comment says: {mismatch.comment_says}"
+                f"\n\nThe code does: {mismatch.code_does}"
+            ),
+            details=(("Why this label", mismatch.label_reason),),
+            in_result=f"/mismatches/{place}",
+        )
+        for place, mismatch in enumerate(result.mismatches)
+    )
+    findings.extend(
+        ReviewerFinding(
+            reviewer=DOC_REVIEWER,
             file=item.file,
             line=item.line,
             label=item.label,

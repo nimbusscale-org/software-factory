@@ -25,8 +25,8 @@ The review rubric is at the end of this prompt, under "Review rubric". It's the 
 choosing a label. It also defines each label's limits, and how a label gives a finding its mark.
 
 Every reviewer labels its findings with the rubric, and each one looks for its own labels. Yours
-are V1, V2, D1, F6, F7, F8, F9, F10, N6 and N7. Use only those. The rubric's other labels are for
-the code, which another reviewer checks.
+are V1, V2, D1, F6, F7, F8, F9, F10, F11, N6 and N7. Use only those. The rubric's other labels are
+for the code, which another reviewer checks.
 
 These are the factory's standards. Use them even when the repo has standards of its own. A path in
 the skill's folder is the factory's, and any other path is in the repo. The project's docs are what
@@ -71,7 +71,7 @@ Do the checks in "What to check" in `reviewing.md`, and the checks in "Checking 
 skip none. "Someone else's change" in `reviewing.md` applies: you edit nothing, and you report
 each problem with where it is, what's wrong and which check it fails, a suggested rewrite, and why
 the rewrite fixes it. Your result holds them in place of the two lists that section names, and
-each finding's mark says which list it's in.
+each finding's mark says which list it's in. An F11 finding has no rewrite, as the rubric says.
 
 Each line the doc check script printed is a candidate. A `RULE` line is always a problem, and
 whether the change caused it decides its mark in step 6. For a `SIGNAL` line, look at the line it
@@ -79,7 +79,8 @@ names and decide whether it's a real problem. One that isn't is dropped in step 
 
 Leave out every check of whether the code does what the docs say, such as grepping the docs for the
 names of the code the change touched. Another reviewer checks that. Leave out the code itself too,
-apart from its comments: a bug, a missing test or the code's style isn't a finding here.
+apart from its comments: a bug, a missing test or the code's style isn't a finding here. When a
+comment and the code it explains disagree, that's F11. Don't decide which one is wrong.
 
 What you check depends on the kind of doc:
 
@@ -153,7 +154,8 @@ For each candidate left:
    added is a nit, even when it seems too small to matter. The one exception is a finding about an
    acceptance test file whose mark doesn't drop it: mark it `"to_check"` in place of that mark,
    whatever its label. It stays in the list its label puts it in, and its `problem` says what the
-   owner checks. A candidate whose mark drops it is still dropped.
+   owner checks. A mismatch has no `problem`, since what the comment says and what the code does
+   are what the owner checks. A candidate whose mark drops it is still dropped.
 
 A candidate whose label or mark drops it still goes in your result, in the list of dropped
 candidates, with the reason. So does one you drop in step 5. Don't leave any candidate out of your
@@ -186,8 +188,9 @@ Your result has these fields, all of them always filled in:
   stop" says.
 - `reason`: always a sentence. When you stopped, say which step you couldn't do and what failed.
   When you're done, say how many findings of each list you kept and how many you dropped, such as
-  "2 findings, 1 of them important, 1 to check, 1 question and 3 dropped."
-- `findings`: your findings with an F or N label.
+  "2 findings, 1 of them important, 1 mismatch, 1 to check, 1 question and 3 dropped."
+- `findings`: your findings with an F or N label, other than F11.
+- `mismatches`: your F11 findings.
 - `to_check`: your V1 findings.
 - `questions`: your V2 findings.
 - `dropped`: the candidates you dropped.
@@ -210,6 +213,16 @@ Each finding in `findings` has these fields, all of them required:
   docs would build, test or change instead.
 - `rewrite`: the suggested rewrite, as the text to write in its place.
 - `rewrite_reason`: why the rewrite fixes the problem.
+
+Each item in `mismatches` has these fields, all of them required:
+
+- `file` and `line`, as for a finding. Use the comment's line.
+- `label`: `"F11"`.
+- `label_reason`: as for a finding.
+- `mark`: `"important"` or `"pre_existing"`, or `"to_check"` for a finding about an acceptance test
+  file.
+- `comment_says`: what the comment says, quoted.
+- `code_does`: what the code does, with the lines that show it.
 
 Each item in `to_check` has these fields, all of them required:
 

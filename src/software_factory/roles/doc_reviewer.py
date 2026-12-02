@@ -34,7 +34,7 @@ DOC_REVIEWER_ALLOWED_RULES = (
 
 
 class DocFinding(ResultModel):
-    """A finding with an F or N label."""
+    """A finding with an F or N label, other than F11."""
 
     file: str
     line: int
@@ -47,6 +47,18 @@ class DocFinding(ResultModel):
     failure_case: str
     rewrite: str
     rewrite_reason: str
+
+
+class DocMismatch(ResultModel):
+    file: str
+    line: int
+    label: Literal["F11"]
+    label_reason: str
+    # Meets FR-82 and FR-71. F11 is a fix label, so it's never a nit.
+    mark: Literal["important", "pre_existing", "to_check"]
+    # It has no rewrite, since a rewrite would pick which side is wrong.
+    comment_says: str
+    code_does: str
 
 
 class DocToCheck(ResultModel):
@@ -76,6 +88,7 @@ class DocReviewerResult(ResultModel):
     status: Literal["done", "stopped"]
     reason: str
     findings: list[DocFinding]
+    mismatches: list[DocMismatch]
     to_check: list[DocToCheck]
     questions: list[DocQuestion]
     dropped: list[DroppedCandidate]

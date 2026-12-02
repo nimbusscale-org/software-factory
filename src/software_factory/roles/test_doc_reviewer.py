@@ -129,6 +129,7 @@ def reviewer_result(status: str) -> DocReviewerResult:
             "status": status,
             "reason": "The doc check script failed to run: no python3.",
             "findings": [],
+            "mismatches": [],
             "to_check": [],
             "questions": [],
             "dropped": [],
