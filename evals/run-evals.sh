@@ -8,7 +8,7 @@
 # run, leaving out the eval cases tagged regression. Those pass without the factory plugin too, so
 # what they check is unlikely to break, and a full run doesn't pay for them. Run them with
 # -m regression, such as for a large change or a change of model. The pytest arguments go on to
-# pytest after that -m, such as -m write, -k skips-last-item or --ablation. pytest takes the last -m it's given, so a -m among them replaces it. The SFE's image
+# pytest after that -m, such as -m write, -k quality-review-marks or --ablation. pytest takes the last -m it's given, so a -m among them replaces it. The SFE's image
 # needs the factory's Python packages as this checkout locks them, so build it with
 # tools/build-sfe.sh when they differ. tools/run-sfe.sh says where the tokens come from.
 # FACTORY_TEST_MODEL isn't passed on, since each role runs on its own model (TR-38), and each eval
