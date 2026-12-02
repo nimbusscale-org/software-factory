@@ -1,5 +1,4 @@
-"""The eval (TD-49), with one test for each eval case in `evals/cases/` and each kind of
-run it has.
+"""The eval (TD-49), with one test for each run of each eval case in `evals/cases/`.
 
 Run them with `evals/run-evals.sh`, which runs them in the SFE.
 """
@@ -17,26 +16,46 @@ from software_factory.evals.eval_run import (
     EvalServices,
     eval_run_summary,
     role_model,
-    run_case,
+    run_role_run,
 )
-from software_factory.evals.eval_tests import ABLATION_OPTION, EvalTest, eval_tests
-from software_factory.evals.skill_run import run_skill_case
+from software_factory.evals.eval_tests import (
+    ABLATION_OPTION,
+    EvalTest,
+    eval_tests,
+    picked_runs,
+)
+from software_factory.evals.skill_run import case_skill_run, run_skill_once
 from software_factory.evals.summary import (
     SUMMARY_FILE,
-    EvalCaseRecord,
     EvalRunSummary,
+    RoleRunRecord,
+    SkillRunRecord,
     add_to_summary,
+    role_case_record,
+    skill_case_record,
 )
 from software_factory.roles.transcripts import RUN_FOLDER, TRANSCRIPTS
 
-TESTS = [
-    pytest.param(
-        test,
-        id=test.test_id,
-        marks=[getattr(pytest.mark, name) for name in test.markers],
+CASES = Path(__file__).parent / "cases"
+
+
+def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
+    """Lists a test for each run, here and not in a list at the top of the module,
+    since whether there are ablation runs comes from the `--ablation` option."""
+    if "test" not in metafunc.fixturenames:
+        return
+    ablation = bool(metafunc.config.getoption(ABLATION_OPTION))
+    metafunc.parametrize(
+        "test",
+        [
+            pytest.param(
+                test,
+                id=test.test_id,
+                marks=[getattr(pytest.mark, name) for name in test.markers],
+            )
+            for test in eval_tests(find_cases(CASES), ablation=ablation)
+        ],
     )
-    for test in eval_tests(find_cases(Path(__file__).parent / "cases"))
-]
 
 
 @pytest.fixture(scope="module")
@@ -51,8 +70,7 @@ def start() -> EvalRunSummary:
 
 
 @pytest.mark.claude
-@pytest.mark.parametrize("test", TESTS)
-def test_eval_case(
+def test_eval_run(
     test: EvalTest, start: EvalRunSummary, request: pytest.FixtureRequest
 ) -> None:
     services = EvalServices(
@@ -61,21 +79,42 @@ def test_eval_case(
         session_query=query,
         transcripts=TRANSCRIPTS,
     )
-    record: EvalCaseRecord
+    case = test.case
+    # The tests pytest picked, after -m and -k. A record's counts are over the runs
+    # picked, so a run left out by -m or -k doesn't count as one that didn't pass.
+    picked = [
+        param
+        for item in request.session.items
+        if isinstance(item, pytest.Function)
+        and hasattr(item, "callspec")
+        and isinstance(param := item.callspec.params.get("test"), EvalTest)
+    ]
+    run: RoleRunRecord | SkillRunRecord
     if test.kind == SKILL:
-        assert test.case.skill is not None
-        ablation = bool(request.config.getoption(ABLATION_OPTION))
-        record = asyncio.run(run_skill_case(test.case, services, ablation=ablation))
-        add_to_summary(RUN_FOLDER, record, test.case.skill.model, start)
-        runs = "skill runs"
+        assert case.skill is not None
+        skill_run = case_skill_run(case, test.number, ablation=test.ablation)
+        run = asyncio.run(run_skill_once(skill_run, services))
+        record = skill_case_record(
+            case.name,
+            [run],
+            runs=picked_runs(picked, test, ablation=False),
+            ablation_runs=picked_runs(picked, test, ablation=True),
+        )
+        add_to_summary(RUN_FOLDER, record, case.skill.model, start)
     else:
-        assert test.case.role is not None
-        record = asyncio.run(run_case(test.case, test.case.role, services))
-        add_to_summary(RUN_FOLDER, record, role_model(test.case.role), start)
-        runs = "role runs"
+        assert case.role is not None
+        run = asyncio.run(run_role_run(case, case.role, test.number, services))
+        role_record = role_case_record(
+            case.name,
+            case.role.reviewer.name,
+            picked_runs(picked, test, ablation=False),
+            [run],
+        )
+        add_to_summary(RUN_FOLDER, role_record, role_model(case.role), start)
 
-    # TR-42. Ablation runs don't decide the test.
-    assert record.passed_runs == record.runs, (
-        f"{record.passed_runs} of {record.runs} {runs} passed every grader."
-        f" See the eval run's {SUMMARY_FILE}."
+    # TR-42. An ablation run's test passes whatever its graders say, since ablation
+    # runs don't decide whether an eval case passes.
+    assert test.ablation or run.passed, (
+        f"The run didn't pass every grader. See its record in the eval run's"
+        f" {SUMMARY_FILE}."
     )

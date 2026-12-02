@@ -260,8 +260,9 @@ def test_graded_skill_run_keeps_each_file_a_grader_read(tmp_path: Path) -> None:
     assert graded.judge_cost_usd == pytest.approx(0.03)
 
 
-def skill_run(graded: GradedSkillRun, *, ablation: bool) -> SkillRunRecord:
+def skill_run(graded: GradedSkillRun, number: int, *, ablation: bool) -> SkillRunRecord:
     return SkillRunRecord(
+        number=number,
         passed=graded.passed,
         ablation=ablation,
         session_cost_usd=0.5,
@@ -275,7 +276,9 @@ def skill_run(graded: GradedSkillRun, *, ablation: bool) -> SkillRunRecord:
     )
 
 
-def test_summary_counts_skill_runs_and_ablation_runs_apart(tmp_path: Path) -> None:
+def test_summary_counts_skill_runs_and_ablation_runs_apart_in_one_record(
+    tmp_path: Path,
+) -> None:
     left = outcome(tmp_path)
     spec = FileFocus(source="file", path=SPEC)
     passing = asyncio.run(
@@ -284,12 +287,13 @@ def test_summary_counts_skill_runs_and_ablation_runs_apart(tmp_path: Path) -> No
     failing = asyncio.run(
         grade_skill_run(FakeJudges({}), (regex("desks", spec, contains=False),), left)
     )
+    # In the order the runs finish, which isn't the order of their number.
     runs = [
-        skill_run(passing, ablation=False),
-        skill_run(failing, ablation=False),
-        skill_run(passing, ablation=False),
-        skill_run(failing, ablation=True),
-        skill_run(passing, ablation=True),
+        skill_run(passing, 2, ablation=True),
+        skill_run(failing, 2, ablation=False),
+        skill_run(failing, 1, ablation=True),
+        skill_run(passing, 3, ablation=False),
+        skill_run(passing, 1, ablation=False),
     ]
     start = EvalRunSummary(
         started_at="2026-12-02T00:40:22Z",
@@ -301,13 +305,24 @@ def test_summary_counts_skill_runs_and_ablation_runs_apart(tmp_path: Path) -> No
         eval_cases=[],
     )
 
-    add_to_summary(tmp_path, skill_case_record("limits", runs), "opus", start)
+    for run in runs:
+        record = skill_case_record("limits", [run], runs=3, ablation_runs=2)
+        add_to_summary(tmp_path, record, "opus", start)
 
     summary = json.loads((tmp_path / "summary.json").read_text())
     [case] = summary["eval_cases"]
-    # TR-45.
+    # TR-45: counted over every run of the eval case.
     assert (case["runs"], case["passed_runs"]) == (3, 2)
     assert (case["ablation_runs"], case["passed_ablation_runs"]) == (2, 1)
+    # TD-46: the skill runs that aren't ablation runs, then the ablation runs, each in
+    # order of their number.
+    assert [(r["ablation"], r["number"]) for r in case["skill_runs"]] == [
+        (False, 1),
+        (False, 2),
+        (False, 3),
+        (True, 1),
+        (True, 2),
+    ]
     # TD-46: an eval case's record says which kind of run it holds.
     assert case["kind"] == "skill"
     # TD-46.
