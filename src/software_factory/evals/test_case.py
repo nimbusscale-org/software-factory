@@ -35,7 +35,7 @@ def test_loads_a_case_with_its_input_and_graders(tmp_path: Path) -> None:
 
     case = load_case(folder, tmp_path / "docs")
 
-    # TD-37.
+    # TD-50.
     assert case.name == "skips"
     assert case.reviewer.name == QUALITY_REVIEWER
     assert case.place_files == folder / "place-files.sh"
@@ -44,7 +44,7 @@ def test_loads_a_case_with_its_input_and_graders(tmp_path: Path) -> None:
         ("01-total.md", "The review says the total skips the last price."),
         ("02-names.md", "It names prices.py."),
     ]
-    # TD-37: a case runs 3 times when its case.yaml doesn't say.
+    # TD-50: a case runs 3 times when its case.yaml doesn't say.
     assert case.runs == 3
 
 
@@ -60,7 +60,7 @@ def test_case_with_no_issue_has_no_issue_body(tmp_path: Path) -> None:
 
     case = load_case(folder, tmp_path / "docs")
 
-    # TD-37.
+    # TD-50.
     assert case.issue_body is None
     assert case.reviewer.name == DOC_REVIEWER
     assert case.runs == 1
@@ -84,9 +84,9 @@ def test_twin_builds_its_repo_from_its_docs_eval_cases_files(tmp_path: Path) -> 
 
     [case] = find_cases(tmp_path / "roles", tmp_path / "docs")
 
-    # TD-38.
+    # TD-50.
     assert case.place_files == docs_case / "place-files.sh"
-    # TD-47.
+    # TD-51.
     assert [g.file for g in case.graders] == ["01-repeat.md"]
     assert case.folder == folder
 
@@ -102,7 +102,7 @@ def test_twin_with_files_of_its_own_fails_to_load(tmp_path: Path) -> None:
         },
     )
 
-    # TD-38.
+    # TD-50.
     with pytest.raises(EvalCaseError, match="can't have files of its own"):
         load_case(folder, tmp_path / "docs")
 
