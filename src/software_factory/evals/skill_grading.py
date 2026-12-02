@@ -16,6 +16,7 @@ from software_factory.evals.judge import SKILL_JUDGE_INSTRUCTIONS, ask_judges
 from software_factory.evals.summary import SkillGraderRecord
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
 
     from pydantic import JsonValue
@@ -64,14 +65,15 @@ class GradedSkillRun:
 async def grade_skill_run(
     query: Query, graders: tuple[SkillGrader, ...], outcome: SkillRunOutcome
 ) -> GradedSkillRun:
-    decided = await asyncio.gather(
-        *(decide_grader(query, grader, outcome) for grader in graders)
-    )
-    files = {
-        focus.path: target_text(focus, outcome)
+    paths = dict.fromkeys(
+        focus.path
         for grader in graders
         if isinstance(focus := grader_focus(grader), FileFocus)
-    }
+    )
+    files = {path: read_file(outcome.repo, path) for path in paths}
+    decided = await asyncio.gather(
+        *(decide_grader(query, grader, outcome, files) for grader in graders)
+    )
     return GradedSkillRun(
         graders=[d.record for d in decided],
         files=files,
@@ -80,15 +82,21 @@ async def grade_skill_run(
 
 
 async def decide_grader(
-    query: Query, grader: SkillGrader, outcome: SkillRunOutcome
+    query: Query,
+    grader: SkillGrader,
+    outcome: SkillRunOutcome,
+    files: Mapping[str, str | None],
 ) -> DecidedGrader:
+    """`files` holds the text of the file the grader names, as `read_file` gives it."""
     match grader:
         case ToolUsedGrader():
             return DecidedGrader(tool_used(grader, outcome.tool_calls), 0.0)
         case RegexGrader():
-            return DecidedGrader(regex(grader, outcome), 0.0)
+            text = target_text(grader.target, outcome, files)
+            return DecidedGrader(regex(grader, text), 0.0)
         case SkillLlmGrader():
-            return await judged(query, grader, outcome)
+            text = target_text(grader.focus, outcome, files)
+            return await judged(query, grader, text)
 
 
 def grader_focus(grader: SkillGrader) -> Focus | None:
@@ -111,9 +119,11 @@ def tool_used(
         if call.tool == grader.tool
         and (
             grader.input_match is None
-            # Not ASCII only, so a pattern can match the input's own letters.
+            # Compact, as Claude Code's transcripts write a tool's input, so a pattern
+            # copied from a transcript matches. Not ASCII only, so a pattern can match
+            # the input's own letters.
             or grader.input_match.search(
-                json.dumps(call.tool_input, ensure_ascii=False)
+                json.dumps(call.tool_input, ensure_ascii=False, separators=(",", ":"))
             )
         )
     )
@@ -143,10 +153,9 @@ def count_needed(grader: ToolUsedGrader) -> str:
     return f"from {grader.min} to {grader.max}"
 
 
-def regex(grader: RegexGrader, outcome: SkillRunOutcome) -> SkillGraderRecord:
+def regex(grader: RegexGrader, text: str | None) -> SkillGraderRecord:
     """Meets TD-53."""
     wording = grader.pattern.pattern
-    text = target_text(grader.target, outcome)
     if text is None:
         return code_check(grader, wording, held=False, reason=missing(grader.target))
     found = grader.pattern.search(text) is not None
@@ -161,9 +170,8 @@ def regex(grader: RegexGrader, outcome: SkillRunOutcome) -> SkillGraderRecord:
 
 
 async def judged(
-    query: Query, grader: SkillLlmGrader, outcome: SkillRunOutcome
+    query: Query, grader: SkillLlmGrader, text: str | None
 ) -> DecidedGrader:
-    text = target_text(grader.focus, outcome)
     if text is None:
         record = code_check(
             grader, grader.statement, held=False, reason=missing(grader.focus)
@@ -191,15 +199,24 @@ def judge_prompt(grader: SkillLlmGrader, text: str) -> str:
     return f"{grader_part}<last_message>\n{text}\n</last_message>\n"
 
 
-def target_text(focus: Focus, outcome: SkillRunOutcome) -> str | None:
+def target_text(
+    focus: Focus, outcome: SkillRunOutcome, files: Mapping[str, str | None]
+) -> str | None:
     if isinstance(focus, FileFocus):
-        path = outcome.repo / focus.path
-        if not path.is_file():
-            return None
-        # A file the session wrote in another encoding is still graded, rather than
-        # stopping the eval case.
-        return path.read_text(encoding="utf-8", errors="replace")
+        return files[focus.path]
     return outcome.last_message
+
+
+def read_file(repo: Path, path: str) -> str | None:
+    """The file's text, or None when the session left no file at `path` in `repo`."""
+    file = repo / path
+    # A symlink the session left can point outside the repo, and a judge sees only a
+    # file in the eval case's repo (TD-52).
+    if not file.is_file() or not file.resolve().is_relative_to(repo.resolve()):
+        return None
+    # A file the session wrote in another encoding is still graded, rather than
+    # stopping the eval case.
+    return file.read_text(encoding="utf-8", errors="replace")
 
 
 def target_name(focus: Focus) -> str:

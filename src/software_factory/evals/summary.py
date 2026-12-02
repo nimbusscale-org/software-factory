@@ -55,7 +55,7 @@ class SkillGraderRecord(SummaryModel):
     # The grader's file name in the eval case's `graders/skill/`.
     file: str
     # The grader's statement, or a regex grader's pattern, as it was worded when the
-    # eval run decided it (TD-46). A tool_used grader's statement can be empty.
+    # eval run decided it (TD-46).
     wording: str
     held: bool
     # Empty when no judge was asked, as for a grader checked by code (TD-53).
@@ -103,7 +103,6 @@ class SkillCaseRecord(SummaryModel):
     # Each of these counts leaves out the ablation runs.
     runs: int
     passed_runs: int
-    # Meets TR-45.
     ablation_runs: int
     passed_ablation_runs: int
     skill_runs: list[SkillRunRecord]
@@ -115,7 +114,7 @@ EvalCaseRecord = Annotated[
 
 
 def skill_case_record(name: str, skill_runs: list[SkillRunRecord]) -> SkillCaseRecord:
-    """The record of an eval case's skill runs, ablation runs included."""
+    """The record of an eval case's skill runs, ablation runs included. Meets TR-45."""
     runs = [r for r in skill_runs if not r.ablation]
     ablation_runs = [r for r in skill_runs if r.ablation]
     return SkillCaseRecord(

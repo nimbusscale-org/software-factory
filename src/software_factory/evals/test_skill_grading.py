@@ -17,6 +17,8 @@ from software_factory.evals.skill_grading import (
     ToolCall,
     decide_grader,
     grade_skill_run,
+    grader_focus,
+    read_file,
 )
 from software_factory.evals.summary import (
     EvalRunSummary,
@@ -59,7 +61,11 @@ def decide(
     grader: SkillGrader, left: SkillRunOutcome, judges: FakeJudges | None = None
 ) -> SkillGraderRecord:
     query = FakeJudges({}) if judges is None else judges
-    return asyncio.run(decide_grader(query, grader, left)).record
+    focus = grader_focus(grader)
+    files = {}
+    if isinstance(focus, FileFocus):
+        files[focus.path] = read_file(left.repo, focus.path)
+    return asyncio.run(decide_grader(query, grader, left, files)).record
 
 
 def tool_used(
@@ -106,11 +112,33 @@ def test_tool_used_matches_the_input_as_json(tmp_path: Path) -> None:
     left = outcome(tmp_path)
 
     record = decide(
-        tool_used("Write", 1, None, re.compile(r'"file_path": "[^"]*\.md"')), left
+        tool_used("Write", 1, None, re.compile(r'"file_path":"[^"]*\.md"')), left
     )
 
-    # TR-42: `input_match` searches the tool's input as JSON.
+    # TR-42: `input_match` searches the tool's input as compact JSON, as Claude
+    # Code's transcripts write it.
     assert record.held
+
+
+def test_file_a_symlink_leads_out_of_the_repo_to_counts_as_missing(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "repo"
+    (repo / "docs").mkdir(parents=True)
+    (tmp_path / "secret.md").write_text("A token.\n")
+    (repo / SPEC).symlink_to(tmp_path / "secret.md")
+    left = SkillRunOutcome(tool_calls=(), last_message=None, repo=repo)
+    judges = FakeJudges({})
+
+    record = decide(
+        SkillLlmGrader("03-limit.md", FileFocus(source="file", path=SPEC), LIMIT),
+        left,
+        judges,
+    )
+
+    # TD-52: a judge sees only a file in the eval case's repo.
+    assert judges.prompts == []
+    assert not record.held
 
 
 def test_regex_holds_by_whether_the_pattern_is_found(tmp_path: Path) -> None:

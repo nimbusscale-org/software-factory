@@ -266,6 +266,28 @@ def test_case_that_doesnt_fit_the_format_fails_and_names_the_file(
         load_case(folder)
 
 
+@pytest.mark.parametrize("path", ["/etc/hostname", "../other-case/notes.md"])
+def test_grader_on_a_file_outside_the_repo_fails_to_load(
+    tmp_path: Path, path: str
+) -> None:
+    grader = (
+        f"---\ntype: llm\nfocus: {{source: file, path: {path}}}\n---\n\nIt's fine.\n"
+    )
+    folder = write_case(
+        tmp_path / "limits",
+        {
+            "place-files.sh": PLACE_FILES,
+            "case.yaml": SKILL_ONLY,
+            "prompt.md": PROMPT,
+            "graders/skill/01-outside.md": grader,
+        },
+    )
+
+    # TD-52: a grader reads only a file in the eval case's repo.
+    with pytest.raises(EvalCaseError, match="isn't a path inside the eval case's repo"):
+        load_case(folder)
+
+
 def test_every_eval_case_in_the_repo_loads() -> None:
     folder = REPO_ROOT / "evals" / "cases"
 
