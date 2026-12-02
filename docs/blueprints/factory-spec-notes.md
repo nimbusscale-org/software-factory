@@ -1309,7 +1309,7 @@ baseline is its newest kept summary. This holds for the docs evals and the role 
   or answer other questions. A run while tuning doesn't matter once a later one is accepted. A
   full run can take a good part of Joe's 5-hour limit, so no rule can require one, and when a run
   is worth it is his call. Runs often cover only some cases, such as one group, so a baseline is
-  per case, not per full run. Where a kept run's summary and transcripts go is TD-44.
+  per case, not per full run. Where a kept run's summary and transcripts go is TD-44 and TD-48.
 - Decided in: #175.
 - Likely home: the evals README, since it's how the owner works with the evals.
 

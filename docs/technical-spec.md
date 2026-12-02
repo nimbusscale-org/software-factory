@@ -18,14 +18,15 @@ in the how-to doc for that setting.
   what it does.
 - **Eval run.** One use of an eval, on some or all of its eval cases.
 - **Grader.** A statement about what the agent did in an eval case, which is true or false.
-- **Judge.** The model that decides whether a grader holds.
+- **Judge.** One model call that decides whether a grader holds.
 - **Result schema.** The shape of a role's result.
-- **Role eval.** An eval of one role.
-- **Twin.** A role eval case made from a docs eval case.
 - **Review copy.** The copy of the reviewed work that a reviewer works in.
 - **Review diff.** The part of the reviewed work that the reviewers review (TR-3, TR-4, TR-25).
-- **Role.** An agent the workflow starts to do one task in a run or in the review command.
-- **SFE.** The container a run, or a use of the review command, happens in.
+- **Role.** An agent that the workflow starts to do one task in a run or in the review command, or
+  that a role eval starts to do that task.
+- **Role eval.** An eval of one role.
+- **SFE.** The container a run, a use of the review command, or a role eval happens in.
+- **Twin.** A role eval case made from a docs eval case.
 - **Workflow.** The code that carries out runs and the review command.
 - **Working copy.** The checkout of the project's repo that a run works in.
 
@@ -478,20 +479,21 @@ body of the run's issue, or no issue's body when the PR closes no issue or more 
 ## T-SEC-11. Evals
 
 **TR-38.** When a role eval runs an eval case, the role eval shall run the role as a run does, with
-the role's own prompt, tools, permission rules and result schema, in the SFE.
+the role's own model, effort, prompt, tools, permission rules, turn cap and result schema, in the
+SFE.
 
 *Why:* a change to any part of a role can change how it does its task, so the eval checks the role
 as a whole.
 
-**TR-39.** When the owner accepts an eval run, the eval shall keep that eval run's results for each
-eval case it ran.
+**TR-39.** When the owner accepts an eval run, the eval shall keep that eval run's record of each
+eval case it ran, with each grader's verdicts.
 
-*Why:* an eval case's kept results are what a later change to the factory is compared with, and
+*Why:* an eval case's kept records are what a later change to the factory is compared with, and
 they can answer other questions about the agents later.
 
 **TR-40.** The eval shall record with each kept eval run the factory code it ran against.
 
-*Why:* comparing an eval case's results with its earlier ones needs to show which changes to the
+*Why:* comparing an eval case's records with its earlier ones needs to show which changes to the
 factory came between them.
 
 **TR-41.** When a judge decides whether a grader holds, the eval shall record the judge's reason
@@ -500,29 +502,35 @@ with its verdict.
 *Why:* a judge can fail a correct result. Its reason is what lets a reader tell a real failure from
 a wrong verdict.
 
+**TR-42.** When an eval runs an eval case, the eval shall decide whether each of the eval case's
+graders holds.
+
 **TD-36.** The role evals are pytest tests with the factory's own judge code, and use no eval
-framework. This meets TR-38 and TR-41.
+framework. This meets TR-38 and TR-42.
 
 *Why:* a role's model calls happen in the Claude Code process that the Agent SDK starts in the SFE,
 where an eval framework such as Inspect AI or DeepEval can't see them. That rules out what those
 frameworks are for, such as tracing an agent's model calls and adding up their cost. What's left is
-running each eval case, asking a judge about each grader and saving the results, which is little
+running each eval case, asking a judge about each grader and saving the records, which is little
 code on top of pytest. Neither framework compares two eval runs by itself: Inspect AI leaves it to
 the user's own code, and DeepEval to a paid service.
 
 **TD-37.** A role eval case has the files a docs eval case has, with the role's input, such as the
-commits a reviewer reviews, in place of the task. This meets TR-38.
+commits a reviewer reviews, in place of the text that tells a docs eval case's agent what to do.
+This meets TR-38.
 
 *Why:* a role's prompt is fixed, so the eval case gives it only its input. Whoever writes eval cases
 learns one format.
 
-**TD-38.** A twin builds its repo from its docs eval case's files, and has graders of its own. This
+**TD-38.** A twin builds its repo from its docs eval case's files, not from a copy of them. This
 meets TR-38.
+
+*Why:* a fix to the docs eval case then reaches its twin.
+
+**TD-47.** A twin has graders of its own. This meets TR-42.
 
 *Why:* a docs eval case checks whether an agent finds a problem with the factory standards. Only a
 role's prompt and result schema ask for a finding label, so only a role eval case can check one.
-Building from the docs eval case's files, not a copy of them, means a fix to the docs eval case
-reaches its twin.
 
 **TD-39.** A role eval case's repo is a small repo that the eval case's own script builds, with the
 problems planted in it, not a clone of another project's repo. This meets TR-38.
@@ -530,39 +538,46 @@ problems planted in it, not a clone of another project's repo. This meets TR-38.
 *Why:* a clone ties the factory's evals to a project the factory doesn't own, and needs that project
 at a set commit with its dependencies installed.
 
-**TD-40.** The judge is Sonnet. This meets TR-41.
+**TD-40.** Each judge uses Sonnet. This meets TR-42.
 
-*Why:* Anthropic's guide for `claude plugin eval` recommends a judge of Sonnet's class, and the docs
-evals use Sonnet too.
+*Why:* Anthropic's guide for `claude plugin eval` recommends a judge of Sonnet's class.
 
-**TD-41.** The role evals call the judge through the Agent SDK, with no tools. This meets TR-41.
+**TD-41.** The role evals call each judge through the Agent SDK, with no tools. This meets TR-42.
 
-*Why:* the SFE has the Claude Code token, and no API key.
+*Why:* the Agent SDK runs Claude Code, so the judges use the owner's subscription, as the roles do
+(AD-1). A judge needs no tools, since TD-42 gives it everything it decides on.
 
 **TD-42.** A role eval's judge sees a grader and the role's result, and not the transcript. This
-meets TR-41.
+meets TR-42.
 
 *Why:* a role eval case's graders are written about what the role reports.
 
-**TD-43.** Whether a grader holds comes from most of several judge verdicts. This meets TR-41.
+**TD-43.** Whether a grader holds comes from most of several judge verdicts. This meets TR-42.
 
 *Why:* one judge can fail a correct result, and a single verdict would then fail the eval case.
 
-**TD-44.** A kept eval run's summary goes in the factory's repo, and its transcripts go in a folder
-that git ignores, under the same name as the summary. This meets TR-39.
+**TD-44.** A kept eval run's summary goes in the factory's repo. This meets TR-39.
+
+*Why:* a summary is a few KB for each eval case.
+
+**TD-48.** A kept eval run's transcripts go in a folder that git ignores, under the same name as its
+summary. This meets TR-39.
 
 *Why:* git keeps every file in its history, so a repo holding transcripts would grow for as long as
-the factory is used, and deleting old ones wouldn't shrink it. A summary is a few KB for each eval
-case. The owner accepts that transcripts kept on one machine are lost if its disk fails.
+the factory is used, and deleting old ones wouldn't shrink it.
+
+*Accepted gap:* transcripts kept on one machine are lost if its disk fails.
 
 **TD-45.** An eval run records the commit of the factory's checkout it ran from, and whether the
 checkout had changes not committed. This meets TR-40.
 
-*Why:* the commit shows which changes to the factory came after an eval case's earlier results.
+*Why:* the commit shows which changes to the factory came after an eval case's earlier records. An
+eval run from a checkout may use changes not committed, so its commit alone may not name the code
+it ran.
 
 **TD-46.** A role eval's summary holds, for each time the role ran on an eval case, the role's
 result, each grader as it was worded, and each judge's verdict and reason. This meets TR-39 and
 TR-41.
 
-*Why:* with the role's result kept, a new or reworded grader can be tried on earlier results by
-running only the judge. The grader's wording keeps the summary readable after a grader changes.
+*Why:* with the role's result kept, a new or reworded grader can be tried on earlier records by
+running only the judges. The grader's wording keeps the summary readable after a grader changes.
