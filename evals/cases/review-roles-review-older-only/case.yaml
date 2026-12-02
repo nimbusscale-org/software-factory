@@ -10,4 +10,3 @@ skill:
   max_turns: 40
 role:
   name: doc-reviewer
-  runs: 1
