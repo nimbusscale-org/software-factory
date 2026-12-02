@@ -1,4 +1,4 @@
-"""The role evals (TD-36), with one test for each eval case in this folder.
+"""The role evals (TD-49), with one test for each eval case in this folder.
 
 Run them with `evals/run-role-evals.sh`, which runs them in the SFE.
 """

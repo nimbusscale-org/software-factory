@@ -58,7 +58,7 @@ class EvalCase:
     reviewer: Reviewer
     runs: int
     # The script that builds the eval case's repo, in the eval case's own folder, or
-    # in its docs eval case's when it's a twin (TD-38).
+    # in its docs eval case's when it's a twin (TD-50).
     place_files: Path
     # The body of the issue the reviewed work is for, or None when it has none.
     issue_body: str | None
@@ -118,7 +118,7 @@ def place_files_of(folder: Path, twin_of: str | None, docs_evals: Path) -> Path:
             message = f"{folder} has no {PLACE_FILES}, and isn't a twin."
             raise EvalCaseError(message)
         return folder / PLACE_FILES
-    # Meets TD-38.
+    # Meets TD-50.
     if own_files:
         names = " and ".join(p.name for p in own_files)
         message = (

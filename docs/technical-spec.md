@@ -24,9 +24,9 @@ in the how-to doc for that setting.
 - **Role.** An agent that the workflow starts to do one task in a run or in the review command, or
   that an eval starts in a role run to do that task.
 - **Role run.** One time an eval has a role do an eval case's task.
-- **SFE.** The container a run, a use of the review command, or an eval run happens in.
-- **Skill run.** One Claude Code session that an eval starts on an eval case's prompt, in the eval
-  case's repo.
+- **SFE.** The container a run or a use of the review command happens in.
+- **Skill run.** One time an eval starts a Claude Code session on an eval case's prompt, in the
+  eval case's repo.
 - **Workflow.** The code that carries out runs and the review command.
 - **Working copy.** The checkout of the project's repo that a run works in.
 
@@ -505,9 +505,7 @@ a wrong verdict.
 graders holds.
 
 **TR-43.** Where a skill run isn't an ablation run, the eval shall start the skill run's session with
-the factory plugin, as a person's session in a project gets it.
-
-*Why:* a skill run checks the factory standards as a person's session gets them (AD-14).
+the factory plugin, as AD-14 gives it to a person's session.
 
 **TR-44.** When an eval does a skill run, the eval shall start the skill run's session with the
 CLAUDE.md in the eval case's repo, as a person's session in that repo loads it.
@@ -516,7 +514,8 @@ CLAUDE.md in the eval case's repo, as a person's session in that repo loads it.
 checks that the session does.
 
 **TR-45.** Where an eval run includes ablation runs, the eval shall record, for each eval case with
-skill runs, how many of its skill runs passed and how many of its ablation runs passed.
+skill runs, how many of its skill runs that aren't ablation runs passed, and how many of its
+ablation runs passed.
 
 *Why:* an eval case that passes as often without the factory plugin isn't testing the factory
 standards.
@@ -532,12 +531,16 @@ code on top of pytest. Neither framework compares two eval runs by itself: Inspe
 the user's own code, and DeepEval to a paid service. `claude plugin eval` doesn't record a judge's
 reason (TR-41), and next to it, two runners would each pick eval cases and keep results.
 
-**TD-50.** An eval case is one folder, with skill runs, role runs or both, which all use the repo
-the eval case's own script builds. A skill run gets the eval case's prompt, and a role run gets the
-role's input, such as the commits a reviewer reviews. This meets TR-38 and TR-42.
+**TD-50.** An eval case is one folder, with skill runs, role runs or both, which all use the eval
+case's one repo (TD-39). This meets TR-38 and TR-42.
 
-*Why:* a fix to an eval case's repo then reaches both kinds of run, and whoever writes eval cases
-learns one format. A role's prompt is fixed, so a role run gets only the role's input.
+*Why:* a fix to an eval case's repo then reaches its skill runs and its role runs, and whoever
+writes eval cases learns one format.
+
+**TD-55.** A role run gets only the role's input, such as the commits a reviewer reviews, in place
+of the eval case's prompt. This meets TR-38.
+
+*Why:* a role's prompt is fixed.
 
 **TD-51.** An eval case's skill runs and its role runs each have graders of their own. This meets
 TR-42.
@@ -546,12 +549,15 @@ TR-42.
 and a role run's are about the role's result. Only a role's prompt and result schema ask for a
 finding label, so only a role run's graders can check one.
 
-**TD-54.** A skill run's session runs in the SFE, as the implementer's user. This meets TR-43 and
-TR-44.
+**TD-54.** A skill run's session runs in the SFE. This meets TR-42.
 
-*Why:* one eval run then does both kinds of run, in one place. The session's shell can run any
-command, so the implementer's user keeps it from what TD-32 keeps a role from, such as the GitHub
-token in the eval's process.
+*Why:* role runs happen in the SFE (TR-38), so one eval run then does skill runs and role runs, in
+one place.
+
+**TD-56.** A skill run's session runs as the implementer's user. This meets AD-7.
+
+*Why:* the session's shell can run any command, so the implementer's user keeps it from what TD-32
+keeps a role from, such as the GitHub token in the eval's process.
 
 **TD-39.** An eval case's repo is a small repo that the eval case's own script builds, with the
 problems planted in it, not a clone of another project's repo. This meets TR-38.
@@ -577,14 +583,16 @@ meets TR-42.
 case's repo as the session left it, whichever the grader names, and not the transcript. This meets
 TR-42.
 
-*Why:* a reviewer's findings are in its reply, and a writer's work is in the files it wrote.
+*Why:* a session given a review task reports its findings in its reply, and a session given a
+writing task leaves its work in the files it wrote.
 
 **TD-53.** A grader on the tools a skill run's session called, or on a pattern in its last message
 or in a file, is checked by code, with no judge. This meets TR-42.
 
 *Why:* a code check costs no model call.
 
-**TD-43.** Whether a grader holds comes from most of several judge verdicts. This meets TR-42.
+**TD-43.** Whether a grader that TD-53 doesn't check by code holds comes from most of several judge
+verdicts. This meets TR-42.
 
 *Why:* one judge can fail a correct result, and a single verdict would then fail the eval case.
 
