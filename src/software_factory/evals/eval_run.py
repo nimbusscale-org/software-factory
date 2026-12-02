@@ -9,8 +9,8 @@ from software_factory.evals.judge import JUDGE_MODEL, judge_grader
 from software_factory.evals.repo import case_repo
 from software_factory.evals.role import run_role
 from software_factory.evals.summary import (
-    EvalCaseRecord,
     EvalRunSummary,
+    RoleCaseRecord,
     RoleRunRecord,
 )
 from software_factory.loop.command import AGENT_LIST
@@ -71,6 +71,7 @@ def eval_run_summary(environment: Mapping[str, str]) -> EvalRunSummary:
         factory_changes_not_committed=environment[CHANGES_NOT_COMMITTED] == "1",
         judge_model=JUDGE_MODEL,
         role_models={},
+        skill_models={},
         eval_cases=[],
     )
 
@@ -87,7 +88,7 @@ def role_model(role: RoleRuns) -> str:
 
 async def run_case(
     case: EvalCase, role: RoleRuns, services: EvalServices
-) -> EvalCaseRecord:
+) -> RoleCaseRecord:
     """Does the eval case's role runs, and judges each of their graders in each role run
     whose role's job doesn't abort (TR-42)."""
     async with case_repo(case) as repo:
@@ -100,7 +101,7 @@ async def run_case(
             )
             for number in range(1, role.runs + 1)
         ]
-    return EvalCaseRecord(
+    return RoleCaseRecord(
         name=case.name,
         role=role.reviewer.name,
         runs=role.runs,
