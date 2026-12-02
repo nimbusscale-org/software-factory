@@ -1,3 +1,4 @@
+import asyncio
 import re
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from software_factory.evals.graders import (
     SkillLlmGrader,
     ToolUsedGrader,
 )
+from software_factory.evals.repo import place_files
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 
@@ -297,3 +299,15 @@ def test_every_eval_case_in_the_repo_loads() -> None:
     assert sorted(c.folder for c in cases) == sorted(
         p for p in folder.iterdir() if p.is_dir()
     )
+
+
+def test_every_eval_case_in_the_repo_builds_an_ablation_repo_with_no_claude_md(
+    tmp_path: Path,
+) -> None:
+    cases = [c for c in find_cases(REPO_ROOT / "evals" / "cases") if c.skill]
+    for case in cases:
+        (tmp_path / case.name).mkdir()
+        asyncio.run(place_files(case, tmp_path / case.name, ablation=True))
+
+    # TD-57: each eval case's script passes its arguments on to add-claude-md.sh.
+    assert [c.name for c in cases if (tmp_path / c.name / "CLAUDE.md").exists()] == []

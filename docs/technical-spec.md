@@ -507,8 +507,8 @@ graders holds.
 **TR-43.** Where a skill run isn't an ablation run, the eval shall start the skill run's session with
 the factory plugin, as AD-14 gives it to a person's session.
 
-**TR-44.** When an eval does a skill run, the eval shall start the skill run's session with the
-CLAUDE.md in the eval case's repo, as a person's session in that repo loads it.
+**TR-46.** Where a skill run isn't an ablation run, the eval shall start the skill run's session
+with the CLAUDE.md in the eval case's repo, as a person's session in that repo loads it.
 
 *Why:* the CLAUDE.md is what tells a person's session to load the factory standards, so a skill run
 checks that the session does.
@@ -558,6 +558,13 @@ one place.
 
 *Why:* the session's shell can run any command, so the implementer's user keeps it from what TD-32
 keeps a role from, such as the GitHub token in the eval's process.
+
+**TD-57.** An ablation run's repo has no CLAUDE.md that tells the session to load the factory
+standards. This meets TR-45.
+
+*Why:* that CLAUDE.md tells a session that can't load the standards to stop and say so. An ablation
+run's session can't load them, so with it, the session stops without doing the task, and the run
+shows only whether the eval case passes when the agent does nothing.
 
 **TD-39.** An eval case's repo is a small repo that the eval case's own script builds, with the
 problems planted in it, not a clone of another project's repo. This meets TR-38.

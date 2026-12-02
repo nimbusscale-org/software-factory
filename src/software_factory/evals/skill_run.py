@@ -121,7 +121,7 @@ async def run_skill_once(run: SkillRun, services: EvalServices) -> SkillRunRecor
     grades it when its session doesn't fail."""
     # Meets TD-56.
     user = services.role_users.implementer
-    async with skill_run_repo(run.case, user) as repo:
+    async with skill_run_repo(run.case, user, ablation=run.ablation) as repo:
         session = await run_session(run, services, repo, user)
         graded = (
             GradedSkillRun(graders=[], files={}, judge_cost_usd=0.0)
@@ -150,7 +150,9 @@ async def run_skill_once(run: SkillRun, services: EvalServices) -> SkillRunRecor
 
 
 @asynccontextmanager
-async def skill_run_repo(case: EvalCase, user: RoleUser) -> AsyncIterator[Path]:
+async def skill_run_repo(
+    case: EvalCase, user: RoleUser, *, ablation: bool
+) -> AsyncIterator[Path]:
     """The eval case's repo, built by the role's user `user` in a new folder that user
     owns, and removed when the block ends.
 
@@ -166,7 +168,7 @@ async def skill_run_repo(case: EvalCase, user: RoleUser) -> AsyncIterator[Path]:
         await run_as(user, "mkdir", "--mode=750", "--", str(repo))
         # As the role's user, since git refuses to work in a repo another user owns,
         # and the session runs git as that user.
-        await place_files(case, repo, user)
+        await place_files(case, repo, user, ablation=ablation)
         yield repo
     finally:
         await remove_as(user, folder)
@@ -185,7 +187,7 @@ def skill_run_options(
         # Nobody is there to answer a permission prompt. dontAsk, which the roles use,
         # refuses each tool no allow rule lists, and a skill run gives none.
         permission_mode="bypassPermissions",
-        # Meets TR-44.
+        # Meets TR-46.
         setting_sources=["project"],
         # Meets TR-43.
         plugins=[] if ablation else [{"type": "local", "path": str(FACTORY_PLUGIN)}],

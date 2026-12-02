@@ -21,6 +21,8 @@ if TYPE_CHECKING:
 
 # The branch the eval case's script leaves the work before the change on.
 MAIN = "main"
+# What an ablation run's script gets, so its repo gets no CLAUDE.md (TD-57).
+ABLATION_ARGUMENT = "--ablation"
 
 
 @dataclass(frozen=True)
@@ -51,10 +53,16 @@ async def case_repo(case: EvalCase) -> AsyncIterator[CaseRepo]:
         await asyncio.to_thread(shutil.rmtree, path, ignore_errors=True)
 
 
-async def place_files(case: EvalCase, path: Path, user: RoleUser | None = None) -> None:
+async def place_files(
+    case: EvalCase,
+    path: Path,
+    user: RoleUser | None = None,
+    *,
+    ablation: bool = False,
+) -> None:
     """Runs the eval case's script in the empty folder `path`, as the role's user
     `user`, or as the workflow's user when `user` is None."""
-    script = ("bash", str(case.place_files))
+    script = ("bash", str(case.place_files), *([ABLATION_ARGUMENT] if ablation else []))
     command = script if user is None else user.command(*script)
     # The script runs git commands, so it gets the environment without REPO_ENV_VARS.
     env = {k: v for k, v in os.environ.items() if k not in REPO_ENV_VARS}
