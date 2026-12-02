@@ -33,6 +33,7 @@ def role_case_yaml(role: dict[str, JsonValue]) -> str:
         {
             "name": "later-round",
             "description": "D.",
+            "tier": "extended",
             "tags": [],
             "default": "role",
             "role": role,

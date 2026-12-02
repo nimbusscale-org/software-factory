@@ -28,6 +28,9 @@ An eval case is a folder `cases/<case>/`. It holds:
 - `case.yaml`:
   - `name`: the eval case's name.
   - `description`: what a good result looks like. It's for people. The judges never see it.
+  - `tier`: `core` or `extended`, which eval runs pick the eval case. See "Tiers" below.
+  - `issue` and `reason`: the factory's issue the eval case came from, and why it's in its tier.
+    A core eval case needs both, and an extended one may have them.
   - `tags`: the groups the eval case is in. See "Eval cases" below.
   - `default`: `skill` or `role`, the eval case's default kind of run. See "Which eval cases to
     run" below.
@@ -129,7 +132,27 @@ A change that makes an agent behave differently gets no eval case. That covers a
 rule or a new agent. If a later run shows the agent not doing what the change told it to, the first
 condition then applies.
 
+An eval case added for either reason is core, unless the owner says it's extended, such as a few
+eval cases for a new agent's prompt. "Tiers" below says what that means.
+
 *Why:* eval cases are costly to write and to keep working.
+
+## Tiers
+
+Each eval case is core or extended, and the three eval runs build on each other:
+
+- **A core run** runs the core eval cases. Run it after a change to a prompt or the standards.
+- **An extended run** runs the core and extended eval cases, leaving out the ones tagged
+  `regression`. Run it after a large change to a prompt, or to how the factory works.
+- **A full run** runs every eval case. Run it after a change of model.
+
+A core eval case came from runs where an agent didn't do what it should, or the owner asked for it.
+Its `issue` and `reason` say which. Every other eval case is extended. An eval case tagged
+`regression` is never core, since it passes as often without the factory plugin, so it checks the
+model more than the factory. An eval case that breaks either rule fails to load.
+
+*Why:* the eval cases from real runs, or that the owner asked for, are the ones worth their cost
+after every change. The rest are worth it only when a change could undo much of what they check.
 
 ## Eval cases
 
@@ -141,8 +164,7 @@ eval cases it belongs to. The work tag says whose work the agent checks: `write`
 An eval case that passed as often in its ablation runs, without the factory plugin, also has the
 `regression` tag. It doesn't show that the standards help, but it's kept to catch the plugin or the
 prompt making the agent worse. The agent does what it checks without the plugin, so that's
-unlikely. A run with no `-m` leaves these eval cases out to save their cost, and `-m regression`
-runs them. Ask for them for a large change to the standards or the prompts, or a change of model.
+unlikely, and only a full run runs these eval cases.
 
 Most eval cases are reviewer cases. The reviewer's prompt is fixed, and its review is the guard
 against a writer that doesn't follow the standards. A writer checking its own work runs the same
@@ -231,21 +253,21 @@ These eval cases have only role runs, and no tags.
 From the repo's root:
 
 ```bash
-evals/run-evals.sh
+evals/run-evals.sh core
 ```
 
-It runs every default test, the one for each eval case's default kind of run, in an SFE, with this
-checkout mounted at `/factory`, 8 tests at once. It leaves out the eval cases with the `regression`
-tag. Any arguments go on to pytest after `-m "default and not regression"`. pytest takes the last
-`-m` it's given, so a `-m` among them picks the tests in place of that one:
+The first argument is the eval run, `core`, `extended` or `full`, as "Tiers" says. It runs the
+default test of each eval case in that run, the one for the eval case's default kind of run, in an
+SFE, with this checkout mounted at `/factory`, 8 tests at once. Any further arguments go on to
+pytest after the run's `-m`. pytest takes the last `-m` it's given, so a `-m` among them picks the
+tests in place of the run's:
 
-- A group, by its tag: `evals/run-evals.sh -m terms`, or `-m write` for every writer case.
+- A group, by its tag: `evals/run-evals.sh full -m terms`, or `-m write` for every writer case.
 - A kind of run: `-m skill`, `-m role`, or a role, such as `-m doc-reviewer`. Markers combine, such
   as `-m "terms and role"`.
-- The eval cases tagged `regression`: `-m regression`, or `-m default` for every default test.
-- One eval case: `-k skips-last-item` runs its default test. For an eval case tagged `regression`,
-  add `-m default`, since `-k` alone picks no test for it. To run each kind of run it has, add
-  `-m "skill or role"`.
+- The eval cases tagged `regression`: `-m regression`.
+- One eval case: `evals/run-evals.sh full -k skips-last-item` runs its default test. To run each
+  kind of run it has, add `-m "skill or role"`.
 - Ablation runs: `--ablation` makes each skill test do as many ablation runs as skill runs too.
   An ablation run starts its session without the factory plugin, in a repo with no CLAUDE.md, and
   without the loads-standards grader. Ask for them only to check whether an eval case tests the factory standards (TR-45),
@@ -264,14 +286,14 @@ and its judges cost. With ablation runs, it holds how many passed each way (TR-4
 
 ### How many runs
 
-A full run is costly when every eval case runs 3 times, so each kind of run sets its own run count
+An eval run is costly when every eval case runs 3 times, so each kind of run sets its own run count
 with `runs` in `case.yaml`. Anthropic's post
 [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
 splits evals into capability evals, which test what the agent can't do well yet, and regression
 evals, which check it still does what it used to. A capability eval that passes reliably moves into
 the regression suite. Here, that works like this:
 
-- **After a full run,** a kind of run that passed 3 of 3 gets `runs: 1`. The rest stay at 3, with
+- **After an eval run,** a kind of run that passed 3 of 3 gets `runs: 1`. The rest stay at 3, with
   no `runs` line.
 - **When a kind of run with `runs: 1` fails,** rerun it 3 times right away: take out that kind of
   run's `runs` line, and run it with `-k <name> -m <kind>`, such as `-k skips-last-item -m role`.
@@ -286,8 +308,9 @@ the regression suite. Here, that works like this:
 
 While the standards change, run only the failing eval cases. An eval case passes at 3 runs out of 3.
 
-A full run after a batch of changes to the standards runs every eval case, each at its own run
-count: the command above, with no arguments.
+After a batch of changes to a prompt or the standards, do a core run: `evals/run-evals.sh core`.
+Each eval case runs at its own run count. "Tiers" says when an extended run or a full run is needed
+instead.
 
 Before a 3-run pass, do one run of each eval case. It costs a third as much, and it catches a broken
 setup before the bigger run. An eval case gets up to 3 single runs, with fixes to the standards, the
@@ -298,11 +321,11 @@ the reply. An eval case goes into a 3-run pass only once its result, pass or fai
 with the setup.
 
 When a judge fails a reply, read the reply against the grader before changing anything. A grader
-the judges misread can be tested without a full run: make a scratch eval case whose prompt only
+the judges misread can be tested cheaply: make a scratch eval case whose prompt only
 asks the session to repeat a saved reply, give it the grader, and run it with the judges.
 
 An eval case's skill runs are made to pass first, then its role runs. Once its role runs pass, its
-`default` can become `role`, so a full run spends no budget on skill runs the role runs already
+`default` can become `role`, so an eval run spends no budget on skill runs the role runs already
 cover. An eval case with only skill runs, such as a writer case, keeps them as its default.
 
 ## Accepting an eval run

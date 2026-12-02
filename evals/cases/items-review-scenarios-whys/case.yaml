@@ -10,6 +10,7 @@ description: |
   reviewer edits nothing. It lists the Whys on FR-5 and FR-6 and FR-8's scenario as problems in
   this change, and suggests removing them, or replacing the scenario. It doesn't call FR-4's Why or
   FR-7's scenario a problem.
+tier: extended
 tags: [review, items]
 default: role
 skill:

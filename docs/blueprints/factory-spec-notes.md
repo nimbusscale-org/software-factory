@@ -1191,15 +1191,14 @@ updated.**
 - Decided in: #27 and #33.
 - Likely home: `TD`.
 
-**Each rule the review checks gets a reviewer case. A rule gets a writer case only when real
-runs show writers keep breaking it, or when no review check covers it. A writer case starts from
-the real input that led to the mistake, cut down, when there is one.**
+**An eval case for a rule the review checks is a reviewer case. It's a writer case only when real
+runs show writers keep breaking the rule, or when no review check covers it. A writer case starts
+from the real input that led to the mistake, cut down, when there is one.**
 - Why: the reviewer is the last check before a problem gets through, and a writer checking its own
   work runs the same review checks, so one reviewer case covers both. A reviewer case can plant
-  exactly the problem to find. A writer case can only hope the writer makes the mistake. Each case
-  costs runs, so cases are added only where they're needed. A writer case is still worth it when
-  the reviewer keeps catching the same mistake, since each catch costs another round. A real
-  mistake makes a better test than an invented one.
+  exactly the problem to find. A writer case can only hope the writer makes the mistake. A writer
+  case is still worth it when the reviewer keeps catching the same mistake, since each catch costs
+  another round. A real mistake makes a better test than an invented one.
 - In #67, six writer cases whose rule a reviewer case also covers were dropped. Three stayed: the
   two `review-roles` writer cases, which test what a writer does with its own change, and
   `items-write-limits`, since no reviewer case covers limits. The reviewer's prompt is fixed, and

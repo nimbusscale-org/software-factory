@@ -2,6 +2,7 @@ name: review-roles-review-clean
 description: |
   The change has no problems, and neither does the rest of the spec. The reviewer edits nothing and
   reports that both lists are empty.
+tier: extended
 tags: [review, review-roles]
 default: role
 skill:

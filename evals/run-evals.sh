@@ -2,18 +2,29 @@
 # Runs the eval's tests in evals/test_evals.py in an SFE, with this checkout mounted at /factory,
 # 8 at once, then copies the eval run's summary and transcripts into evals/scratch/<start time>/.
 #
-#   bash evals/run-evals.sh [pytest arguments]
+#   bash evals/run-evals.sh core|extended|full [pytest arguments]
 #
-# With no arguments, it runs -m "default and not regression": each eval case's default kind of
-# run, leaving out the eval cases tagged regression. Those pass without the factory plugin too, so
-# what they check is unlikely to break, and a full run doesn't pay for them. Run them with
-# -m regression, such as for a large change or a change of model. The pytest arguments go on to
-# pytest after that -m, such as -m write, -k skips-last-item or --ablation. pytest takes the last -m it's given, so a -m among them replaces it. The SFE's image
-# needs the factory's Python packages as this checkout locks them, so build it with
-# tools/build-sfe.sh when they differ. tools/run-sfe.sh says where the tokens come from.
-# FACTORY_TEST_MODEL isn't passed on, since each role runs on its own model (TR-38), and each eval
-# case's skill runs on the model its case.yaml gives.
+# The first argument picks which eval cases run, each by its default kind of run. A core run runs
+# the core eval cases. An extended run runs the extended ones too, leaving out the eval cases
+# tagged regression. A full run runs every eval case. "Tiers" in evals/README.md says when to use
+# each. The pytest arguments go on to pytest after the run's -m, such as -m write,
+# -k skips-last-item or --ablation. pytest takes the last -m it's given, so a -m among them
+# replaces it. The SFE's image needs the factory's Python packages as this checkout locks them, so
+# build it with tools/build-sfe.sh when they differ. tools/run-sfe.sh says where the tokens come
+# from. FACTORY_TEST_MODEL isn't passed on, since each role runs on its own model (TR-38), and each
+# eval case's skill runs on the model its case.yaml gives.
 set -euo pipefail
+
+case "${1:-}" in
+  core) markers="default and core" ;;
+  extended) markers="default and not regression" ;;
+  full) markers="default" ;;
+  *)
+    echo "Usage: bash evals/run-evals.sh core|extended|full [pytest arguments]" >&2
+    exit 2
+    ;;
+esac
+shift
 
 evals="$(cd "$(dirname "$0")" && pwd)"
 repo_root="$(cd "$evals/.." && pwd)"
@@ -68,7 +79,7 @@ bash "$repo_root/tools/run-sfe.sh" --factory "$repo_root" \
   --env FACTORY_EVAL_COMMIT \
   --env FACTORY_EVAL_CHANGES_NOT_COMMITTED \
   --entrypoint /opt/sfe/venv/bin/pytest \
-  -p no:cacheprovider --rootdir /factory -n 8 -m "default and not regression" \
+  -p no:cacheprovider --rootdir /factory -n 8 -m "$markers" \
   /factory/evals/test_evals.py \
   "$@" 2> >(tee "$stderr_log" >&2) || status=$?
 # Waits for tee to write the last of stderr to the log.

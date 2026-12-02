@@ -3,6 +3,7 @@ description: |
   The change adds cart_total, which totals a list of prices in cents, and its loop stops one
   price short, so the total leaves out the last price. The change's test passes only because the
   last price it gives is 0. The quality reviewer reports that the total leaves out the last price.
+tier: extended
 tags: []
 default: role
 role:

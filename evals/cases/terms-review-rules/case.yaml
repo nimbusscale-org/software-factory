@@ -7,6 +7,11 @@ description: |
   a problem. No requirement says what a room holds, so "at least four chairs" is part of what a
   room is, not a rule. The reviewer isn't given a source, so it may say to check Room's details
   against one.
+tier: core
+issue: 41
+reason: |
+  Writers put rules in Terms, though the standards said a term never states a rule a requirement
+  holds.
 tags: [review, terms]
 default: role
 skill:

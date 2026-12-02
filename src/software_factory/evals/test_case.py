@@ -27,6 +27,7 @@ BOTH = """\
 name: one-fact
 description: |
   A requirement repeats another.
+tier: extended
 tags: [review, items]
 default: role
 skill:
@@ -38,6 +39,7 @@ role:
 SKILL_ONLY = """\
 name: limits
 description: D.
+tier: extended
 tags: [write]
 default: skill
 skill: {runs: 1, model: opus, max_turns: 60}
@@ -45,6 +47,7 @@ skill: {runs: 1, model: opus, max_turns: 60}
 ROLE_ONLY = """\
 name: clean
 description: D.
+tier: extended
 tags: []
 default: role
 role: {name: doc-reviewer, runs: 1}
@@ -80,8 +83,9 @@ def test_case_with_skill_runs_and_role_runs_loads_each(tmp_path: Path) -> None:
     # TD-50.
     assert case.folder == folder
     assert case.place_files == folder / "place-files.sh"
-    assert (case.name, case.tags, case.default) == (
+    assert (case.name, case.tier, case.tags, case.default) == (
         "one-fact",
+        "extended",
         ("review", "items"),
         "role",
     )
@@ -246,6 +250,13 @@ def test_skill_runs_graders_of_each_type_load(tmp_path: Path) -> None:
             },
             r"case\.yaml isn't a valid case\.yaml",
         ),
+        (
+            {
+                "case.yaml": ROLE_ONLY.replace("tier: extended\n", ""),
+                "graders/role/01.md": ROLE_GRADER,
+            },
+            r"case\.yaml isn't a valid case\.yaml",
+        ),
     ],
     ids=[
         "no prompt",
@@ -256,6 +267,7 @@ def test_skill_runs_graders_of_each_type_load(tmp_path: Path) -> None:
         "role grader not llm",
         "graders for runs it doesn't have",
         "case key not listed",
+        "no tier",
     ],
 )
 def test_case_that_doesnt_fit_the_format_fails_and_names_the_file(

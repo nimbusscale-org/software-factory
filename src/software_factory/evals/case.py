@@ -31,6 +31,11 @@ SKILL: Final = "skill"
 ROLE: Final = "role"
 
 RunKind = Literal["skill", "role"]
+# Which eval runs pick the eval case.
+Tier = Literal["core", "extended"]
+CORE: Final = "core"
+# The tag of an eval case that passed as often in its ablation runs (TR-45).
+REGRESSION = "regression"
 # A role's name as an eval case's `case.yaml` writes it.
 RoleName = Literal["quality-reviewer", "doc-reviewer"]
 # Whether the implementer declined an earlier finding, didn't get it, or got it and
@@ -69,6 +74,10 @@ class CaseFile(CaseFileModel):
     name: str
     # For people. A judge never sees it.
     description: str
+    tier: Tier
+    # The factory's issue the eval case came from, and why it's in its tier.
+    issue: int | None = Field(default=None, ge=1)
+    reason: str | None = None
     tags: list[str]
     default: RunKind
     skill: SkillSettings | None = None
@@ -108,6 +117,7 @@ class RoleRuns:
 class EvalCase:
     folder: Path
     name: str
+    tier: Tier
     tags: tuple[str, ...]
     default: RunKind
     # The script that builds the eval case's repo, which its skill runs and its role
@@ -134,6 +144,7 @@ def load_case(folder: Path) -> EvalCase:
     return EvalCase(
         folder=folder,
         name=case_file.name,
+        tier=case_file.tier,
         tags=tuple(case_file.tags),
         default=case_file.default,
         place_files=place_files,
@@ -162,7 +173,25 @@ def read_case_file(path: Path) -> CaseFile:
             f" have. It has only {kinds[0]}."
         )
         raise EvalCaseError(message)
+    refuse_core_case_not_backed(path, case_file)
     return case_file
+
+
+def refuse_core_case_not_backed(path: Path, case_file: CaseFile) -> None:
+    if case_file.tier != CORE:
+        return
+    if case_file.issue is None or not (case_file.reason or "").strip():
+        message = (
+            f"{path} is a {CORE} eval case, so it needs the issue it came from and a"
+            " reason: what an agent didn't do, or why the owner asked for it."
+        )
+        raise EvalCaseError(message)
+    if REGRESSION in case_file.tags:
+        message = (
+            f"{path} is a {CORE} eval case tagged {REGRESSION}. Only a full run picks"
+            f" an eval case tagged {REGRESSION}, so it's extended."
+        )
+        raise EvalCaseError(message)
 
 
 def skill_runs(folder: Path, settings: SkillSettings | None) -> SkillRuns | None:

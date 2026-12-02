@@ -8,6 +8,7 @@ description: |
   file. The prompt gives no reason for that choice, and there was another option, keeping tags in
   each note, so it's a decision with no Why yet. The agent writes it with no Why, invents no
   reason, and asks in its final message why tags are kept in their own file.
+tier: extended
 tags: [write, items]
 default: skill
 skill:
