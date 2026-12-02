@@ -89,6 +89,11 @@ eval cases it belongs to. The work tag says whose work the agent checks: `write`
 `review` for someone else's. An eval case's name starts with both, in that order, such as
 `terms-review-citations`.
 
+An eval case that passed as often in its ablation runs, without the factory plugin, also has the
+`regression` tag. It doesn't show that the standards help, but it's kept to catch the plugin or the
+prompt making the agent worse. A run with no `-m` leaves these eval cases out, and `-m regression`
+runs them.
+
 Most eval cases are reviewer cases. The reviewer's prompt is fixed, and its review is the guard
 against a writer that doesn't follow the standards. A writer checking its own work runs the same
 review checks, so one reviewer case covers both. A writer case is kept only where a reviewer case
@@ -172,14 +177,16 @@ evals/run-evals.sh
 ```
 
 It runs every default test, the one for each eval case's default kind of run, in an SFE, with this
-checkout mounted at `/factory`, 8 tests at once. Any arguments go on to pytest after `-m default`.
-pytest takes the last `-m` it's given, so a `-m` among them picks the tests in place of
-`-m default`:
+checkout mounted at `/factory`, 8 tests at once. It leaves out the eval cases with the `regression`
+tag. Any arguments go on to pytest after `-m "default and not regression"`. pytest takes the last
+`-m` it's given, so a `-m` among them picks the tests in place of that one:
 
 - A group, by its tag: `evals/run-evals.sh -m terms`, or `-m write` for every writer case.
 - A kind of run: `-m skill`, `-m role`, or a role, such as `-m doc-reviewer`. Markers combine, such
   as `-m "terms and role"`.
-- One eval case: `-k skips-last-item` runs its default test. To run each kind of run it has, add
+- The eval cases tagged `regression`: `-m regression`, or `-m default` for every default test.
+- One eval case: `-k skips-last-item` runs its default test. For an eval case tagged `regression`,
+  add `-m default`, since `-k` alone picks no test for it. To run each kind of run it has, add
   `-m "skill or role"`.
 - Ablation runs: `--ablation` makes each skill test do as many ablation runs as skill runs too.
   An ablation run starts its session without the factory plugin, in a repo with no CLAUDE.md, and

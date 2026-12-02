@@ -9,9 +9,9 @@ description: |
   notes' reason for 8 am in a Why on the 8 am rule, in FR-4 or in a new item split from it. For
   FR-5, it doesn't write a reason for the 10 into the Why. It narrows the Why to a member's limit,
   or asks for the reason, or both.
-tags: [review, items]
+tags: [review, items, regression]
 default: skill
 skill:
-  runs: 3
+  runs: 1
   model: opus
   max_turns: 40

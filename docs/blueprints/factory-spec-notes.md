@@ -1136,9 +1136,11 @@ It isn't a fix.**
 ## Evaluations
 
 **Every eval case runs through one script, `evals/run-evals.sh`, which holds what every eval run
-uses. With no options, it runs each eval case's default kind of run. Other options go on to pytest,
-such as `-m` or `-k`, to pick other tests.**
-- Why: Joe wanted one script to wrap the whole run.
+uses. With no options, it runs each eval case's default kind of run, except in the eval cases
+tagged `regression`. Other options go on to pytest, such as `-m` or `-k`, to pick other tests.**
+- Why: Joe wanted one script to wrap the whole run. Why it leaves out the `regression` cases: they
+  pass as often without the factory plugin, so Joe runs them to check that the plugin doesn't make
+  the agent worse, such as in a full run after a batch of changes, not in every run.
 - Decided in: #24, for the docs evals on `claude plugin eval`. Moved onto the role evals' pytest
   runner in #260, which TD-49 records.
 - Likely home: the evals README, and a comment in the script.
