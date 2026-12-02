@@ -224,7 +224,7 @@ change means it didn't do the work.
 *Why:* a shorter list of tools means fewer choices for the agent, so it's less likely to be
 confused, and it can't use a tool it doesn't need.
 
-**TD-26.** Every role gets all of the factory standards. This meets TR-21 and TR-22.
+**TD-26.** Every role gets all of the factory standards. This meets TR-21, TR-22 and TR-50.
 
 *Why:* reading the standards and comparing its work against them helps a role's consistency and
 quality, and nothing so far shows that having all of them hurts. Each role's prompt says which ones
@@ -304,13 +304,13 @@ was raised, whatever reviewer raises it. Which reviewer checks what is then a ma
 finding labels each one looks for, so a check can move from one reviewer to another, or to a new
 reviewer, without changing what its finding label means.
 
-**TD-34.** The review rubric, which defines the finding labels and how a reviewer picks one, is
-part of each reviewer's prompt and of the fact checker's, not of the factory standards. This meets
-FR-82 and FR-111.
+**TD-34.** The review rubric, which defines the finding labels and how a reviewer or the fact
+checker picks one, is part of each reviewer's prompt and of the fact checker's, not of the factory
+standards. This meets FR-82 and FR-111.
 
 *Why:* the factory standards are in the factory plugin for the agents in people's sessions too,
-and those agents never label or mark findings. A reviewer can also skip a file its prompt tells it
-to read, but it can't skip text in its prompt.
+and those agents never label or mark findings. A role can also skip a file its prompt tells it to
+read, but it can't skip text in its prompt.
 
 **TD-58.** The fact checker is a role of its own, not a step in a reviewer's task. This meets
 FR-110.
@@ -321,7 +321,8 @@ outside the repo, so it can read what a reviewer can't.
 
 **TR-50.** The fact checker shall have access only to the body of the run's issue, the docs and
 code as they stand when the round starts, the round's review diff, the findings it checks, the
-factory standards, the project's issues, and the web through web search and web fetch.
+names of the run's acceptance test files, the factory standards, the project's issues, and the web
+through web search and web fetch.
 
 *Why:* the author's reasons sway a check as they sway a review (TR-21), so the fact checker doesn't
 see them either. The facts it checks are outside the repo, so it also reads the project's issues
@@ -342,12 +343,10 @@ environment to run.
 shall abort.
 
 **TD-60.** The fact checker reads the project's issues through the issue tool, which runs in the
-workflow's process. Given an issue's number, it hands back the issue's state, title, body,
-comments, parent issue and sub-issues. This meets TR-50 and AD-7.
+workflow's process. This meets TR-50 and AD-7.
 
 *Why:* the factory's GitHub token then never reaches the fact checker's Linux user (TD-32). Reading
-GitHub's web pages without a token would work only for a public repo. An issue's number is enough,
-since a finding to check says where to check, such as the issue whose comments hold a decision.
+GitHub's web pages without a token would work only for a public repo.
 
 **TR-10.** The findings from earlier rounds that a reviewer gets shall say of each declined finding
 that it was declined, with no reason.
@@ -463,7 +462,7 @@ version ends in `-local`. This meets FR-92.
 code it ran. FR-45 keeps those changes.
 
 **TD-32.** Each role runs as a Linux user of its own in the SFE, and the workflow as another. This
-meets AD-7, TR-21 and TR-22.
+meets AD-7, TR-21, TR-22 and TR-50.
 
 *Why:* a role's shell can run any command its tool permissions allow. The operating system's file
 and process permissions are what stop it reading or changing what isn't its own, such as the

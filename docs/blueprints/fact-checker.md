@@ -49,23 +49,24 @@ behind it yet.
 - **The result schema.** `FactCheckerResult`, a `ResultModel` whose fields are all required
   (CS-8): `status` (`"done"` or `"stopped"`), `reason`, `settled` and `still_open`.
   - Each item in `settled` has `finding_id`, `label`, `label_reason`, `mark` and `evidence`. The
-    mark is `"important"`, `"pre_existing"`, `"nit"` or `"dropped"`. `label_reason` says why the
-    label fits and whether the change caused the problem. `evidence` says what the fact checker ran
+    mark is `"important"`, `"pre_existing"`, `"nit"`, `"to_check"` or `"dropped"`. `label_reason` says why the
+    label fits and whether the change caused the problem. The mark is `"to_check"` only for a
+    real problem in an acceptance test file, which stays a finding to check (FR-111, FR-71). `evidence` says what the fact checker ran
     or read, such as a command or an issue or a URL, and what that showed, quoted.
   - Each item in `still_open` has `finding_id`, `tried`, `why_open` and `what_to_check`.
 - **Checking the result against the findings it was given.** Each finding the fact checker was
   given is in exactly one of the two lists, and no other ID is. A result that breaks this doesn't
   fit the role's task, so the role's job aborts (TR-30).
 - **Applying it to the round's findings.** A function takes the round's numbered findings and the
-  result, and hands back the findings with each settled one's new label and mark in place of its
-  mark as a finding to check (FR-113). A finding it dropped leaves the round's findings, and is
-  kept for the comment (FR-115) and the run folder. Each settled finding keeps the fact checker's
-  evidence, for FR-114.
-- **Showing the evidence.** Wherever the workflow gives or lists a finding the fact checker marked
-  or dropped, the evidence goes with it (FR-114): the implementer's message, the findings the
-  review command prints, and the lists on the PR's comment. The PR's comment gets a list of each
-  finding the fact checker marked important or dropped (FR-115). The comment code is shared by a
-  run and the review command, so both get it.
+  result. It hands back the findings with each settled one counted as its review reported it with
+  the fact checker's label and mark, and each dropped one counted as that review's dropped
+  candidate (FR-113). Each settled finding keeps the fact checker's evidence, for FR-114 and
+  FR-118, and a dropped one is kept for the comment (FR-115) and the run folder.
+- **Showing the evidence.** The implementer's message and the findings the review command prints
+  give the evidence with each finding the fact checker marked (FR-114). The PR's comment gets a
+  list of each finding the fact checker marked or dropped, with the label it gave (FR-115), and
+  each list on the comment gives the evidence with such a finding (FR-118). The comment code is
+  shared by a run and the review command, so both get it.
 - **The run folder and the turn cap.** The run folder's list of reviews gets an entry for each
   check, with what the fact checker handed back (FR-63). `fact_checker` goes in
   `[settings.turn_caps]` in `src/software_factory/factory.toml`, with a default of 100, and in
@@ -84,7 +85,9 @@ The tool the fact checker reads the project's issues with (TD-60).
 - **The issue tool.** Its one input is the issue's number (CS-8). It reads the issue in the
   project's repo through the workflow's GitHub client, and hands back the issue's state, title,
   body, comments, parent issue and sub-issues. A parent or sub-issue is given by its number, title
-  and state, so the fact checker reads one with another call when it needs it.
+  and state, so the fact checker reads one with another call when it needs it. An issue's number
+  is enough, since a finding to check says where to check, such as the issue whose comments hold a
+  decision.
 - **Replies.** Each reply from GitHub is checked against its schema (TR-14). A reply that doesn't
   fit aborts the job that made the request (TR-33). An issue the repo doesn't have is an answer for
   the agent, not an error, since an agent can ask for a wrong number.
@@ -108,13 +111,14 @@ end (TD-34). Its steps:
    do.
 2. **Read the findings.** The message that starts it gives each finding to check it checks, by its
    ID, with where it is, what the reviewer couldn't check, and what to check. It also gives the
-   issue's body.
+   issue's body and the names of the run's acceptance test files (TR-50).
 3. **Find out each fact** from outside the repo or by running the project's code: the issue tool,
    web search and web fetch, and the shell in its check copy. It settles a finding only with
    something it ran or read, never with an argument alone.
 4. **Label and mark each one it settles** with the rubric, as the reviewer would have with the fact
-   known. It gets the review diff with `git diff HEAD` to tell whether the change caused the
-   problem (FR-111).
+   known. A real problem in an acceptance test file stays a finding to check (FR-71). That rule is
+   in each reviewer's prompt, not in the rubric, so its prompt says it too. It gets the review diff
+   with `git diff HEAD` to tell whether the change caused the problem (FR-111).
 5. **Leave the rest open** (FR-112). That includes a fact only the project's CI, a call to Claude,
    or the owner's decision would show. It says what it tried and what the owner should check.
 
@@ -125,8 +129,11 @@ It only reads and reports. It stops as every role does when a tool it needs fail
 - **Model:** Opus (AD-8), with high effort, as the reviewers have.
 - **Tools:** Read, Glob, Grep, Bash, WebSearch, WebFetch, the standards skill, the task-list tools
   and the issue tool. No tool that edits.
-- **Permission rules:** the reviewers' denied commands, and `Bash(claude:*)`, so it can't make a
-  call to Claude (TR-50).
+- **Permission rules:** the reviewers' denied commands, and `Bash(claude:*)`. TR-50 gives it no
+  calls to Claude, and the prefix rule alone doesn't meet that, since other commands can start
+  Claude Code, such as `"$FACTORY_CLAUDE_CODE" -p` or `bash -c 'claude -p ...'`, with the token in
+  the role's environment. Find what does meet it, such as keeping the Claude token out of the
+  shell's environment, as `ROLE_ENVIRONMENT` keeps the GitHub token out.
 - **Turn cap:** `fact_checker` from phase 1.
 - **Its view file,** `src/software_factory/roles/fact-checker.view.md`, written by
   `uv run write-role-views` (CS-6).
@@ -152,8 +159,8 @@ the role yet.
   (FR-23) then work on the findings with their new marks, as FR-113's scenario shows. When the
   fact checker's job aborts, the run ends (FR-80).
 - **The run's record.** The findings the fact checker dropped, and the evidence, reach the PR's
-  comment through phase 1's code. Only the findings to check still open count for FR-29, FR-76 and
-  FR-104.
+  comment through phase 1's code. Only the findings to check still open count for FR-29, FR-30,
+  FR-76 and FR-104 (FR-113).
 - **The reviewers' prompts.** The review rubric's V1 says the implementer doesn't get the finding,
   and the owner checks it. It now says the fact checker checks it first, and the owner gets it when
   the fact checker can't settle it. Change the rubric, and each reviewer's prompt that says the
@@ -193,8 +200,9 @@ One eval case with a role run of the fact checker, which the owner asked for, so
     `make --question` runs none of a target's recipes. The target has a recipe line that starts with
     `+`, which `make --question` still runs. The change added the comment, so the finding is
     important.
-  - **One it leaves open.** Its fact only a call to Claude would show, such as whether two runs on
-    one token at the same time go past the token's rate limit.
+  - **One it leaves open.** Its fact only a call to Claude would show, and no web page could, such
+    as whether the model, given a prompt the change adds, writes its answer in the shape the
+    change's parser reads.
 - **The README.** A row for it under "Role run cases" in `evals/README.md`.
 
 The web is left out, since an eval can't replace web search and web fetch, and what they find can

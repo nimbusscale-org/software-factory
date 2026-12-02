@@ -52,8 +52,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Review command.** The factory's command that runs the reviewers' jobs on an existing PR, one
   made outside the factory.
 - **Reviewer.** The quality reviewer or the doc reviewer.
-- **Round.** Each reviewer's review of a run's work, the fact checker's check of their findings to
-  check, and any answer the implementer gives to their findings.
+- **Round.** Each reviewer's review of a run's work, any check the fact checker makes of their
+  findings, and any answer the implementer gives to their findings.
 - **Run.** The factory's work on one issue, from its start to its end. Its phases, in order, are
   the admission phase and the implementation phase.
 - **Run branch.** The git branch that holds a run's work.
@@ -182,24 +182,31 @@ reviewer doesn't have can find out many such facts, such as by reading an issue 
 service's docs, or by running the project's code.
 
 **FR-111.** When the fact checker finds out the fact a finding to check turns on, the fact checker
-shall mark the finding, or make it a dropped candidate, as FR-82 has a reviewer do with that fact
-known.
+shall mark the finding, or make it a dropped candidate, as FR-82 and FR-71 have a reviewer do with
+that fact known.
 
 **FR-112.** When the fact checker can't find out the fact a finding to check turns on, the fact
 checker shall leave it a finding to check.
 
-**FR-113.** When the fact checker marks a finding to check, the finding shall have that mark in
-place of its mark as a finding to check.
+**FR-113.** When the fact checker marks a finding to check, or makes it a dropped candidate, the
+factory shall count the finding as its review reported it with that mark, or as that review's
+dropped candidate, not as a finding to check.
 
 *Scenario:* Given a run with 2 rounds, where the only finding in round 1 is a finding to check,
 when the fact checker marks it important, then the implementer gets it, and round 2 starts.
 
-**FR-114.** When a finding the fact checker marked or dropped is given to the implementer, printed
-by the review command or listed in a comment, the finding shall come with what the fact checker ran
-or read to find out the fact, and what that showed.
+**FR-114.** When a finding the fact checker marked is given to the implementer or printed by the
+review command, the finding shall come with what the fact checker ran or read to find out the fact,
+and what that showed.
 
-*Why:* the owner can then check the fact checker's call. The implementer, or the PR's author, sees
-what the fact checker found, not only the reviewer's doubt.
+*Why:* the implementer, or the PR's author, sees what the fact checker found, not only the
+reviewer's doubt.
+
+**FR-118.** When a comment the factory posts lists a finding the fact checker marked or made a
+dropped candidate, the comment shall give with it what the fact checker ran or read to find out the
+fact, and what that showed.
+
+*Why:* the owner can then check the fact checker's call.
 
 **FR-23.** When a review in a round reports an important finding, the factory shall give the
 implementer only the round's important findings and nits, not its pre-existing findings.
@@ -363,7 +370,8 @@ wrong, with the implementer's reason.
 implementer didn't get.
 
 **FR-115.** The comment on a run's PR (FR-89), and the comment that FR-49 calls for, shall each
-list each finding the fact checker marked important or made a dropped candidate.
+list each finding the fact checker marked or made a dropped candidate, with the finding label the
+fact checker gave it.
 
 *Why:* the owner can then check each such call.
 
