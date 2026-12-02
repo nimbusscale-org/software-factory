@@ -1,8 +1,8 @@
 # Status
 
-Last run: 2026-12-02, with the standards loaded from the factory plugin. It passed 2 of 3. Over
-this run, the baseline and an earlier run cut short by the account's usage limit,
-`03-fr18-guess-is-a-problem` held in 7 of 8 runs. Without the plugin, it passed 0 of 3.
+Last run: 2026-12-02, with the standards loaded from the factory plugin. It passed 3 of 3, and
+the run before it, with the same graders, passed 2 of 3. Over every run that day,
+`03-fr18-guess-is-a-problem` held in 10 of 11. Without the plugin, it passed 0 of 3 in each run.
 
 ## Known failure
 
