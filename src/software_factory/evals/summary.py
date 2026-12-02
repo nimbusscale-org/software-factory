@@ -100,8 +100,8 @@ class RoleCaseRecord(SummaryModel):
     kind: Literal["role"] = "role"
     name: str
     role: str
-    # How many role runs the eval run asked for, so a run whose test failed before it
-    # added itself counts as a run that didn't pass.
+    # How many role runs the eval run picked, so a picked run that never added itself
+    # to the summary counts as a run that didn't pass.
     runs: int
     # How many times the role ran on the eval case and passed every grader.
     passed_runs: int
@@ -113,8 +113,8 @@ class SkillCaseRecord(SummaryModel):
     kind: Literal["skill"] = "skill"
     name: str
     # `runs` and `passed_runs` leave out the ablation runs. `runs` and `ablation_runs`
-    # are how many the eval run asked for, so a run whose test failed before it added
-    # itself counts as a run that didn't pass.
+    # are how many the eval run picked, so a picked run that never added itself to the
+    # summary counts as a run that didn't pass.
     runs: int
     passed_runs: int
     ablation_runs: int
@@ -133,7 +133,7 @@ def role_case_record(
     name: str, role: str, runs: int, role_runs: list[RoleRunRecord]
 ) -> RoleCaseRecord:
     """The record of the eval case's role runs `role_runs`, in any order, of the `runs`
-    role runs the eval run asked for."""
+    role runs the eval run picked."""
     return RoleCaseRecord(
         name=name,
         role=role,
@@ -148,7 +148,7 @@ def skill_case_record(
 ) -> SkillCaseRecord:
     """The record of the eval case's skill runs `skill_runs`, ablation runs included, in
     any order, of the `runs` skill runs that aren't ablation runs and the
-    `ablation_runs` ablation runs the eval run asked for. Meets TR-45."""
+    `ablation_runs` ablation runs the eval run picked. Meets TR-45."""
     return SkillCaseRecord(
         name=name,
         runs=runs,

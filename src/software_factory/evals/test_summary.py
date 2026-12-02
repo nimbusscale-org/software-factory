@@ -135,7 +135,7 @@ def test_run_that_never_added_itself_counts_as_not_passed(tmp_path: Path) -> Non
 
     summary = json.loads((tmp_path / "summary.json").read_text())
     [case_record] = summary["eval_cases"]
-    # TD-46: the counts are over the runs the eval run asked for, so the eval case
-    # doesn't read as passing every run.
+    # Bug: an eval case with a picked run missing from the summary read as passing
+    # every run.
     assert (case_record["runs"], case_record["passed_runs"]) == (3, 2)
     assert [r["number"] for r in case_record["role_runs"]] == [1, 3]

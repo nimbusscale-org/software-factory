@@ -63,6 +63,16 @@ def eval_tests(cases: Iterable[EvalCase], *, ablation: bool) -> list[EvalTest]:
     return tests
 
 
+def picked_runs(picked: Iterable[EvalTest], test: EvalTest, *, ablation: bool) -> int:
+    """How many of the tests `picked` are runs of `test`'s eval case and kind of run,
+    counting only ablation runs when `ablation` is true, and only the others when it's
+    false."""
+    return sum(
+        (t.case.name, t.kind, t.ablation) == (test.case.name, test.kind, ablation)
+        for t in picked
+    )
+
+
 def eval_markers(tests: Iterable[EvalTest]) -> dict[str, str]:
     """Each marker the tests have, with what it picks, for pytest to register."""
     return {name: text for test in tests for name, text in test.markers.items()}

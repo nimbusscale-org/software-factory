@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from software_factory.evals.case import ROLE, SKILL, find_cases, load_case
-from software_factory.evals.eval_tests import eval_tests
+from software_factory.evals.eval_tests import eval_tests, picked_runs
 from software_factory.evals.test_case import (
     BOTH,
     PLACE_FILES,
@@ -67,10 +67,42 @@ def test_ablation_runs_are_listed_only_when_asked_for(tmp_path: Path) -> None:
 
     tests = eval_tests([load_case(folder)], ablation=False)
 
-    # Ablation runs are listed only when --ablation asks for them, since they double
-    # the cost of the skill runs.
+    # TD-49: the eval lists ablation runs as tests only when --ablation asks for them,
+    # since they double the cost of the skill runs.
     assert not any(t.ablation for t in tests)
     assert len(tests) == 6
+
+
+def test_counts_only_the_runs_picked(tmp_path: Path) -> None:
+    folder = write_case(
+        tmp_path / "one-fact",
+        {
+            "case.yaml": BOTH,
+            "place-files.sh": PLACE_FILES,
+            "prompt.md": PROMPT,
+            "graders/skill/01-names.md": SKILL_GRADER,
+            "graders/role/01-skips.md": ROLE_GRADER,
+        },
+    )
+    tests = eval_tests([load_case(folder)], ablation=True)
+    by_id = {t.test_id: t for t in tests}
+    # As -k "skill-2 or skill-ablation" picks them.
+    picked = [
+        by_id["one-fact[skill-2]"],
+        by_id["one-fact[skill-ablation-1]"],
+        by_id["one-fact[skill-ablation-3]"],
+    ]
+    test = by_id["one-fact[skill-2]"]
+
+    counts = (
+        picked_runs(picked, test, ablation=False),
+        picked_runs(picked, test, ablation=True),
+        picked_runs(picked, by_id["one-fact[role-1]"], ablation=False),
+    )
+
+    # Bug: when -k picked only some of an eval case's runs, the summary counted the
+    # runs it left out as runs that didn't pass.
+    assert counts == (1, 2, 0)
 
 
 def collected(*args: str) -> list[str]:
