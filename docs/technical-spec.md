@@ -8,11 +8,10 @@ in the how-to doc for that setting.
 
 ## T-SEC-1. Terms
 
+- **Ablation run.** A skill run without the factory plugin.
 - **Doc check script.** The factory's script that checks a project's docs for the problems in the
   doc standards that code can find.
 - **Doc standards.** The rules a project's docs are written and checked by.
-- **Docs eval.** An eval of the factory standards, in a Claude Code session with the factory
-  plugin.
 - **Eval.** A set of eval cases that check how an agent does a task, and the code that runs them.
 - **Eval case.** One task an eval gives an agent: the repo the agent works in, and the graders for
   what it does.
@@ -23,10 +22,11 @@ in the how-to doc for that setting.
 - **Review copy.** The copy of the reviewed work that a reviewer works in.
 - **Review diff.** The part of the reviewed work that the reviewers review (TR-3, TR-4, TR-25).
 - **Role.** An agent that the workflow starts to do one task in a run or in the review command, or
-  that a role eval starts to do that task.
-- **Role eval.** An eval of one role.
-- **SFE.** The container a run, a use of the review command, or a role eval happens in.
-- **Twin.** A role eval case made from a docs eval case.
+  that an eval starts in a role run to do that task.
+- **Role run.** One time an eval has a role do an eval case's task.
+- **SFE.** The container a run, a use of the review command, or an eval run happens in.
+- **Skill run.** One Claude Code session that an eval starts on an eval case's prompt, in the eval
+  case's repo.
 - **Workflow.** The code that carries out runs and the review command.
 - **Working copy.** The checkout of the project's repo that a run works in.
 
@@ -478,9 +478,8 @@ body of the run's issue, or no issue's body when the PR closes no issue or more 
 
 ## T-SEC-11. Evals
 
-**TR-38.** When a role eval runs an eval case, the role eval shall run the role as a run does, with
-the role's own model, effort, prompt, tools, permission rules, turn cap and result schema, in the
-SFE.
+**TR-38.** When an eval does a role run, the eval shall run the role as a run does, with the role's
+own model, effort, prompt, tools, permission rules, turn cap and result schema, in the SFE.
 
 *Why:* a change to any part of a role can change how it does its task, so the eval checks the role
 as a whole.
@@ -505,34 +504,56 @@ a wrong verdict.
 **TR-42.** When an eval runs an eval case, the eval shall decide whether each of the eval case's
 graders holds.
 
-**TD-36.** The role evals are pytest tests with the factory's own judge code, and use no eval
-framework. This meets TR-38 and TR-42.
+**TR-43.** Where a skill run isn't an ablation run, the eval shall start the skill run's session with
+the factory plugin, as a person's session in a project gets it.
+
+*Why:* a skill run checks the factory standards as a person's session gets them (AD-14).
+
+**TR-44.** When an eval does a skill run, the eval shall start the skill run's session with the
+CLAUDE.md in the eval case's repo, as a person's session in that repo loads it.
+
+*Why:* the CLAUDE.md is what tells a person's session to load the factory standards, so a skill run
+checks that the session does.
+
+**TR-45.** Where an eval run includes ablation runs, the eval shall record, for each eval case with
+skill runs, how many of its skill runs passed and how many of its ablation runs passed.
+
+*Why:* an eval case that passes as often without the factory plugin isn't testing the factory
+standards.
+
+**TD-49.** The eval is pytest tests with the factory's own judge code, and uses no eval framework,
+`claude plugin eval` included. This meets TR-38, TR-41 and TR-42.
 
 *Why:* a role's model calls happen in the Claude Code process that the Agent SDK starts in the SFE,
 where an eval framework such as Inspect AI or DeepEval can't see them. That rules out what those
 frameworks are for, such as tracing an agent's model calls and adding up their cost. What's left is
 running each eval case, asking a judge about each grader and saving the records, which is little
 code on top of pytest. Neither framework compares two eval runs by itself: Inspect AI leaves it to
-the user's own code, and DeepEval to a paid service.
+the user's own code, and DeepEval to a paid service. `claude plugin eval` doesn't record a judge's
+reason (TR-41), and next to it, two runners would each pick eval cases and keep results.
 
-**TD-37.** A role eval case has the files a docs eval case has, with the role's input, such as the
-commits a reviewer reviews, in place of the text that tells a docs eval case's agent what to do.
-This meets TR-38.
+**TD-50.** An eval case is one folder, with skill runs, role runs or both, which all use the repo
+the eval case's own script builds. A skill run gets the eval case's prompt, and a role run gets the
+role's input, such as the commits a reviewer reviews. This meets TR-38 and TR-42.
 
-*Why:* a role's prompt is fixed, so the eval case gives it only its input. Whoever writes eval cases
-learns one format.
+*Why:* a fix to an eval case's repo then reaches both kinds of run, and whoever writes eval cases
+learns one format. A role's prompt is fixed, so a role run gets only the role's input.
 
-**TD-38.** A twin builds its repo from its docs eval case's files, not from a copy of them. This
-meets TR-38.
+**TD-51.** An eval case's skill runs and its role runs each have graders of their own. This meets
+TR-42.
 
-*Why:* a fix to the docs eval case then reaches its twin.
+*Why:* a skill run's graders are about the session's reply, the tools it called or a file it wrote,
+and a role run's are about the role's result. Only a role's prompt and result schema ask for a
+finding label, so only a role run's graders can check one.
 
-**TD-47.** A twin has graders of its own. This meets TR-42.
+**TD-54.** A skill run's session runs in the SFE, as the implementer's user. This meets TR-43 and
+TR-44.
 
-*Why:* a docs eval case checks whether an agent finds a problem with the factory standards. Only a
-role's prompt and result schema ask for a finding label, so only a role eval case can check one.
+*Why:* one eval run then does both kinds of run, in one place. The session's shell can run any
+command, so the implementer's user keeps it from what TD-32 keeps a role from, such as the GitHub
+token in the eval's process.
 
-**TD-39.** A role eval case's repo is a small repo that the eval case's own script builds, with the
+**TD-39.** An eval case's repo is a small repo that the eval case's own script builds, with the
 problems planted in it, not a clone of another project's repo. This meets TR-38.
 
 *Why:* a clone ties the factory's evals to a project the factory doesn't own, and needs that project
@@ -542,15 +563,26 @@ at a set commit with its dependencies installed.
 
 *Why:* Anthropic's guide for `claude plugin eval` recommends a judge of Sonnet's class.
 
-**TD-41.** The role evals call each judge through the Agent SDK, with no tools. This meets TR-42.
+**TD-41.** The eval calls each judge through the Agent SDK, with no tools. This meets TR-42.
 
 *Why:* the Agent SDK runs Claude Code, so the judges use the owner's subscription, as the roles do
-(AD-1). A judge needs no tools, since TD-42 gives it everything it decides on.
+(AD-1). A judge needs no tools, since TD-42 and TD-52 give it everything it decides on.
 
-**TD-42.** A role eval's judge sees a grader and the role's result, and not the transcript. This
+**TD-42.** A role run's judge sees a grader and the role's result, and not the transcript. This
 meets TR-42.
 
-*Why:* a role eval case's graders are written about what the role reports.
+*Why:* a role run's graders are written about what the role reports.
+
+**TD-52.** A skill run's judge sees a grader and the session's last message, or a file in the eval
+case's repo as the session left it, whichever the grader names, and not the transcript. This meets
+TR-42.
+
+*Why:* a reviewer's findings are in its reply, and a writer's work is in the files it wrote.
+
+**TD-53.** A grader on the tools a skill run's session called, or on a pattern in its last message
+or in a file, is checked by code, with no judge. This meets TR-42.
+
+*Why:* a code check costs no model call.
 
 **TD-43.** Whether a grader holds comes from most of several judge verdicts. This meets TR-42.
 
@@ -575,9 +607,9 @@ checkout had changes not committed. This meets TR-40.
 eval run from a checkout may use changes not committed, so its commit alone may not name the code
 it ran.
 
-**TD-46.** A role eval's summary holds, for each time the role ran on an eval case, the role's
-result, each grader as it was worded, and each judge's verdict and reason. This meets TR-39 and
-TR-41.
+**TD-46.** An eval run's summary holds the role's result for each role run, and the session's last
+message and each file a judge read for each skill run. For each of them, it holds each grader as it
+was worded, whether it held, and each judge's verdict and reason. This meets TR-39 and TR-41.
 
-*Why:* with the role's result kept, a new or reworded grader can be tried on earlier records by
+*Why:* with what the judges read kept, a new or reworded grader can be tried on earlier records by
 running only the judges. The grader's wording keeps the summary readable after a grader changes.
