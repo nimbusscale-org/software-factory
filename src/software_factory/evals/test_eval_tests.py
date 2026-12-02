@@ -3,10 +3,13 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from software_factory.evals.case import SKILL, find_cases, load_case
+import pytest
+
+from software_factory.evals.case import ROLE, SKILL, find_cases, load_case
+from software_factory.evals.errors import EvalCaseError
 from software_factory.evals.eval_run import EvalServices
 from software_factory.evals.eval_tests import EvalTest, eval_tests, run_eval_test
-from software_factory.evals.summary import SkillCaseRecord
+from software_factory.evals.summary import RoleCaseRecord, SkillCaseRecord
 from software_factory.evals.test_case import (
     BOTH,
     PLACE_FILES,
@@ -16,7 +19,7 @@ from software_factory.evals.test_case import (
     SKILL_ONLY,
     write_case,
 )
-from software_factory.evals.test_eval_run import FakeJudges
+from software_factory.evals.test_eval_run import FakeJudges, skips_case
 from software_factory.evals.test_skill_run import (
     FakeSessions,
     write_limits_case,
@@ -24,6 +27,7 @@ from software_factory.evals.test_skill_run import (
 )
 from software_factory.evals.test_summary import START, read_summary
 from software_factory.fake_role_users import FAKE_ROLE_USERS
+from software_factory.roles.fake_agent_sdk import FakeQuery
 
 if TYPE_CHECKING:
     from software_factory.evals.case import EvalCase, RunKind
@@ -95,8 +99,8 @@ def test_ablation_runs_test_passes_when_a_grader_doesnt_hold(tmp_path: Path) -> 
     def run(test: EvalTest) -> str | None:
         return asyncio.run(run_eval_test(test, services, folder, START))
 
-    ablation_failure = run(EvalTest(case, SKILL, 1, ablation=True, ablation_runs=1))
-    skill_failure = run(EvalTest(case, SKILL, 1, ablation_runs=1))
+    ablation_failure = run(EvalTest(case, SKILL, 1, ablation=True))
+    skill_failure = run(EvalTest(case, SKILL, 1))
 
     [record] = read_summary(folder).eval_cases
     assert isinstance(record, SkillCaseRecord)
@@ -108,6 +112,32 @@ def test_ablation_runs_test_passes_when_a_grader_doesnt_hold(tmp_path: Path) -> 
     assert (record.ablation_runs, record.passed_ablation_runs) == (1, 0)
     # TR-42: an ablation run's test passes whatever its graders say.
     assert ablation_failure is None
+
+
+def test_run_whose_test_raises_counts_as_not_passed(tmp_path: Path) -> None:
+    case = skips_case(tmp_path)
+    case.place_files.write_text("echo 'no repo here'\nexit 1\n")
+    services = EvalServices(
+        role_query=FakeQuery([]),
+        judge_query=FakeJudges({}),
+        session_query=FakeQuery([]),
+        transcripts=tmp_path / "transcripts",
+        role_users=FAKE_ROLE_USERS,
+    )
+    folder = tmp_path / "run"
+    folder.mkdir()
+
+    with pytest.raises(EvalCaseError, match="no repo here"):
+        asyncio.run(run_eval_test(EvalTest(case, ROLE, 1), services, folder, START))
+
+    [record] = read_summary(folder).eval_cases
+    assert isinstance(record, RoleCaseRecord)
+    [role_run] = record.role_runs
+    # Bug: a run whose test raised before it kept its run was left out of its eval
+    # case's record, so the record could read as a full pass.
+    assert (record.runs, record.passed_runs) == (1, 0)
+    assert role_run.role_error is not None
+    assert "EvalCaseError" in role_run.role_error
 
 
 def collected(*args: str) -> list[str]:

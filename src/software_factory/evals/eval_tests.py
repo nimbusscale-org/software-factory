@@ -11,6 +11,8 @@ from software_factory.evals.summary import (
     SUMMARY_FILE,
     FinishedRoleRun,
     FinishedSkillRun,
+    RoleRunRecord,
+    SkillRunRecord,
     add_run,
 )
 
@@ -34,9 +36,6 @@ class EvalTest:
     # counted apart from its other skill runs.
     number: int
     ablation: bool = False
-    # How many ablation runs the eval run does of the eval case: as many as its skill
-    # runs with --ablation, and none without.
-    ablation_runs: int = 0
 
     @property
     def test_id(self) -> str:
@@ -64,15 +63,9 @@ def eval_tests(cases: Iterable[EvalCase], *, ablation: bool) -> list[EvalTest]:
     for case in cases:
         if case.skill is not None:
             numbers = range(1, case.skill.runs + 1)
-            ablation_runs = case.skill.runs if ablation else 0
-            tests += [
-                EvalTest(case, SKILL, n, ablation_runs=ablation_runs) for n in numbers
-            ]
+            tests += [EvalTest(case, SKILL, n) for n in numbers]
             if ablation:
-                tests += [
-                    EvalTest(case, SKILL, n, ablation=True, ablation_runs=ablation_runs)
-                    for n in numbers
-                ]
+                tests += [EvalTest(case, SKILL, n, ablation=True) for n in numbers]
         if case.role is not None:
             tests += [EvalTest(case, ROLE, n) for n in range(1, case.role.runs + 1)]
     return tests
@@ -89,46 +82,68 @@ async def run_eval_test(
     """Does the test's run, and adds it to its eval case's record in the summary in
     `folder`, which starts from `start`. Returns why the test fails, or None when it
     passes."""
-    case = test.case
-    if test.kind == ROLE:
-        role = role_runs(case)
-        run = await run_role_run(case, role, test.number, services)
-        add_run(
-            folder,
-            start,
-            FinishedRoleRun(
-                case.name,
-                role.reviewer.name,
-                test.number,
-                role_model(role),
-                run,
-                runs=role.runs,
-            ),
-        )
-        passed = run.passed
-    else:
-        skill = skill_runs(case)
-        skill_run = await run_skill_run(
-            case, test.number, services, ablation=test.ablation
-        )
-        add_run(
-            folder,
-            start,
-            FinishedSkillRun(
-                case.name,
-                test.number,
-                skill.model,
-                skill_run,
-                runs=skill.runs,
-                ablation_runs=test.ablation_runs,
-            ),
-        )
-        passed = skill_run.passed
+    try:
+        record = await do_run(test, services)
+    except Exception as error:
+        # So the record counts a run whose test raised as one that didn't pass.
+        add_run(folder, start, finished(test, failed_run(test, error)))
+        raise
+    add_run(folder, start, finished(test, record))
     # TR-42. An ablation run's test passes whatever its graders say, since an ablation
     # run only shows whether the eval case tests the factory standards (TR-45).
-    if passed or test.ablation:
+    if record.passed or test.ablation:
         return None
     return f"The run didn't pass every grader. See the eval run's {SUMMARY_FILE}."
+
+
+async def do_run(
+    test: EvalTest, services: EvalServices
+) -> RoleRunRecord | SkillRunRecord:
+    case = test.case
+    if test.kind == ROLE:
+        return await run_role_run(case, role_runs(case), test.number, services)
+    return await run_skill_run(case, test.number, services, ablation=test.ablation)
+
+
+def failed_run(test: EvalTest, error: Exception) -> RoleRunRecord | SkillRunRecord:
+    """The record of the test's run when its test raised `error` before the run had a
+    record of its own."""
+    reason = f"The run's test raised {type(error).__name__}: {error}"
+    if test.kind == ROLE:
+        return RoleRunRecord(
+            passed=False,
+            role_cost_usd=None,
+            judge_cost_usd=0.0,
+            role_turns=None,
+            role_duration_ms=None,
+            role_error=reason,
+            role_result=None,
+            graders=[],
+        )
+    return SkillRunRecord(
+        passed=False,
+        ablation=test.ablation,
+        session_cost_usd=None,
+        session_turns=None,
+        session_duration_ms=None,
+        judge_cost_usd=0.0,
+        session_error=reason,
+        last_message=None,
+        files={},
+        graders=[],
+    )
+
+
+def finished(
+    test: EvalTest, record: RoleRunRecord | SkillRunRecord
+) -> FinishedRoleRun | FinishedSkillRun:
+    case = test.case
+    if isinstance(record, RoleRunRecord):
+        role = role_runs(case)
+        return FinishedRoleRun(
+            case.name, role.reviewer.name, test.number, role_model(role), record
+        )
+    return FinishedSkillRun(case.name, test.number, skill_runs(case).model, record)
 
 
 def role_runs(case: EvalCase) -> RoleRuns:

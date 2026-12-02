@@ -46,15 +46,16 @@ class GraderRecord(SummaryModel):
 class RoleRunRecord(SummaryModel):
     """One time the role ran on an eval case."""
 
-    # Whether every grader held. False when the role's job aborted.
+    # Whether every grader held. False when `role_error` isn't None.
     passed: bool
     role_cost_usd: float | None
     judge_cost_usd: float
     role_turns: int | None
     # How long the role's session took, as Claude Code reports it.
     role_duration_ms: int | None
-    # Why the role's job aborted, or None when it didn't. The graders aren't judged
-    # when it aborted, so `graders` is then empty.
+    # Why the role's job aborted, or why the role run's test raised before the graders
+    # were judged, or None when neither happened. The graders aren't judged then, so
+    # `graders` is empty.
     role_error: str | None
     role_result: JsonValue
     graders: list[GraderRecord]
@@ -77,17 +78,18 @@ class SkillGraderRecord(SummaryModel):
 class SkillRunRecord(SummaryModel):
     """One skill run of an eval case."""
 
-    # Whether every grader held. False when the session failed.
+    # Whether every grader held. False when `session_error` isn't None.
     passed: bool
     ablation: bool
-    # Each of these three is None when the session sent no result message.
+    # Each of these three is None when the run has no result message from its session.
     session_cost_usd: float | None
     session_turns: int | None
     # How long the session took, as Claude Code reports it.
     session_duration_ms: int | None
     judge_cost_usd: float
-    # Why the session failed, or None when it ended with success. The graders aren't
-    # decided when it failed, so `files` and `graders` are then empty.
+    # Why the session failed, or why the skill run's test raised before the graders
+    # were decided, or None when neither happened. The graders aren't decided then, so
+    # `files` and `graders` are empty.
     session_error: str | None
     # None when the session sent no last message.
     last_message: str | None
@@ -125,32 +127,27 @@ EvalCaseRecord = Annotated[
 
 
 def role_case_record(
-    name: str, role: str, runs: int, role_runs: list[RoleRunRecord]
+    name: str, role: str, role_runs: list[RoleRunRecord]
 ) -> RoleCaseRecord:
-    """The record of an eval case's role runs. `runs` is how many its `case.yaml` asks
-    for, so a run whose test failed before it kept its run counts as one that didn't
-    pass."""
     return RoleCaseRecord(
         name=name,
         role=role,
-        runs=runs,
+        runs=len(role_runs),
         passed_runs=sum(r.passed for r in role_runs),
         role_runs=role_runs,
     )
 
 
-def skill_case_record(
-    name: str, skill_runs: list[SkillRunRecord], *, runs: int, ablation_runs: int
-) -> SkillCaseRecord:
-    """The record of an eval case's skill runs, ablation runs included. Meets TR-45.
-    `runs` and `ablation_runs` are how many the eval run asks for, as
-    `role_case_record` says."""
+def skill_case_record(name: str, skill_runs: list[SkillRunRecord]) -> SkillCaseRecord:
+    """The record of an eval case's skill runs, ablation runs included. Meets TR-45."""
+    runs = [r for r in skill_runs if not r.ablation]
+    ablation_runs = [r for r in skill_runs if r.ablation]
     return SkillCaseRecord(
         name=name,
-        runs=runs,
-        passed_runs=sum(r.passed for r in skill_runs if not r.ablation),
-        ablation_runs=ablation_runs,
-        passed_ablation_runs=sum(r.passed for r in skill_runs if r.ablation),
+        runs=len(runs),
+        passed_runs=sum(r.passed for r in runs),
+        ablation_runs=len(ablation_runs),
+        passed_ablation_runs=sum(r.passed for r in ablation_runs),
         skill_runs=skill_runs,
     )
 
@@ -200,8 +197,6 @@ class FinishedRoleRun:
     number: int
     model: str
     record: RoleRunRecord
-    # How many role runs the eval case's `case.yaml` asks for.
-    runs: int
 
     @property
     def file(self) -> Path:
@@ -212,7 +207,7 @@ class FinishedRoleRun:
         """The eval case's record, from the files of each of its role runs kept."""
         ordered = sorted(kept, key=lambda p: int(p.stem))
         runs = [RoleRunRecord.model_validate_json(read(p)) for p in ordered]
-        return role_case_record(self.case_name, self.role, self.runs, runs)
+        return role_case_record(self.case_name, self.role, runs)
 
 
 @dataclass(frozen=True)
@@ -226,10 +221,6 @@ class FinishedSkillRun:
     number: int
     model: str
     record: SkillRunRecord
-    # How many skill runs that aren't ablation runs, and how many ablation runs, the
-    # eval run asks for of the eval case.
-    runs: int
-    ablation_runs: int
 
     @property
     def file(self) -> Path:
@@ -248,9 +239,7 @@ class FinishedSkillRun:
             ),
         )
         runs = [SkillRunRecord.model_validate_json(read(p)) for p in ordered]
-        return skill_case_record(
-            self.case_name, runs, runs=self.runs, ablation_runs=self.ablation_runs
-        )
+        return skill_case_record(self.case_name, runs)
 
 
 def add_run(

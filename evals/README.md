@@ -254,6 +254,7 @@ since ablation runs don't decide whether an eval case passes. When the eval run 
 holds what TD-45 and TD-46 say, and one record for each eval case and kind of run. The record holds
 each run, in order of its number, with whether it passed and what it and its judges cost, and how
 many of the eval case's runs passed. With ablation runs, it holds how many passed each way (TR-45).
+A run whose test raised an error is kept as a run that didn't pass, with the error.
 
 ### How many runs
 

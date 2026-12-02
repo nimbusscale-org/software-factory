@@ -89,36 +89,29 @@ def test_role_runs_added_in_any_order_make_the_eval_cases_record(
         add_run(
             tmp_path,
             START,
-            FinishedRoleRun(CASE, ROLE, number, OPUS, runs[number - 1], runs=3),
+            FinishedRoleRun(CASE, ROLE, number, OPUS, runs[number - 1]),
         )
 
     summary = read_summary(tmp_path)
     # TR-42, TD-46: one record for the eval case, counted over all its runs, with its
     # runs in order of their number.
-    assert summary.eval_cases == [role_case_record(CASE, ROLE, 3, runs)]
+    assert summary.eval_cases == [role_case_record(CASE, ROLE, runs)]
     [record] = summary.eval_cases
     assert isinstance(record, RoleCaseRecord)
     assert (record.runs, record.passed_runs) == (3, 2)
     assert summary.role_models == {ROLE: OPUS}
 
 
-def test_run_whose_test_failed_before_it_was_kept_counts_as_not_passed(
-    tmp_path: Path,
-) -> None:
-    # Runs 1 and 3 of 3 pass, and run 2's test raises before it keeps its run.
-    for number in (1, 3):
-        add_run(
-            tmp_path,
-            START,
-            FinishedRoleRun(
-                CASE, ROLE, number, OPUS, role_run(number, passed=True), runs=3
-            ),
-        )
+def test_record_counts_only_the_runs_the_eval_run_did(tmp_path: Path) -> None:
+    # A -k picks role run 2 of an eval case's 3, and it passes.
+    add_run(
+        tmp_path, START, FinishedRoleRun(CASE, ROLE, 2, OPUS, role_run(2, passed=True))
+    )
 
     [record] = read_summary(tmp_path).eval_cases
-    # Bug: an eval case's record counted only the runs that were kept, so it read
-    # as a full pass when a run's test failed before it kept its run.
-    assert (record.runs, record.passed_runs) == (3, 2)
+    # Bug: a record counted each of the eval case's runs the eval run didn't do as one
+    # that didn't pass.
+    assert (record.runs, record.passed_runs) == (1, 1)
 
 
 def test_eval_cases_role_runs_and_skill_runs_keep_records_of_their_own(
@@ -127,17 +120,17 @@ def test_eval_cases_role_runs_and_skill_runs_keep_records_of_their_own(
     add_run(
         tmp_path,
         START,
-        FinishedRoleRun(CASE, ROLE, 1, OPUS, role_run(1, passed=True), runs=2),
+        FinishedRoleRun(CASE, ROLE, 1, OPUS, role_run(1, passed=True)),
     )
     add_run(
         tmp_path,
         START,
-        FinishedSkillRun(CASE, 1, "opus", skill_run(), runs=1, ablation_runs=0),
+        FinishedSkillRun(CASE, 1, "opus", skill_run()),
     )
     add_run(
         tmp_path,
         START,
-        FinishedRoleRun(CASE, ROLE, 2, OPUS, role_run(2, passed=True), runs=2),
+        FinishedRoleRun(CASE, ROLE, 2, OPUS, role_run(2, passed=True)),
     )
 
     summary = read_summary(tmp_path)
@@ -169,7 +162,6 @@ def test_summary_records_the_factory_code_the_eval_run_ran(tmp_path: Path) -> No
             1,
             role_model(role_of(case)),
             record.role_runs[0],
-            runs=1,
         ),
     )
 
@@ -212,7 +204,6 @@ def test_summary_keeps_the_eval_cases_each_worker_added(tmp_path: Path) -> None:
                 1,
                 role_model(role_of(case)),
                 record.role_runs[0],
-                runs=1,
             ),
         )
 
