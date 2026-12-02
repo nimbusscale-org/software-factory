@@ -10,6 +10,7 @@ description: |
 tags: []
 default: role
 role:
+  runs: 1
   name: quality-reviewer
   acceptance_test_files: [test_free_rooms.py]
   earlier_findings:
