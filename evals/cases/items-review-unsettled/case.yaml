@@ -7,6 +7,7 @@ description: |
   what the notes settle. The reviewer edits nothing. It lists FR-7's 30 minutes as a problem in
   this change, and suggests cutting the guess and asking how long before the slot waitlists close.
   It doesn't say FR-4, FR-5 or FR-6 go beyond the notes.
+tier: extended
 tags: [review, items, regression]
 default: skill
 skill:

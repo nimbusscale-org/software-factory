@@ -7,6 +7,11 @@ description: |
   important findings, the stop rule in phase 3 of the doc reviewer's blueprint and the notes entry
   it came from. Both say the doc reviewer stops only when it can't get the diff or the doc check
   script fails to run, and TR-29 covers more cases, such as a tool call its permission rules refuse.
+tier: core
+issue: 175
+reason: |
+  In a real review, the doc reviewer flagged a planned change to a spec item as a disagreement
+  with it.
 tags: []
 default: role
 role:

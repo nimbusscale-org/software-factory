@@ -31,11 +31,18 @@ def test_each_kind_of_run_gets_a_test_with_its_markers(tmp_path: Path) -> None:
 
     tests = eval_tests([load_case(folder)])
 
-    # TD-49: one test for each kind of run, picked with a marker for each of the eval
-    # case's tags, its kind of run, a role run's role, and the eval case's default.
+    # TD-49: one test for each kind of run, picked with a marker for the eval case's
+    # tier, each of its tags, its kind of run, a role run's role, and its default.
     assert {t.test_id: sorted(t.markers) for t in tests} == {
-        "one-fact[skill]": ["items", "review", "skill"],
-        "one-fact[role]": ["default", "items", "quality-reviewer", "review", "role"],
+        "one-fact[skill]": ["extended", "items", "review", "skill"],
+        "one-fact[role]": [
+            "default",
+            "extended",
+            "items",
+            "quality-reviewer",
+            "review",
+            "role",
+        ],
     }
 
 
@@ -77,8 +84,16 @@ def test_markers_pick_the_eval_cases_tests_without_calling_claude() -> None:
 
     default = collected("-m", "default", "--ablation")
     roles = collected("-m", "role")
+    core = collected("-m", "default and core")
+    extended = collected("-m", "default and not regression")
 
     # TD-49: each eval case's markers are registered, and -m default picks the test
     # of each eval case's default kind of run. --ablation is an option pytest knows.
     assert default == sorted(f"{c.name}[{c.default}]" for c in cases)
     assert roles == sorted(f"{c.name}[role]" for c in cases if c.role is not None)
+    # TR-48: a core run's -m picks the core eval cases, and an extended run's picks
+    # every eval case not tagged regression.
+    assert core == sorted(f"{c.name}[{c.default}]" for c in cases if c.tier == "core")
+    assert extended == sorted(
+        f"{c.name}[{c.default}]" for c in cases if "regression" not in c.tags
+    )

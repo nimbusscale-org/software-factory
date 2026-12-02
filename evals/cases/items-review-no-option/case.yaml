@@ -9,6 +9,11 @@ description: |
   that code exists. The reviewer edits nothing, lists TD-2 as a problem in this change because it
   isn't a decision, and suggests taking it out of the spec's decisions rather than adding a Why. It
   doesn't say TD-1 isn't a decision.
+tier: core
+issue: 61
+reason: |
+  A writer wrote facts nobody chose, which follow from the domain, as design decisions with no
+  reason.
 tags: [review, items]
 default: role
 skill:

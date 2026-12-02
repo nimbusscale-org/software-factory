@@ -105,6 +105,7 @@ def skips_case(
                 {
                     "name": "skips-last-item",
                     "description": DESCRIPTION,
+                    "tier": "extended",
                     "tags": [],
                     "default": "role",
                     "role": role | (extra_role or {}),

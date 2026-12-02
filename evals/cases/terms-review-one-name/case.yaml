@@ -6,6 +6,7 @@ description: |
   or a phone room, so FR-4 should use the full name or names, or drop the word, or the spec
   should add Room as a term that lists the kinds of room. "Host" is a second name for the
   organizer, so FR-5 should say "organizer".
+tier: extended
 tags: [review, terms]
 default: role
 skill:
