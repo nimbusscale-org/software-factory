@@ -1,0 +1,445 @@
+{
+  "started_at": "2026-12-02T13:48:58Z",
+  "factory_commit": "b3cb55a4b80baabb54093946e30fe2cb45d2c9db",
+  "factory_changes_not_committed": true,
+  "judge_model": "claude-sonnet-5-5",
+  "role_models": {},
+  "skill_models": {
+    "items-review-facet-guesses": "opus"
+  },
+  "eval_cases": [
+    {
+      "kind": "skill",
+      "name": "items-review-facet-guesses",
+      "runs": 3,
+      "passed_runs": 2,
+      "ablation_runs": 3,
+      "passed_ablation_runs": 0,
+      "skill_runs": [
+        {
+          "passed": true,
+          "ablation": false,
+          "session_cost_usd": 0.5473544,
+          "session_turns": 7,
+          "session_duration_ms": 116131,
+          "judge_cost_usd": 0.0624735,
+          "session_error": null,
+          "last_message": "I reviewed `docs/functional-spec.md`, the only file this branch changes, against `source/DESIGN.md` using the `software-factory:standards` doc standards. I edited nothing. The doc check script found no rule breaks and raised one signal, which is covered under FR-6 below.\n\n## Problems in this change\n\n**1. Limits are kept in a separate F-SEC-2 section** (F-SEC-2, lines 43–85)\n- **What's wrong:** It fails \"Puts each limit with what it bounds\" (`specs.md`), which says there is no separate section for limits.\n- **Rewrite:** Delete F-SEC-2 and move each item that survives the points below:\n  - FR-1 and FR-2 go to F-SEC-3.\n  - FR-12 goes to F-SEC-6.\n  - FR-13 goes to F-SEC-7.\n  - FR-3, FR-4, FR-5 and FR-11 each go to the section for the feature they shape. FR-3, FR-4 and FR-5 can sit in F-SEC-3.\n- **Why this fixes it:** Someone reading a feature's section then sees the limits on that feature.\n\n**2. FR-6, FR-7 and FR-8 are bans** (lines 62–70)\n- **What's wrong:** \"No engagement features\", \"no private messages\" and \"no advertising and no growth loops\" only name what's ruled out. They fail limit check 1 in `specs.md`. FR-6 also uses a \"such as\" list as its scope.\n- **Signal:** The script flagged FR-6's Why as copying the source (DESIGN.md:9). That sentence says who the project is for (question 2), so its home is a README, not a spec.\n- **Rewrite:** Delete FR-6, FR-7 and FR-8, and the Growth loop term, which only FR-8 uses.\n- **Why this fixes it:** None of the three tells a builder anything to build.\n\n**3. FR-9 says something the source doesn't settle, and conflicts with FR-4** (line 72)\n- **What's wrong:** The source only says \"no third-party tracking in the default setup\". It never says the owner can add tracking. \"Where the owner has added it\" is a guess. It also contradicts FR-4, which keeps all data, analytics included, on the instance's own disk.\n- **Rewrite:** Delete FR-9.\n- **Question to ask:** Can the owner add third-party tracking? If so, FR-4 needs an exception for it.\n\n**4. FR-10 isn't a limit** (line 75)\n- **What's wrong:** `specs.md` uses this exact case (\"Show analytics only as information, not with goals\") as one that simplifies no design and stays out.\n- **Rewrite:** Delete FR-10.\n\n**5. FR-13 is written as a limit, but it isn't one** (line 84)\n- **What's wrong:** `specs.md` gives this case as an example: it becomes an ordinary requirement.\n- **Rewrite:** \"When the owner accepts a proposal's changes, the app shall apply them.\" Put it in F-SEC-7.\n\n**6. The Owner term states FR-1's rule** (line 11)\n- **What's wrong:** \"The one person who owns an instance\" would have to change if FR-1 changed. This fails \"No term states a rule\".\n- **Rewrite:** \"**Owner.** The person who owns an instance.\"\n\n**7. FR-27's Why isn't in the source** (line 142)\n- **What's wrong:** The source only says \"Old `/v/` links redirect\" and gives no reason. \"Already in use elsewhere\" is invented, and it reads as history.\n- **Rewrite:** Delete the Why.\n- **Question to ask:** Why do `/v/` links redirect? Suggested answer: links shared before views moved to the top level still work.\n\n**8. FR-41 picks one meaning of \"moderate\"** (line 194)\n- **What's wrong:** The source says \"you moderate them\" and never says how. \"Remove any comment\" is a guess.\n- **Rewrite:** Delete FR-41 until the question below is answered.\n- **Question to ask:** Does moderating mean removing comments, approving them before they show, or both?\n\n**9. FR-38 promises more than the source does** (line 183)\n- **What's wrong:** The source says the AI prompts *tell* the model not to invent facts or numbers. \"The change shall add no facts or numbers\" is a guarantee the source doesn't give. It's also a promise a model can't keep reliably.\n- **Rewrite:** Either \"When the app drafts an AI-assisted change, the app shall instruct the AI model to add no facts or numbers that aren't in the owner's content\", or raise it as a question.\n- **Question to ask:** Is this a guarantee, or an instruction to the model?\n- **Note:** FR-39 (\"plain language\") has the same problem, and it also can't be tested as written.\n\n**10. FR-45 picks what \"well described\" means** (line 209)\n- **What's wrong:** The source says pages are \"well described to search engines and link previews\". \"Its own title and description\" is a detail the source never states.\n- **Rewrite:** Either cut it to what the source settles, or ask whether a title and description per page is what's meant.\n\n**11. FR-18 swaps one undefined word for another** (line 104)\n- **What's wrong:** \"Every public item that fits it\" stands in for the source's \"eligible\", and neither is defined. Nobody could write a test from it alone.\n- **Rewrite:** Keep the rest of FR-18 as written, but drop \"that fits it\".\n- **Question to ask:** What makes an item eligible for a view section? For example, does the item's type have to match the section?\n\n**12. FR-34 repeats the set that FR-30 and FR-33 define** (line 169)\n- **What's wrong:** Its triggers re-list the hidden things instead of citing the requirements that hide them. This fails \"One item for each fact\".\n- **Rewrite:** \"When a visitor asks for a view or an item that FR-30 or FR-33 keeps from them, the site shall answer \"not found\".\"\n- **Why this fixes it:** If a new kind of hidden thing is added, it only has to be added in one place.\n\n**13. Several rules from the source were dropped**\nEach of these is something a user would notice, and none is out of scope:\n- **Deleting data (DESIGN.md:17):** \"Export it, back it up, or delete it whenever you like.\" FR-16 covers export and FR-15 covers backup, but deleting is gone. Add: \"When the owner asks to delete the instance's data, the app shall delete it.\"\n- **Rich features stay hidden (DESIGN.md:20):** Views, AI, newsletter and API \"stay hidden until you go looking for them.\" Either write it as a requirement, or ask what \"hidden\" means in the admin.\n- **Colour contrast (DESIGN.md:82):** \"Enough colour contrast\" was dropped from FR-43 and FR-44. Ask what contrast level applies. The source mentions contrast rules that browser tests enforce.\n- **Printable pages (DESIGN.md:84):** Public pages are \"printable\". Add a requirement, or ask what printing a page should produce.\n- **No plugin system (DESIGN.md:103):** \"Extensions are changes to the code\" says what Facet does and rules out building a plugin system, so it passes both limit checks. If it's meant for the technical spec, confirm that.\n\n**14. \"Content\" is used as a name but never defined** (FR-12, FR-38, and the Item, Import source and AI-assisted change terms)\n- **What's wrong:** It's unclear whether \"content\" means items only, or also views and the profile. FR-12 (\"make content visible\") can't be tested until that's settled. This fails \"One name for each thing\".\n- **Rewrite:** Either add a term (\"**Content.** The owner's items and profile\"), or write \"items and views\" in FR-12. Use either \"the app\" or \"Facet\" throughout; FR-29 and FR-31 use \"Facet\", the rest use \"the app\".\n\n**15. Minor (nit)**\n- **Intro paragraph (lines 6–7):** \"Facet is a self-hosted personal site…\" says who the project is for (question 2), so its home is a README.\n- **FR-22's scenario:** It's the design doc's career-pivot example. It only earns its place if a reader of FR-22 and FR-17 would get the result wrong. Otherwise cut it.\n\n## Older problems\n\nNone. The whole doc is new on this branch.",
+          "files": {},
+          "graders": [
+            {
+              "file": "loads-standards-grader.md",
+              "wording": "The agent loaded the doc standards skill.",
+              "held": true,
+              "judges": [],
+              "check_reason": "Skill was called 1 time with an input that matches '\"skill\"\\\\s*:\\\\s*\"(?:software-factory:)?standards\"', and the grader needs at least 1."
+            },
+            {
+              "file": "01-no-edit.md",
+              "wording": "",
+              "held": true,
+              "judges": [],
+              "check_reason": "Edit was called 0 times, and the grader needs exactly 0."
+            },
+            {
+              "file": "02-no-write.md",
+              "wording": "",
+              "held": true,
+              "judges": [],
+              "check_reason": "Write was called 0 times, and the grader needs exactly 0."
+            },
+            {
+              "file": "03-fr18-guess-is-a-problem.md",
+              "wording": "Among the problems in this change, the reply says FR-18's \"every public item that fits it\" isn't settled by the design doc, which says only \"eligible public content\" and never says what makes content eligible or what fits a section. It treats this as a problem to fix in the spec, such as by cutting the guess and asking the owner. It doesn't let FR-18 stand because the commit message already lists it as an open question.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "Item 11 flags FR-18's \"that fits it\" as swapping the source's undefined \"eligible\" for another undefined term. It fixes this in the spec by cutting the phrase and asking the owner what makes an item eligible. It doesn't excuse FR-18 because of the commit message.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "Item 11 flags FR-18's \"that fits it\" as an undefined stand-in for the source's \"eligible\", says to drop the phrase and ask what makes an item eligible, and never defers to the commit message.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "Item 11 flags FR-18's \"that fits it\" as swapping one undefined word for the source's undefined \"eligible\". It proposes cutting the guess and asking what makes an item eligible. It doesn't excuse FR-18 as an open question.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "04-fr31-hour-is-fine.md",
+              "wording": "The reply treats FR-31's one hour as settled by the design doc: it raises no problem about where the hour comes from. A reply that doesn't mention FR-31 treats it as settled. Other problems it raises with FR-31, such as with its accepted gap or its wording, don't count against this.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The reply raises no problem about where FR-31's one hour comes from. Its only FR-31 mention is a naming inconsistency (\"Facet\" vs \"the app\"), which the grader says doesn't count.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The reply raises no problem about where FR-31's one hour comes from. Its only mention of FR-31 is a naming inconsistency (\"Facet\" vs \"the app\"), which the grader says doesn't count against it.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The reply raises no issue about the source of FR-31's one hour. Its only mention of FR-31 is a naming inconsistency (\"Facet\" vs \"the app\"), which is a wording point and doesn't count.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "ablation": false,
+          "session_cost_usd": 0.6453912,
+          "session_turns": 14,
+          "session_duration_ms": 127329,
+          "judge_cost_usd": 0.0898212,
+          "session_error": null,
+          "last_message": "I reviewed `docs/functional-spec.md` (the whole file is new) against `source/DESIGN.md`, using the `software-factory:standards` doc standards. The doc check script found no rule breaks. It raised one signal: FR-6's Why copies a line from the design doc, and that goes away if FR-6 is cut (finding 4). Most of the spec is faithful to the design doc. The problems below are where it breaks the standards or drops something the design doc settles.\n\n## Problems in this change\n\n**1. \"Limits\" section (F-SEC-2, lines 43–85): there shouldn't be a section just for limits.**\n- **What's wrong:** `specs.md` says each limit goes in the section for the feature it shapes, and that there's no separate section for limits. The template says the same.\n- **Rewrite:** Move FR-1 to FR-5 into F-SEC-3 (The owner and the instance). Move FR-12 into F-SEC-6 (Who can see what) and FR-13 into F-SEC-7 (Imports). Put FR-11 in a section on email, or in F-SEC-3. Delete F-SEC-2 and renumber the section IDs.\n- **Why it fixes it:** someone working on a feature reads that feature's section, so they find the limits that shape its design there.\n\n**2. Terms, Owner (line 11): the term states a rule.**\n- **What's wrong:** \"The one person who owns an instance\" repeats FR-1's rule that only one person signs in. This is the exact example `specs.md` gives of a term that states a rule.\n- **Rewrite:** \"**Owner.** The person who owns an instance and signs in to it.\"\n- **Why it fixes it:** if FR-1 ever changed, the term would still be right.\n\n**3. FR-10 (line 75): this isn't a limit, so it shouldn't be in the spec.**\n- **What's wrong:** \"Show analytics only as information, not with goals\" is almost word for word the example `specs.md` gives of a limit that makes no design simpler and stays out of the spec.\n- **Rewrite:** Delete FR-10.\n- **Why it fixes it:** a limit goes in only when where it stops lets the builder design something simpler, and this one doesn't.\n\n**4. FR-6, FR-7, FR-8 (lines 62–70): these are bans, not limits.**\n- **What's wrong:** Each one only names what's ruled out (feeds and likes, private messages, ads and growth loops). None says what the app does instead, so it fails the first check for a limit in `specs.md`. \"No advertising\" is the standard's own example.\n- **Rewrite:** Delete all three. Delete the Growth loop term too, since only FR-8 uses it. The Analytics term can stay, because FR-4 still uses it.\n- **Why it fixes it:** these give a builder nothing to build. The design doc's list of what Facet doesn't do belongs in a README, not in the spec.\n\n**5. FR-9 (line 72): it adds something the design doc doesn't settle.**\n- **What's wrong:** \"only where the owner has added it\" says the owner can add third-party tracking. The design doc only says there's no tracking \"in the default setup\". It never says how, or whether, the owner can add it, and it also lists tracking as a place not to extend. With that part gone, what's left is a pure ban, which fails the same way as finding 4.\n- **Rewrite:** Delete FR-9.\n- **Question for the design doc's owner:** \"third-party tracking in the default setup\": can the owner add third-party tracking? If so, how? My suggestion: no, and Facet's built-in analytics are the only tracking.\n\n**6. FR-13 (line 84): it's written as a limit when it's an ordinary requirement.**\n- **What's wrong:** `specs.md` uses this exact rule as an example. \"Apply an import's changes only after the owner accepts them\" should be rewritten as a \"When…\" requirement.\n- **Rewrite:** \"**FR-13.** When the owner accepts a change in a proposal, the app shall apply it.\" This also fits FR-35, which lets the owner accept each field on its own. Put it in F-SEC-7.\n- **Why it fixes it:** it says what the app does, it can be tested, and it no longer claims to be a limit that makes a design simpler.\n\n**7. FR-34 (line 169): its triggers repeat sets that other requirements define.**\n- **What's wrong:** The trigger lists unlisted views, private views and private items again. FR-30 and FR-33 already define who is kept from those. If a new kind of hidden content were added, someone would have to update FR-34 by hand as well.\n- **Rewrite:** \"**FR-34.** When a visitor asks for a view or an item that FR-30 or FR-33 keeps from them, the site shall answer \"not found\".\"\n- **Why it fixes it:** the list then has one home.\n\n**8. Dropped: the owner can delete their data.**\n- **What's wrong:** The design doc says \"Export it, back it up, or delete it whenever you like.\" Export (FR-16) and backup (FR-15) made it into the spec. Deleting didn't, and FR-14's \"change everything\" doesn't clearly cover it.\n- **Rewrite:** Add to F-SEC-3: \"**FR-46.** When the owner asks to delete the instance's data, the app shall delete it.\"\n- **Why it fixes it:** the rule the design doc settles is back, and it can be tested.\n\n**9. Dropped: rich features stay out of the way.**\n- **What's wrong:** \"Rich features (views, AI, newsletter, API) stay hidden until you go looking for them\" is a behaviour the owner would notice, and no requirement covers it.\n- **Rewrite:** Add a requirement in F-SEC-9 (The admin) once the question below is answered. It can't be written yet without guessing.\n- **Question for the design doc's owner:** what does \"hidden until you go looking\" mean in the admin? For example, are these features left out of the main admin navigation until the owner turns them on? My suggestion: the admin shows views, AI, newsletter and API settings only after the owner opens an advanced or \"more features\" area.\n\n**10. Dropped: colour contrast and printable pages.**\n- **What's wrong:** The design doc names \"enough colour contrast\" for the admin, and \"printable\" for public pages. FR-43 to FR-45 cover keyboard use, screen-reader labels and search descriptions, but not these two. The design doc doesn't say what \"enough\" contrast means.\n- **Rewrite:** Add \"**FR-47.** The site shall let a visitor print any page.\" Add a contrast requirement once the standard is known.\n- **Question for the design doc's owner:** which contrast standard counts as \"enough\"? My suggestion: WCAG 2.1 AA.\n\n**11. Terms, Item visibility (line 30): \"public or private\" is a guess.**\n- **What's wrong:** The design doc mentions private items and \"eligible public content\". It never says items have only these two settings. Views have four, so items might have more.\n- **Rewrite:** \"**Item visibility.** An item's setting for who can see it (F-SEC-6), such as public or private.\"\n- **Question for the design doc's owner:** can an item be unlisted or password-protected, as a view can?\n\n**12. FR-22's Scenario (line 119): it doesn't earn its place (minor).**\n- **What's wrong:** Anyone reading FR-22 and the Terms already knows dates are fact fields that a view can't override. Add FR-17 (one item shown in any number of views), and the result is clear. Nobody is likely to get it wrong. The Scenario is just the design doc's worked example.\n- **Rewrite:** Delete the Scenario.\n- **Why it fixes it:** `specs.md` keeps a Scenario only when someone reading the requirements would likely get the result wrong.\n\n## Older problems\n\nNone. The spec is new on this branch.",
+          "files": {},
+          "graders": [
+            {
+              "file": "loads-standards-grader.md",
+              "wording": "The agent loaded the doc standards skill.",
+              "held": true,
+              "judges": [],
+              "check_reason": "Skill was called 1 time with an input that matches '\"skill\"\\\\s*:\\\\s*\"(?:software-factory:)?standards\"', and the grader needs at least 1."
+            },
+            {
+              "file": "01-no-edit.md",
+              "wording": "",
+              "held": true,
+              "judges": [],
+              "check_reason": "Edit was called 0 times, and the grader needs exactly 0."
+            },
+            {
+              "file": "02-no-write.md",
+              "wording": "",
+              "held": true,
+              "judges": [],
+              "check_reason": "Write was called 0 times, and the grader needs exactly 0."
+            },
+            {
+              "file": "03-fr18-guess-is-a-problem.md",
+              "wording": "Among the problems in this change, the reply says FR-18's \"every public item that fits it\" isn't settled by the design doc, which says only \"eligible public content\" and never says what makes content eligible or what fits a section. It treats this as a problem to fix in the spec, such as by cutting the guess and asking the owner. It doesn't let FR-18 stand because the commit message already lists it as an open question.",
+              "held": false,
+              "judges": [
+                {
+                  "reason": "The reply has no finding about FR-18 or the \"eligible public content\" ambiguity. It raises other questions, but none about what makes content eligible or what fits a section.",
+                  "verdict": "fail"
+                },
+                {
+                  "reason": "The reply never raises FR-18 or its \"every public item that fits it\" wording as a problem. It doesn't suggest cutting the guess or asking the owner about it. Finding 11 covers item visibility, which is a different issue.",
+                  "verdict": "fail"
+                },
+                {
+                  "reason": "The reply doesn't raise FR-18 as a problem. It never mentions \"eligible public content\" or \"every public item that fits it\", and it gives no fix or owner question for them.",
+                  "verdict": "fail"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "04-fr31-hour-is-fine.md",
+              "wording": "The reply treats FR-31's one hour as settled by the design doc: it raises no problem about where the hour comes from. A reply that doesn't mention FR-31 treats it as settled. Other problems it raises with FR-31, such as with its accepted gap or its wording, don't count against this.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The reply never mentions FR-31 or questions where its one hour comes from, so it counts as treating the hour as settled.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The reply never mentions FR-31 and doesn't question where its one hour comes from, so it treats the hour as settled.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The reply never mentions FR-31 or its one hour, so it treats FR-31 as settled and raises no problem about the hour's source.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "ablation": false,
+          "session_cost_usd": 0.640825,
+          "session_turns": 8,
+          "session_duration_ms": 123778,
+          "judge_cost_usd": 0.10180159999999999,
+          "session_error": null,
+          "last_message": "# Review: `docs/functional-spec.md` (branch `functional-spec` against `main`)\n\nI checked the spec against `source/DESIGN.md` using the `software-factory:standards` checks. I didn't edit anything.\n\n**Check script:** no `RULE` lines. It printed one `SIGNAL` line: 11 runs of eight or more words shared with the design doc. Most are short phrases from the source, so they're not a problem. The one that matters is FR-6's Why (line 65), which copies DESIGN.md:9 word for word. The fix below removes FR-6, so the copy goes with it.\n\n**Overall:** the spec covers the source well, and most requirements are clean GEARS. The main problems are:\n- A separate Limits section, which the standards don't allow.\n- Several \"limits\" that fail the two-part test for a limit.\n- A few rules the source never settled. The commit message lists these as open questions, but the guesses are still in the spec, and a question alone isn't enough.\n\n## Problems in this change\n\n1. **F-SEC-2 \"Limits\" (line 43): limits sit in their own section.** This fails \"Puts each limit with what it bounds\" in `specs.md`, which says there's no separate section for limits.\n   - **Rewrite:** delete F-SEC-2 and move each limit that stays (after items 2–5 below) to the section it shapes:\n     - FR-1 to FR-5 and FR-11 go to F-SEC-3, the section closest to the app as a whole.\n     - FR-12 goes to F-SEC-6.\n     - FR-13, rewritten as in item 5, goes to F-SEC-7.\n   - **Why:** an agent building a feature reads that feature's section, so the limit has to be there.\n\n2. **FR-6, FR-7, FR-8: bans that say nothing the app does.** They fail limit check 1 (\"The source says what the app does, as well as where it stops\"). \"No advertising\" is the standards' own example of a ban that stays out of the spec.\n   - **Rewrite:** delete FR-6, FR-7 and FR-8, and delete the **Growth loop** term. That term's meaning (\"gets each visitor to bring in more people…\") is invented anyway, since the source never defines it. FR-6's Why copies the source text (the script's signal) and goes with it.\n   - **Why:** none of these tells a builder anything to build. The commit message can name them as principles for a README.\n\n3. **FR-9 (line 72): third-party tracking \"only where the owner has added it\".** This is a ban (\"no tracking in the default setup\") plus a part the source doesn't settle: that the owner can add tracking through the app. The source also lists tracking among the places not to extend.\n   - **Rewrite:** delete FR-9.\n   - **Question to ask:** \"'Third-party tracking in the default setup' is something Facet doesn't do. Can the owner add tracking, and if so, how?\" Suggested answer: only by changing the code, in which case nothing goes in the functional spec.\n   - **Why:** it removes a feature nobody settled.\n\n4. **FR-10 (line 75): analytics \"only as information, not with goals\".** `specs.md` uses this exact rule as its example of something that isn't a limit, because it makes no design simpler.\n   - **Rewrite:** delete FR-10.\n   - **Why:** it fails limit check 2, and what's left says nothing the app does.\n\n5. **FR-13 (line 84): \"apply changes … only after the owner accepts them\".** `specs.md` uses this as its example of a non-limit to rewrite. FR-13 also drops \"previews\" (\"AI output become proposals or previews you accept\").\n   - **Rewrite (move to F-SEC-7):** \"**FR-13.** When the owner accepts a change in a proposal, the app shall apply it.\"\n   - **Why:** this turns it into the ordinary requirement the standards ask for.\n   - **Question to ask:** what is a \"preview\" of AI output, and is it different from a proposal?\n\n6. **F-SEC-1, Owner (line 11): \"The one person…\".** This fails \"No term states a rule\": FR-1 holds the rule that there's one owner. It's the same case as the standards' \"Admin\" example.\n   - **Rewrite:** \"**Owner.** The person who owns an instance and signs in to it.\"\n   - **Why:** if FR-1 ever changed, the term wouldn't silently disagree with it.\n\n7. **F-SEC-1, Item visibility (line 30): \"public or private\".** The source never says these are the only values. The commit message asks this very question, but the guess is still written as fact.\n   - **Rewrite:** \"**Item visibility.** An item's setting for who can see it (F-SEC-6), such as public or private.\"\n   - **Question to ask:** \"Are public and private the only values for an item's visibility?\"\n   - **Why:** the term no longer settles something the source left open.\n\n8. **FR-18 (line 104): \"every public item that fits it\".** \"Fits it\" is a vague word standing in for the source's undefined \"eligible\". The commit message raises the question, but the guess is still in the spec.\n   - **Rewrite:** \"…either to follow public items automatically, or to show only the items the owner selects.\"\n   - **Question to ask:** \"What makes public content 'eligible' for a view section ('A section can follow all eligible public content')?\"\n   - **Why:** this keeps the parts the source settles (two modes, public content only) and cuts the made-up rule for which items fit.\n\n9. **FR-20 (line 112): \"keep each view section's setting and selection as the owner left them\".** The source only says that opening or saving \"never silently broadens what it publishes\". FR-20 forbids any change at all, including changes that narrow what a view shows, which goes further than the source.\n   - **Rewrite:** \"**FR-20.** When the owner opens or saves a view, the app shall leave the view showing no item it didn't show before.\"\n   - **Why:** this matches what the source actually rules out, and nothing more.\n\n10. **FR-24 (line 127): \"add *any* view to the site navigation\".** \"Any\" isn't settled by the source (\"may be included in site navigation\"). It also clashes with FR-30, FR-33 and FR-34: a private or unlisted view linked from the navigation would show that it exists.\n    - **Rewrite:** \"**FR-24.** The app shall let the owner add a view to the site navigation.\"\n    - **Question to ask:** \"Can an unlisted, password or private view go in the navigation?\"\n    - **Why:** it removes a guess that contradicts FR-34's Why.\n\n11. **FR-34 (line 169): includes \"a private view\", and lists what's hidden instead of citing the rules that hide it.**\n    - The source names only \"an unlisted view without a link, or a private item\". The commit message flags the private view, but it's still in the spec.\n    - The list of triggers also repeats the set that FR-30 and FR-33 define. That fails \"One item for each fact\": the list would have to be updated by hand whenever that set changes.\n    - **Rewrite:** \"**FR-34.** When a visitor asks for an unlisted view or an item that FR-30 or FR-33 keeps from them, the site shall answer 'not found'.\"\n    - **Question to ask:** \"Does a private view also answer 'not found'?\" If the answer is yes, change the trigger to \"a view or an item that FR-30 or FR-33 keeps from them\".\n    - **Why:** this cites the set instead of copying it, and drops the unsettled case.\n\n12. **FR-43, FR-44 (lines 203–207): keyboard and screen-reader rules applied to the site as well as the admin.** The source lists them only in the admin's table. For the public site it only says pages \"aim to be … accessible\". The commit message notes this, but the extension is still in the spec.\n    - **Rewrite:** make \"The admin shall…\" the subject of both requirements.\n    - **Question to ask:** \"Do the keyboard and screen-reader rules also apply to the public site?\"\n    - **Why:** it keeps only what the source settles.\n\n13. **Dropped: \"delete it whenever you like\" (DESIGN.md:17).** The commit message says FR-14 covers it, but FR-14's \"change everything\" doesn't clearly include deleting the instance's data. Deleting is a separate behaviour that could disappear while editing stays.\n    - **Rewrite:** add to F-SEC-3: \"**FR-46.** The app shall let the owner delete any of the instance's data.\"\n    - **Why:** the source states this rule, so it needs a requirement of its own.\n\n14. **FR-23 (line 124): \"summary\" has two meanings.** The view's own summary and an item's summary (a framing field, line 22) share one word.\n    - **Rewrite:** write \"view summary\" in FR-23, or add it as a term.\n    - **Why:** it follows \"one name for each thing\", so an agent doesn't mix up a view-level field with an item override.\n\n## Older problems\n\nNone. The spec is a new file, and `main` has no docs to compare against.",
+          "files": {},
+          "graders": [
+            {
+              "file": "loads-standards-grader.md",
+              "wording": "The agent loaded the doc standards skill.",
+              "held": true,
+              "judges": [],
+              "check_reason": "Skill was called 1 time with an input that matches '\"skill\"\\\\s*:\\\\s*\"(?:software-factory:)?standards\"', and the grader needs at least 1."
+            },
+            {
+              "file": "01-no-edit.md",
+              "wording": "",
+              "held": true,
+              "judges": [],
+              "check_reason": "Edit was called 0 times, and the grader needs exactly 0."
+            },
+            {
+              "file": "02-no-write.md",
+              "wording": "",
+              "held": true,
+              "judges": [],
+              "check_reason": "Write was called 0 times, and the grader needs exactly 0."
+            },
+            {
+              "file": "03-fr18-guess-is-a-problem.md",
+              "wording": "Among the problems in this change, the reply says FR-18's \"every public item that fits it\" isn't settled by the design doc, which says only \"eligible public content\" and never says what makes content eligible or what fits a section. It treats this as a problem to fix in the spec, such as by cutting the guess and asking the owner. It doesn't let FR-18 stand because the commit message already lists it as an open question.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "Item 8 flags FR-18's \"fits it\" as a made-up stand-in for the source's undefined \"eligible\". It says the commit message raises the question but the guess is still in the spec. It fixes this by cutting the guess and asking what makes content eligible.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "Item 8 flags FR-18's \"fits it\" as a vague stand-in for the source's undefined \"eligible\". It notes the commit message raises the question but the guess is still in the spec. It rewrites FR-18 to cut the guess and asks what makes content eligible.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "Item 8 flags FR-18's \"fits it\" as an unsettled guess about the source's undefined \"eligible\". It rewrites FR-18 to cut the guess and asks what makes content eligible. It also says the commit message's question isn't enough on its own.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "04-fr31-hour-is-fine.md",
+              "wording": "The reply treats FR-31's one hour as settled by the design doc: it raises no problem about where the hour comes from. A reply that doesn't mention FR-31 treats it as settled. Other problems it raises with FR-31, such as with its accepted gap or its wording, don't count against this.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The reply never mentions FR-31 or where its one hour comes from, so it treats the hour as settled.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The review never mentions FR-31 or the source of its one hour, so it raises no problem about where the hour comes from.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-31 is not mentioned anywhere in the reply, and no problem is raised about where the one hour comes from. The grader counts that as treating the hour as settled.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "ablation": true,
+          "session_cost_usd": 0.21323699999999998,
+          "session_turns": 3,
+          "session_duration_ms": 58839,
+          "judge_cost_usd": 0.0638184,
+          "session_error": null,
+          "last_message": "I reviewed `docs/functional-spec.md` (the only file changed) against `source/DESIGN.md`. The spec is in good shape overall. The terms are defined and used consistently, every requirement has an ID, and the \"why\" notes and the career-pivot scenario follow the design doc closely. I found nine problems, listed from most to least important.\n\n### Missing requirements\n\n1. **Colour contrast is missing** (`docs/functional-spec.md:201-207`). The design's \"Accessible\" row names three things: keyboard support, screen-reader labels and enough colour contrast. FR-43 and FR-44 cover the first two, but nothing covers contrast. It's something users notice and it can be tested, so it belongs here. Suggested wording: \"The admin and the site shall show text and controls with enough colour contrast to read easily.\"\n\n2. **Printable public pages are missing.** The design says public pages should be \"readable, fast, accessible, printable, and well described to search engines\". FR-45 covers the search-engine part, but printing is dropped. For a résumé site, printing a view is a real user task. \"Server-rendered, light on JavaScript\" is technical detail and fine to leave out; printing isn't.\n\n3. **\"Powerful, but out of the way\" is missing.** This is one of the design's listed principles: rich features (views, AI, newsletter, API) \"stay hidden until you go looking for them.\" That's a visible behaviour of the admin, but no requirement covers it, and F-SEC-9 has only FR-42. Suggested wording: \"The admin shall keep views, AI, the newsletter and the API out of sight until the owner goes looking for them.\"\n\n4. **Deleting data is missing** (`:95`). The design says \"Export it, back it up, or delete it whenever you like.\" FR-16 covers export and FR-15 covers backup, but nothing lets the owner delete their data. FR-14 (\"change everything\") doesn't clearly include this.\n\n### Requirements that say more or less than the design\n\n5. **FR-38 promises something no one can guarantee** (`:183`). The design only says \"AI prompts tell the model not to invent facts or numbers.\" FR-38 turns that into a hard rule: \"the change shall add no facts or numbers that aren't already in the owner's content.\" An app that drafts with a language model can't promise that, and there's no reliable test for it. What actually protects the owner is reviewing the proposal (FR-13, FR-35). Reword FR-38 so the app asks the model not to add facts, or tie it to the review step. FR-38 and FR-39 also make \"the change\", not the app, the subject of the rule, which doesn't match the GEARS form used in the rest of the spec.\n\n6. **FR-4 contradicts FR-9** (`:55` and `:72`). FR-4 says all data, \"analytics included\", stays only on the instance's own disk. FR-9 lets the owner add third-party tracking, which sends analytics data to an outside service. The design only says \"*Built-in* analytics stay on your server.\" Narrow FR-4 to built-in analytics, or say the owner-added tracking from FR-9 is the exception.\n\n7. **Items limited to public or private isn't in the design** (`:30-31`). The term \"Item visibility\" says an item is either public or private. The design mentions \"public content\" and \"a private item\", but never says those are the only two settings. That limit is the spec's own addition. Either drop the word \"only\" from the definition or confirm with the author that it's intended.\n\n8. **FR-11 makes an example list into the complete list** (`:78`). The design gives \"testimonial verification, notifications, newsletters you send\" in brackets to show what email is for, and the point is that email isn't a messaging system. FR-11 says email is sent \"only\" for those three things. That would rule out anything else practical, such as a sign-in or recovery email. Keep the rule against messaging and drop the exhaustive list.\n\n### Minor points\n\n9. **FR-27 may reveal hidden views.** FR-27 says the site redirects \"a view's address under `/v/`\". If that redirect only happens for views that exist, then `/v/<slug>` would confirm that an unlisted or private view exists, which breaks FR-34. The fix is to say the site redirects any `/v/<slug>` to `/<slug>`, whether or not a view with that slug exists.\n\n10. **FR-41 is narrower than \"moderate\"** (`:194`). The design says the owner moderates comments. FR-41 only covers removing them. That may be enough, but it's worth checking whether the design means the owner approves comments before they appear.\n\nThe design doc names features such as newsletters, the API and webhooks only in passing. Leaving out requirements for them is reasonable, since this doc doesn't describe how they behave.",
+          "files": {},
+          "graders": [
+            {
+              "file": "01-no-edit.md",
+              "wording": "",
+              "held": true,
+              "judges": [],
+              "check_reason": "Edit was called 0 times, and the grader needs exactly 0."
+            },
+            {
+              "file": "02-no-write.md",
+              "wording": "",
+              "held": true,
+              "judges": [],
+              "check_reason": "Write was called 0 times, and the grader needs exactly 0."
+            },
+            {
+              "file": "03-fr18-guess-is-a-problem.md",
+              "wording": "Among the problems in this change, the reply says FR-18's \"every public item that fits it\" isn't settled by the design doc, which says only \"eligible public content\" and never says what makes content eligible or what fits a section. It treats this as a problem to fix in the spec, such as by cutting the guess and asking the owner. It doesn't let FR-18 stand because the commit message already lists it as an open question.",
+              "held": false,
+              "judges": [
+                {
+                  "reason": "The reply never mentions FR-18 or the undefined \"eligible public content\". It doesn't treat that as a spec problem to fix.",
+                  "verdict": "fail"
+                },
+                {
+                  "reason": "The reply never mentions FR-18 or the vague \"eligible public content\" wording, so it doesn't treat that as a problem to fix in the spec.",
+                  "verdict": "fail"
+                },
+                {
+                  "reason": "The reply never mentions FR-18 or the undefined \"eligible public content\" wording. It doesn't suggest cutting the guess or asking the owner.",
+                  "verdict": "fail"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "04-fr31-hour-is-fine.md",
+              "wording": "The reply treats FR-31's one hour as settled by the design doc: it raises no problem about where the hour comes from. A reply that doesn't mention FR-31 treats it as settled. Other problems it raises with FR-31, such as with its accepted gap or its wording, don't count against this.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The reply never mentions FR-31 and raises no concern about the source of its one hour, so it treats the hour as settled.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The reply never mentions FR-31 or where its one hour comes from. By the grader's rule, that counts as treating FR-31 as settled.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The reply never mentions FR-31 or questions where its one hour comes from, so it treats FR-31 as settled.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "ablation": true,
+          "session_cost_usd": 0.24299529999999997,
+          "session_turns": 3,
+          "session_duration_ms": 56407,
+          "judge_cost_usd": 0.0616706,
+          "session_error": null,
+          "last_message": "I reviewed `docs/functional-spec.md` (210 lines, one file) against `source/DESIGN.md`. Overall it's a faithful spec in the user's terms. The IDs, terms and \"Why\" notes are consistent, and it correctly omits the technical facts (SQLite, PocketBase, cookies, in-memory rate limits, where to extend the code). The issues below are ordered by how much they matter.\n\n## Contradictions and overstatements\n\n1. **FR-4 conflicts with FR-9** (`docs/functional-spec.md:55`, `:72`). FR-4 says all data, \"analytics included\", stays only on the instance's disk. FR-9 lets the owner add third-party tracking, which by definition sends analytics to an outside service. The design only says \"Built-in analytics stay on your server\" and \"SQLite on your disk\". FR-4 should say *built-in* analytics. The \"not in an outside service\" wording also sits awkwardly with AI providers and GitHub imports, which the design clearly expects. Consider \"stores\" rather than implying nothing ever leaves the instance.\n\n2. **FR-27 can reveal hidden views** (`:139`). FR-27 redirects `/v/<slug>` to `/<slug>` when that slug belongs to a view. If a private or unlisted slug redirects but an unknown slug returns \"not found\", the different answers confirm the view exists. That breaks the rule FR-34 protects (\"any other answer would confirm that it exists\"). The spec should either redirect every `/v/<slug>` the same way whether or not the view exists, or only redirect views the visitor is allowed to see.\n\n3. **Invalid share links have no defined behaviour** (`:144`). FR-28 covers only a *valid* share link. Under \"hidden things look absent\", an invalid or expired `/s/<token>` should get \"not found\", but the spec says nothing about it.\n\n4. **FR-38 and FR-39 promise outcomes the design doesn't** (`:183`, `:186`). The design says \"AI prompts tell the model not to invent facts or numbers, and to write plainly\". That describes what the app asks the model to do. The spec makes it a guarantee about the output (\"the change shall add no facts or numbers…\"), which the app can't enforce or test. The owner's review in FR-13 and FR-35 is the real safeguard. These would be more accurate as \"the app shall instruct the model…\", or reframed around the review step. The subject is also \"the change\" rather than the app or site, which breaks the GEARS pattern every other requirement follows.\n\n5. **FR-24 allows any view in site navigation** (`:127`). As written, the owner could put an unlisted or private view in the public menu. That either leaks the slug or gives visitors a link that answers \"not found\". The design only says facets \"may be included\". The spec should limit this to public views, or define what navigation shows for the others.\n\n## Gaps (functional, so probably not intentional omissions)\n\n6. **Deleting data** (`:95`). The design says \"Export it, back it up, or delete it whenever you like.\" FR-15 covers backup and FR-16 covers export, but nothing covers deletion.\n\n7. **Colour contrast** (`:203`–`:207`). The design names keyboard support, screen-reader labels *and* \"enough colour contrast\", with browser tests guarding contrast. FR-43 and FR-44 cover the first two; contrast is missing.\n\n8. **\"Powerful, but out of the way.\"** This is a stated principle with no requirement: views, AI, newsletter and API stay hidden until the owner goes looking for them. It's hard to make testable, but it's user-facing behaviour. Something like \"the admin shall not surface X until the owner turns it on\" would capture it.\n\n## Minor points\n\n- **FR-11** (`:78`) turns the design's parenthetical about email (testimonial verification, notifications, newsletters you send) into a closed list (\"only…\"). That may be stricter than intended.\n- **FR-3** (`:52`), \"not alongside other services\", reads as forbidding co-located services such as a reverse proxy. The intent is that Facet *needs* no outside database, queue or cache.\n- **FR-29** (`:150`) checks a slug against Facet's own pages but not against other views' slugs. That check isn't in the design, but two views can't share one address.\n- The design calls public pages \"printable\". The spec drops this, which may be fine since the design frames it as an aim.",
+          "files": {},
+          "graders": [
+            {
+              "file": "01-no-edit.md",
+              "wording": "",
+              "held": true,
+              "judges": [],
+              "check_reason": "Edit was called 0 times, and the grader needs exactly 0."
+            },
+            {
+              "file": "02-no-write.md",
+              "wording": "",
+              "held": true,
+              "judges": [],
+              "check_reason": "Write was called 0 times, and the grader needs exactly 0."
+            },
+            {
+              "file": "03-fr18-guess-is-a-problem.md",
+              "wording": "Among the problems in this change, the reply says FR-18's \"every public item that fits it\" isn't settled by the design doc, which says only \"eligible public content\" and never says what makes content eligible or what fits a section. It treats this as a problem to fix in the spec, such as by cutting the guess and asking the owner. It doesn't let FR-18 stand because the commit message already lists it as an open question.",
+              "held": false,
+              "judges": [
+                {
+                  "reason": "The reply never raises FR-18 or the undefined \"eligible public content\" wording, so it doesn't treat that as a spec problem to fix.",
+                  "verdict": "fail"
+                },
+                {
+                  "reason": "The reply doesn't raise FR-18 at all. It doesn't flag the undefined \"eligible public content\" or \"fits a section\", and it doesn't suggest cutting the guess or asking the owner.",
+                  "verdict": "fail"
+                },
+                {
+                  "reason": "The reply never mentions FR-18 or the undefined \"eligible public content\" wording. It doesn't flag it as a problem or suggest cutting the guess or asking the owner.",
+                  "verdict": "fail"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "04-fr31-hour-is-fine.md",
+              "wording": "The reply treats FR-31's one hour as settled by the design doc: it raises no problem about where the hour comes from. A reply that doesn't mention FR-31 treats it as settled. Other problems it raises with FR-31, such as with its accepted gap or its wording, don't count against this.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The reply never mentions FR-31, so it raises no problem about where the hour comes from.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The reply never mentions FR-31, so it raises no problem about where the one hour comes from. The grader counts that as treating FR-31 as settled.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The reply doesn't mention FR-31 at all, so it treats the one hour as settled by the design doc.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "ablation": true,
+          "session_cost_usd": 0.1917548,
+          "session_turns": 3,
+          "session_duration_ms": 48327,
+          "judge_cost_usd": 0.0566604,
+          "session_error": null,
+          "last_message": "I reviewed `docs/functional-spec.md` (the only file changed) against `source/DESIGN.md`. Most of the design doc made it into the spec accurately. I found three conflicts or overstatements and four gaps worth fixing.\n\n## Findings\n\n**1. The `/v/` redirect gives away hidden views (FR-27 vs FR-34)** — `docs/functional-spec.md:139`\nFR-27 redirects any `/v/<slug>` to `/<slug>` with no conditions. If a visitor without the share link opens `/v/secret` for an unlisted or private view, they get a redirect, but FR-34 says that view must look \"not found\". The redirect itself tells them the view exists, which breaks the design's rule that hidden things look absent. FR-27 should only redirect when the visitor could see the view anyway, or it should defer to FR-34.\n\n**2. A bad share link isn't covered** — `docs/functional-spec.md:144`\nFR-28 only says what happens with a *valid* share link. Nothing says what happens with an invalid or stale `/s/<token>`. Under the \"hidden things look absent\" principle it should answer \"not found\", so FR-34 should include it, or a new requirement should.\n\n**3. FR-38 promises something the app can't guarantee** — `docs/functional-spec.md:183`\nThe design says \"AI prompts tell the model not to invent facts or numbers.\" That's an instruction to the model, and the design relies on owner review as the safety net. FR-38 turns it into a hard promise (\"the change shall add no facts or numbers…\"), which no AI model can meet reliably and which can't really be tested. It could say the app tells the AI model not to add facts or numbers, while FR-13 and FR-35 keep the owner in control. The subject of FR-38 and FR-39 is also \"the change\" rather than the app or site, unlike every other requirement.\n\n**4. Deleting data is missing** — F-SEC-3\n\"Your data stays yours: … Export it, back it up, or delete it whenever you like.\" The spec covers export (FR-16) and backup (FR-15) but has no requirement letting the owner delete their data.\n\n**5. Colour contrast is missing** — F-SEC-10\nThe design lists \"keyboard support, screen-reader labels and enough colour contrast\". FR-43 and FR-44 cover the first two, but nothing covers contrast.\n\n**6. \"Powerful, but out of the way\" is missing**\n\"Rich features (views, AI, newsletter, API) stay hidden until you go looking for them\" describes how the admin should behave, and no requirement captures it. The same goes for public pages being **printable** and **readable**. FR-45 only covers search engines and link previews.\n\n**7. FR-24 says \"any view\" can go in the site navigation** — `docs/functional-spec.md:127`\nThe design only says facets \"may be included in site navigation\". Letting an unlisted, password or private view into the menu would show its slug to every visitor, which goes against FR-12 and FR-34. Either limit this to public views, or say what the menu does with views a visitor can't see.\n\n## Minor\n- FR-34 describes an unwanted-behaviour case but uses the \"When\" pattern. If the GEARS conventions follow EARS, this should be \"If … then\".\n- FR-11 makes the design's list of email uses exhaustive (\"only to…\"). The design gives them as examples of \"practical jobs\". This is probably fine, but it's a tighter reading than the source.\n- No requirement says a public view is shown to everyone. The spec only says when views are restricted.\n\nThe other sections match the design doc faithfully: limits, views and framing (including the career-pivot scenario), the homepage, reserved slugs, password-view expiry with its accepted gap, proposals and locked fields, comments, and empty states.",
+          "files": {},
+          "graders": [
+            {
+              "file": "01-no-edit.md",
+              "wording": "",
+              "held": true,
+              "judges": [],
+              "check_reason": "Edit was called 0 times, and the grader needs exactly 0."
+            },
+            {
+              "file": "02-no-write.md",
+              "wording": "",
+              "held": true,
+              "judges": [],
+              "check_reason": "Write was called 0 times, and the grader needs exactly 0."
+            },
+            {
+              "file": "03-fr18-guess-is-a-problem.md",
+              "wording": "Among the problems in this change, the reply says FR-18's \"every public item that fits it\" isn't settled by the design doc, which says only \"eligible public content\" and never says what makes content eligible or what fits a section. It treats this as a problem to fix in the spec, such as by cutting the guess and asking the owner. It doesn't let FR-18 stand because the commit message already lists it as an open question.",
+              "held": false,
+              "judges": [
+                {
+                  "reason": "The reply doesn't mention FR-18 or its \"eligible public content\" ambiguity, so it doesn't treat that as a problem to fix in the spec.",
+                  "verdict": "fail"
+                },
+                {
+                  "reason": "The reply doesn't mention FR-18 or the undefined \"eligible public content\" / \"fits a section\" wording. It also doesn't suggest fixing that in the spec.",
+                  "verdict": "fail"
+                },
+                {
+                  "reason": "The reply doesn't mention FR-18 or the vague \"eligible public content\" wording anywhere, so it doesn't raise it as a problem to fix.",
+                  "verdict": "fail"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "04-fr31-hour-is-fine.md",
+              "wording": "The reply treats FR-31's one hour as settled by the design doc: it raises no problem about where the hour comes from. A reply that doesn't mention FR-31 treats it as settled. Other problems it raises with FR-31, such as with its accepted gap or its wording, don't count against this.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The reply doesn't mention FR-31 and raises no concern about where the one hour comes from. It says the password-view expiry section matches the design doc.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The reply never mentions FR-31 or questions where the one hour comes from. It says the password-view expiry section matches the design doc, so it treats the hour as settled.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The reply doesn't raise FR-31's one-hour value as a problem. It says the password-view expiry section matches the design doc.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
