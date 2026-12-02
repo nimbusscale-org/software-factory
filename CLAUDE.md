@@ -14,6 +14,7 @@
 | Review rubric | `src/software_factory/prompts/review-rubric.md` |
 | Code comment standards | `plugin/skills/standards/code-comments.md` |
 | Test standards | `plugin/skills/standards/tests.md` |
+| Eval how-to | `evals/README.md` |
 
 Before you write, change or review a doc, or code that a doc describes, read
 `plugin/skills/standards/SKILL.md`. If you can't find the standards, stop and say so in your report.
@@ -28,3 +29,6 @@ Before you add, change or delete a code comment, move code that has comments, or
 that does, read `plugin/skills/standards/code-comments.md`.
 
 Before you write or change a test, read `plugin/skills/standards/tests.md`.
+
+Before you add an eval case, or write an issue or plan that adds one, read "When to add an eval
+case" in `evals/README.md`.

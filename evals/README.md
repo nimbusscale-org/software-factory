@@ -82,6 +82,20 @@ Every skill run that isn't an ablation run also gets the grader in `loads-standa
 which holds only if the session loaded the standards skill. It's one file for every eval case, so
 don't copy it into a case.
 
+## When to add an eval case
+
+Add an eval case only when one of these holds:
+
+- An agent didn't do what its prompt or the standards told it to, and the change fixes that. The
+  issue links at least one run where it happened.
+- The owner has said the behavior needs an eval case. The issue says so.
+
+A change that makes an agent behave differently gets no eval case. That covers a new prompt, a new
+rule or a new agent. If a later run shows the agent not doing what the change told it to, the first
+condition then applies.
+
+*Why:* eval cases are costly to write and to keep working.
+
 ## Eval cases
 
 Each eval case with skill runs has a group tag and a work tag. The group tag names the group of
