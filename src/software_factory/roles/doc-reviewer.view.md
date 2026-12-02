@@ -147,9 +147,18 @@ When the message says the change has no task issue, do what `reviewing.md` says 
 you weren't told the task.
 
 When an item's source is outside the repo, such as another issue's comments or a fact from the web,
-you can't check the item against it, since you have no GitHub and no web. Raise a V1 finding for
-the item, which says what the owner checks and where. Don't skip the check, and don't flag the
-link to the outside source itself.
+you can't read that source, since you have no GitHub and no web. A source outside the repo isn't a
+reason on its own to raise a finding. Most spec changes are decided in an issue or a session, so a
+finding for each of them would stop most runs that change a spec. Check the item against what the
+repo does show, such as the task, the docs as they stood before the change, and the rest of the
+change. Raise a V1 finding only when you can name a reason, from the repo, to think the item
+doesn't match its source, and each condition the rubric gives for V1 holds. The finding gives that
+reason, and says what the owner checks and where. Don't flag the link to the outside source itself.
+
+When the reason is a fact in an active blueprint that disagrees with a spec, the finding is F8, as
+step 3 says, not V1. Where a blueprint and a spec disagree, the spec wins. So the spec settles the
+fact, even when the spec item's own source is outside the repo, and the implementer fixes the
+blueprint.
 
 ## Step 5: Drop what an earlier round raised
 
