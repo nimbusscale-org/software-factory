@@ -322,16 +322,20 @@ outside the repo, so it can read what a reviewer can't.
 **TR-50.** The fact checker shall have access only to the body of the run's issue, the docs and
 code as they stand when the round starts, the round's review diff, the findings it checks, the
 names of the run's acceptance test files, the factory standards, the project's issues, and the web
-through web search and web fetch.
+through web search and web fetch, apart from the project's PRs and commits on GitHub.
 
 *Why:* the author's reasons sway a check as they sway a review (TR-21), so the fact checker doesn't
 see them either. The facts it checks are outside the repo, so it also reads the project's issues
 and the web.
 
-**TD-59.** The fact checker works in a check copy of its own, made as TD-28 and TD-29 make a review
-copy. This meets TR-50.
+**TD-59.** The fact checker works in a check copy of its own. This meets TR-50.
 
-*Why:* the reasons TD-23, TD-28 and TD-29 give for a review copy hold for the check copy.
+*Why:* the reason TD-23 gives for a review copy of its own holds for the check copy.
+
+**TD-63.** Each check copy is a git repo with one commit, which holds the docs and code as they
+stood before the round's review diff, with the round's review diff added. This meets TR-50.
+
+*Why:* the implementer's commit messages stay out of the check copy.
 
 **TR-51.** When the fact checker's check starts, its check copy shall hold the environment the
 project setup builds.
@@ -541,8 +545,8 @@ GitHub.
 *Why:* the eval can't control what an outside service hands back, such as a web page that changes
 or an issue that closes. An eval case whose result depends on one can't be relied on.
 
-**TD-61.** In a role run, each tool the workflow defines answers from the eval case's files, in place
-of the outside service it reads in a run. This meets TR-53.
+**TD-61.** In a role run, each tool the workflow defines answers from the eval case's files, in
+place of the outside service it reads in a run. This meets TR-53.
 
 *Why:* the role then keeps the tool, so the eval checks the role with the tools a run gives it
 (TR-38). A tool the workflow defines is the workflow's own code, so the eval can swap where its

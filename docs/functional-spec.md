@@ -27,7 +27,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   tests and PRs are written and checked.
 - **Finding.** A problem that a reviewer reports in a review.
 - **Finding label.** The factory's name for the kind of problem a finding is.
-- **Finding to check.** A finding that a reviewer marks as one to check (FR-82).
+- **Finding to check.** A finding marked as one to check (FR-82).
 - **Implementation phase.** The phase of a run that does the work the issue asks for: the
   implementer's work, the rounds, and opening the PR.
 - **Implementer.** The agent that makes a run's changes and handles the findings.
@@ -188,9 +188,9 @@ that fact known.
 **FR-112.** When the fact checker can't find out the fact a finding to check turns on, the fact
 checker shall leave it a finding to check.
 
-**FR-113.** When the fact checker marks a finding to check, or makes it a dropped candidate, the
-factory shall count the finding as its review reported it with that mark, or as that review's
-dropped candidate, not as a finding to check.
+**FR-113.** When the fact checker marks a finding to check as an important finding, a pre-existing
+finding or a nit, or makes it a dropped candidate, the factory shall count the finding as its review
+reported it with that mark, or as that review's dropped candidate, not as a finding to check.
 
 *Scenario:* Given a run with 2 rounds, where the only finding in round 1 is a finding to check,
 when the fact checker marks it important, then the implementer gets it, and round 2 starts.
@@ -201,12 +201,6 @@ and what that showed.
 
 *Why:* the implementer, or the PR's author, sees what the fact checker found, not only the
 reviewer's doubt.
-
-**FR-118.** When a comment the factory posts lists a finding the fact checker marked or made a
-dropped candidate, the comment shall give with it what the fact checker ran or read to find out the
-fact, and what that showed.
-
-*Why:* the owner can then check the fact checker's call.
 
 **FR-23.** When a review in a round reports an important finding, the factory shall give the
 implementer only the round's important findings and nits, not its pre-existing findings.
@@ -374,6 +368,12 @@ list each finding the fact checker marked or made a dropped candidate, with the 
 fact checker gave it.
 
 *Why:* the owner can then check each such call.
+
+**FR-118.** When a comment the factory posts lists a finding the fact checker marked or made a
+dropped candidate, the comment shall give with it what the fact checker ran or read to find out the
+fact, and what that showed.
+
+*Why:* the owner can then check the fact checker's call.
 
 **FR-30.** The comment on a run's PR (FR-89) shall list each finding to check from the run's
 reviews, with what to check.

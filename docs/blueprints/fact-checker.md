@@ -20,9 +20,9 @@ reviewer can't check from the repo, but an agent with the right tools could, suc
 issue is closed, what a service's docs say, or what a command prints when it's run. The specs now
 have a fact checker that tries to settle each such finding before the factory acts on a round's
 findings: FR-110, FR-111, FR-112, FR-113, FR-114, FR-115, FR-116, FR-117, FR-118, TR-50, TR-51,
-TR-52, TD-58, TD-59 and TD-60, and the changes to FR-6, FR-63, FR-81, FR-82, TD-34 and TR-26. Evals
-now give an agent no tool whose answer comes from an outside service: TR-53, TD-61 and TD-62, and
-the change to TR-38.
+TR-52, TD-58, TD-59, TD-60 and TD-63, and the changes to FR-6, FR-63, FR-81, FR-82, TD-34 and TR-26.
+Evals now give an agent no tool whose answer comes from an outside service: TR-53, TD-61 and TD-62,
+and the change to TR-38.
 
 ## The order
 
@@ -52,10 +52,11 @@ behind it yet.
 - **The result schema.** `FactCheckerResult`, a `ResultModel` whose fields are all required
   (CS-8): `status` (`"done"` or `"stopped"`), `reason`, `settled` and `still_open`.
   - Each item in `settled` has `finding_id`, `label`, `label_reason`, `mark` and `evidence`. The
-    mark is `"important"`, `"pre_existing"`, `"nit"`, `"to_check"` or `"dropped"`. `label_reason` says why the
-    label fits and whether the change caused the problem. The mark is `"to_check"` only for a
-    real problem in an acceptance test file, which stays a finding to check (FR-111, FR-71). `evidence` says what the fact checker ran
-    or read, such as a command or an issue or a URL, and what that showed, quoted.
+    mark is `"important"`, `"pre_existing"`, `"nit"`, `"to_check"` or `"dropped"`. `label_reason`
+    says why the label fits and whether the change caused the problem. The mark is `"to_check"` only
+    for a real problem in an acceptance test file, which stays a finding to check (FR-111, FR-71).
+    `evidence` says what the fact checker ran or read, such as a command or an issue or a URL, and
+    what that showed, quoted.
   - Each item in `still_open` has `finding_id`, `tried`, `why_open` and `what_to_check`.
 - **Checking the result against the findings it was given.** Each finding the fact checker was
   given is in exactly one of the two lists, and no other ID is. A result that breaks this doesn't
@@ -132,7 +133,9 @@ It only reads and reports. It stops as every role does when a tool it needs fail
 - **Model:** Opus (AD-8), with high effort, as the reviewers have.
 - **Tools:** Read, Glob, Grep, Bash, WebSearch, WebFetch, the standards skill, the task-list tools
   and the issue tool. No tool that edits.
-- **Permission rules:** the reviewers' denied commands, and `Bash(claude:*)`. TR-50 gives it no
+- **Permission rules:** web fetch refused on `github.com`, so it can't read the project's PRs and
+  commits there (TR-50). It reads issues through the issue tool. Also the reviewers' denied
+  commands, and `Bash(claude:*)`. TR-50 gives it no
   calls to Claude, and the prefix rule alone doesn't meet that, since other commands can start
   Claude Code, such as `"$FACTORY_CLAUDE_CODE" -p` or `bash -c 'claude -p ...'`, with the token in
   the role's environment. Find what does meet it, such as keeping the Claude token out of the
@@ -146,8 +149,9 @@ It only reads and reports. It stops as every role does when a tool it needs fail
 ### Running it
 
 A function that runs the fact checker on a round's findings to check and hands back its checked
-result. It makes the check copy as a review copy is made (TD-59), runs the project setup in it as
-the fact checker's user (TR-51, TD-33), and aborts the job when the setup fails (TR-52).
+result. It makes the check copy with the code that makes a review copy (TD-59, TD-63), runs the
+project setup in it as the fact checker's user (TR-51, TD-33), and aborts the job when the setup
+fails (TR-52).
 
 Done when the role, its prompt, its view file and its user are in the code, the function runs it
 in tests with the fake Agent SDK, and `bash tools/check-code.sh` passes. The workflow doesn't start
@@ -208,8 +212,9 @@ One eval case with a role run of the fact checker, which the owner asked for, so
     change's parser reads.
 - **The README.** A row for it under "Role run cases" in `evals/README.md`.
 
-Done when the eval case loads, its setup is checked with one role run the owner approves, and
-`bash tools/check-code.sh` passes.
+Done when the eval case loads and `bash tools/check-code.sh` passes. A run can't make a real eval
+run, so the first real role run of the eval case comes after this phase merges, once the owner
+approves it.
 
 ## Phase 7. No web tools in evals
 
