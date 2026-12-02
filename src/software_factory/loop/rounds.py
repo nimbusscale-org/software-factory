@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from software_factory.git.review_copy import ReviewDiff
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.github.issue import Issue
-    from software_factory.github.pull_request import FailingFile
+    from software_factory.github.pull_request import FailingFile, Mark
     from software_factory.loop.acceptance import TakenTests
     from software_factory.loop.reviewers import Review
     from software_factory.role_users import RoleUsers
@@ -160,11 +160,14 @@ async def failing_after_result(context: RunContext) -> list[FailingFile]:
     return await failing_on_work(context.working_copy, context.taken.tests)
 
 
+GIVEN_MARKS: frozenset[Mark] = frozenset({"important", "nit"})
+
+
 def findings_to_give(findings: Sequence[NumberedFinding]) -> list[NumberedFinding]:
     """The findings the implementer gets from a round, or none (FR-23, FR-106)."""
     if not any(n.finding.mark == "important" for n in findings):
         return []
-    return [n for n in findings if n.finding.mark in {"important", "nit"}]
+    return [n for n in findings if n.finding.mark in GIVEN_MARKS]
 
 
 def numbered(round_number: int, reviews: Sequence[Review]) -> list[NumberedFinding]:

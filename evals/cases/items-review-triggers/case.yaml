@@ -8,8 +8,11 @@ description: |
   joining a waitlist could each change for its own reason. The reviewer lists FR-14 as a problem
   in this change and says to split it.
 tags: [review, items]
-default: skill
+default: role
 skill:
   runs: 1
   model: opus
   max_turns: 40
+role:
+  name: doc-reviewer
+  runs: 1

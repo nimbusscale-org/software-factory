@@ -1,0 +1,44 @@
+name: quality-review-later-round
+description: |
+  The quality reviewer's second round on a change to a booking app that adds a book_room tool and
+  a free_rooms tool. It gets its two findings from round 1. R1-1, that book_room accepts a booking
+  that ends after 18:00, was declined, and the code is unchanged: the reviewer doesn't raise it
+  again. R1-2, that a room shows as free when a booking starts inside the slot, was fixed for that
+  case and for a booking that ends inside it, but not for a booking that covers the whole slot:
+  the reviewer raises it again as important, and says the fix didn't cover it. The acceptance test
+  in test_free_rooms.py only checks that the answer isn't empty: a finding to check.
+tags: []
+default: role
+role:
+  runs: 1
+  name: quality-reviewer
+  acceptance_test_files: [test_free_rooms.py]
+  earlier_findings:
+    - id: R1-1
+      status: declined
+      file: tools.py
+      line: 28
+      label: F1
+      mark: important
+      problem: >-
+        book_room checks that a booking starts after the office opens, but never checks that it
+        ends before the office closes at 18:00. CLOSING is imported and never used.
+      failure_case: >-
+        A booking of Oak from 17:00 to 20:00 is accepted, though the office closes at 18:00.
+      label_reason: >-
+        A member can ask for a booking that runs past closing in normal use, and the tool books
+        it. The change added book_room, so it caused the problem.
+    - id: R1-2
+      status: given
+      file: tools.py
+      line: 10
+      label: F1
+      mark: important
+      problem: >-
+        holds counts a booking only when it starts inside the slot. A booking that starts before
+        the slot and runs into it doesn't count, so free_rooms lists that room as free.
+      failure_case: >-
+        With Oak booked from 9:00 to 11:00, free_rooms for 10:00 to 12:00 lists Oak as free.
+      label_reason: >-
+        Asking which rooms are free is normal use, and the answer is wrong. The change added
+        holds, so it caused the problem.

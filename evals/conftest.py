@@ -1,4 +1,4 @@
-"""The eval's pytest settings: its markers, and the `--ablation` option."""
+"""The eval's pytest settings: its markers, the `--ablation` option, and what pytest skips."""
 
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -8,6 +8,10 @@ from software_factory.evals.eval_tests import ABLATION_OPTION, eval_markers, eva
 
 if TYPE_CHECKING:
     import pytest
+
+# The eval cases' files are the repos the cases build. Their tests import those repos' code, so
+# they can't run from here.
+collect_ignore_glob = ["cases/*"]
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:

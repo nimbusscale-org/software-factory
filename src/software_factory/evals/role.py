@@ -1,4 +1,4 @@
-"""Running the role on an eval case once, as the review command runs it (TR-38)."""
+"""Running the role on an eval case once, as a run runs it (TR-38)."""
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -53,8 +53,13 @@ async def run_role(
     `agent_list` is the list of roles the review context's runner keeps.
     """
     # The eval case's prompt.md isn't part of a role run's input (TR-38).
-    # No earlier findings, as in a run's first round.
-    message = reviewer_message(ReviewedWork(role.issue_body), [], (), ())
+    earlier = role.earlier_findings
+    message = reviewer_message(
+        ReviewedWork(role.issue_body, role.acceptance_test_files),
+        [e.numbered for e in earlier],
+        {e.numbered.finding_id for e in earlier if e.status == "declined"},
+        {e.numbered.finding_id for e in earlier if e.status == "given"},
+    )
     ended: dict[str, Review] = {}
     error = None
     try:

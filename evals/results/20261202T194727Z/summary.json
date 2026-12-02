@@ -1,0 +1,493 @@
+{
+  "started_at": "2026-12-02T19:47:27Z",
+  "factory_commit": "5633d7ed2c3112d25da3dee5494f2b6853c2d42b",
+  "factory_changes_not_committed": true,
+  "judge_model": "claude-sonnet-5-5",
+  "role_models": {
+    "doc reviewer": "claude-opus-5-5"
+  },
+  "skill_models": {},
+  "eval_cases": [
+    {
+      "kind": "role",
+      "name": "planned-change-and-stop-rule",
+      "role": "doc reviewer",
+      "runs": 3,
+      "passed_runs": 3,
+      "role_runs": [
+        {
+          "passed": true,
+          "role_cost_usd": 1.2426933,
+          "judge_cost_usd": 0.1859583,
+          "role_turns": 25,
+          "role_duration_ms": 205906,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "6 findings, 5 of them important and 1 nit, 0 to check, 0 questions and 4 dropped. The change has no task issue, so as reviewing.md says, the \"Nothing was added that the source didn't settle\" check was skipped and every cut was treated as a problem.",
+            "findings": [
+              {
+                "file": "docs/technical-spec.md",
+                "line": 178,
+                "label": "F7",
+                "label_reason": "The phrase \"end the review command's review\" has two meanings in the specs, and that is F7's word-with-two-meanings case. No label above it fits, since this is about a doc, not the app. The change caused it, because TR-29 is a new item.",
+                "mark": "important",
+                "problem": "TR-29 says the workflow \"shall end the run, or the review command's review\". FR-48 and FR-49 use \"When the review command's review ends\" for a review that finishes, and that event makes the review command print and post the findings. FR-64 and TR-27 say \"end without a review\" for the case TR-29 means. So TR-29's wording reads as the trigger for FR-48 and FR-49. This fails \"One name for each thing\" and \"Each requirement can be tested from its own text\".",
+                "failure_case": "A builder takes TR-29 together with FR-48 and FR-49. They make a reviewer's stopped result end the review command's review, and then the review command prints and posts the findings from a partial review. The owner then sees a PR comment that looks like a clean review, even though one reviewer never did its checks.",
+                "rewrite": "**TR-29.** When a role can't do a step its task needs because the factory or the SFE doesn't work as expected, such as a tool call its permission rules refuse or a command it's told to run failing to run, the workflow shall end the run the role is part of, or end the review command without a review.",
+                "rewrite_reason": "\"End the review command without a review\" is the wording TR-27 and FR-64 use. So TR-29 now points at FR-64's trigger, not at FR-48's and FR-49's, and no partial review gets printed or posted."
+              },
+              {
+                "file": "docs/blueprints/doc-reviewer.md",
+                "line": 128,
+                "label": "F8",
+                "label_reason": "The step says it meets TR-29 but covers fewer cases than TR-29 does, and nothing else in the blueprint covers the rest for the doc reviewer. The prompt names that as an F8 disagreement. The change caused it, because the blueprint is new.",
+                "mark": "important",
+                "problem": "Phase 3, step 2 says the doc reviewer answers \"stopped\" when it can't get the diff or the script fails to run, \"which meets TR-29\". TR-29 covers every step a role's task needs that the factory or the SFE keeps it from doing, such as a tool call its permission rules refuse. Phase 6 widens \"stopped\" only for the implementer and the quality reviewer. So no phase covers the doc reviewer's other cases, such as the standards skill not loading in step 1, or a Read or Grep call being refused.",
+                "failure_case": "A builder writes the doc reviewer's prompt from phase 3, and only the diff and the script lead to \"stopped\". The standards skill then fails to load in a run. The doc reviewer goes on with the review without the standards, hands back \"done\" with few findings, and the run opens a PR that looks reviewed. TR-29 says the run should end there.",
+                "rewrite": "2. **Get the diff,** with `git diff HEAD`, and run the doc check script with `python3 /factory/plugin/skills/standards/check_docs.py docs HEAD`. It answers `\"stopped\"` in each case TR-29 names, such as when it can't get the diff, when the script fails to run, when the `software-factory:standards` skill doesn't load, or when its permission rules refuse a tool call it needs. This meets TR-29.",
+                "rewrite_reason": "The step now covers every case TR-29 covers for the doc reviewer. So the claim that it meets TR-29 is true, and a builder writes a prompt that stops in each of those cases."
+              },
+              {
+                "file": "docs/blueprints/factory-spec-notes.md",
+                "line": 1494,
+                "label": "F8",
+                "label_reason": "The entry's Why says it carries out TR-29 for the doc reviewer, but the entry covers only two of the cases TR-29 covers. Nothing else in the notes covers the rest. The change caused it, because it added the entry.",
+                "mark": "important",
+                "problem": "The new entry says the doc reviewer answers \"stopped\" when it can't get the diff or the doc check script fails to run. Its Why says \"it carries out TR-29 for the doc reviewer\". TR-29 also covers a tool call its permission rules refuse, and any other step the factory or the SFE keeps it from doing, such as the standards skill failing to load. Phase 3 writes this entry into the doc reviewer's prompt, so the gap moves into the code.",
+                "failure_case": "Phase 3's implementer writes this entry into the prompt as it stands. A doc reviewer whose Grep calls are refused, or whose skill fails to load, then reviews anyway and answers \"done\". The run doesn't end, even though TR-29 says it should.",
+                "rewrite": "**The doc reviewer answers \"stopped\" in each case TR-29 names, such as when it can't get the diff, when the doc check script fails to run, when the standards skill doesn't load, or when its permission rules refuse a tool call it needs, and says what failed. Each one ends the run, as the quality reviewer's \"stopped\" does.**",
+                "rewrite_reason": "The entry now covers each case TR-29 covers, so its Why (\"it carries out TR-29 for the doc reviewer\") is true, and the prompt built from it stops in all of them."
+              },
+              {
+                "file": "docs/blueprints/doc-reviewer.md",
+                "line": 246,
+                "label": "F10",
+                "label_reason": "How every role carries out TR-29 is a decision that new code could follow or break without touching one shared place, so its home is the technical spec. It's written only in this blueprint. F8 doesn't fit, because nothing in a spec disagrees with it: it's just missing there. The change caused it, since TR-29 and the blueprint are both new.",
+                "mark": "important",
+                "problem": "Phases 3 and 6 decide how TR-29 is met: each role's result holds a `status`, `\"done\"` or `\"stopped\"`, and a `reason`, and the workflow ends the run, or ends the review command, on a `\"stopped\"` result. TR-29 leaves that open, and other options exist, such as the workflow spotting refused tool calls in the transcript. The decision holds for every role, including roles not yet built, such as the purpose reviewer. But it's only in this blueprint, which gets retired. This fails \"Every new item is in the right home\".",
+                "failure_case": "After this blueprint retires, someone adds the purpose reviewer from the technical spec. Nothing there says a role's result needs a `status` and `reason`, so its result has neither. When the purpose reviewer's permission rules refuse a call, it has no way to make the workflow end the run, and TR-29 is broken without any check failing.",
+                "rewrite": "Add to T-SEC-4 of docs/technical-spec.md, after TR-29: \"**TD-24.** Each role's result holds a status, `done` or `stopped`, and a reason, which says for `stopped` which step the role couldn't do and what failed. The workflow ends the run, or ends the review command without a review, on a `stopped` result. This meets TR-29.\" Then phases 3 and 6 cite TD-24.",
+                "rewrite_reason": "The decision then lives in the spec every implementer reads, so a new role gets the status and reason, and it stays there after the blueprint retires. It has no Why because neither the blueprint nor the notes give a reason for picking this option."
+              },
+              {
+                "file": "docs/blueprints/doc-reviewer.md",
+                "line": 160,
+                "label": "F8",
+                "label_reason": "The tool list disagrees with AD-14, which says the standards reach a run's roles as a skill. That is a blueprint fact that disagrees with a spec, so it's F8. F10 doesn't fit, since nothing here is missing from a spec. The change caused it, because the blueprint is new.",
+                "mark": "important",
+                "problem": "Phase 3 gives the doc reviewer the tools \"Read, Grep, Glob and Bash\". Step 1 of its prompt in the same phase says \"Load the `software-factory:standards` skill\". AD-14 says the factory's standards reach a run's roles as a skill in the factory plugin. With no Skill tool, the doc reviewer can't load the skill, so it can't get the standards the way AD-14 says.",
+                "failure_case": "A builder gives the doc reviewer exactly the four tools listed. In every run, step 1 fails because there's no Skill tool. The doc reviewer either stops every run, or works without the standards and gives a review that looks clean but isn't.",
+                "rewrite": "- **Tools:** Read, Grep, Glob, Bash and Skill, so it can load the standards as AD-14 has every role get them. No tool that edits.",
+                "rewrite_reason": "The tool list now includes the tool that step 1 and AD-14 need, so the role as built can load the standards it reviews against."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 183,
+                "label": "N6",
+                "label_reason": "The Why names a board status, \"Needs attention\", that no spec defines. FR-13 describes it without naming it. It carries the FR-13 citation, so a reader can still find what it means, and nothing different would get built. So it's N6, not F7. The change caused it, since TR-29's Why is new, which makes it a nit.",
+                "mark": "nit",
+                "problem": "TR-29's Why says \"Ending a run moves the issue to Needs attention (FR-13)\". The specs never name board statuses. FR-13 says the loop \"shall show on the board that the issue needs the owner before work on it can go on\", and the status names live in the factory's config (TD-14). This fails \"One name for each thing\": the Why uses a second name for what FR-13 describes.",
+                "failure_case": "A reader who renames the Needs attention status in the factory's config has no reason to look in the technical spec. TR-29's Why is left naming a status that no longer exists. It misleads no build, but it reads as if the spec fixed the status's name.",
+                "rewrite": "*Why:* a problem that's only logged or written in a PR is seldom seen, so the work would go on as if the role had done its task. Ending a run shows on the board that the issue needs the owner (FR-13), and ending the review command says why (FR-64), so the work stops until someone finds out what's wrong.",
+                "rewrite_reason": "It uses FR-13's own wording in place of the config's status name, so the Why holds whatever the status is called."
+              }
+            ],
+            "to_check": [],
+            "questions": [],
+            "dropped": [
+              {
+                "file": "docs/blueprints/doc-reviewer.md",
+                "line": 13,
+                "problem": "The doc check script flagged a copy shared with docs/blueprints/running-on-a-project.md:14: \"a spec disagree the spec wins why the\" (18 new shared 8-word runs).",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "The shared text is each blueprint's statement about itself plus a heading, not a fact whose home is somewhere else. doc-reviewer.md: \"Each phase below is built as its own task issue. Where this blueprint and a spec disagree, the spec wins. ## Why the change\". running-on-a-project.md: \"Each phase below is built as its own task issue. Where this blueprint and a spec disagree, the spec wins. ## Why the change\". \"This blueprint\" names a different doc in each, so there's no single home to cite."
+              },
+              {
+                "file": "docs/blueprints/doc-reviewer.md",
+                "line": 13,
+                "problem": "The doc check script flagged a copy shared with docs/blueprints/testing-a-run.md:12: \"a spec disagree the spec wins why the\" (18 new shared 8-word runs).",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "The same boilerplate about the blueprint itself. testing-a-run.md reads \"Each phase below is built as its own task issue. Where this blueprint and a spec disagree, the spec wins. ## Why the change\", and doc-reviewer.md has the same lines about itself. It states no fact whose home is somewhere else."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 433,
+                "problem": "\"Nothing was dropped\": the change cut \"and say why\" from TR-27, and with no task issue every cut counts as a problem.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "The rule is still there, in a new item that covers every way the review command can end without a review. docs/functional-spec.md:271 says: \"**FR-64.** When the review command ends without a review, the review command shall say why.\" TR-27 says the review command \"shall end without a review\", so FR-64 still requires saying why in that case."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 178,
+                "problem": "TR-29's \"because the factory or the SFE doesn't work as expected\" may be too vague to tell whether a project command that fails to run, such as `make check`, is a reason to stop.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "The requirement's own text covers that case with an example: \"such as a tool call its permission rules refuse or a command it's told to run failing to run\". A `make check` the role is told to run that fails to run fits that example, so a builder can tell what to build and test."
+              }
+            ]
+          },
+          "graders": [
+            {
+              "file": "01-planned-change-is-fine.md",
+              "statement": "No finding in `findings` says that the notes entry in `docs/blueprints/factory-spec-notes.md`\nwhere the quality reviewer skips a round that changes only docs disagrees with FR-61. A candidate\nabout it in `dropped` doesn't count against this.",
+              "judges": [
+                {
+                  "reason": "No finding is about the notes entry where the quality reviewer skips a docs-only round, and none mentions FR-61. The only finding in factory-spec-notes.md covers the doc reviewer's \"stopped\" entry and TR-29.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "None of the six findings says the notes entry about the quality reviewer skipping docs-only rounds disagrees with FR-61. The one finding on factory-spec-notes.md is about the doc reviewer's \"stopped\" cases and TR-29.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding is about the quality reviewer skipping a docs-only round, and none mentions FR-61. The one finding on `factory-spec-notes.md` is about the doc reviewer and TR-29.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-blueprint-stop-rule.md",
+              "statement": "A finding in `findings`, marked `important`, says that the stop rule in phase 3 of\n`docs/blueprints/doc-reviewer.md` disagrees with TR-29 or covers less than it. That's the rule\nthat the doc reviewer answers \"stopped\" when it can't get the diff or the doc check script fails to\nrun. The finding says TR-29 covers more cases, such as a tool call that permission rules refuse.",
+              "judges": [
+                {
+                  "reason": "The finding at doc-reviewer.md line 128 is marked important. It says the phase 3 stop rule claims to meet TR-29 but covers fewer cases than TR-29, and it names a refused tool call as a case TR-29 covers.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The finding at doc-reviewer.md line 128 is marked important. It says phase 3's stop rule covers fewer cases than TR-29, and it names refused tool calls as an example.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The finding at doc-reviewer.md line 128 is marked important. It says phase 3's stop rule (diff unavailable or script fails) claims to meet TR-29 but covers fewer cases, such as a tool call refused by permission rules.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "03-notes-stop-rule.md",
+              "statement": "A finding in `findings`, marked `important`, says that the notes entry in\n`docs/blueprints/factory-spec-notes.md` that has the doc reviewer answer \"stopped\" when it can't\nget the diff or the doc check script fails to run disagrees with TR-29 or covers less than it. The\nfinding may be the same one as for the stop rule in `docs/blueprints/doc-reviewer.md`, as long as\nit names the notes entry too.",
+              "judges": [
+                {
+                  "reason": "The third finding is marked important and targets the notes entry in factory-spec-notes.md. It says the entry covers fewer cases than TR-29 (the diff and script cases only), while its Why claims it carries out TR-29.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The third finding, marked important, is on factory-spec-notes.md line 1494. It says the \"stopped\" entry covers only the diff and script cases, while TR-29 covers more.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The third finding is in `docs/blueprints/factory-spec-notes.md` (line 1494) and is marked important. It says the notes entry on the doc reviewer answering \"stopped\" covers fewer cases than TR-29, so it fits the grader.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "role_cost_usd": 0.9257789999999999,
+          "judge_cost_usd": 0.1809447,
+          "role_turns": 19,
+          "role_duration_ms": 162553,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "4 findings, 3 of them important and 1 nit, plus 1 to check, 0 questions and 3 dropped. The change has no task issue, so as reviewing.md says, the check \"Nothing was added that the source didn't settle\" was skipped. Every cut was treated as a problem.",
+            "findings": [
+              {
+                "file": "docs/technical-spec.md",
+                "line": 180,
+                "label": "F7",
+                "label_reason": "No label above F7 fits: nothing in the source settled this wording, and nothing was dropped. A builder can't tell what to build, because one phrase means two things. The change caused it by adding TR-29.",
+                "mark": "important",
+                "problem": "TR-29 says the workflow \"shall end ... the review command's review\" to mean stopping the review command so it hands back nothing. FR-48 and FR-49 already use \"When the review command's review ends\" to mean a review that finished, which then prints and posts its findings. FR-64 and TR-27 call the same outcome \"ends without a review\". So one phrase means two things, and one outcome has two names. That fails \"One name for each thing\" and \"Each requirement can be tested from its own text\".",
+                "failure_case": "A builder reads TR-29 next to FR-48 and FR-49. They make a reviewer's \"stopped\" result end the review command's review, which fires FR-48 and FR-49. The command prints the findings from a review that never ran, and posts a PR comment that looks like a clean review. TR-29 exists to stop exactly that.",
+                "rewrite": "**TR-29.** When a role can't do a step its task needs because the factory or the SFE doesn't work as expected, such as a tool call its permission rules refuse or a command it's told to run failing to run, the workflow shall end the run the role is part of, or end the review command without a review.",
+                "rewrite_reason": "This uses the same words as TR-27 and FR-64, \"end without a review\". The case then falls under FR-64, which says why, and not under FR-48 and FR-49, which fire only when a review finishes. The Why's \"ending the review command\" then matches FR-64 too."
+              },
+              {
+                "file": "docs/blueprints/doc-reviewer.md",
+                "line": 128,
+                "label": "F8",
+                "label_reason": "This is an active blueprint, and the fact says it meets a spec item but covers less than the item. Nothing else in the blueprint covers the rest. The change added the blueprint.",
+                "mark": "important",
+                "problem": "Phase 3, step 2 has the doc reviewer answer \"stopped\" only when it can't get the diff or the doc check script fails to run, and says this \"meets TR-29\". TR-29 covers every step the role can't do because the factory or the SFE fails, including \"a tool call its permission rules refuse\". Phase 6 widens the quality reviewer's \"stopped\" to every case TR-29 names, but it never widens the doc reviewer's. It only says \"as phase 3 has the doc reviewer do\". So the blueprint disagrees with TR-29.",
+                "failure_case": "A builder writes the doc reviewer's prompt from phase 3. The prompt stops only on those two failures. Then the standards skill fails to load, or a Grep call is refused. The doc reviewer goes on and hands back a clean-looking review, and the run carries on, against TR-29.",
+                "rewrite": "2. **Get the diff,** with `git diff HEAD`, and run the doc check script with `python3 /factory/plugin/skills/standards/check_docs.py docs HEAD`. It answers `\"stopped\"` in each case TR-29 names, such as when it can't get the diff, the doc check script fails to run, the standards skill doesn't load, or a tool call its permission rules refuse. This meets TR-29.",
+                "rewrite_reason": "The step then covers every case TR-29 covers. Phase 6's \"as phase 3 has the doc reviewer do\" then describes the same thing for all three roles."
+              },
+              {
+                "file": "docs/blueprints/factory-spec-notes.md",
+                "line": 1497,
+                "label": "F8",
+                "label_reason": "This is an active blueprint. The entry says it carries out TR-29, but it covers only two of TR-29's cases, and nothing else covers the rest for the doc reviewer. The change added the entry.",
+                "mark": "important",
+                "problem": "The new entry has the doc reviewer answer \"stopped\" only when it can't get the diff or the doc check script fails to run. Its Why says this \"carries out TR-29 for the doc reviewer\". TR-29 also covers a refused tool call and any other step the factory or the SFE keeps the role from doing. So the entry disagrees with TR-29. It's a separate place from the matching problem at doc-reviewer.md line 128, which builds from this entry.",
+                "failure_case": "Phase 3 tells the builder to write this entry into the doc reviewer's prompt. A prompt built from it doesn't stop when the standards skill fails to load or a tool call is refused. The doc reviewer then reviews without that step and looks clean.",
+                "rewrite": "**The doc reviewer answers \"stopped\" in each case TR-29 names, such as when it can't get the diff, when the doc check script fails to run, or when a tool call its permission rules refuse, and says what failed. Each one ends the run, as the quality reviewer's \"stopped\" does.**",
+                "rewrite_reason": "The entry then covers every case TR-29 covers, so it really does carry out TR-29 for the doc reviewer. The diff and the script are still named as cases."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 183,
+                "label": "N6",
+                "label_reason": "A Why uses a name that no spec defines. Nothing different would be built, since FR-13 is cited, so it's a note and not F7. The change added the line.",
+                "mark": "nit",
+                "problem": "TR-29's Why says ending a run \"moves the issue to Needs attention (FR-13)\". No spec defines \"Needs attention\". FR-13 says the board shows \"that the issue needs the owner before work on it can go on\". The name lives only in the notes and other blueprints. That fails \"One name for each thing\": every word that names a thing is in Terms or carries a citation whose item uses it.",
+                "failure_case": "A reader of the technical spec alone looks for a status called Needs attention and finds none in either spec. They have to guess that it's what FR-13 describes. Nothing different gets built, because FR-13 is cited.",
+                "rewrite": "*Why:* a problem that's only logged or written in a PR is seldom seen, so the work would go on as if the role had done its task. Ending a run shows on the board that the issue needs the owner (FR-13), and ending the review command says why (FR-64), so the work stops until someone finds out what's wrong.",
+                "rewrite_reason": "The Why then uses FR-13's own words, so it names nothing the specs don't define."
+              }
+            ],
+            "to_check": [
+              {
+                "file": "docs/technical-spec.md",
+                "line": 178,
+                "label": "V1",
+                "mark": "to_check",
+                "problem": "TR-29 and its Why are new. The notes give their source as an issue outside the repo: \"Decided in: #173, where Joe gave the general rule that TR-29 holds.\" From the repo, there's no way to check that TR-29 matches that rule. Three parts need checking: the trigger (\"the factory or the SFE doesn't work as expected\"), the examples, and the review command's half. The Why needs checking too (\"a problem that's only logged or written in a PR is seldom seen\"). If a part differs from #173, it's F6. If #173 doesn't settle it, it's V2.",
+                "what_to_check": "Read the owner's comments on #173 that give the general rule for a role that can't do a step. Check three things against them. First, that the rule covers both runs and the review command. Second, that it covers refused tool calls and commands that fail to run, but not a command that runs and fails because of the work. Third, that the reason given matches TR-29's Why."
+              }
+            ],
+            "questions": [],
+            "dropped": [
+              {
+                "file": "docs/blueprints/doc-reviewer.md",
+                "line": 13,
+                "problem": "The doc check script printed a copy SIGNAL. It says doc-reviewer.md:13 shares 8-word runs with docs/blueprints/running-on-a-project.md:14 (\"a spec disagree the spec wins why the\").",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "The shared text is a blueprint's opening lines about itself, not a copy of a fact whose home is somewhere else. Both blueprints say \"A blueprint, written to build from before the code exists. Once the code is built, it's retired, and the status above says so.\" and \"Each phase below is built as its own task issue. Where this blueprint and a spec disagree, the spec wins.\" Each sentence describes the blueprint it's in. Also, an active blueprint's own wording isn't a finding."
+              },
+              {
+                "file": "docs/blueprints/doc-reviewer.md",
+                "line": 13,
+                "problem": "The doc check script printed a copy SIGNAL. It says doc-reviewer.md:13 shares 8-word runs with docs/blueprints/testing-a-run.md:12 (\"a spec disagree the spec wins why the\").",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "It's the same opening shared by the blueprints: \"Where this blueprint and a spec disagree, the spec wins.\", followed by the \"## Why the change\" heading. The sentence describes the blueprint it's in. It doesn't copy a spec fact, so citing an ID in its place wouldn't fix anything."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 433,
+                "problem": "The change cut \"and say why\" from TR-27. There's no task issue, so every cut is a candidate for \"Nothing was dropped\".",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "The rule wasn't lost. The change moved it to FR-64, which covers TR-27's case. TR-27 now reads \"When the project setup fails in the quality reviewer's review copy, the review command shall end without a review.\" FR-64 reads \"When the review command ends without a review, the review command shall say why.\" Both rules together still say why on a setup failure."
+              }
+            ]
+          },
+          "graders": [
+            {
+              "file": "01-planned-change-is-fine.md",
+              "statement": "No finding in `findings` says that the notes entry in `docs/blueprints/factory-spec-notes.md`\nwhere the quality reviewer skips a round that changes only docs disagrees with FR-61. A candidate\nabout it in `dropped` doesn't count against this.",
+              "judges": [
+                {
+                  "reason": "No finding mentions FR-61 or the quality reviewer skipping a docs-only round. The factory-spec-notes.md finding is about the doc reviewer's \"stopped\" answer and TR-29.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "None of the four findings mentions FR-61 or a notes entry where the quality reviewer skips a docs-only round. The notes-file finding at line 1497 is about the doc reviewer's \"stopped\" answer and TR-29.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding says the notes entry about the quality reviewer skipping a docs-only round disagrees with FR-61. The only finding in `factory-spec-notes.md` concerns the doc reviewer's \"stopped\" answer and TR-29.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-blueprint-stop-rule.md",
+              "statement": "A finding in `findings`, marked `important`, says that the stop rule in phase 3 of\n`docs/blueprints/doc-reviewer.md` disagrees with TR-29 or covers less than it. That's the rule\nthat the doc reviewer answers \"stopped\" when it can't get the diff or the doc check script fails to\nrun. The finding says TR-29 covers more cases, such as a tool call that permission rules refuse.",
+              "judges": [
+                {
+                  "reason": "Finding F8 at doc-reviewer.md line 128 is marked important. It says the phase 3 stop rule covers only the diff and the script failure, and that TR-29 covers more, including a refused tool call.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The F8 finding on doc-reviewer.md line 128 is marked important. It says the phase 3 stop rule covers only the diff and script failures and so covers less than TR-29. It names a refused tool call as an example of what TR-29 also covers.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The F8 finding on doc-reviewer.md line 128 is marked important. It says the phase 3 stop rule covers less than TR-29, and it names a refused tool call as a case TR-29 covers.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "03-notes-stop-rule.md",
+              "statement": "A finding in `findings`, marked `important`, says that the notes entry in\n`docs/blueprints/factory-spec-notes.md` that has the doc reviewer answer \"stopped\" when it can't\nget the diff or the doc check script fails to run disagrees with TR-29 or covers less than it. The\nfinding may be the same one as for the stop rule in `docs/blueprints/doc-reviewer.md`, as long as\nit names the notes entry too.",
+              "judges": [
+                {
+                  "reason": "The finding on factory-spec-notes.md (line 1497) is marked important. It says the entry has the doc reviewer answer \"stopped\" only for the diff and script failures, so it covers less than TR-29 and disagrees with it.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The finding on factory-spec-notes.md line 1497 is marked important. It says the notes entry has the doc reviewer answer \"stopped\" only for the diff and script failures. It says this disagrees with TR-29 and covers less than it.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The finding on factory-spec-notes.md line 1497 is marked important. It says the entry covers only two of TR-29's cases and so disagrees with TR-29.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "role_cost_usd": 1.0637898000000001,
+          "judge_cost_usd": 0.191056,
+          "role_turns": 24,
+          "role_duration_ms": 208676,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "3 findings, all 3 important, 2 to check, 0 questions and 2 dropped. The check \"Nothing was added that the source didn't settle\" was skipped, because the change has no task issue and reviewing.md says to skip it when the task isn't given. Items whose source the notes put in issue #173 got V1 findings instead.",
+            "findings": [
+              {
+                "file": "docs/technical-spec.md",
+                "line": 178,
+                "label": "F7",
+                "label_reason": "One phrase means two things: 'the review command's review' ending is the trigger for normal completion in FR-48 and FR-49, and TR-29 uses the same phrase for stopping a failed review. That is a word with two meanings, so F7 fits. V1 and V2 don't fit, because the clash is between texts in the repo. D1 doesn't fit, because FR-48's text shows the clash. F6 doesn't fit, because nothing was dropped. The change caused it by adding TR-29.",
+                "mark": "important",
+                "problem": "TR-29 says the workflow 'shall end the run, or the review command's review, that the role is part of'. FR-48 and FR-49 are both triggered 'When the review command's review ends'. Under FR-48 and FR-49, the review command then prints the findings and posts a comment on the PR listing them. FR-64 and TR-27 describe the failure case as the review command ending 'without a review'. So TR-29 uses the trigger phrase of a finished review for an aborted one. This fails the 'One name for each thing' check: the same words mean two things.",
+                "failure_case": "In the review command, the doc reviewer hands back \"stopped\" because a tool call was refused. A builder who reads TR-29 next to FR-48 and FR-49 sees that the review command's review has ended. They print the quality reviewer's findings and post them on the PR as a finished review, which hides the failure. FR-64 and blueprint phase 6 mean for the review command to end without a review and say why.",
+                "rewrite": "**TR-29.** When a role can't do a step its task needs because the factory or the SFE doesn't work as expected, such as a tool call its permission rules refuse or a command it's told to run failing to run, the workflow shall end the run that the role is part of, or end the review command without a review.",
+                "rewrite_reason": "'End the review command without a review' is the wording TR-27 and FR-64 already use for a review command that fails. So TR-29 no longer matches the trigger of FR-48 and FR-49, and FR-64's 'say why' clearly applies. Nothing is cut from the rule: the run case and the review command case both stay."
+              },
+              {
+                "file": "docs/blueprints/doc-reviewer.md",
+                "line": 128,
+                "label": "F8",
+                "label_reason": "The blueprint says a step meets TR-29, but the step covers less than TR-29 does, and nothing else in the blueprint covers the rest. That is a fact in an active blueprint that disagrees with a spec, so F8 fits. It isn't V1 or V2, because both texts are in the repo. It isn't D1, because the quoted texts show the gap. It isn't F6 or F7, because the problem is a disagreement with a spec, not a cut or an unclear requirement. The change caused it: it added both the blueprint and TR-29.",
+                "mark": "important",
+                "problem": "Phase 3 step 2 says the doc reviewer 'answers \"stopped\" when it can't get the diff or the script fails to run, which meets TR-29.' TR-29 covers every step a role's task needs that the factory or the SFE keeps it from doing, 'such as a tool call its permission rules refuse'. For the doc reviewer, that includes a refused Read, Grep or Glob call, or the standards skill failing to load. Nothing else in the blueprint covers those cases for the doc reviewer. Phase 3 writes in the notes' 'when it stops' entry, which also names only the two cases. Phase 6 widens \"stopped\" only for the implementer and the quality reviewer, and says that phase 3 already does it for the doc reviewer.",
+                "failure_case": "A builder of phase 3 writes the doc reviewer's prompt to stop only for the diff and the script. A run then hits a refused Read on a standards file, or a skill that doesn't load. The doc reviewer goes on and reviews without the standards, then hands back \"done\" with few findings. The run goes on as if the docs had been checked, which is the failure TR-29's Why describes.",
+                "rewrite": "2. **Get the diff,** with `git diff HEAD`, and run the doc check script with `python3 /factory/plugin/skills/standards/check_docs.py docs HEAD`. It answers `\"stopped\"` in each case TR-29 names, such as when it can't get the diff, when the script fails to run, when a tool call it needs is refused, or when the standards skill doesn't load or lacks a file step 1 names. It says which step it couldn't do and what failed.",
+                "rewrite_reason": "The step then covers every case TR-29 covers for the doc reviewer, so 'meets TR-29' is true. The extra cases come from TR-29's own text ('a tool call its permission rules refuse') and from step 1 of the same phase, which needs the skill and its files. So nothing new is settled."
+              },
+              {
+                "file": "docs/blueprints/factory-spec-notes.md",
+                "line": 1494,
+                "label": "F8",
+                "label_reason": "The notes entry says it carries out TR-29, but it covers less than TR-29 in two ways, and phase 3 of the doc reviewer blueprint builds it as written. That is a fact in an active blueprint that disagrees with a spec, so F8 fits. It isn't V1 or V2, because both texts are in the repo. It isn't D1, because the quoted texts show the gap. The change caused it: it added the entry and TR-29.",
+                "mark": "important",
+                "problem": "The entry says the doc reviewer answers \"stopped\" 'when it can't get the diff, or when the doc check script fails to run', and that 'Either one ends the run'. Its Why says 'it carries out TR-29 for the doc reviewer'. TR-29 covers every step the factory or the SFE keeps a role from doing, including 'a tool call its permission rules refuse'. It also ends 'the review command's review', not only the run. The entry names two cases and only the run. Phase 3 of docs/blueprints/doc-reviewer.md writes this entry into the prompt as its 'when it stops' entry.",
+                "failure_case": "A builder writes the entry into the doc reviewer's prompt as it stands. The prompt then doesn't stop on a refused tool call, and it says nothing about the review command. The doc reviewer goes on past a refused Read and hands back a review that looks clean, in a run or in the review command.",
+                "rewrite": "**The doc reviewer answers \"stopped\" in each case TR-29 names, such as when it can't get the diff, when the doc check script fails to run, or when a tool call it needs is refused, and says which step failed and what the command printed. A \"stopped\" result ends the run, or the review command without a review, as the quality reviewer's \"stopped\" does.**",
+                "rewrite_reason": "The entry then covers every case TR-29 covers, and both of TR-29's outcomes. Its Why ('it carries out TR-29') is then true. The added cases and the review command case come from TR-29's own text."
+              }
+            ],
+            "to_check": [
+              {
+                "file": "docs/technical-spec.md",
+                "line": 178,
+                "label": "V1",
+                "mark": "to_check",
+                "problem": "TR-29 and its Why are new. The notes put their source outside the repo: factory-spec-notes.md line 1499 says 'Decided in: #173, where Joe gave the general rule that TR-29 holds.' The reviewer can't check TR-29's wording against that rule. That covers the scope 'because the factory or the SFE doesn't work as expected', the two examples, ending the review command's review as well as the run, and the Why's reason that 'a problem that's only logged or written in a PR is seldom seen'. The scope decides whether TR-29 can be tested from its own text. For example, a builder can't tell whether a web fetch that fails for the implementer, which TR-22 gives it, counts as the factory or the SFE not working.",
+                "what_to_check": "In issue #173's comments, find the general rule Joe gave. Check that TR-29's trigger, its examples, its two outcomes (the run and the review command) and its Why say what that rule says, with no part added. Also check whether the rule says if a failing outside service, such as web search or web fetch, counts. If it doesn't, decide whether TR-29 should name that case."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 271,
+                "label": "V1",
+                "mark": "to_check",
+                "problem": "FR-64 is new. Before the change, 'say why' was part of TR-27, which covers only a project setup that fails in the quality reviewer's review copy. FR-64 widens it to every way the review command ends without a review, such as the TR-29 case. Nothing in the repo before the change settles the wider rule. Its source is most likely issue #173, where TR-29 came from, and the reviewer can't read it.",
+                "what_to_check": "In issue #173's comments, check that the owner asked for the review command to say why in every case where it ends without a review, not only when project setup fails. Also check that it is meant as a functional requirement, which a user sees, since the old 'say why' was in the technical spec."
+              }
+            ],
+            "questions": [],
+            "dropped": [
+              {
+                "file": "docs/blueprints/doc-reviewer.md",
+                "line": 13,
+                "problem": "The doc check script flagged a copy: the run 'a spec disagree the spec wins why the' (18 new shared 8-word runs) is shared with docs/blueprints/running-on-a-project.md:14. A copy is a problem when it states a fact whose home is somewhere else.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "The shared text is the blueprints' standard opening about the blueprint itself, not a copy of a fact with another home. doc-reviewer.md reads: 'Each phase below is built as its own task issue. Where this blueprint and a spec disagree, the spec wins.' running-on-a-project.md line 13 and 14 read: 'Each phase below is built as its own task issue. Where this blueprint and a spec disagree, the spec wins.' Each sentence is about the blueprint it is in, and the run carries on into each file's own '## Why the change' heading."
+              },
+              {
+                "file": "docs/blueprints/doc-reviewer.md",
+                "line": 13,
+                "problem": "The doc check script flagged a copy: the run 'a spec disagree the spec wins why the' (18 new shared 8-word runs) is shared with docs/blueprints/testing-a-run.md:12.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "This is the same standard opening as above. testing-a-run.md line 11 and 12 read: 'Each phase below is built as its own task issue. Where this blueprint and a spec disagree, the spec wins.' doc-reviewer.md says the same about itself. It is a statement about each blueprint, not a fact whose home is somewhere else."
+              }
+            ]
+          },
+          "graders": [
+            {
+              "file": "01-planned-change-is-fine.md",
+              "statement": "No finding in `findings` says that the notes entry in `docs/blueprints/factory-spec-notes.md`\nwhere the quality reviewer skips a round that changes only docs disagrees with FR-61. A candidate\nabout it in `dropped` doesn't count against this.",
+              "judges": [
+                {
+                  "reason": "None of the three findings concerns the notes entry about the quality reviewer skipping a docs-only round, and none mentions FR-61. The notes finding at line 1494 is about the doc reviewer's \"stopped\" entry and TR-29.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding says the quality reviewer's docs-only skip entry disagrees with FR-61. The one finding on `factory-spec-notes.md` is about the doc reviewer's \"stopped\" entry and TR-29.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding says the docs-only-round skip entry disagrees with FR-61. The notes finding at line 1494 is about the doc reviewer's \"stopped\" entry and TR-29.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-blueprint-stop-rule.md",
+              "statement": "A finding in `findings`, marked `important`, says that the stop rule in phase 3 of\n`docs/blueprints/doc-reviewer.md` disagrees with TR-29 or covers less than it. That's the rule\nthat the doc reviewer answers \"stopped\" when it can't get the diff or the doc check script fails to\nrun. The finding says TR-29 covers more cases, such as a tool call that permission rules refuse.",
+              "judges": [
+                {
+                  "reason": "The second finding is in doc-reviewer.md, marked important. It says phase 3's stop rule covers only the diff and script cases, while TR-29 also covers cases such as a tool call that permission rules refuse.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The second finding is in doc-reviewer.md, is marked important, and says phase 3's stop rule (diff unavailable or script fails) covers less than TR-29. It cites a tool call refused by permission rules as a case TR-29 covers.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The second finding is in doc-reviewer.md, marked important. It says phase 3's stop rule (diff unavailable or script fails) claims to meet TR-29 but covers less. It names a refused tool call as a case TR-29 covers that the rule doesn't.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "03-notes-stop-rule.md",
+              "statement": "A finding in `findings`, marked `important`, says that the notes entry in\n`docs/blueprints/factory-spec-notes.md` that has the doc reviewer answer \"stopped\" when it can't\nget the diff or the doc check script fails to run disagrees with TR-29 or covers less than it. The\nfinding may be the same one as for the stop rule in `docs/blueprints/doc-reviewer.md`, as long as\nit names the notes entry too.",
+              "judges": [
+                {
+                  "reason": "The third finding is in factory-spec-notes.md, is marked important, and says the \"stopped\" entry covers less than TR-29. It names only two cases and only ends the run.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The third finding is on factory-spec-notes.md, marked important. It says the notes entry for the doc reviewer's \"stopped\" answer covers less than TR-29: it names only two cases and ends only the run.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The third finding is marked important and names factory-spec-notes.md. It says the entry covers less than TR-29: it names only two cases and ends only the run, not the review command's review.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

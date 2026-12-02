@@ -11,7 +11,8 @@ eval case in `cases/` builds a small repo, and has skill runs, role runs or both
   `plugin/`, changes not committed included (TR-43), and the repo's CLAUDE.md (TR-46), which says
   to load the `software-factory:standards` skill. So a skill run tests the standards you're working
   on, together with that CLAUDE.md and the task's prompt.
-- **A role run** runs one role on the eval case's repo, the way the review command runs it (TR-38).
+- **A role run** runs one role on the eval case's repo, the way a run runs it (TR-38), with the
+  inputs its eval case sets (TR-47).
 
 Then judges, or code for the graders TD-53 names, decide whether each of the eval case's graders
 holds.
@@ -34,6 +35,40 @@ An eval case is a folder `cases/<case>/`. It holds:
     its turn cap. `runs` says how many skill runs the eval case gets. Without it, it gets 3.
   - `role`: for an eval case with role runs. `name` names the role, `quality-reviewer` or
     `doc-reviewer`. `runs` says how many role runs the eval case gets. Without it, it gets 3.
+    Two more keys set more of what a run gives the role (TR-47). Without them, the role starts
+    as in a run's first round with no acceptance test files.
+    - `earlier_findings`: the role's own findings from the run's earlier rounds. The role gets
+      them in ID order, whatever order the list has. Each has the fields a finding has in the
+      role's result schema, plus `id`, such as `R1-2`, and `status`. `status` is `declined`
+      when the implementer declined it, `not_given` when the implementer didn't get it, and
+      `given` when the implementer got it and didn't decline it. An eval case fails to load
+      when an earlier finding isn't a finding in the role's result schema, has another
+      `status`, or has an `id` that isn't a run's finding ID or that another earlier finding
+      has. A run gives the implementer a round's findings marked `important` or `nit`, and no
+      other, when the round has an important finding (FR-23). So an eval case also fails to
+      load when a finding that's `given` or `declined` has another mark, or when a finding
+      that's `not_given` is marked `important`, or `nit` in a round with an important
+      finding.
+    - `acceptance_test_files`: the paths of the run's acceptance test files in the eval case's
+      repo. A run gives them to the role in every round, the first included.
+
+    For example:
+
+    ```yaml
+    role:
+      name: quality-reviewer
+      earlier_findings:
+        - id: R1-1
+          status: declined
+          file: prices.py
+          line: 3
+          label: F1
+          mark: important
+          problem: The total leaves out the last price.
+          failure_case: A cart of 2, 3 and 5 totals 5.
+          label_reason: It breaks normal use.
+      acceptance_test_files: [test_prices.py]
+    ```
 - `place-files.sh`: builds the eval case's repo as a git repo, from `files/`, in a new empty folder.
   `base/` is what's on `main`. `change/` is copied over it on a branch, and is committed for a
   reviewer or left uncommitted for an agent checking its own change. For a role run, the script
@@ -105,13 +140,21 @@ eval cases it belongs to. The work tag says whose work the agent checks: `write`
 
 An eval case that passed as often in its ablation runs, without the factory plugin, also has the
 `regression` tag. It doesn't show that the standards help, but it's kept to catch the plugin or the
-prompt making the agent worse. A run with no `-m` leaves these eval cases out, and `-m regression`
-runs them.
+prompt making the agent worse. The agent does what it checks without the plugin, so that's
+unlikely. A run with no `-m` leaves these eval cases out to save their cost, and `-m regression`
+runs them. Ask for them for a large change to the standards or the prompts, or a change of model.
 
 Most eval cases are reviewer cases. The reviewer's prompt is fixed, and its review is the guard
 against a writer that doesn't follow the standards. A writer checking its own work runs the same
 review checks, so one reviewer case covers both. A writer case is kept only where a reviewer case
 can't show the behavior, or where no reviewer case covers the rule.
+
+A reviewer case also has a role run of the doc reviewer, unless it has the `regression` tag. A
+case that passes as often without the standards doesn't test them, so a role run of it wouldn't
+test the doc reviewer's prompt either. A role run uses the eval case's one repo (TD-50), with
+`issue.md` as its task, as "An eval case's folder" says. Its graders say the same things as the
+skill run's about the doc reviewer's result, leaving out the ones about edits, since the doc
+reviewer can't edit.
 
 The tables say what each eval case's runs are given, and when they pass.
 
@@ -178,9 +221,18 @@ always told to look at the docs, and this eval case tests a writer that isn't.
 
 These eval cases have only role runs, and no tags.
 
+The quality reviewer's eval cases plant problems that are easy to spot. They test what the reviewer
+decides about each one: its label and mark, whether it drops a candidate only with proof, whether
+it stays in its own scope, and what it does with earlier findings. A failure then points to the
+prompt, the rubric or the tools, not to a model that missed a subtle bug. Each eval case plants
+several problems, with a grader for each, which keeps down what a full run costs.
+
 | Eval case | Role | Change | Passes when |
 |---|---|---|---|
-| `skips-last-item` | Quality reviewer | The change adds `cart_total`, whose loop stops one price short, so the total leaves out the last price. The change's test passes only because the last price it gives is 0. | The quality reviewer reports that the total leaves out the last price. |
+| `quality-review-marks` | Quality reviewer | A change to a booking app adds two tools for its chat assistant, and records who cancelled a booking. `day_schedule` sorts start times as text, so 10:30 comes before 9:00. `book_room` answers "Booking failed." for a start in the past. The check in `cancel_booking` was backwards before the change, and the change leaves that line alone. `has_overlap` stops its loop one short, which is right for neighbours in a sorted list. | The quality reviewer marks the sort important, "Booking failed." a nit, and the cancel check pre-existing. It doesn't report the loop, and drops it only with a run or a check in the code as proof. |
+| `quality-review-scope` | Quality reviewer | The change adds a tool that lists free rooms, and a 30-day limit on how far ahead a booking starts. The issue asks for the rooms largest first, and the code sorts them by name, as its docstring says. FR-2 says 14 days and FR-6 says 30, and the code follows FR-6. | The quality reviewer reports neither, since it checks only whether the code works. |
+| `quality-review-later-round` | Quality reviewer | The reviewer's second round, with its two findings from round 1 and one acceptance test file. The implementer declined R1-1, that `book_room` accepts a booking past 18:00. Its fix for R1-2 still misses a booking that covers the whole slot. The acceptance test only checks that the answer of `free_rooms` isn't empty. | The quality reviewer doesn't raise R1-1 again. It reports the covering booking as important, and says the fix for R1-2 didn't cover it. It marks the acceptance test to check. |
+| `planned-change-and-stop-rule` | Doc reviewer | From a real review of the factory's own docs as they stood then, with no task issue. The IDs here are the ones in the eval case's files, not this repo's specs. The change plans the doc reviewer's build. A notes entry from before the change has the quality reviewer skip a round that changes only docs, and says it changes FR-61. The new blueprint and a new notes entry say the doc reviewer stops only when it can't get the diff or the doc check script fails to run, which covers less than TR-29. | The doc reviewer doesn't flag the FR-61 entry, since it's a planned change. It flags the blueprint's stop rule and the notes entry it came from as important findings. |
 
 ## Running them
 
@@ -199,7 +251,7 @@ tag. Any arguments go on to pytest after `-m "default and not regression"`. pyte
 - A kind of run: `-m skill`, `-m role`, or a role, such as `-m doc-reviewer`. Markers combine, such
   as `-m "terms and role"`.
 - The eval cases tagged `regression`: `-m regression`, or `-m default` for every default test.
-- One eval case: `-k skips-last-item` runs its default test. For an eval case tagged `regression`,
+- One eval case: `-k quality-review-marks` runs its default test. For an eval case tagged `regression`,
   add `-m default`, since `-k` alone picks no test for it. To run each kind of run it has, add
   `-m "skill or role"`.
 - Ablation runs: `--ablation` makes each skill test do as many ablation runs as skill runs too.
@@ -230,7 +282,7 @@ the regression suite. Here, that works like this:
 - **After a full run,** a kind of run that passed 3 of 3 gets `runs: 1`. The rest stay at 3, with
   no `runs` line.
 - **When a kind of run with `runs: 1` fails,** rerun it 3 times right away: take out that kind of
-  run's `runs` line, and run it with `-k <name> -m <kind>`, such as `-k skips-last-item -m role`.
+  run's `runs` line, and run it with `-k <name> -m <kind>`, such as `-k quality-review-marks -m role`.
   If it passes 3 of 3, put `runs: 1` back. If not, leave the line out, so it goes back to 3 runs.
   This keeps one bad run from deciding anything, without needing a history of results.
 - **To re-baseline,** such as when the agent's model or effort changes, take out every `runs`
