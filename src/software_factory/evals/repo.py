@@ -1,6 +1,7 @@
 """Building an eval case's repo (TD-39)."""
 
 import asyncio
+import os
 import shutil
 import tempfile
 from contextlib import asynccontextmanager
@@ -9,7 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from software_factory.evals.case import EvalCaseError
-from software_factory.git.command import CommitId, git
+from software_factory.git.command import REPO_ENV_VARS, CommitId, git
 from software_factory.git.review_copy import ReviewDiff
 
 if TYPE_CHECKING:
@@ -51,10 +52,13 @@ async def case_repo(case: EvalCase) -> AsyncIterator[CaseRepo]:
 
 async def place_files(case: EvalCase, path: Path) -> None:
     """Runs the eval case's script in the empty folder `path`."""
+    # The script runs git commands, so it gets the environment without REPO_ENV_VARS.
+    env = {k: v for k, v in os.environ.items() if k not in REPO_ENV_VARS}
     process = await asyncio.create_subprocess_exec(
         "bash",
         str(case.place_files),
         cwd=path,
+        env=env,
         stdin=asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,
