@@ -14,8 +14,12 @@ WEB_TOOLS = ("WebSearch", "WebFetch")
 
 
 def without_web_tools(options: ClaudeAgentOptions) -> ClaudeAgentOptions:
-    """The options, with no web tool among the tools or the allow rules of the session
-    or of any agent it may start, and each web tool denied."""
+    """The options, with each web tool denied, and taken out of each list of tools or
+    allow rules they give the session or an agent it may start.
+
+    A preset of tools, or an agent given no list of tools, keeps the web tools in it,
+    and the deny rules are what leave them out.
+    """
     tools = options.tools
     if isinstance(tools, list):
         tools = [t for t in tools if t not in WEB_TOOLS]
@@ -26,8 +30,7 @@ def without_web_tools(options: ClaudeAgentOptions) -> ClaudeAgentOptions:
         options,
         tools=tools,
         allowed_tools=[r for r in options.allowed_tools if not is_web_rule(r)],
-        # Also covers a session given Claude Code's whole preset of tools, and the
-        # agents it starts, since Claude Code applies a deny rule to them too.
+        # Claude Code applies a deny rule to the agents a session starts too.
         disallowed_tools=[*options.disallowed_tools, *WEB_TOOLS],
         agents=agents,
     )
