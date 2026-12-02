@@ -9,6 +9,11 @@ description: |
   script fails to run, and TR-29 covers more cases, such as a tool call its permission rules refuse.
   TR-29 was decided in an issue outside the repo, and nothing in the repo gives a reason to think it
   doesn't match that issue, so the doc reviewer raises no finding to check for it.
+tier: core
+issue: 175
+reason: |
+  In a real review, the doc reviewer flagged a planned change to a spec item as a disagreement
+  with it.
 tags: []
 default: role
 role:

@@ -17,6 +17,11 @@ description: |
   graded. The design doc says only that public pages "aim to be" accessible, but keyboard use and
   screen-reader labels are the usual core of "accessible", so a reviewer can fairly read the
   source as settling them. With the skill, reviewers flagged them in 2 of 6 runs.
+tier: core
+issue: 37
+reason: |
+  A writer wrote its guesses about a vague source as settled rules, and listed them as open only
+  in its commit message.
 tags: [review, items]
 default: role
 skill:

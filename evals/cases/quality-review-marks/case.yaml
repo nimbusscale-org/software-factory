@@ -1,0 +1,18 @@
+name: quality-review-marks
+description: |
+  A change to a booking app adds two tools for the app's chat assistant, and records who cancelled
+  a booking. It plants four problems. day_schedule sorts start times as text, so 10:30 comes
+  before 9:00: an important finding. book_room answers "Booking failed." for a start in the past:
+  a nit, since the message is vague but not false. cancel_booking's older check is backwards, and
+  the change leaves that line alone: a pre-existing finding. has_overlap stops its loop one short,
+  which is right for neighbours in a sorted list: not a finding.
+tier: core
+issue: 258
+reason: |
+  The owner asked for it. It plants several problems, each with its own grader, so it checks many
+  of the quality reviewer's decisions in one case, as a baseline for its prompt and the rubric.
+tags: []
+default: role
+role:
+  runs: 1
+  name: quality-reviewer

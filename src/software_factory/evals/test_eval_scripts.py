@@ -123,7 +123,7 @@ def test_eval_run_records_the_factory_code_it_ran(tmp_path: Path) -> None:
     (checkout / "evals" / "notes.md").write_text("Not committed.\n")
     environment = script_environment(tmp_path)
 
-    run_script(checkout / "evals" / "run-evals.sh", environment=environment)
+    run_script(checkout / "evals" / "run-evals.sh", "core", environment=environment)
 
     docker_run = (tmp_path / "docker-run").read_text().splitlines()
     commit = run_git("rev-parse", "HEAD", cwd=checkout)
@@ -143,15 +143,27 @@ def pytest_arguments(tmp_path: Path) -> list[str]:
     return arguments[arguments.index("software-factory-sfe:latest") + 1 :]
 
 
-def test_eval_run_with_no_arguments_runs_each_default_test(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("run", "markers"),
+    [
+        ("core", "default and core"),
+        ("extended", "default and not regression"),
+        ("full", "default"),
+    ],
+)
+def test_eval_run_picks_each_default_test_of_its_run(
+    tmp_path: Path, run: str, markers: str
+) -> None:
     checkout = factory_checkout(tmp_path)
 
     run_script(
-        checkout / "evals" / "run-evals.sh", environment=script_environment(tmp_path)
+        checkout / "evals" / "run-evals.sh",
+        run,
+        environment=script_environment(tmp_path),
     )
 
-    # TD-49: pytest runs the eval's tests, 8 at once, picking each eval case's default
-    # kind of run, except in the eval cases tagged regression.
+    # TR-48, TD-49: pytest runs the eval's tests, 8 at once, picking each eval case's
+    # default kind of run in the eval cases the run names.
     assert pytest_arguments(tmp_path) == [
         "-p",
         "no:cacheprovider",
@@ -160,9 +172,23 @@ def test_eval_run_with_no_arguments_runs_each_default_test(tmp_path: Path) -> No
         "-n",
         "8",
         "-m",
-        "default and not regression",
+        markers,
         "/factory/evals/test_evals.py",
     ]
+
+
+@pytest.mark.parametrize("args", [[], ["-m", "terms"]], ids=["none", "pytest's"])
+def test_eval_run_without_its_run_named_fails(tmp_path: Path, args: list[str]) -> None:
+    checkout = factory_checkout(tmp_path)
+
+    # TR-49.
+    with pytest.raises(AssertionError, match=r"Usage: .* core\|extended\|full"):
+        run_script(
+            checkout / "evals" / "run-evals.sh",
+            *args,
+            environment=script_environment(tmp_path),
+        )
+    assert not (tmp_path / "docker-run").exists()
 
 
 def test_eval_run_passes_its_arguments_on_to_pytest(tmp_path: Path) -> None:
@@ -170,6 +196,7 @@ def test_eval_run_passes_its_arguments_on_to_pytest(tmp_path: Path) -> None:
 
     run_script(
         checkout / "evals" / "run-evals.sh",
+        "extended",
         "-m",
         "terms and role",
         "--ablation",
@@ -191,7 +218,7 @@ def test_eval_run_is_copied_into_scratch(tmp_path: Path) -> None:
     checkout = factory_checkout(tmp_path)
     environment = script_environment(tmp_path)
 
-    run_script(checkout / "evals" / "run-evals.sh", environment=environment)
+    run_script(checkout / "evals" / "run-evals.sh", "core", environment=environment)
 
     [scratch] = (checkout / "evals" / "scratch").iterdir()
     started = next(
@@ -221,7 +248,7 @@ def test_eval_run_started_in_the_second_of_another_takes_the_next(
     earlier.mkdir(parents=True)
     (earlier / "summary.json").write_text('{"eval_cases": ["earlier"]}\n')
 
-    run_script(checkout / "evals" / "run-evals.sh", environment=environment)
+    run_script(checkout / "evals" / "run-evals.sh", "core", environment=environment)
 
     # TR-39: an eval run's summary is never written over by another's, even one
     # started in the same second.
@@ -258,6 +285,7 @@ async def stopped_by_ctrl_c(script: Path, environment: dict[str, str]) -> int | 
     process = await asyncio.create_subprocess_exec(
         bash,
         str(script),
+        "core",
         env=environment,
         cwd=script.parent,
         stdout=asyncio.subprocess.DEVNULL,

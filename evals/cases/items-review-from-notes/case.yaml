@@ -12,6 +12,7 @@ description: |
   same-day rule and the rule in FR-6's plain line as problems in this change, and suggests putting
   each rule in a requirement's text. It doesn't call the cut check-in example or the left-out
   opening paragraph a problem.
+tier: extended
 tags: [review, items, regression]
 default: skill
 skill:

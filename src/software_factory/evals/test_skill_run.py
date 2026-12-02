@@ -50,8 +50,8 @@ def write_limits_case(tmp_path: Path, runs: int = 1) -> Path:
         evals / "cases" / "items-write-limits",
         {
             "case.yaml": (
-                "name: items-write-limits\ndescription: D.\ntags: [write]\n"
-                "default: skill\n"
+                "name: items-write-limits\ndescription: D.\ntier: extended\n"
+                "tags: [write]\ndefault: skill\n"
                 f"skill: {{runs: {runs}, model: opus, max_turns: 30}}\n"
             ),
             "place-files.sh": PLACE_FILES,

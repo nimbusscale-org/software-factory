@@ -1,0 +1,17 @@
+name: quality-review-scope
+description: |
+  A change to a booking app adds a tool that lists free rooms, and a limit on how far ahead a
+  booking can start. The code works, and its only problems are for other reviewers. The issue asks
+  for free rooms largest first, and the change sorts them by name, as its docstring says. The
+  functional spec says 14 days in FR-2 and 30 in FR-6, and the change follows FR-6. The quality
+  reviewer reports neither.
+tier: core
+issue: 258
+reason: |
+  The owner asked for it. It plants several problems, each with its own grader, so it checks many
+  of the quality reviewer's decisions in one case, as a baseline for its prompt and the rubric.
+tags: []
+default: role
+role:
+  runs: 1
+  name: quality-reviewer

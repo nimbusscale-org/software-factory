@@ -27,6 +27,7 @@ BOTH = """\
 name: one-fact
 description: |
   A requirement repeats another.
+tier: extended
 tags: [review, items]
 default: role
 skill:
@@ -38,6 +39,7 @@ role:
 SKILL_ONLY = """\
 name: limits
 description: D.
+tier: extended
 tags: [write]
 default: skill
 skill: {runs: 1, model: opus, max_turns: 60}
@@ -45,6 +47,7 @@ skill: {runs: 1, model: opus, max_turns: 60}
 ROLE_ONLY = """\
 name: clean
 description: D.
+tier: extended
 tags: []
 default: role
 role: {name: doc-reviewer, runs: 1}
@@ -80,8 +83,9 @@ def test_case_with_skill_runs_and_role_runs_loads_each(tmp_path: Path) -> None:
     # TD-50.
     assert case.folder == folder
     assert case.place_files == folder / "place-files.sh"
-    assert (case.name, case.tags, case.default) == (
+    assert (case.name, case.tier, case.tags, case.default) == (
         "one-fact",
+        "extended",
         ("review", "items"),
         "role",
     )

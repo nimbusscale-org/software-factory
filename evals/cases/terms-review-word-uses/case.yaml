@@ -8,6 +8,7 @@ description: |
   for the term Hold and think the cancelled booking's room stays kept. It doesn't call "rounded up"
   a problem, since no reader would take it for a round. It doesn't call the bare "room" a problem,
   since Room is a term that lists the kinds it covers.
+tier: extended
 tags: [review, terms, regression]
 default: skill
 skill:
