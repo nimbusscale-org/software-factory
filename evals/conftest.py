@@ -20,6 +20,5 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 def pytest_configure(config: pytest.Config) -> None:
     cases = find_cases(Path(__file__).parent / "cases")
-    # An ablation run's test has the markers of the skill run with its number.
-    for name, text in eval_markers(eval_tests(cases, ablation=False)).items():
+    for name, text in eval_markers(eval_tests(cases, ablation=True)).items():
         config.addinivalue_line("markers", f"{name}: {text}")

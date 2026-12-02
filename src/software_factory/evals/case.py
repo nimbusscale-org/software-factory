@@ -66,7 +66,9 @@ class RoleSettings(CaseFileModel):
 
 
 class CaseFile(CaseFileModel):
-    name: str
+    # A folder name, since the summary's `FinishedRoleRun.file` and
+    # `FinishedSkillRun.file` put the eval case's name in a path.
+    name: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
     # For people. A judge never sees it.
     description: str
     tags: list[str]
@@ -121,7 +123,19 @@ class EvalCase:
 def find_cases(cases: Path) -> list[EvalCase]:
     """Every eval case in `cases`, by its folder's path."""
     folders = sorted(path.parent for path in cases.glob(f"*/{CASE_FILE}"))
-    return [load_case(folder) for folder in folders]
+    found = [load_case(folder) for folder in folders]
+    seen: dict[str, Path] = {}
+    for case in found:
+        # Otherwise two eval cases would share runs' files and a record in the summary,
+        # which `FinishedRoleRun.file` and `EvalRunSummary.with_case` key by name.
+        if case.name in seen:
+            message = (
+                f"{seen[case.name]} and {case.folder} both hold the eval case"
+                f" {case.name}. Each eval case needs a name of its own."
+            )
+            raise EvalCaseError(message)
+        seen[case.name] = case.folder
+    return found
 
 
 def load_case(folder: Path) -> EvalCase:

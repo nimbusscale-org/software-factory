@@ -76,7 +76,7 @@ def test_ablation_runs_get_tests_only_when_asked_for(tmp_path: Path) -> None:
 
     tests = eval_tests([load_case(folder)], ablation=False)
 
-    # TR-45.
+    # TR-45: ablation runs get tests only when --ablation is given.
     assert [t.test_id for t in tests] == ["limits[skill-1]"]
 
 
@@ -95,8 +95,8 @@ def test_ablation_runs_test_passes_when_a_grader_doesnt_hold(tmp_path: Path) -> 
     def run(test: EvalTest) -> str | None:
         return asyncio.run(run_eval_test(test, services, folder, START))
 
-    ablation_failure = run(EvalTest(case, SKILL, 1, ablation=True))
-    skill_failure = run(EvalTest(case, SKILL, 1))
+    ablation_failure = run(EvalTest(case, SKILL, 1, ablation=True, ablation_runs=1))
+    skill_failure = run(EvalTest(case, SKILL, 1, ablation_runs=1))
 
     [record] = read_summary(folder).eval_cases
     assert isinstance(record, SkillCaseRecord)
@@ -104,8 +104,9 @@ def test_ablation_runs_test_passes_when_a_grader_doesnt_hold(tmp_path: Path) -> 
     assert (record.runs, record.passed_runs) == (1, 0)
     assert skill_failure is not None
     assert "summary.json" in skill_failure
-    # TR-45: the ablation run failed a grader too, and its test passes.
+    # TR-45: the ablation run failed a grader too.
     assert (record.ablation_runs, record.passed_ablation_runs) == (1, 0)
+    # TR-42: an ablation run's test passes whatever its graders say.
     assert ablation_failure is None
 
 
@@ -170,7 +171,7 @@ def test_markers_pick_the_eval_cases_tests_without_calling_claude() -> None:
     items = collected("-m", "items")
     doc_reviews = collected("-m", "doc-reviewer")
     # Each with a -m, since without one the repo's pytest settings leave out every
-    # test marked claude. evals/run-evals.sh passes the first -m.
+    # test marked claude.
     one_default = collected("-m", "default and not regression", "-k", one.name)
     one_case = collected("-m", "skill or role", "-k", one.name)
 

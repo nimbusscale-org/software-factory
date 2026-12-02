@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the eval's tests in evals/test_evals.py in an SFE, with this checkout mounted at /factory,
-# then copies the eval run's summary and transcripts into evals/scratch/<start time>/. Each test is
-# one run of an eval case, and 8 tests run at once, taken from one queue.
+# then copies the eval run's summary and transcripts into evals/scratch/<start time>/. It runs 8
+# tests at once, taken from one queue. evals/README.md says what each test runs.
 #
 #   bash evals/run-evals.sh [pytest arguments]
 #

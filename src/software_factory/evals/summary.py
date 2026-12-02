@@ -125,27 +125,32 @@ EvalCaseRecord = Annotated[
 
 
 def role_case_record(
-    name: str, role: str, role_runs: list[RoleRunRecord]
+    name: str, role: str, runs: int, role_runs: list[RoleRunRecord]
 ) -> RoleCaseRecord:
+    """The record of an eval case's role runs. `runs` is how many its `case.yaml` asks
+    for, so a run whose test failed before it kept its run counts as one that didn't
+    pass."""
     return RoleCaseRecord(
         name=name,
         role=role,
-        runs=len(role_runs),
+        runs=runs,
         passed_runs=sum(r.passed for r in role_runs),
         role_runs=role_runs,
     )
 
 
-def skill_case_record(name: str, skill_runs: list[SkillRunRecord]) -> SkillCaseRecord:
-    """The record of an eval case's skill runs, ablation runs included. Meets TR-45."""
-    runs = [r for r in skill_runs if not r.ablation]
-    ablation_runs = [r for r in skill_runs if r.ablation]
+def skill_case_record(
+    name: str, skill_runs: list[SkillRunRecord], *, runs: int, ablation_runs: int
+) -> SkillCaseRecord:
+    """The record of an eval case's skill runs, ablation runs included. Meets TR-45.
+    `runs` and `ablation_runs` are how many the eval run asks for, as
+    `role_case_record` says."""
     return SkillCaseRecord(
         name=name,
-        runs=len(runs),
-        passed_runs=sum(r.passed for r in runs),
-        ablation_runs=len(ablation_runs),
-        passed_ablation_runs=sum(r.passed for r in ablation_runs),
+        runs=runs,
+        passed_runs=sum(r.passed for r in skill_runs if not r.ablation),
+        ablation_runs=ablation_runs,
+        passed_ablation_runs=sum(r.passed for r in skill_runs if r.ablation),
         skill_runs=skill_runs,
     )
 
@@ -195,6 +200,8 @@ class FinishedRoleRun:
     number: int
     model: str
     record: RoleRunRecord
+    # How many role runs the eval case's `case.yaml` asks for.
+    runs: int
 
     @property
     def file(self) -> Path:
@@ -205,7 +212,7 @@ class FinishedRoleRun:
         """The eval case's record, from the files of each of its role runs kept."""
         ordered = sorted(kept, key=lambda p: int(p.stem))
         runs = [RoleRunRecord.model_validate_json(read(p)) for p in ordered]
-        return role_case_record(self.case_name, self.role, runs)
+        return role_case_record(self.case_name, self.role, self.runs, runs)
 
 
 @dataclass(frozen=True)
@@ -219,6 +226,10 @@ class FinishedSkillRun:
     number: int
     model: str
     record: SkillRunRecord
+    # How many skill runs that aren't ablation runs, and how many ablation runs, the
+    # eval run asks for of the eval case.
+    runs: int
+    ablation_runs: int
 
     @property
     def file(self) -> Path:
@@ -237,7 +248,9 @@ class FinishedSkillRun:
             ),
         )
         runs = [SkillRunRecord.model_validate_json(read(p)) for p in ordered]
-        return skill_case_record(self.case_name, runs)
+        return skill_case_record(
+            self.case_name, runs, runs=self.runs, ablation_runs=self.ablation_runs
+        )
 
 
 def add_run(
@@ -248,8 +261,10 @@ def add_run(
     in `folder`. It starts from `start` when `folder` holds no summary.
 
     Several processes, such as pytest-xdist workers, can add runs to the same summary
-    at once. So each holds a lock while it reads the summary and writes it again, and
-    each file is replaced whole, so it's never left half written.
+    at once. So each holds a lock while it keeps its run, reads the eval case's kept
+    runs and the summary, and writes the summary again. Otherwise a record made from
+    the runs it saw could replace one that holds a run another worker kept. Each file
+    is replaced whole, so it's never left half written.
     """
     with (folder / SUMMARY_LOCK).open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)

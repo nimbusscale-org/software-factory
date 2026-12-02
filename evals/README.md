@@ -26,7 +26,8 @@ pytest test for each run of each eval case, and `conftest.py` registers the test
 An eval case is a folder `cases/<case>/`. It holds:
 
 - `case.yaml`:
-  - `name`: the eval case's name.
+  - `name`: the eval case's name, of lowercase letters, digits and hyphens. No two eval cases
+    have the same name.
   - `description`: what a good result looks like. It's for people. The judges never see it.
   - `tags`: the groups the eval case is in. See "Eval cases" below.
   - `default`: `skill` or `role`, the eval case's default kind of run. See "Which eval cases to

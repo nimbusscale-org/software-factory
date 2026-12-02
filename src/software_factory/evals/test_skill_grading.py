@@ -310,14 +310,23 @@ def test_summary_counts_skill_runs_and_ablation_runs_apart(tmp_path: Path) -> No
         add_run(
             tmp_path,
             start,
-            FinishedSkillRun("limits", numbers[index], "opus", runs[index]),
+            FinishedSkillRun(
+                "limits",
+                numbers[index],
+                "opus",
+                runs[index],
+                runs=3,
+                ablation_runs=2,
+            ),
         )
 
     summary = json.loads((tmp_path / "summary.json").read_text())
     [case] = summary["eval_cases"]
     # TR-45: the record is the one the eval case's runs make in order of their
     # number, ablation runs last, whatever order they were added in.
-    assert case == skill_case_record("limits", runs).model_dump(mode="json")
+    assert case == skill_case_record(
+        "limits", runs, runs=3, ablation_runs=2
+    ).model_dump(mode="json")
     assert summary["skill_models"] == {"limits": "opus"}
     assert (case["runs"], case["passed_runs"]) == (3, 2)
     assert (case["ablation_runs"], case["passed_ablation_runs"]) == (2, 1)

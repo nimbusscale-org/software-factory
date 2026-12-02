@@ -34,6 +34,9 @@ class EvalTest:
     # counted apart from its other skill runs.
     number: int
     ablation: bool = False
+    # How many ablation runs the eval run does of the eval case: as many as its skill
+    # runs with --ablation, and none without.
+    ablation_runs: int = 0
 
     @property
     def test_id(self) -> str:
@@ -61,9 +64,15 @@ def eval_tests(cases: Iterable[EvalCase], *, ablation: bool) -> list[EvalTest]:
     for case in cases:
         if case.skill is not None:
             numbers = range(1, case.skill.runs + 1)
-            tests += [EvalTest(case, SKILL, n) for n in numbers]
+            ablation_runs = case.skill.runs if ablation else 0
+            tests += [
+                EvalTest(case, SKILL, n, ablation_runs=ablation_runs) for n in numbers
+            ]
             if ablation:
-                tests += [EvalTest(case, SKILL, n, ablation=True) for n in numbers]
+                tests += [
+                    EvalTest(case, SKILL, n, ablation=True, ablation_runs=ablation_runs)
+                    for n in numbers
+                ]
         if case.role is not None:
             tests += [EvalTest(case, ROLE, n) for n in range(1, case.role.runs + 1)]
     return tests
@@ -88,7 +97,12 @@ async def run_eval_test(
             folder,
             start,
             FinishedRoleRun(
-                case.name, role.reviewer.name, test.number, role_model(role), run
+                case.name,
+                role.reviewer.name,
+                test.number,
+                role_model(role),
+                run,
+                runs=role.runs,
             ),
         )
         passed = run.passed
@@ -100,7 +114,14 @@ async def run_eval_test(
         add_run(
             folder,
             start,
-            FinishedSkillRun(case.name, test.number, skill.model, skill_run),
+            FinishedSkillRun(
+                case.name,
+                test.number,
+                skill.model,
+                skill_run,
+                runs=skill.runs,
+                ablation_runs=test.ablation_runs,
+            ),
         )
         passed = skill_run.passed
     # TR-42. An ablation run's test passes whatever its graders say, since an ablation
