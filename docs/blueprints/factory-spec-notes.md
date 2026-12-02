@@ -1527,13 +1527,6 @@ is its default issue type Feature.**
 - Likely home: the issue types and labels in the factory's config (#137); the rules for each issue
   type in `plugin/skills/standards/github.md`.
 
-**The poller that starts runs (#10) only ever reads or changes issues that have the `factory`
-label.**
-- Why: Joe: "the poller should only ever interact with issues that have the factory tag." So it
-  doesn't move the parent of a child the owner moved by hand, unless that parent has the label.
-- Decided in: #136.
-- Likely home: `FR`, with #10.
-
 **How a private repo on the board gets the private key of the App `nimbusscale-sfe-board` isn't
 decided yet.**
 - Why it's open: on GitHub Free, a private repo can't read the organization's secrets, so it needs
@@ -1541,3 +1534,63 @@ decided yet.**
   public.
 - Raised in: #151, in an interactive session.
 - Likely home: the App section of `board/manual-settings.md`.
+
+## The poller
+
+**The poller is what starts runs on their own. It starts a run on an issue with the `factory` label
+when the owner moves the issue to Ready. It finds such issues by checking the board about once a
+minute. Whether it also learns of them from events GitHub sends isn't decided. The command that
+starts a run by hand (FR-1) stays.**
+- Why: checking the board needs no inbound connection to the machine the factory runs on. A
+  webhook would start runs sooner, but needs a tunnel to that machine. Why the command stays
+  wasn't given.
+- Decided in: #10, as the direction. Nothing is built yet.
+- Likely home: `FR`, next to FR-1, and an `AD` for checking the board.
+
+**The poller only ever reads or changes issues that have the `factory` label.**
+- Why: Joe: "the poller should only ever interact with issues that have the factory tag." So it
+  doesn't move the parent of a child the owner moved by hand, unless that parent has the label.
+- Decided in: #136.
+- Likely home: `FR`.
+
+**The poller deletes a closed issue's run branches, as FR-88 asks. The SFE doesn't.**
+- Why: the branches are deleted when no run is going, and the SFE exists only while a run goes.
+  Nothing meets FR-88 yet.
+- Decided in: #10.
+- Likely home: a `TR` or `TD` that says how FR-88 is met.
+
+**Before the poller starts a run, it checks the issue against the factory's rules for issues. If
+the issue breaks one, the poller doesn't start the run. It posts a comment on the issue that says
+which rule the issue breaks. For example, the issue is a parent, which is always interactive, even
+when it still has the `factory` label. Or the issue isn't a task or a bug. Or a task issue is
+missing one of its sections.**
+- Why: this check is why `plugin/skills/standards/github.md` leaves the `factory` label on an
+  issue that gets a sub-issue. Taking the label off could drop the owner's choice with nothing to
+  show it. Why the reason goes in a comment on the issue wasn't given. It changes FR-77, which
+  says a refused run changes nothing on the issue.
+- Decided in: #138, from the proposal in #8.
+- Likely home: `FR`, in F-SEC-2, with FR-77 changed to fit.
+
+**What the board shows for a run the poller refuses isn't decided yet.**
+- Why it matters: a refused issue left in Ready would be picked up again at the next check. Today
+  a refusal doesn't touch the board (FR-77). The proposal in #8: moving every refusal to Needs
+  attention would wipe out a real status. For example, an issue in In review started again by
+  mistake would lose In review. So a refusal because the issue isn't in Ready leaves its status
+  alone. Other refusals likely go to Needs attention.
+- Raised in: #8, which left it to #10.
+- Likely home: `FR`, in F-SEC-2.
+
+**How a run that's already going gets stopped, once the poller starts runs, isn't decided yet.**
+- Why it matters: when an issue in Ready has to change, the owner moves it back to Backlog, stops
+  any run on it, edits it, and moves it back to Ready ("Updating an issue" in
+  `plugin/skills/standards/github.md`). Today a run is stopped by stopping the command that
+  started it. A run the poller started has no such command. One idea is to stop a run whose issue
+  leaves In development.
+- Raised in: #10, after #138 settled that an issue in Ready can't be edited.
+- Likely home: `FR`.
+
+**`plugin/skills/standards/github.md` gets a part on how an agent in a person's session helps when
+a run breaks, or leaves an issue in a strange state. It's written once the poller is settled.**
+- Why: it matters once the poller starts runs, since that's when issues start getting stuck.
+- Decided in: #64, which left this part to #10.
+- Likely home: `plugin/skills/standards/github.md`.
