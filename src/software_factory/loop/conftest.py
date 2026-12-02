@@ -203,6 +203,7 @@ class DocReview:
     """What the doc reviewer hands back, list by list."""
 
     findings: Sequence[JsonValue] = ()
+    mismatches: Sequence[JsonValue] = ()
     to_check: Sequence[JsonValue] = ()
     questions: Sequence[JsonValue] = ()
     status: str = "done"
@@ -223,7 +224,7 @@ def doc_reviewer_turn(
             "status": review.status,
             "reason": review.reason,
             "findings": list(review.findings),
-            "mismatches": [],
+            "mismatches": list(review.mismatches),
             "to_check": list(review.to_check),
             "questions": list(review.questions),
             "dropped": [],

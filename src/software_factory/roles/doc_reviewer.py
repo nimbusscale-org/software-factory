@@ -34,7 +34,7 @@ DOC_REVIEWER_ALLOWED_RULES = (
 
 
 class DocFinding(ResultModel):
-    """A finding with an F or N label."""
+    """A finding with an F or N label, other than F11."""
 
     file: str
     line: int
@@ -50,8 +50,6 @@ class DocFinding(ResultModel):
 
 
 class DocMismatch(ResultModel):
-    """An F11 finding: a code comment and the code it explains disagree."""
-
     file: str
     line: int
     label: Literal["F11"]

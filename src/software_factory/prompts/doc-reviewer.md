@@ -154,7 +154,8 @@ For each candidate left:
    added is a nit, even when it seems too small to matter. The one exception is a finding about an
    acceptance test file whose mark doesn't drop it: mark it `"to_check"` in place of that mark,
    whatever its label. It stays in the list its label puts it in, and its `problem` says what the
-   owner checks. A candidate whose mark drops it is still dropped.
+   owner checks. A mismatch has no `problem`, since what the comment says and what the code does
+   are what the owner checks. A candidate whose mark drops it is still dropped.
 
 A candidate whose label or mark drops it still goes in your result, in the list of dropped
 candidates, with the reason. So does one you drop in step 5. Don't leave any candidate out of your
