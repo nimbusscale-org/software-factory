@@ -1301,39 +1301,17 @@ eval` loads no CLAUDE.md, so `run-docs-evals.sh` also copies the same text into 
 - Decided in: #67.
 - Likely home: `TD`.
 
-**Role evals are pytest tests with the factory's own judge helper. They use no eval framework,
-such as Inspect AI or DeepEval.**
-- Why: a role's model calls happen inside the `claude` process the Agent SDK starts, in the SFE,
-  where neither framework can see them. That rules out the features each is for: Inspect AI's agent
-  bridge, Claude Code agent and cost tracking, and DeepEval's tracing. What's left in both is
-  running each case several times, asking a judge about each grader, and saving the results, which
-  is a small helper on top of the existing pytest setup. Neither compares two eval runs locally,
-  which the factory needs. Inspect AI's log viewer is the one thing given up. Joe agreed with this
-  reading of `docs/research/eval-frameworks.md`.
-- Decided in: #175.
-- Likely home: `TD`.
-
-**The owner decides when an eval run is worth its cost, and which cases it covers: one case, a
-group, or every case. When the owner accepts a run's result, such as 3 of 3 passing, or 2 of 3 with
-a known failure, that run's summary is committed, for the cases it ran, with the factory commit it
-ran against and whether there were uncommitted changes. The summary holds each grader's verdict,
-the judges' reasons and the cost. The run's transcripts are kept outside git, in a git-ignored
-folder that lasts, under the same run name as the summary. Runs before it, while tuning, aren't
-kept. A case's baseline is its newest committed summary. This holds for the docs evals and the role
-evals.**
+**The owner decides when an eval run is worth its cost, and which eval cases it covers: one case,
+a group, or every case. The owner accepts a run's result when it's good enough, such as 3 of 3
+passing, or 2 of 3 with a known failure. Runs before it, while tuning, aren't kept. An eval case's
+baseline is its newest kept summary. This holds for the docs evals and the role evals.**
 - Why: Joe wants to keep the results that matter, so later they can be used to tune other things
   or answer other questions. A run while tuning doesn't matter once a later one is accepted. A
   full run can take a good part of Joe's 5-hour limit, so no rule can require one, and when a run
   is worth it is his call. Runs often cover only some cases, such as one group, so a baseline is
-  per case, not per full run. A summary is small, a few KB per case. Transcripts are bigger, about
-  80 KB each and up to 300 KB, and git keeps every file in its history, so a repo holding them would
-  grow for as long as Joe uses the factory, which he expects to be years. Deleting old ones wouldn't
-  shrink it, and rewriting history isn't allowed. Joe accepts that transcripts on his own disk are
-  lost if it fails. The factory commit shows which changes came after a case's baseline. Until now
-  the docs evals' results were git-ignored, so that a run without `--output-dir` left nothing
-  behind, and their transcripts were only in `/tmp`.
+  per case, not per full run. Where a kept run's summary and transcripts go is TD-44.
 - Decided in: #175.
-- Likely home: `TD`.
+- Likely home: the evals README, since it's how the owner works with the evals.
 
 **Role eval cases live in `evals/roles/<role>/<case>/`, with the pytest code that runs them in
 `evals/roles/`. Each eval kind's folder, `evals/roles/` and `evals/docs/`, has three folders for
@@ -1345,22 +1323,17 @@ to `transcripts/`.**
   factory's checkout, so the pytest code reaches the cases there. The same run name in `results/`
   and `transcripts/` ties a summary to its transcripts.
 - Decided in: #175.
-- Likely home: `TD`.
+- Likely home: the evals README, since these are paths.
 
-**The docs evals stay on `claude plugin eval`. A docs case can have a twin: a role case that builds
-the same repo from the docs case's files, runs the role on it, and has its own graders, such as for
-the labels in the role's result. The twin points to the docs case, and copies nothing. A docs case
-is made to pass first, then its twin. Once the twin passes, the docs case goes to 0 runs, and
-`evals/run-docs-evals.sh` skips it unless the owner names it.**
-- Why: the docs evals check whether an agent finds a problem with the standards, in a session like
-  a person's. Only a role's prompt and result schema ask for labels, so only a role case can check
-  them. Joe: if the role's twin passes, the standards work for that case, so running the docs case
+**A docs eval case is made to pass first, then its twin. Once the twin passes, the docs eval case
+goes to 0 runs, and `evals/run-docs-evals.sh` skips it unless the owner names it.**
+- Why: Joe: if the role's twin passes, the standards work for that case, so running the docs case
   too would spend budget for little. A docs case without a twin keeps its run count, such as a
   writer case. So do the checks a twin can't make, such as that a session loads the standards
   skill. `claude plugin eval` can pick cases only by tag or name, and has no flag to leave one out,
   so the runner does it.
 - Decided in: #175.
-- Likely home: `TD`.
+- Likely home: the evals README, and a comment in `evals/run-docs-evals.sh`.
 
 ## Issue checker
 
