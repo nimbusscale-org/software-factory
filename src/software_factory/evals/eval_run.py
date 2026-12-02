@@ -9,6 +9,7 @@ from software_factory.evals.judge import JUDGE_MODEL, judge_grader
 from software_factory.evals.repo import case_repo
 from software_factory.evals.role import run_role
 from software_factory.evals.summary import EvalRunSummary, RoleRunRecord
+from software_factory.evals.web_tools import query_without_web_tools
 from software_factory.loop.command import AGENT_LIST
 from software_factory.loop.reviewers import ReviewContext
 from software_factory.role_users import SFE_ROLE_USERS, RoleUsers
@@ -93,7 +94,9 @@ async def run_role_run(
     agent_list = transcripts / AGENT_LIST
     async with case_repo(case) as repo:
         review_context = ReviewContext(
-            RoleRunner(services.role_query, agent_list, transcripts),
+            RoleRunner(
+                query_without_web_tools(services.role_query), agent_list, transcripts
+            ),
             repo.path,
             repo.diff,
             factory_config().settings.turn_caps,

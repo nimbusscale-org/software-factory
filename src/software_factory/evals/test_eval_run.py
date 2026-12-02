@@ -166,6 +166,8 @@ def test_runs_the_role_on_the_cases_change_with_its_issue(tmp_path: Path) -> Non
         call.options.max_turns == factory_config().settings.turn_caps.quality_reviewer
     )
     assert f"<issue>\n{ISSUE_BODY.strip()}\n</issue>" in call.prompt
+    # TR-53, TD-62.
+    assert {"WebSearch", "WebFetch"} <= set(call.options.disallowed_tools)
     # TR-38: the review diff is the change on the case's branch.
     changed = run_git("diff", "HEAD", "--name-only", cwd=copy)
     assert changed.splitlines() == ["prices.py"]
