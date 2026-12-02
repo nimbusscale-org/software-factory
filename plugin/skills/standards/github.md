@@ -106,8 +106,8 @@ Only this section holds the owner's decisions. A summary of a decision in a comm
 anywhere else isn't a source for it.
 
 *Why:* an agent makes every post and every issue edit for the owner, so who posted something can't
-show what the owner said. The owner's words, quoted in a fixed place in the body, can. A factory
-review sees an issue's body, but not its comments or the session. A reviewer that can't see a
+show what the owner said. The owner's words, quoted in a fixed place in the body, can. A run's
+reviewers see the body of the run's issue, but not its comments or the session. A reviewer that can't see a
 decision asks about it, and the question stops the run until the owner answers.
 
 ## An issue that follows a blueprint
