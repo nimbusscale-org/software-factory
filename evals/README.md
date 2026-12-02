@@ -35,16 +35,19 @@ An eval case is a folder `cases/<case>/`. It holds:
     its turn cap. `runs` says how many skill runs the eval case gets. Without it, it gets 3.
   - `role`: for an eval case with role runs. `name` names the role, `quality-reviewer` or
     `doc-reviewer`. `runs` says how many role runs the eval case gets. Without it, it gets 3.
-    Two more keys set what a run would give the role in a later round (TR-47). Without them,
-    the role starts as in a run's first round.
-    - `earlier_findings`: the role's own findings from the run's earlier rounds. Each has the
-      fields a finding has in the role's result schema, plus `id`, such as `R1-2`, and `status`.
-      `status` is `declined` when the implementer declined it, `not_given` when the implementer
-      didn't get it, and `given` when the implementer got it and didn't decline it. A doc
-      reviewer's finding with the label `V1` is one of its findings to check, and one with `V2`
-      one of its questions. An eval case whose earlier finding doesn't fit fails to load.
+    Two more keys set more of what a run gives the role (TR-47). Without them, the role starts
+    as in a run's first round with no acceptance test files.
+    - `earlier_findings`: the role's own findings from the run's earlier rounds. The role gets
+      them in ID order, whatever order the list has. Each has the fields a finding has in the
+      role's result schema, plus `id`, such as `R1-2`, and `status`. `status` is `declined`
+      when the implementer declined it, `not_given` when the implementer didn't get it, and
+      `given` when the implementer got it and didn't decline it. An eval case fails to load
+      when an earlier finding isn't a finding in the role's result schema, has another
+      `status`, or has an `id` that isn't a run's finding ID or that another earlier finding
+      has. It also fails when a finding that's `given` or `declined` has a mark other than
+      `important` or `nit`, since a run gives the implementer no other finding (FR-23).
     - `acceptance_test_files`: the paths of the run's acceptance test files in the eval case's
-      repo.
+      repo. A run gives them to the role in every round, the first included.
 
     For example:
 

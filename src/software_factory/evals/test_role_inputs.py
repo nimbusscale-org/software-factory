@@ -69,7 +69,8 @@ def test_role_starts_with_the_earlier_findings_and_acceptance_test_files_its_cas
     assert "R1-1, an important finding, declined by the implementer" in earlier_text
     assert "**Problem:** The total is off by one." in earlier_text
     assert "**Where it goes wrong:** A game with no tiles." in earlier_text
-    # TR-47: a finding the implementer got and didn't decline has no mark.
+    # TR-47: a finding the implementer got and didn't decline says neither that it
+    # was declined nor that it wasn't given.
     assert "### R1-2, a nit\n" in earlier_text
     # TR-47, TR-20.
     assert "R1-3, a pre-existing finding, not given to the implementer" in earlier_text

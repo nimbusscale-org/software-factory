@@ -3,6 +3,8 @@ gives a reviewer (TR-47)."""
 
 from typing import TYPE_CHECKING
 
+from pydantic import ValidationError
+
 from software_factory.loop.findings import (
     doc_reviewer_findings,
     quality_reviewer_findings,
@@ -22,6 +24,7 @@ if TYPE_CHECKING:
 
     from software_factory.evals.case import RoleName
     from software_factory.github.pull_request import ReviewerFinding
+    from software_factory.roles.definition import ResultModel
 
 
 # Each finding goes through the same function a run turns the role's result with, so
@@ -36,30 +39,34 @@ def quality_reviewer_finding(fields: dict[str, JsonValue]) -> ReviewerFinding:
     return shared
 
 
+# By the name of the DocReviewerResult list each kind of finding goes in.
+DOC_REVIEWER_KINDS: dict[str, type[ResultModel]] = {
+    "findings": DocFinding,
+    "to_check": DocToCheck,
+    "questions": DocQuestion,
+}
+
+
 def doc_reviewer_finding(fields: dict[str, JsonValue]) -> ReviewerFinding:
-    findings: list[DocFinding] = []
-    to_check: list[DocToCheck] = []
-    questions: list[DocQuestion] = []
-    # The doc reviewer's result has a list for each kind of finding, and only a
-    # DocToCheck has the label V1, and only a DocQuestion the label V2.
-    match fields.get("label"):
-        case "V1":
-            to_check.append(DocToCheck.model_validate(fields))
-        case "V2":
-            questions.append(DocQuestion.model_validate(fields))
-        case _:
-            findings.append(DocFinding.model_validate(fields))
-    [shared] = doc_reviewer_findings(
-        DocReviewerResult(
-            status="done",
-            reason="",
-            findings=findings,
-            to_check=to_check,
-            questions=questions,
-            dropped=[],
+    errors: dict[str, ValidationError] = {}
+    for kind, model in DOC_REVIEWER_KINDS.items():
+        try:
+            finding = model.model_validate(fields)
+        except ValidationError as error:
+            errors[kind] = error
+            continue
+        lists: dict[str, list[ResultModel]] = {k: [] for k in DOC_REVIEWER_KINDS}
+        lists[kind].append(finding)
+        [shared] = doc_reviewer_findings(
+            DocReviewerResult.model_validate(
+                {"status": "done", "reason": "", "dropped": []} | lists
+            )
         )
-    )
-    return shared
+        return shared
+    # When no kind fits, the error is the one for the kind that usually has the label,
+    # so it names the fields that kind lacks, not another kind's.
+    likely = {"V1": "to_check", "V2": "questions"}.get(str(fields.get("label")))
+    raise errors[likely or "findings"]
 
 
 # Each raises ValidationError when the fields aren't a finding in that role's result

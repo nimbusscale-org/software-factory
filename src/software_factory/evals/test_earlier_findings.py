@@ -53,8 +53,9 @@ def without(fields: JsonValue, key: str) -> JsonValue:
 
 
 def in_message(findings: Iterable[ReviewerFinding]) -> list[ReviewerFinding]:
-    """The findings without where each is in its result, which a reviewer's message
-    leaves out."""
+    """The findings without `in_result`, since each earlier finding is turned from a
+    result that holds only it, so its place there isn't its place in a result that
+    holds them all."""
     return [replace(f, in_result="") for f in findings]
 
 
@@ -136,6 +137,53 @@ def test_doc_reviewers_earlier_findings_of_each_kind_load(tmp_path: Path) -> Non
     )
 
 
+def test_doc_reviewers_finding_with_a_v_label_and_a_doc_findings_fields_loads(
+    tmp_path: Path,
+) -> None:
+    fields = doc_finding("important", "The test file's name is vague.")
+    assert isinstance(fields, dict)
+    fields["label"] = "V1"
+    role = load_role_case(
+        tmp_path / "later-round",
+        {
+            "name": "doc-reviewer",
+            "earlier_findings": [earlier("R1-1", "given", fields)],
+        },
+    )
+
+    result = DocReviewerResult.model_validate(
+        {"status": "done", "reason": "", "findings": [fields]}
+        | {"to_check": [], "questions": [], "dropped": []}
+    )
+    # TR-47: a run's result can hold it in its findings, so the eval gives it as one.
+    assert in_message(e.numbered.finding for e in role.earlier_findings) == (
+        in_message(doc_reviewer_findings(result))
+    )
+
+
+def test_earlier_findings_are_in_id_order_whatever_order_the_case_lists_them_in(
+    tmp_path: Path,
+) -> None:
+    role = load_role_case(
+        tmp_path / "later-round",
+        {
+            "name": "quality-reviewer",
+            "earlier_findings": [
+                earlier("R2-1", "given", finding("nit", "Long.")),
+                earlier("R1-10", "given", finding("nit", "Vague.")),
+                earlier("R1-2", "declined", finding("important", "Off by one.")),
+            ],
+        },
+    )
+
+    # TR-47, TD-12: a run gives them in the order of their rounds and places.
+    assert [e.numbered.finding_id for e in role.earlier_findings] == [
+        "R1-2",
+        "R1-10",
+        "R2-1",
+    ]
+
+
 def test_role_case_that_sets_no_earlier_inputs_gives_the_role_none(
     tmp_path: Path,
 ) -> None:
@@ -212,6 +260,27 @@ def test_role_case_that_sets_no_earlier_inputs_gives_the_role_none(
                 r" R1-1"
             ),
         ),
+        (
+            {
+                "name": "quality-reviewer",
+                "earlier_findings": [
+                    earlier("R1-1", "given", finding("pre_existing", "No test."))
+                ],
+            },
+            (
+                r"later-round/case\.yaml has the earlier finding R1-1, with the status"
+                r" given and the mark pre_existing"
+            ),
+        ),
+        (
+            {
+                "name": "doc-reviewer",
+                "earlier_findings": [
+                    earlier("R1-1", "declined", doc_to_check("The count may be off."))
+                ],
+            },
+            r"earlier finding R1-1, with the status declined and the mark to_check",
+        ),
     ],
     ids=[
         "lacks a required field",
@@ -219,11 +288,13 @@ def test_role_case_that_sets_no_earlier_inputs_gives_the_role_none(
         "status not listed",
         "ID not a run's",
         "repeated ID",
+        "given with a mark a run doesn't give",
+        "declined finding to check",
     ],
 )
 def test_role_case_whose_earlier_finding_isnt_valid_fails_to_load(
     tmp_path: Path, role: dict[str, JsonValue], error: str
 ) -> None:
-    # TR-47: the error names the eval case and the problem.
+    # TR-47: an eval case can't set an earlier finding a run couldn't give the role.
     with pytest.raises(EvalCaseError, match=error):
         load_role_case(tmp_path / "later-round", role)

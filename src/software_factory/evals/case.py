@@ -17,6 +17,7 @@ from software_factory.evals.graders import (
 )
 from software_factory.github.pull_request import NumberedFinding
 from software_factory.loop.reviewers import REVIEWERS, Reviewer
+from software_factory.loop.rounds import GIVEN_MARKS
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -220,10 +221,18 @@ def earlier_findings(
             f" {repeated[0]}."
         )
         raise EvalCaseError(message)
-    return tuple(
+    found = [
         earlier_finding(folder, settings.name, reviewer, earlier)
         for earlier in settings.earlier_findings
-    )
+    ]
+    # In ID order, as a run keeps its findings, whatever order the case lists them in.
+    return tuple(sorted(found, key=lambda e: id_order(e.numbered.finding_id)))
+
+
+def id_order(finding_id: str) -> tuple[int, int]:
+    """The finding's round and place, from an ID such as `R2-3` (TD-12)."""
+    round_number, place = finding_id.removeprefix("R").split("-")
+    return int(round_number), int(place)
 
 
 def earlier_finding(
@@ -240,6 +249,14 @@ def earlier_finding(
             f" isn't a finding in the {reviewer.name}'s result schema: {error}"
         )
         raise EvalCaseError(message) from error
+    if earlier.status != "not_given" and finding.mark not in GIVEN_MARKS:
+        # A run gives the implementer no finding with another mark (FR-23).
+        message = (
+            f"{folder / CASE_FILE} has the earlier finding {earlier.finding_id}, with"
+            f" the status {earlier.status} and the mark {finding.mark}. A run gives the"
+            f" implementer only findings marked {' or '.join(sorted(GIVEN_MARKS))}."
+        )
+        raise EvalCaseError(message)
     return EarlierFinding(NumberedFinding(earlier.finding_id, finding), earlier.status)
 
 
