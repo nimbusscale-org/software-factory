@@ -91,8 +91,9 @@ eval cases it belongs to. The work tag says whose work the agent checks: `write`
 
 An eval case that passed as often in its ablation runs, without the factory plugin, also has the
 `regression` tag. It doesn't show that the standards help, but it's kept to catch the plugin or the
-prompt making the agent worse. A run with no `-m` leaves these eval cases out, and `-m regression`
-runs them.
+prompt making the agent worse. The agent does what it checks without the plugin, so that's
+unlikely. A run with no `-m` leaves these eval cases out to save their cost, and `-m regression`
+runs them. Ask for them for a large change to the standards or the prompts, or a change of model.
 
 Most eval cases are reviewer cases. The reviewer's prompt is fixed, and its review is the guard
 against a writer that doesn't follow the standards. A writer checking its own work runs the same
