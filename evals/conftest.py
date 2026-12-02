@@ -18,11 +18,12 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
         ABLATION_OPTION,
         action="store_true",
-        help="Each skill test does as many ablation runs as skill runs too.",
+        help="Lists as many ablation runs as skill runs for each eval case too.",
     )
 
 
 def pytest_configure(config: pytest.Config) -> None:
     cases = find_cases(Path(__file__).parent / "cases")
-    for name, text in eval_markers(eval_tests(cases)).items():
+    ablation = bool(config.getoption(ABLATION_OPTION))
+    for name, text in eval_markers(eval_tests(cases, ablation=ablation)).items():
         config.addinivalue_line("markers", f"{name}: {text}")
