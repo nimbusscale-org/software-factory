@@ -151,7 +151,7 @@ def test_eval_run_with_no_arguments_runs_each_default_test(tmp_path: Path) -> No
     )
 
     # TD-49: pytest runs the eval's tests, 8 at once, picking each eval case's default
-    # kind of run.
+    # kind of run, except in the eval cases tagged regression.
     assert pytest_arguments(tmp_path) == [
         "-p",
         "no:cacheprovider",
@@ -160,7 +160,7 @@ def test_eval_run_with_no_arguments_runs_each_default_test(tmp_path: Path) -> No
         "-n",
         "8",
         "-m",
-        "default",
+        "default and not regression",
         "/factory/evals/test_evals.py",
     ]
 
@@ -176,9 +176,10 @@ def test_eval_run_passes_its_arguments_on_to_pytest(tmp_path: Path) -> None:
         environment=script_environment(tmp_path),
     )
 
-    # TD-49: the arguments come after -m default, so their -m is the one pytest takes.
+    # TD-49: the arguments come after the script's own -m, so their -m is the one pytest
+    # takes.
     assert pytest_arguments(tmp_path)[-5:] == [
-        "default",
+        "default and not regression",
         "/factory/evals/test_evals.py",
         "-m",
         "terms and role",
