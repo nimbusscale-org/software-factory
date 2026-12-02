@@ -14,10 +14,9 @@ from software_factory.evals.eval_run import (
     EvalRunError,
     EvalServices,
     eval_run_summary,
-    role_model,
-    run_case,
+    run_role_run,
 )
-from software_factory.evals.summary import add_to_summary
+from software_factory.evals.summary import role_case_record
 from software_factory.evals.test_case import write_case
 from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.loop.conftest import (
@@ -127,6 +126,7 @@ def role_of(case: EvalCase) -> RoleRuns:
 def run_skips_case(
     case: EvalCase, roles: ScriptedQuery, judges: FakeJudges, transcripts: Path
 ) -> RoleCaseRecord:
+    """Does each of the eval case's role runs, in order of their number."""
     services = EvalServices(
         role_query=roles,
         judge_query=judges,
@@ -134,7 +134,12 @@ def run_skips_case(
         transcripts=transcripts,
         role_users=FAKE_ROLE_USERS,
     )
-    return asyncio.run(run_case(case, role_of(case), services))
+    role = role_of(case)
+    role_runs = [
+        asyncio.run(run_role_run(case, role, number, services))
+        for number in range(1, role.runs + 1)
+    ]
+    return role_case_record(case.name, role.reviewer.name, role_runs)
 
 
 SKIPS_FINDING = finding("important", "The total skips the last price.")
@@ -290,73 +295,12 @@ def test_judge_that_gives_no_verdict_counts_as_a_fail(tmp_path: Path) -> None:
 
     case = skips_case(tmp_path)
 
-    record = asyncio.run(run_case(case, role_of(case), services))
+    role_run = asyncio.run(run_role_run(case, role_of(case), 1, services))
 
-    [role_run] = record.role_runs
     # TR-42, TR-41.
     assert not role_run.passed
     assert all(j.verdict == "fail" for g in role_run.graders for j in g.judges)
     assert "error_max_structured_output_retries" in role_run.graders[0].judges[0].reason
-
-
-def test_summary_records_the_factory_code_the_eval_run_ran(tmp_path: Path) -> None:
-    roles = ScriptedQuery([quality_reviewer_turn([SKIPS_FINDING])])
-    judges = FakeJudges({"skips": ["pass"] * 3, "names": ["pass"] * 3})
-    case = skips_case(tmp_path)
-    record = run_skips_case(case, roles, judges, tmp_path / "t")
-    environment = {
-        "FACTORY_EVAL_STARTED_AT": "2026-12-02T00:40:22Z",
-        "FACTORY_EVAL_COMMIT": "88dcd86ab7a8e0b3c1d2e3f4a5b6c7d8e9f0a1b2",
-        "FACTORY_EVAL_CHANGES_NOT_COMMITTED": "1",
-    }
-
-    add_to_summary(
-        tmp_path, record, role_model(role_of(case)), eval_run_summary(environment)
-    )
-
-    summary = json.loads((tmp_path / "summary.json").read_text())
-    # TD-45.
-    assert summary["factory_commit"] == environment["FACTORY_EVAL_COMMIT"]
-    assert summary["factory_changes_not_committed"] is True
-    # TD-46.
-    assert summary["judge_model"] == "claude-sonnet-5-5"
-    assert summary["role_models"] == {QUALITY_REVIEWER: "claude-opus-5-5"}
-    [case_record] = summary["eval_cases"]
-    assert case_record["name"] == "skips-last-item"
-    assert case_record["role_runs"][0]["graders"][0]["statement"] == SKIPS
-    # TD-46: an eval case's record says which kind of run it holds.
-    assert case_record["kind"] == "role"
-
-
-def test_summary_keeps_the_eval_cases_each_worker_added(tmp_path: Path) -> None:
-    roles = ScriptedQuery([quality_reviewer_turn([SKIPS_FINDING])])
-    judges = FakeJudges({"skips": ["pass"] * 3, "names": ["pass"] * 3})
-    case = skips_case(tmp_path)
-    record = run_skips_case(case, roles, judges, tmp_path / "t")
-    environment = {
-        "FACTORY_EVAL_STARTED_AT": "2026-12-02T00:40:22Z",
-        "FACTORY_EVAL_COMMIT": "88dcd86ab7a8e0b3c1d2e3f4a5b6c7d8e9f0a1b2",
-        "FACTORY_EVAL_CHANGES_NOT_COMMITTED": "0",
-    }
-    folder = tmp_path / "run"
-    folder.mkdir()
-
-    # Each call passes a summary that holds no eval case, so the eval cases have to
-    # come from the summary already in `folder`.
-    for name in ("skips-last-item", "skips-first-item"):
-        add_to_summary(
-            folder,
-            record.model_copy(update={"name": name}),
-            role_model(role_of(case)),
-            eval_run_summary(environment),
-        )
-
-    summary = json.loads((folder / "summary.json").read_text())
-    # TR-39.
-    assert [c["name"] for c in summary["eval_cases"]] == [
-        "skips-last-item",
-        "skips-first-item",
-    ]
 
 
 def test_eval_run_without_the_factory_commit_doesnt_start() -> None:

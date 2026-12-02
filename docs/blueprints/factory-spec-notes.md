@@ -1147,13 +1147,20 @@ tagged `regression`. Other options go on to pytest, such as `-m` or `-k`, to pic
   runner in #260, which TD-49 records. When to run them, and no role runs, in #259.
 - Likely home: the evals README, and a comment in the script.
 
-**Each eval case has one pytest test for each kind of run it has, such as
-`review-roles-review-clean[skill]`. Each test has a marker for each of the eval case's tags, one
-for its kind of run, `skill` or `role`, one for the role in a role run, and `default` when it's the
-eval case's default kind of run. Several tests run at once, role runs included.**
+**Each run of an eval case is one pytest test, named for the eval case, its kind of run and its
+number, such as `review-roles-review-clean[role-2]` or
+`review-roles-review-clean[skill-ablation-1]`. Each test has a marker for each of the eval case's
+tags, one for its kind of run, `skill` or `role`, one for the role in a role run, and `default` when
+it's the eval case's default kind of run. An ablation run has a skill run's markers. Several tests
+run at once, from one queue, role runs included. Each run adds itself to its eval case's record in
+the summary, which keeps the runs in order of their number.**
 - Why: markers let pytest's `-m` pick a group, a kind of run or a role, such as `-m write` or
-  `-m "terms and role"`, with no picking code of our own. Why tests run at once: unknown.
-- Decided in: #260.
+  `-m "terms and role"`, with no picking code of our own. One test for each run makes the limit on
+  tests at once a limit on runs: an eval case's runs start together, and any of the eval cases'
+  runs fill the free places. A test that held all of a kind's runs would do them one after
+  another, so an eval case with 3 runs would take 3 times as long as one run. Why tests run at
+  once at all: unknown.
+- Decided in: #260. One test for each run in #283.
 - Likely home: a comment in the code that collects the tests, and the evals README.
 
 **A grader checks that a reply has the information needed, in any words. It never checks the

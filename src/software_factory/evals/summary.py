@@ -39,6 +39,9 @@ class GraderRecord(SummaryModel):
 class RoleRunRecord(SummaryModel):
     """One time the role ran on an eval case."""
 
+    # Counts from 1 among the eval case's role runs, as the role run's folder of
+    # transcripts is named.
+    number: int
     # Whether every grader held. False when the role's job aborted.
     passed: bool
     role_cost_usd: float | None
@@ -70,6 +73,9 @@ class SkillGraderRecord(SummaryModel):
 class SkillRunRecord(SummaryModel):
     """One skill run of an eval case."""
 
+    # Counts from 1 among the eval case's skill runs that are ablation runs, or among
+    # those that aren't, as the skill run's folder of transcripts is named.
+    number: int
     # Whether every grader held. False when the session failed.
     passed: bool
     ablation: bool
@@ -98,6 +104,7 @@ class RoleCaseRecord(SummaryModel):
     runs: int
     # How many times the role ran on the eval case and passed every grader.
     passed_runs: int
+    # In order of their number.
     role_runs: list[RoleRunRecord]
 
 
@@ -109,6 +116,8 @@ class SkillCaseRecord(SummaryModel):
     passed_runs: int
     ablation_runs: int
     passed_ablation_runs: int
+    # The skill runs that aren't ablation runs, then the ablation runs, each in order of
+    # their number.
     skill_runs: list[SkillRunRecord]
 
 
@@ -117,8 +126,22 @@ EvalCaseRecord = Annotated[
 ]
 
 
+def role_case_record(
+    name: str, role: str, role_runs: list[RoleRunRecord]
+) -> RoleCaseRecord:
+    """The record of the eval case's role runs `role_runs`, in any order."""
+    return RoleCaseRecord(
+        name=name,
+        role=role,
+        runs=len(role_runs),
+        passed_runs=sum(r.passed for r in role_runs),
+        role_runs=sorted(role_runs, key=lambda r: r.number),
+    )
+
+
 def skill_case_record(name: str, skill_runs: list[SkillRunRecord]) -> SkillCaseRecord:
-    """The record of an eval case's skill runs, ablation runs included. Meets TR-45."""
+    """The record of the eval case's skill runs `skill_runs`, ablation runs included, in
+    any order. Meets TR-45."""
     runs = [r for r in skill_runs if not r.ablation]
     ablation_runs = [r for r in skill_runs if r.ablation]
     return SkillCaseRecord(
@@ -127,8 +150,18 @@ def skill_case_record(name: str, skill_runs: list[SkillRunRecord]) -> SkillCaseR
         passed_runs=sum(r.passed for r in runs),
         ablation_runs=len(ablation_runs),
         passed_ablation_runs=sum(r.passed for r in ablation_runs),
-        skill_runs=skill_runs,
+        skill_runs=sorted(skill_runs, key=lambda r: (r.ablation, r.number)),
     )
+
+
+def merged_record(old: EvalCaseRecord, new: EvalCaseRecord) -> EvalCaseRecord:
+    """The record of the runs of two records of the same eval case and kind of run."""
+    if isinstance(old, RoleCaseRecord) and isinstance(new, RoleCaseRecord):
+        return role_case_record(new.name, new.role, [*old.role_runs, *new.role_runs])
+    if isinstance(old, SkillCaseRecord) and isinstance(new, SkillCaseRecord):
+        return skill_case_record(new.name, [*old.skill_runs, *new.skill_runs])
+    message = f"The records of {old.name} and {new.name} hold different kinds of run."
+    raise ValueError(message)
 
 
 class EvalRunSummary(SummaryModel):
@@ -146,25 +179,35 @@ class EvalRunSummary(SummaryModel):
     eval_cases: list[EvalCaseRecord]
 
     def with_case(self, record: EvalCaseRecord, model: str) -> EvalRunSummary:
-        """The summary, with the eval case's record and the model its runs ran on."""
+        """The summary, with the eval case's record and the model its runs ran on. When
+        the summary already has a record of the eval case's kind of run, the runs of
+        both go in one record, in its place."""
         models = (
             {"role_models": {**self.role_models, record.role: model}}
             if isinstance(record, RoleCaseRecord)
             else {"skill_models": {**self.skill_models, record.name: model}}
         )
-        return self.model_copy(
-            update={**models, "eval_cases": [*self.eval_cases, record]}
-        )
+        cases = list(self.eval_cases)
+        same = [
+            i
+            for i, case in enumerate(cases)
+            if (case.kind, case.name) == (record.kind, record.name)
+        ]
+        if same:
+            cases[same[0]] = merged_record(cases[same[0]], record)
+        else:
+            cases.append(record)
+        return self.model_copy(update={**models, "eval_cases": cases})
 
 
 def add_to_summary(
     folder: Path, record: EvalCaseRecord, model: str, start: EvalRunSummary
 ) -> None:
     """Adds the eval case's record, and the model its runs ran on, to the summary in
-    `folder`, or to `start` when `folder` holds no summary.
+    `folder`, or to `start` when `folder` holds no summary, as `with_case` adds it.
 
-    Several processes, such as pytest-xdist workers, can add eval cases to the same
-    summary at once. So each holds a lock while it reads the summary and writes it
+    Several processes, such as pytest-xdist workers, can add runs to the same summary
+    at once. So each holds a lock while it reads the summary and writes it
     again, and the summary is replaced whole, so it's never left half written.
     """
     with (folder / SUMMARY_LOCK).open("w") as lock:

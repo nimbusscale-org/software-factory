@@ -1,8 +1,9 @@
 import asyncio
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from software_factory.evals.case import find_cases, load_case
+from software_factory.evals.case import ROLE, SKILL, find_cases, load_case
 from software_factory.evals.eval_tests import eval_tests
 from software_factory.evals.test_case import (
     BOTH,
@@ -13,11 +14,14 @@ from software_factory.evals.test_case import (
     write_case,
 )
 
+if TYPE_CHECKING:
+    from software_factory.evals.case import EvalCase, RunKind
+
 REPO_ROOT = Path(__file__).parents[3]
 EVAL_TESTS = REPO_ROOT / "evals" / "test_evals.py"
 
 
-def test_each_kind_of_run_gets_a_test_with_its_markers(tmp_path: Path) -> None:
+def test_each_run_gets_a_test_with_its_kind_of_runs_markers(tmp_path: Path) -> None:
     folder = write_case(
         tmp_path / "one-fact",
         {
@@ -29,14 +33,43 @@ def test_each_kind_of_run_gets_a_test_with_its_markers(tmp_path: Path) -> None:
         },
     )
 
-    tests = eval_tests([load_case(folder)])
+    tests = eval_tests([load_case(folder)], ablation=True)
 
-    # TD-49: one test for each kind of run, picked with a marker for each of the eval
-    # case's tags, its kind of run, a role run's role, and the eval case's default.
+    skill = ["items", "review", "skill"]
+    role = ["default", "items", "quality-reviewer", "review", "role"]
+    # TD-49: one test for each run, 3 of each kind here, picked with a marker for each
+    # of the eval case's tags, its kind of run, a role run's role, and the eval case's
+    # default. An ablation run is picked as a skill run is.
     assert {t.test_id: sorted(t.markers) for t in tests} == {
-        "one-fact[skill]": ["items", "review", "skill"],
-        "one-fact[role]": ["default", "items", "quality-reviewer", "review", "role"],
+        "one-fact[skill-1]": skill,
+        "one-fact[skill-2]": skill,
+        "one-fact[skill-3]": skill,
+        "one-fact[skill-ablation-1]": skill,
+        "one-fact[skill-ablation-2]": skill,
+        "one-fact[skill-ablation-3]": skill,
+        "one-fact[role-1]": role,
+        "one-fact[role-2]": role,
+        "one-fact[role-3]": role,
     }
+
+
+def test_ablation_runs_are_listed_only_when_asked_for(tmp_path: Path) -> None:
+    folder = write_case(
+        tmp_path / "one-fact",
+        {
+            "case.yaml": BOTH,
+            "place-files.sh": PLACE_FILES,
+            "prompt.md": PROMPT,
+            "graders/skill/01-names.md": SKILL_GRADER,
+            "graders/role/01-skips.md": ROLE_GRADER,
+        },
+    )
+
+    tests = eval_tests([load_case(folder)], ablation=False)
+
+    # TR-45: an eval run lists ablation runs only when --ablation asks for them.
+    assert not any(t.ablation for t in tests)
+    assert len(tests) == 6
 
 
 def collected(*args: str) -> list[str]:
@@ -44,7 +77,7 @@ def collected(*args: str) -> list[str]:
     marker it doesn't know."""
     stdout = asyncio.run(collect(list(args)))
     return sorted(
-        line.split("::test_eval_case[", 1)[1].removesuffix("]")
+        line.split("::test_eval_run[", 1)[1].removesuffix("]")
         for line in stdout.splitlines()
         if "::" in line
     )
@@ -72,13 +105,42 @@ async def collect(args: list[str]) -> str:
     return stdout.decode()
 
 
-def test_markers_pick_the_eval_cases_tests_without_calling_claude() -> None:
+def runs(case: EvalCase, kind: RunKind, *, ablation: bool = False) -> list[str]:
+    """The test IDs of the eval case's runs of the kind `kind`, from its case.yaml."""
+    settings = case.skill if kind == SKILL else case.role
+    if settings is None:
+        return []
+    labels = [kind, f"{kind}-ablation"] if ablation and kind == SKILL else [kind]
+    return [
+        f"{case.name}[{label}-{number}]"
+        for label in labels
+        for number in range(1, settings.runs + 1)
+    ]
+
+
+def test_markers_pick_each_run_of_the_eval_cases_without_calling_claude() -> None:
     cases = find_cases(REPO_ROOT / "evals" / "cases")
+    tagged = [c for c in cases if "terms" in c.tags]
+    doc_reviewed = [c for c in cases if c.role and c.role.role_name == "doc-reviewer"]
+    [one] = [c for c in cases if c.name == "quality-review-later-round"]
 
     default = collected("-m", "default", "--ablation")
     roles = collected("-m", "role")
+    terms = collected("-m", "terms")
+    doc_reviewer = collected("-m", "doc-reviewer")
+    by_name = collected("-m", "skill or role", "-k", one.name)
 
-    # TD-49: each eval case's markers are registered, and -m default picks the test
-    # of each eval case's default kind of run. --ablation is an option pytest knows.
-    assert default == sorted(f"{c.name}[{c.default}]" for c in cases)
-    assert roles == sorted(f"{c.name}[role]" for c in cases if c.role is not None)
+    # TD-49: each eval case's markers are registered, and -m default picks each run
+    # of each eval case's default kind of run, ablation runs included with
+    # --ablation, which is an option pytest knows.
+    assert default == sorted(
+        test for c in cases for test in runs(c, c.default, ablation=True)
+    )
+    # TD-49: -m with a kind of run, a tag or a role, and -k with an eval case's name,
+    # pick each run of the eval cases they pick.
+    assert roles == sorted(test for c in cases for test in runs(c, ROLE))
+    assert terms == sorted(
+        test for c in tagged for kind in (SKILL, ROLE) for test in runs(c, kind)
+    )
+    assert doc_reviewer == sorted(test for c in doc_reviewed for test in runs(c, ROLE))
+    assert by_name == runs(one, ROLE)

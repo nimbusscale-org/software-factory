@@ -18,8 +18,8 @@ Then judges, or code for the graders TD-53 names, decide whether each of the eva
 holds.
 
 The code that runs an eval case is in `src/software_factory/evals/`. `test_evals.py` here has one
-pytest test for each eval case and each kind of run it has, and `conftest.py` registers the tests'
-markers and the `--ablation` option.
+pytest test for each run of each eval case, and `conftest.py` registers the tests' markers and the
+`--ablation` option.
 
 ## An eval case's folder
 
@@ -228,33 +228,40 @@ From the repo's root:
 evals/run-evals.sh
 ```
 
-It runs every default test, the one for each eval case's default kind of run, in an SFE, with this
-checkout mounted at `/factory`, 8 tests at once. It leaves out the eval cases with the `regression`
-tag. Any arguments go on to pytest after `-m "default and not regression"`. pytest takes the last
-`-m` it's given, so a `-m` among them picks the tests in place of that one:
+It runs every default test, one for each run of each eval case's default kind of run, in an SFE,
+with this checkout mounted at `/factory`. Each run is a test of its own, and 8 tests run at once,
+from one queue. So an eval case's runs start together, and any 8 runs of any eval cases go at once.
+It leaves out the eval cases with the `regression` tag. Any arguments go on to pytest after
+`-m "default and not regression"`. pytest takes the last `-m` it's given, so a `-m` among them
+picks the tests in place of that one:
 
 - A group, by its tag: `evals/run-evals.sh -m terms`, or `-m write` for every writer case.
 - A kind of run: `-m skill`, `-m role`, or a role, such as `-m doc-reviewer`. Markers combine, such
   as `-m "terms and role"`.
 - The eval cases tagged `regression`: `-m regression`, or `-m default` for every default test.
-- One eval case: `-k quality-review-marks` runs its default test. For an eval case tagged `regression`,
-  add `-m default`, since `-k` alone picks no test for it. To run each kind of run it has, add
-  `-m "skill or role"`.
-- Ablation runs: `--ablation` makes each skill test do as many ablation runs as skill runs too.
-  An ablation run starts its session without the factory plugin, in a repo with no CLAUDE.md, and
-  without the loads-standards grader. Ask for them only to check whether an eval case tests the factory standards (TR-45),
-  since they double the cost of the skill runs.
+- One eval case: `-k quality-review-marks` runs its default tests. For an eval case tagged
+  `regression`, add `-m default`, since `-k` alone picks no test for it. To run each kind of run it
+  has, add `-m "skill or role"`.
+- Ablation runs: `--ablation` adds as many ablation runs as skill runs to each eval case whose skill
+  runs are picked. An ablation run has the same markers as a skill run. It starts its session
+  without the factory plugin, in a repo with no CLAUDE.md, and without the loads-standards grader.
+  Ask for them only to check whether an eval case tests the factory standards (TR-45), since they
+  double the cost of the skill runs.
 
-Each test is named for its eval case and its kind of run, such as `review-roles-review-clean[skill]`.
+Each test is named for its eval case, its kind of run and its number, such as
+`review-roles-review-clean[role-2]`. An ablation run's kind is `skill-ablation`, such as
+`review-roles-review-clean[skill-ablation-1]`.
 
 The SFE's image needs the factory's Python packages as this checkout locks them, so after a change
 to them, build the image from the checkout first with `tools/build-sfe.sh`.
 
-These are real, billed model runs. A test passes when each of its skill runs, or each of its role
-runs, passed every grader. Ablation runs don't decide it. When the eval run ends, its summary,
-`summary.json`, and the transcripts are in `scratch/<start time>/`, which git ignores. The summary
-holds what TD-45 and TD-46 say, and for each run of each eval case, whether it passed and what it
-and its judges cost. With ablation runs, it holds how many passed each way (TR-45).
+These are real, billed model runs. A run's test passes when the run passed every grader. An
+ablation run's test passes whatever its graders say, since ablation runs don't decide whether an
+eval case passes. When the eval run ends, its summary, `summary.json`, and the transcripts are in
+`scratch/<start time>/`, which git ignores. The summary holds what TD-45 and TD-46 say, and for
+each run of each eval case, its number, whether it passed and what it and its judges cost. Each
+eval case's kind of run has one record, with its runs in order of their number, whatever order
+they finished in. With ablation runs, it holds how many passed each way (TR-45).
 
 ### How many runs
 
