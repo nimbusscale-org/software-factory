@@ -22,3 +22,6 @@ default: skill
 skill:
   model: opus
   max_turns: 60
+role:
+  name: doc-reviewer
+  runs: 1
