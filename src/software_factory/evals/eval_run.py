@@ -46,8 +46,10 @@ class EvalRunError(Exception):
 class EvalServices:
     role_query: Query
     judge_query: Query
-    # The eval run's folder of transcripts. Each time the role runs on an eval case gets
-    # a folder of its own in it.
+    # What starts a skill run's session.
+    session_query: Query
+    # The eval run's folder of transcripts. Each role run and each skill run gets a
+    # folder of its own in it.
     transcripts: Path
     role_users: RoleUsers = SFE_ROLE_USERS
 

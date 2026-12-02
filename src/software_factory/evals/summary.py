@@ -68,7 +68,7 @@ class SkillGraderRecord(SummaryModel):
 class SkillRunRecord(SummaryModel):
     """One skill run of an eval case."""
 
-    # Whether every grader held.
+    # Whether every grader held. False when the session failed.
     passed: bool
     ablation: bool
     # Each of these three is None when the session sent no result message.
@@ -77,7 +77,8 @@ class SkillRunRecord(SummaryModel):
     # How long the session took, as Claude Code reports it.
     session_duration_ms: int | None
     judge_cost_usd: float
-    # Why the session ended, or None when it ended with success.
+    # Why the session failed, or None when it ended with success. The graders aren't
+    # decided when it failed, so `files` and `graders` are then empty.
     session_error: str | None
     # None when the session sent no last message.
     last_message: str | None

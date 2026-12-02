@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
     from software_factory.evals.case import EvalCase
+    from software_factory.role_users import RoleUser
 
 # The branch the eval case's script leaves the work before the change on.
 MAIN = "main"
@@ -50,13 +51,15 @@ async def case_repo(case: EvalCase) -> AsyncIterator[CaseRepo]:
         await asyncio.to_thread(shutil.rmtree, path, ignore_errors=True)
 
 
-async def place_files(case: EvalCase, path: Path) -> None:
-    """Runs the eval case's script in the empty folder `path`."""
+async def place_files(case: EvalCase, path: Path, user: RoleUser | None = None) -> None:
+    """Runs the eval case's script in the empty folder `path`, as the role's user
+    `user`, or as the workflow's user when `user` is None."""
+    script = ("bash", str(case.place_files))
+    command = script if user is None else user.command(*script)
     # The script runs git commands, so it gets the environment without REPO_ENV_VARS.
     env = {k: v for k, v in os.environ.items() if k not in REPO_ENV_VARS}
     process = await asyncio.create_subprocess_exec(
-        "bash",
-        str(case.place_files),
+        *command,
         cwd=path,
         env=env,
         stdin=asyncio.subprocess.DEVNULL,
