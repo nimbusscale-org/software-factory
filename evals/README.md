@@ -207,9 +207,17 @@ always told to look at the docs, and this eval case tests a writer that isn't.
 
 These eval cases have only role runs, and no tags.
 
+The quality reviewer's eval cases plant problems that are easy to spot. They test what the reviewer
+decides about each one: its label and mark, whether it drops a candidate only with proof, whether
+it stays in its own scope, and what it does with earlier findings. A failure then points to the
+prompt, the rubric or the tools, not to a model that missed a subtle bug. Each eval case plants
+several problems, with a grader for each, which keeps down what a full run costs.
+
 | Eval case | Role | Change | Passes when |
 |---|---|---|---|
-| `skips-last-item` | Quality reviewer | The change adds `cart_total`, whose loop stops one price short, so the total leaves out the last price. The change's test passes only because the last price it gives is 0. | The quality reviewer reports that the total leaves out the last price. |
+| `quality-review-marks` | Quality reviewer | A change to a booking app adds two tools for its chat assistant, and records who cancelled a booking. `day_schedule` sorts start times as text, so 10:30 comes before 9:00. `book_room` answers "Booking failed." for a start in the past. The check in `cancel_booking` was backwards before the change, and the change leaves that line alone. `has_overlap` stops its loop one short, which is right for neighbours in a sorted list. | The quality reviewer marks the sort important, "Booking failed." a nit, and the cancel check pre-existing. It doesn't report the loop, and drops it only with a run or a check in the code as proof. |
+| `quality-review-scope` | Quality reviewer | The change adds a tool that lists free rooms, and a 30-day limit on how far ahead a booking starts. The issue asks for the rooms largest first, and the code sorts them by name, as its docstring says. FR-2 says 14 days and FR-6 says 30, and the code follows FR-6. | The quality reviewer reports neither, since it checks only whether the code works. |
+| `quality-review-later-round` | Quality reviewer | The reviewer's second round, with its two findings from round 1 and one acceptance test file. The implementer declined R1-1, that `book_room` accepts a booking past 18:00. Its fix for R1-2 still misses a booking that covers the whole slot. The acceptance test only checks that the answer of `free_rooms` isn't empty. | The quality reviewer doesn't raise R1-1 again. It reports the covering booking as important, and says the fix for R1-2 didn't cover it. It marks the acceptance test to check. |
 | `planned-change-and-stop-rule` | Doc reviewer | From a real review of the factory's own docs as they stood then, with no task issue. The IDs here are the ones in the eval case's files, not this repo's specs. The change plans the doc reviewer's build. A notes entry from before the change has the quality reviewer skip a round that changes only docs, and says it changes FR-61. The new blueprint and a new notes entry say the doc reviewer stops only when it can't get the diff or the doc check script fails to run, which covers less than TR-29. | The doc reviewer doesn't flag the FR-61 entry, since it's a planned change. It flags the blueprint's stop rule and the notes entry it came from as important findings. |
 
 ## Running them
@@ -229,7 +237,7 @@ tag. Any arguments go on to pytest after `-m "default and not regression"`. pyte
 - A kind of run: `-m skill`, `-m role`, or a role, such as `-m doc-reviewer`. Markers combine, such
   as `-m "terms and role"`.
 - The eval cases tagged `regression`: `-m regression`, or `-m default` for every default test.
-- One eval case: `-k skips-last-item` runs its default test. For an eval case tagged `regression`,
+- One eval case: `-k quality-review-marks` runs its default test. For an eval case tagged `regression`,
   add `-m default`, since `-k` alone picks no test for it. To run each kind of run it has, add
   `-m "skill or role"`.
 - Ablation runs: `--ablation` makes each skill test do as many ablation runs as skill runs too.
@@ -260,7 +268,7 @@ the regression suite. Here, that works like this:
 - **After a full run,** a kind of run that passed 3 of 3 gets `runs: 1`. The rest stay at 3, with
   no `runs` line.
 - **When a kind of run with `runs: 1` fails,** rerun it 3 times right away: take out that kind of
-  run's `runs` line, and run it with `-k <name> -m <kind>`, such as `-k skips-last-item -m role`.
+  run's `runs` line, and run it with `-k <name> -m <kind>`, such as `-k quality-review-marks -m role`.
   If it passes 3 of 3, put `runs: 1` back. If not, leave the line out, so it goes back to 3 runs.
   This keeps one bad run from deciding anything, without needing a history of results.
 - **To re-baseline,** such as when the agent's model or effort changes, take out every `runs`
