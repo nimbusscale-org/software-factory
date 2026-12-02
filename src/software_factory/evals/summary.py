@@ -1,15 +1,22 @@
 """An eval run's summary, `summary.json` (TD-46)."""
 
 import fcntl
-from typing import TYPE_CHECKING, Annotated, Literal
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-if TYPE_CHECKING:
-    from pathlib import Path
-
 SUMMARY_FILE = "summary.json"
 SUMMARY_LOCK = "summary.lock"
+# The folder beside the summary that keeps each run that has finished in a file of its
+# own, named for the run's number. An eval case's record is made again from these files
+# each time one of its runs finishes, so it lists its runs in order of their number,
+# whatever order they finish in, and the summary holds no run numbers.
+RUNS_FOLDER = "runs"
+ROLE_RUNS = "role"
+SKILL_RUNS = "skill"
+ABLATION_PREFIX = "ablation-"
 
 
 class SummaryModel(BaseModel):
@@ -117,6 +124,18 @@ EvalCaseRecord = Annotated[
 ]
 
 
+def role_case_record(
+    name: str, role: str, role_runs: list[RoleRunRecord]
+) -> RoleCaseRecord:
+    return RoleCaseRecord(
+        name=name,
+        role=role,
+        runs=len(role_runs),
+        passed_runs=sum(r.passed for r in role_runs),
+        role_runs=role_runs,
+    )
+
+
 def skill_case_record(name: str, skill_runs: list[SkillRunRecord]) -> SkillCaseRecord:
     """The record of an eval case's skill runs, ablation runs included. Meets TR-45."""
     runs = [r for r in skill_runs if not r.ablation]
@@ -146,38 +165,112 @@ class EvalRunSummary(SummaryModel):
     eval_cases: list[EvalCaseRecord]
 
     def with_case(self, record: EvalCaseRecord, model: str) -> EvalRunSummary:
-        """The summary, with the eval case's record and the model its runs ran on."""
+        """The summary, with the eval case's record in place of its record of the
+        same kind of run, or added when it has none, and the model its runs ran on."""
         models = (
             {"role_models": {**self.role_models, record.role: model}}
             if isinstance(record, RoleCaseRecord)
             else {"skill_models": {**self.skill_models, record.name: model}}
         )
-        return self.model_copy(
-            update={**models, "eval_cases": [*self.eval_cases, record]}
+        cases = list(self.eval_cases)
+        same = [
+            i
+            for i, c in enumerate(cases)
+            if (c.kind, c.name) == (record.kind, record.name)
+        ]
+        if same:
+            cases[same[0]] = record
+        else:
+            cases.append(record)
+        return self.model_copy(update={**models, "eval_cases": cases})
+
+
+@dataclass(frozen=True)
+class FinishedRoleRun:
+    """A role run of an eval case, as its test adds it to the summary."""
+
+    case_name: str
+    role: str
+    # Counts from 1 among the eval case's role runs.
+    number: int
+    model: str
+    record: RoleRunRecord
+
+    @property
+    def file(self) -> Path:
+        """Where it's kept in the runs folder."""
+        return Path(ROLE_RUNS, self.case_name, f"{self.number}.json")
+
+    def case_record(self, kept: list[Path]) -> RoleCaseRecord:
+        """The eval case's record, from the files of each of its role runs kept."""
+        ordered = sorted(kept, key=lambda p: int(p.stem))
+        runs = [RoleRunRecord.model_validate_json(read(p)) for p in ordered]
+        return role_case_record(self.case_name, self.role, runs)
+
+
+@dataclass(frozen=True)
+class FinishedSkillRun:
+    """A skill run of an eval case, an ablation run or not, as its test adds it to the
+    summary."""
+
+    case_name: str
+    # Counts from 1 among the eval case's skill runs, with its ablation runs counted
+    # apart from the others.
+    number: int
+    model: str
+    record: SkillRunRecord
+
+    @property
+    def file(self) -> Path:
+        """Where it's kept in the runs folder."""
+        prefix = ABLATION_PREFIX if self.record.ablation else ""
+        return Path(SKILL_RUNS, self.case_name, f"{prefix}{self.number}.json")
+
+    def case_record(self, kept: list[Path]) -> SkillCaseRecord:
+        """The eval case's record, from the files of each of its skill runs kept."""
+        # Ablation runs after the others, each kind in order of its number.
+        ordered = sorted(
+            kept,
+            key=lambda p: (
+                p.stem.startswith(ABLATION_PREFIX),
+                int(p.stem.removeprefix(ABLATION_PREFIX)),
+            ),
         )
+        runs = [SkillRunRecord.model_validate_json(read(p)) for p in ordered]
+        return skill_case_record(self.case_name, runs)
 
 
-def add_to_summary(
-    folder: Path, record: EvalCaseRecord, model: str, start: EvalRunSummary
+def add_run(
+    folder: Path, start: EvalRunSummary, run: FinishedRoleRun | FinishedSkillRun
 ) -> None:
-    """Adds the eval case's record, and the model its runs ran on, to the summary in
-    `folder`, or to `start` when `folder` holds no summary.
+    """Keeps the run in the runs folder in `folder`, and puts the eval case's record,
+    made from each of its runs kept there, and the model the run ran on, in the summary
+    in `folder`. It starts from `start` when `folder` holds no summary.
 
-    Several processes, such as pytest-xdist workers, can add eval cases to the same
-    summary at once. So each holds a lock while it reads the summary and writes it
-    again, and the summary is replaced whole, so it's never left half written.
+    Several processes, such as pytest-xdist workers, can add runs to the same summary
+    at once. So each holds a lock while it reads the summary and writes it again, and
+    each file is replaced whole, so it's never left half written.
     """
     with (folder / SUMMARY_LOCK).open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        kept = folder / RUNS_FOLDER / run.file
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        write_whole(kept, run.record.model_dump_json())
+        record = run.case_record(sorted(kept.parent.glob("*.json")))
         path = folder / SUMMARY_FILE
         summary = (
-            EvalRunSummary.model_validate_json(path.read_text(encoding="utf-8"))
-            if path.is_file()
-            else start
+            EvalRunSummary.model_validate_json(read(path)) if path.is_file() else start
         )
-        written = folder / f"{SUMMARY_FILE}.new"
-        written.write_text(
-            summary.with_case(record, model).model_dump_json(indent=2) + "\n",
-            encoding="utf-8",
+        write_whole(
+            path, summary.with_case(record, run.model).model_dump_json(indent=2)
         )
-        written.replace(path)
+
+
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def write_whole(path: Path, text: str) -> None:
+    written = path.with_name(f"{path.name}.new")
+    written.write_text(text + "\n", encoding="utf-8")
+    written.replace(path)

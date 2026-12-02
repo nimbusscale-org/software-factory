@@ -22,8 +22,9 @@ from software_factory.evals.skill_grading import (
 )
 from software_factory.evals.summary import (
     EvalRunSummary,
+    FinishedSkillRun,
     SkillRunRecord,
-    add_to_summary,
+    add_run,
     skill_case_record,
 )
 from software_factory.evals.test_eval_run import FakeJudges
@@ -301,11 +302,23 @@ def test_summary_counts_skill_runs_and_ablation_runs_apart(tmp_path: Path) -> No
         eval_cases=[],
     )
 
-    add_to_summary(tmp_path, skill_case_record("limits", runs), "opus", start)
+    # Each run's turns tell the runs apart.
+    runs = [r.model_copy(update={"session_turns": i}) for i, r in enumerate(runs)]
+    numbers = [1, 2, 3, 1, 2]
+    # Each run's test adds it when the run finishes, in any order.
+    for index in (4, 2, 0, 3, 1):
+        add_run(
+            tmp_path,
+            start,
+            FinishedSkillRun("limits", numbers[index], "opus", runs[index]),
+        )
 
     summary = json.loads((tmp_path / "summary.json").read_text())
     [case] = summary["eval_cases"]
-    # TR-45.
+    # TR-45: the record is the one the eval case's runs make in order of their
+    # number, ablation runs last, whatever order they were added in.
+    assert case == skill_case_record("limits", runs).model_dump(mode="json")
+    assert summary["skill_models"] == {"limits": "opus"}
     assert (case["runs"], case["passed_runs"]) == (3, 2)
     assert (case["ablation_runs"], case["passed_ablation_runs"]) == (2, 1)
     # TD-46: an eval case's record says which kind of run it holds.

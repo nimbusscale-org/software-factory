@@ -1,5 +1,4 @@
-"""The eval (TD-49), with one test for each eval case in `evals/cases/` and each kind of
-run it has.
+"""The eval (TD-49), with one test for each run of each eval case in `evals/cases/`.
 
 Run them with `evals/run-evals.sh`, which runs them in the SFE.
 """
@@ -11,37 +10,44 @@ from pathlib import Path
 import pytest
 from claude_agent_sdk import query
 
-from software_factory.evals.case import SKILL, find_cases
+from software_factory.evals.case import find_cases
 from software_factory.evals.eval_run import (
     EvalRunError,
     EvalServices,
     eval_run_summary,
-    role_model,
-    run_case,
 )
-from software_factory.evals.eval_tests import ABLATION_OPTION, EvalTest, eval_tests
-from software_factory.evals.skill_run import run_skill_case
-from software_factory.evals.summary import (
-    SUMMARY_FILE,
-    EvalCaseRecord,
-    EvalRunSummary,
-    add_to_summary,
+from software_factory.evals.eval_tests import (
+    ABLATION_OPTION,
+    EvalTest,
+    eval_tests,
+    run_eval_test,
 )
+from software_factory.evals.summary import EvalRunSummary
 from software_factory.roles.transcripts import RUN_FOLDER, TRANSCRIPTS
 
-TESTS = [
-    pytest.param(
-        test,
-        id=test.test_id,
-        marks=[getattr(pytest.mark, name) for name in test.markers],
+
+def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
+    """Lists a test for each run, with ablation runs when `--ablation` is given."""
+    if "test" not in metafunc.fixturenames:
+        return
+    ablation = bool(metafunc.config.getoption(ABLATION_OPTION))
+    cases = find_cases(Path(__file__).parent / "cases")
+    metafunc.parametrize(
+        "test",
+        [
+            pytest.param(
+                test,
+                id=test.test_id,
+                marks=[getattr(pytest.mark, name) for name in test.markers],
+            )
+            for test in eval_tests(cases, ablation=ablation)
+        ],
     )
-    for test in eval_tests(find_cases(Path(__file__).parent / "cases"))
-]
 
 
 @pytest.fixture(scope="module")
 def start() -> EvalRunSummary:
-    """The eval run's summary before any eval case is added to it."""
+    """The eval run's summary before any run is added to it."""
     if not TRANSCRIPTS.is_dir():
         pytest.fail("The evals run in the SFE. Run them with evals/run-evals.sh.")
     try:
@@ -51,31 +57,15 @@ def start() -> EvalRunSummary:
 
 
 @pytest.mark.claude
-@pytest.mark.parametrize("test", TESTS)
-def test_eval_case(
-    test: EvalTest, start: EvalRunSummary, request: pytest.FixtureRequest
-) -> None:
+def test_eval_case(test: EvalTest, start: EvalRunSummary) -> None:
     services = EvalServices(
         role_query=query,
         judge_query=query,
         session_query=query,
         transcripts=TRANSCRIPTS,
     )
-    record: EvalCaseRecord
-    if test.kind == SKILL:
-        assert test.case.skill is not None
-        ablation = bool(request.config.getoption(ABLATION_OPTION))
-        record = asyncio.run(run_skill_case(test.case, services, ablation=ablation))
-        add_to_summary(RUN_FOLDER, record, test.case.skill.model, start)
-        runs = "skill runs"
-    else:
-        assert test.case.role is not None
-        record = asyncio.run(run_case(test.case, test.case.role, services))
-        add_to_summary(RUN_FOLDER, record, role_model(test.case.role), start)
-        runs = "role runs"
 
-    # TR-42. Ablation runs don't decide the test.
-    assert record.passed_runs == record.runs, (
-        f"{record.passed_runs} of {record.runs} {runs} passed every grader."
-        f" See the eval run's {SUMMARY_FILE}."
-    )
+    failure = asyncio.run(run_eval_test(test, services, RUN_FOLDER, start))
+
+    # TR-42.
+    assert failure is None, failure

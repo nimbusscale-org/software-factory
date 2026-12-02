@@ -8,7 +8,8 @@ from claude_agent_sdk import query
 
 from software_factory.evals.case import load_case
 from software_factory.evals.eval_run import EvalServices
-from software_factory.evals.skill_run import run_skill_case
+from software_factory.evals.skill_run import run_skill_run
+from software_factory.evals.summary import skill_case_record
 from software_factory.evals.test_case import write_case
 from software_factory.evals.test_eval_run import FakeJudges
 from software_factory.fake_role_users import FAKE_ROLE_USERS
@@ -167,7 +168,13 @@ def run_limits_case(
         role_users=FAKE_ROLE_USERS,
     )
     case = load_case(write_limits_case(tmp_path, runs))
-    return asyncio.run(run_skill_case(case, services, ablation=ablation))
+    kinds = [False, True] if ablation else [False]
+    skill_runs = [
+        asyncio.run(run_skill_run(case, number, services, ablation=kind))
+        for kind in kinds
+        for number in range(1, runs + 1)
+    ]
+    return skill_case_record(case.name, skill_runs)
 
 
 def test_session_starts_with_the_factory_plugin_in_the_cases_repo(

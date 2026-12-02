@@ -1,4 +1,4 @@
-"""Running a role eval case, and the eval run's summary it goes in."""
+"""Doing an eval case's role run, and the eval run's summary it goes in."""
 
 import asyncio
 from dataclasses import dataclass
@@ -8,11 +8,7 @@ from software_factory.config import factory_config
 from software_factory.evals.judge import JUDGE_MODEL, judge_grader
 from software_factory.evals.repo import case_repo
 from software_factory.evals.role import run_role
-from software_factory.evals.summary import (
-    EvalRunSummary,
-    RoleCaseRecord,
-    RoleRunRecord,
-)
+from software_factory.evals.summary import EvalRunSummary, RoleRunRecord
 from software_factory.loop.command import AGENT_LIST
 from software_factory.loop.reviewers import ReviewContext
 from software_factory.role_users import SFE_ROLE_USERS, RoleUsers
@@ -88,34 +84,20 @@ def role_model(role: RoleRuns) -> str:
     return model
 
 
-async def run_case(
-    case: EvalCase, role: RoleRuns, services: EvalServices
-) -> RoleCaseRecord:
-    """Does the eval case's role runs, and judges each of their graders in each role run
-    whose role's job doesn't abort (TR-42)."""
+async def run_role_run(
+    case: EvalCase, role: RoleRuns, number: int, services: EvalServices
+) -> RoleRunRecord:
+    """Does the eval case's role run `number`, which counts from 1, in a repo built for
+    it, and judges each of its graders when its role's job doesn't abort (TR-42)."""
+    transcripts = services.transcripts / role.role_name / case.folder.name / str(number)
     async with case_repo(case) as repo:
-        role_runs = [
-            await run_once(
-                role,
-                repo,
-                services.transcripts / role.role_name / case.folder.name / str(number),
-                services,
-            )
-            for number in range(1, role.runs + 1)
-        ]
-    return RoleCaseRecord(
-        name=case.name,
-        role=role.reviewer.name,
-        runs=role.runs,
-        passed_runs=sum(r.passed for r in role_runs),
-        role_runs=role_runs,
-    )
+        return await run_in_repo(role, repo, transcripts, services)
 
 
-async def run_once(
+async def run_in_repo(
     role: RoleRuns, repo: CaseRepo, transcripts: Path, services: EvalServices
 ) -> RoleRunRecord:
-    """One of the eval case's role runs, which keeps its transcripts in the folder
+    """Does a role run in `repo`, which keeps its transcripts in the folder
     `transcripts`."""
     await asyncio.to_thread(transcripts.mkdir, mode=0o700, parents=True, exist_ok=True)
     agent_list = transcripts / AGENT_LIST

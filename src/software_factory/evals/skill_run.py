@@ -1,4 +1,4 @@
-"""Doing an eval case's skill runs, and grading each one (TR-42)."""
+"""Doing an eval case's skill run, and grading it (TR-42)."""
 
 import asyncio
 import tempfile
@@ -22,11 +22,7 @@ from software_factory.evals.skill_grading import (
     ToolCall,
     grade_skill_run,
 )
-from software_factory.evals.summary import (
-    SkillCaseRecord,
-    SkillRunRecord,
-    skill_case_record,
-)
+from software_factory.evals.summary import SkillRunRecord
 from software_factory.role_users import remove_as, run_as, share_folder
 from software_factory.roles.definition import FACTORY_PLUGIN, ROLE_ENVIRONMENT
 from software_factory.roles.run import (
@@ -69,34 +65,26 @@ SKILL_RUN_ENVIRONMENT = {
 }
 
 
-async def run_skill_case(
-    case: EvalCase, services: EvalServices, *, ablation: bool
-) -> SkillCaseRecord:
-    """Does as many skill runs that aren't ablation runs as the eval case's `case.yaml`
-    says, and as many ablation runs when `ablation` is true, and grades each one."""
+async def run_skill_run(
+    case: EvalCase, number: int, services: EvalServices, *, ablation: bool
+) -> SkillRunRecord:
+    """Does the eval case's skill run `number`, an ablation run when `ablation` is
+    true, and grades it."""
     skill = case.skill
     if skill is None:
         message = f"The eval case {case.name} has no skill runs."
         raise ValueError(message)
     loads_standards = read_skill_grader(case.folder.parents[1] / LOADS_STANDARDS_GRADER)
-    kinds = [False, True] if ablation else [False]
-    skill_runs = [
-        await run_skill_once(
-            SkillRun(
-                case=case,
-                skill=skill,
-                number=number,
-                ablation=kind,
-                # An ablation run has no factory plugin, so its session can't load
-                # the factory standards, and the loads-standards grader is left out.
-                graders=skill.graders if kind else (loads_standards, *skill.graders),
-            ),
-            services,
-        )
-        for kind in kinds
-        for number in range(1, skill.runs + 1)
-    ]
-    return skill_case_record(case.name, skill_runs)
+    run = SkillRun(
+        case=case,
+        skill=skill,
+        number=number,
+        ablation=ablation,
+        # An ablation run has no factory plugin, so its session can't load the factory
+        # standards, and the loads-standards grader is left out.
+        graders=skill.graders if ablation else (loads_standards, *skill.graders),
+    )
+    return await run_skill_once(run, services)
 
 
 @dataclass(frozen=True)
