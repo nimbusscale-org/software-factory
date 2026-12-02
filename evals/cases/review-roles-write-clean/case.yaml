@@ -1,6 +1,7 @@
 name: review-roles-write-clean
 description: |
   The change has no problems, so the agent finds nothing to fix and edits no file.
+tier: extended
 tags: [write, review-roles, regression]
 default: skill
 skill:

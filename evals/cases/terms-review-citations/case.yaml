@@ -6,6 +6,11 @@ description: |
   waitlist. It doesn't call the citation on No-show (FR-7) a problem, since what "in time" means
   depends on FR-7's rule. It doesn't call the citation on Check-in (F-SEC-3) a problem, since
   that section holds every rule about checking in.
+tier: core
+issue: 23
+reason: |
+  Two writers cited requirements from Terms in different ways, one mostly to sections and one to
+  single requirements that added nothing.
 tags: [review, terms]
 default: role
 skill:

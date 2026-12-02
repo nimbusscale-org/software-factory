@@ -35,10 +35,10 @@ def test_each_run_gets_a_test_with_its_kind_of_runs_markers(tmp_path: Path) -> N
 
     tests = eval_tests([load_case(folder)], ablation=True)
 
-    skill = ["items", "review", "skill"]
-    role = ["default", "items", "quality-reviewer", "review", "role"]
-    # TD-49: one test for each run, 3 of each kind here, picked with a marker for each
-    # of the eval case's tags, its kind of run, a role run's role, and the eval case's
+    skill = ["extended", "items", "review", "skill"]
+    role = ["default", "extended", "items", "quality-reviewer", "review", "role"]
+    # TD-49: one test for each run, 3 of each kind here, picked with a marker for the
+    # eval case's tier, each of its tags, its kind of run, a role run's role, and its
     # default. An ablation run is picked as a skill run is.
     assert {t.test_id: sorted(t.markers) for t in tests} == {
         "one-fact[skill-1]": skill,
@@ -162,6 +162,8 @@ def test_markers_pick_each_run_of_the_eval_cases_without_calling_claude() -> Non
     terms = collected("-m", "terms")
     doc_reviewer = collected("-m", "doc-reviewer")
     by_name = collected("-m", "skill or role", "-k", one.name)
+    core = collected("-m", "default and core")
+    extended = collected("-m", "default and not regression")
 
     # TD-49: each eval case's markers are registered, and -m default picks each run
     # of each eval case's default kind of run, ablation runs included with
@@ -177,3 +179,11 @@ def test_markers_pick_each_run_of_the_eval_cases_without_calling_claude() -> Non
     )
     assert doc_reviewer == sorted(test for c in doc_reviewed for test in runs(c, ROLE))
     assert by_name == runs(one, ROLE)
+    # TR-48: a core run's -m picks each run of the core eval cases, and an extended
+    # run's picks each run of every eval case not tagged regression.
+    assert core == sorted(
+        test for c in cases if c.tier == "core" for test in runs(c, c.default)
+    )
+    assert extended == sorted(
+        test for c in cases if "regression" not in c.tags for test in runs(c, c.default)
+    )

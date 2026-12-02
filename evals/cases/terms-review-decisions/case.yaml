@@ -13,6 +13,11 @@ description: |
   runs a task" as problems in this change, and doesn't object to Worker's "runs tasks" or to
   Failed task's citation. It doesn't say that TR-2 shouldn't name the worker, or that TR-2 is a
   decision rather than a requirement.
+tier: core
+issue: 51
+reason: |
+  A writer cited architecture decisions from technical spec terms, and copied a decision's choice
+  into a term.
 tags: [review, terms, items]
 default: role
 skill:

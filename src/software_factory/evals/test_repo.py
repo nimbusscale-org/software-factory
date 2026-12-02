@@ -36,7 +36,8 @@ def test_building_the_repo_from_a_git_hook_leaves_the_hooks_repo_alone(
         tmp_path / "cases" / "total",
         {
             "case.yaml": (
-                "name: total\ndescription: D.\ntags: []\ndefault: role\n"
+                "name: total\ndescription: D.\ntier: extended\ntags: []\n"
+                "default: role\n"
                 "role: {name: quality-reviewer}\n"
             ),
             "place-files.sh": PLACE_FILES,

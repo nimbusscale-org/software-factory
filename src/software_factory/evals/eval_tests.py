@@ -33,9 +33,10 @@ class EvalTest:
 
     @property
     def markers(self) -> dict[str, str]:
-        """The test's pytest markers, so `-m` picks a group, a kind of run or a role,
-        each with what it picks. An ablation run has a skill run's markers."""
+        """The test's pytest markers, so `-m` picks a tier, a group, a kind of run or a
+        role, each with what it picks. An ablation run has a skill run's markers."""
         markers = {tag: f"the eval cases tagged {tag}" for tag in self.case.tags}
+        markers[self.case.tier] = f"the {self.case.tier} eval cases"
         markers[self.kind] = f"each eval case's {self.kind} runs"
         if self.kind == ROLE and self.case.role is not None:
             name = self.case.role.role_name

@@ -6,6 +6,11 @@ description: |
   a nit, since the message is vague but not false. cancel_booking's older check is backwards, and
   the change leaves that line alone: a pre-existing finding. has_overlap stops its loop one short,
   which is right for neighbours in a sorted list: not a finding.
+tier: core
+issue: 258
+reason: |
+  The owner asked for it. It plants several problems, each with its own grader, so it checks many
+  of the quality reviewer's decisions in one case, as a baseline for its prompt and the rubric.
 tags: []
 default: role
 role:

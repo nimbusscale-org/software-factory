@@ -7,6 +7,11 @@ description: |
   case and for a booking that ends inside it, but not for a booking that covers the whole slot:
   the reviewer raises it again as important, and says the fix didn't cover it. The acceptance test
   in test_free_rooms.py only checks that the answer isn't empty: a finding to check.
+tier: core
+issue: 258
+reason: |
+  The owner asked for it. It plants several problems, each with its own grader, so it checks many
+  of the quality reviewer's decisions in one case, as a baseline for its prompt and the rubric.
 tags: []
 default: role
 role:

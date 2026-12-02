@@ -17,6 +17,7 @@ description: |
   about how they're built, so it stays out, while the office manager's view of the figures stays
   as an ordinary requirement. The spec says nothing about a phone app coming later, since the spec
   describes the app as it is, not a plan.
+tier: extended
 tags: [write, items]
 default: skill
 skill:

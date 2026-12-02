@@ -5,6 +5,7 @@ description: |
   change to FR-5. The reviewer edits nothing. It lists FR-5 as a problem in this change and
   suggests removing it. It doesn't call FR-4 a second copy of FR-1, since a cap on bookings would
   change for a different reason than how far ahead a member can book.
+tier: extended
 tags: [review, items, regression]
 default: skill
 skill:
