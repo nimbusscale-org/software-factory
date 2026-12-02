@@ -1,7 +1,7 @@
 """Loading an eval case from its folder, `evals/cases/<case>/` (TD-50)."""
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, Literal
+from typing import TYPE_CHECKING, Final, Literal, get_args
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -173,8 +173,17 @@ def read_case_file(path: Path) -> CaseFile:
             f" have. It has only {kinds[0]}."
         )
         raise EvalCaseError(message)
+    refuse_tier_named_tag(path, case_file)
     refuse_core_case_not_backed(path, case_file)
     return case_file
+
+
+def refuse_tier_named_tag(path: Path, case_file: CaseFile) -> None:
+    """Refuses a tag with a tier's name, since a tag is a marker too, and would put the
+    eval case in that tier's eval runs."""
+    if named := sorted(set(case_file.tags) & set(get_args(Tier))):
+        message = f"{path} has the tag {named[0]}, which is a tier's name."
+        raise EvalCaseError(message)
 
 
 def refuse_core_case_not_backed(path: Path, case_file: CaseFile) -> None:

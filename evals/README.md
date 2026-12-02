@@ -139,17 +139,18 @@ eval cases for a new agent's prompt. "Tiers" below says what that means.
 
 ## Tiers
 
-Each eval case is core or extended, and the three kinds of eval run build on each other (TR-48):
+Each eval case is core or extended. TR-48 says which eval cases each kind of eval run picks. When to
+do each:
 
-- **A core run** runs the core eval cases. Run it after a change to a prompt or the standards.
-- **An extended run** runs the core and extended eval cases, leaving out the ones tagged
-  `regression`. Run it after a large change to a prompt, or to how the factory works.
-- **A full run** runs every eval case. Run it after a change of model.
+- **A core run:** after a batch of changes to a prompt or the standards.
+- **An extended run:** after a large change to a prompt, or to how the factory works.
+- **A full run:** after a change of model.
 
 A core eval case came from runs where an agent didn't do what it should, or the owner asked for it.
 Its `issue` and `reason` say which. Every other eval case is extended. An eval case tagged
-`regression` is never core, since it passes as often without the factory plugin, so it checks the
-model more than the factory. An eval case that breaks either rule fails to load.
+`regression` is never core, so an extended run covers every core eval case. No tag is named `core`
+or `extended`, since a tag is a marker too, and would put the eval case in that tier's runs. An
+eval case that breaks any of these rules fails to load.
 
 ## Eval cases
 
@@ -313,9 +314,8 @@ the regression suite. Here, that works like this:
 
 While the standards change, run only the failing eval cases. An eval case passes at 3 runs out of 3.
 
-After a batch of changes to a prompt or the standards, do a core run: `evals/run-evals.sh core`.
-Each eval case runs at its own run count. "Tiers" says when an extended run or a full run is needed
-instead.
+After a batch of changes, do the kind of eval run "Tiers" names for them, such as
+`evals/run-evals.sh core`. Each eval case runs at its own run count.
 
 Before a 3-run pass, do one run of each eval case. It costs a third as much, and it catches a broken
 setup before the bigger run. An eval case gets up to 3 single runs, with fixes to the standards, the

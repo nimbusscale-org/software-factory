@@ -1136,15 +1136,14 @@ It isn't a fix.**
 ## Evaluations
 
 **Every eval case runs through one script, `evals/run-evals.sh`, which holds what every eval run
-uses. With no options, it runs each eval case's default kind of run, except in the eval cases
-tagged `regression`. Other options go on to pytest, such as `-m` or `-k`, to pick other tests.**
-- Why: Joe wanted one script to wrap the whole run. Why it leaves out the `regression` cases: they
-  pass as often without the factory plugin, so the agent does what they check without it, and the
-  risk that the plugin or a prompt breaks it is low. Leaving them out saves their cost. Joe asks for
-  them when that risk is higher, such as for a large change or a change of model. For the same
-  reason, a `regression` case gets no role run.
+uses. Its first argument names the kind of eval run, which picks the eval cases (TR-48, TR-49).
+Other options go on to pytest, such as `-m` or `-k`, to pick other tests.**
+- Why: Joe wanted one script to wrap the whole run. A `regression` case gets no role run: it passes
+  as often without the factory plugin, so the agent does what it checks without it, and the risk
+  that the plugin or a prompt breaks it is low.
 - Decided in: #24, for the docs evals on `claude plugin eval`. Moved onto the role evals' pytest
-  runner in #260, which TD-49 records. When to run them, and no role runs, in #259.
+  runner in #260, which TD-49 records. No role runs for `regression` cases in #259. The kinds of
+  eval run in #289.
 - Likely home: the evals README, and a comment in the script.
 
 **Each eval case has one pytest test for each kind of run it has, such as

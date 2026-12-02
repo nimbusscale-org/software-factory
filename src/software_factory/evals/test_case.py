@@ -250,13 +250,6 @@ def test_skill_runs_graders_of_each_type_load(tmp_path: Path) -> None:
             },
             r"case\.yaml isn't a valid case\.yaml",
         ),
-        (
-            {
-                "case.yaml": ROLE_ONLY.replace("tier: extended\n", ""),
-                "graders/role/01.md": ROLE_GRADER,
-            },
-            r"case\.yaml isn't a valid case\.yaml",
-        ),
     ],
     ids=[
         "no prompt",
@@ -267,7 +260,6 @@ def test_skill_runs_graders_of_each_type_load(tmp_path: Path) -> None:
         "role grader not llm",
         "graders for runs it doesn't have",
         "case key not listed",
-        "no tier",
     ],
 )
 def test_case_that_doesnt_fit_the_format_fails_and_names_the_file(

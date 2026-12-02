@@ -9,8 +9,7 @@ in the how-to doc for that setting.
 ## T-SEC-1. Terms
 
 - **Ablation run.** A skill run without the factory plugin.
-- **Core eval case.** An eval case the owner has chosen to run after every change to a prompt or
-  the factory standards.
+- **Core eval case.** An eval case the owner has chosen for the smallest kind of eval run (TR-48).
 - **Doc check script.** The factory's script that checks a project's docs for the problems in the
   doc standards that code can find.
 - **Doc standards.** The rules a project's docs are written and checked by.
@@ -538,7 +537,7 @@ the kind of eval run the owner names.
 | Kind of eval run | Eval cases |
 |---|---|
 | Core | The core eval cases. |
-| Extended | The core eval cases and the extended eval cases, except those that passed as often in their ablation runs. |
+| Extended | The core eval cases, and the extended eval cases that didn't pass as often in their ablation runs. |
 | Full | Every eval case. |
 
 *Why:* eval runs are billed. The core eval cases are worth their cost after every change. The
