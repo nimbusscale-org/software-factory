@@ -126,8 +126,7 @@ def test_web_fetch_is_refused_on_each_host_that_serves_prs_and_commits() -> None
     # TR-50: not the project's PRs and commits through GitHub's API, nor a PR's
     # patch. A `domain:` rule matches only the host it names.
     assert "WebFetch(domain:api.github.com)" in options.disallowed_tools
-    # TR-50: www.github.com redirects to github.com, and web fetch follows that
-    # redirect without checking the deny rules again.
+    # TR-50: nor through www.github.com.
     assert "WebFetch(domain:www.github.com)" in options.disallowed_tools
     assert (
         "WebFetch(domain:patch-diff.githubusercontent.com)" in options.disallowed_tools
