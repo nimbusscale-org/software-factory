@@ -9,11 +9,20 @@ from software_factory.github.api import GitHubError
 from software_factory.github.issue import post_comment
 from software_factory.github.pull_request import findings_comment, transcripts_line
 from software_factory.loop.contract import ContractError
+from software_factory.loop.fact_check import (
+    CheckedFindings,
+    apply_fact_check,
+    findings_to_fact_check,
+    run_fact_checker,
+)
 from software_factory.loop.messages import (
     ReviewedWork,
+    block_quote,
+    finding_text,
     findings_message,
     reviewer_message,
 )
+from software_factory.loop.review_list import add_entry, check_entry
 from software_factory.loop.reviewers import ReviewContext, reviewer_names, run_reviewers
 from software_factory.loop.rounds import findings_to_give, keep_reviews
 from software_factory.loop.settings import (
@@ -23,11 +32,12 @@ from software_factory.loop.settings import (
 )
 from software_factory.review.pull_request import read_pull_request
 from software_factory.role_users import SFE_ROLE_USERS, RoleCommandError, RoleUsers
+from software_factory.roles.issue_tool import github_issue_tool
 from software_factory.roles.run import RoleFailedError
 from software_factory.roles.transcripts import TranscriptError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
     from pathlib import Path
 
     from software_factory.git.pull_request_clone import PullRequestClone
@@ -35,7 +45,9 @@ if TYPE_CHECKING:
     from software_factory.github.api import GraphQL, Repo
     from software_factory.github.review_findings import NumberedFinding
     from software_factory.review.pull_request import PullRequestToReview
+    from software_factory.roles.fact_checker import OpenFinding
     from software_factory.roles.run import RoleRunner
+    from software_factory.roles.workflow_tool import WorkflowTool
 
 # Meets FR-64, FR-94 and FR-95.
 REVIEW_ENDING_ERRORS = (
@@ -77,19 +89,46 @@ class ReviewServices:
     role_users: RoleUsers = SFE_ROLE_USERS
 
 
+STILL_OPEN_INTRO = (
+    "The fact checker checked the reviews' findings to check, and couldn't settle"
+    " these. Each one says what the fact checker tried, and what to check."
+)
+
+
+@dataclass(frozen=True)
+class OpenToCheck:
+    """A finding to check that the fact checker left open (FR-112)."""
+
+    numbered: NumberedFinding
+    check: OpenFinding
+
+
+@dataclass(frozen=True)
+class ReviewedFindings:
+    """The findings of the review command's reviews, once the fact checker checked
+    them."""
+
+    checked: CheckedFindings
+    still_open: list[OpenToCheck]
+
+
 @dataclass(frozen=True)
 class Review:
     pull_request: PullRequestToReview
     # The findings FR-23 would give the implementer (FR-48).
     given: list[NumberedFinding]
+    # Meets FR-117.
+    still_open: list[OpenToCheck]
     # The comment the review command posts on the PR (FR-49).
     comment: str
     # Why the comment couldn't be posted, or None when it was.
     comment_error: str | None = None
 
     def printed(self) -> str:
-        """What the review command prints for the PR's author (FR-48)."""
+        """What the review command prints for the PR's author (FR-48, FR-117)."""
         answer = findings_message(self.given) if self.given else f"{NOTHING_TO_FIX}\n"
+        if self.still_open:
+            answer += f"\n{still_open_message(self.still_open)}"
         if self.comment_error is None:
             return (
                 f"{answer}\nThe rest of the review is in a comment on the PR,"
@@ -100,6 +139,21 @@ class Review:
             f"{answer}\nThe rest of the review couldn't be posted on the PR:"
             f" {self.comment_error}\n\nHere it is instead:\n\n{self.comment}"
         )
+
+
+def still_open_message(still_open: Sequence[OpenToCheck]) -> str:
+    """Meets FR-117."""
+    parts = [STILL_OPEN_INTRO]
+    parts.extend(
+        finding_text(o.numbered, mark="")
+        # Quoted, since the fact checker's text can hold headings of its own.
+        + f"\n\n**What the fact checker tried:**\n\n{block_quote(o.check.tried)}"
+        + f"\n\n**Why it's open:**\n\n{block_quote(o.check.why_open)}"
+        + "\n\n**What the fact checker says to check:**"
+        f"\n\n{block_quote(o.check.what_to_check)}"
+        for o in still_open
+    )
+    return "\n\n".join(parts) + "\n"
 
 
 async def review_pull_request(
@@ -125,25 +179,36 @@ async def review_pull_request(
                     " to review."
                 )
                 raise ReviewEndedError(message)
-            findings = await review_clone(clone, pull_request, services)
+            reviewed = await review_clone(
+                clone,
+                pull_request,
+                services,
+                github_issue_tool(services.graphql, request.repo),
+            )
             head = clone.diff.end
     except REVIEW_ENDING_ERRORS as error:
         raise ReviewEndedError(str(error)) from error
-    given = findings_to_give(findings)
+    checked = reviewed.checked
+    given = findings_to_give(checked.findings)
     # Meets FR-90.
     comment = (
         f"The factory's reviewers, {reviewer_names()}, reviewed this PR at"
         f" `{head}`.\n\n"
         + findings_comment(
-            findings,
+            checked.findings,
             {n.finding_id for n in given},
-            fact_dropped=(),
+            fact_dropped=checked.dropped,
             author="the PR's author",
         )
         + f"\nReviewed by factory version `{services.factory_version}`."
         f" {transcripts_line(services.run_folder_name)}\n"
     )
-    review = Review(pull_request=pull_request, given=given, comment=comment)
+    review = Review(
+        pull_request=pull_request,
+        given=given,
+        still_open=reviewed.still_open,
+        comment=comment,
+    )
     try:
         # Meets FR-49.
         await post_comment(services.graphql, pull_request.id, comment)
@@ -156,14 +221,17 @@ async def review_clone(
     clone: PullRequestClone,
     pull_request: PullRequestToReview,
     services: ReviewServices,
-) -> list[NumberedFinding]:
-    """Reviews the PR's review diff with every reviewer, keeps each review in the
-    review list, and hands back the reviews' findings.
+    issue_tool: WorkflowTool,
+) -> ReviewedFindings:
+    """Reviews the PR's review diff with every reviewer, has the fact checker check
+    the reviews' findings to check (FR-116), keeps each review and check in the review
+    list, and hands back the findings.
     """
     # Meets FR-99.
     settings = project_settings(await settings_file_at(clone.path, clone.diff.start))
+    work = ReviewedWork(pull_request.issue_body())
     # Meets TR-26: no earlier findings, as in a run's first round.
-    message = reviewer_message(ReviewedWork(pull_request.issue_body()), [], (), ())
+    message = reviewer_message(work, [], (), ())
     review_context = ReviewContext(
         services.runner,
         clone.path,
@@ -171,7 +239,7 @@ async def review_clone(
         settings.turn_caps,
         services.role_users,
     )
-    return await run_reviewers(
+    findings = await run_reviewers(
         review_context,
         lambda _: message,
         # The IDs of a run's first round, so the comment and the printed findings
@@ -179,4 +247,19 @@ async def review_clone(
         lambda reviews: keep_reviews(
             services.review_list, round_number=1, reviews=reviews
         ),
+    )
+    to_fact_check = findings_to_fact_check(findings)
+    if not to_fact_check:
+        return ReviewedFindings(CheckedFindings(findings, []), [])
+    result = await run_fact_checker(review_context, work, to_fact_check, issue_tool)
+    # Meets FR-63.
+    add_entry(services.review_list, check_entry(1, result, to_fact_check))
+    open_checks = {o.finding_id: o for o in result.still_open}
+    return ReviewedFindings(
+        apply_fact_check(findings, result),
+        [
+            OpenToCheck(n, open_checks[n.finding_id])
+            for n in to_fact_check
+            if n.finding_id in open_checks
+        ],
     )

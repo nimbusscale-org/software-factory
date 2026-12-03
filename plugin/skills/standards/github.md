@@ -345,3 +345,12 @@ description.
 
 *Why:* the comment sits right after the review it answers, so the owner reads each review and its
 answer in order. The PR's description stays as its author wrote it.
+
+It also prints each finding to check that the factory's fact checker couldn't settle, with what to
+check. Try to settle each one with something you run or read, never with an argument alone, such
+as by asking the owner, or with a call to Claude the owner approves. Once it's settled, fix it or
+decline it as you do a printed finding. The reason you decline one with gives what you ran or
+read, and what that showed. When you can't settle one, leave it for the owner, and list it in the same comment, by its
+ID, with what you tried.
+
+*Why:* the owner can make or approve what the fact checker can't, such as a call to Claude.
