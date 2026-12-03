@@ -14,6 +14,7 @@ from software_factory.loop.conftest import (
     fake_github,
     finding,
     implementer_turn,
+    open_fact_check_turn,
     quality_reviewer_turn,
     services,
     start_run,
@@ -48,6 +49,7 @@ def test_run_that_changes_a_spec_gets_both_reviews_each_round(
                     questions=[doc_question("How many tiles each player gets.")],
                 )
             ),
+            open_fact_check_turn("R1-3", "The comments on the issue."),
             implementer_turn(
                 {SPEC: "# Functional spec\n\nDeal 7 tiles.\n"},
                 "Deal to every player",
@@ -88,7 +90,8 @@ def test_run_that_changes_a_spec_gets_both_reviews_each_round(
     assert "R1-2, a nit, declined by the implementer" in doc_prompts[1]
     assert "R1-3, a finding to check, not given to the implementer" in doc_prompts[1]
     assert "R1-4, a finding to check, not given to the implementer" in doc_prompts[1]
-    reviews = [json.loads(line) for line in review_list.read_text().splitlines()]
+    entries = [json.loads(line) for line in review_list.read_text().splitlines()]
+    reviews = [entry for entry in entries if "reviewer" in entry]
     # FR-63.
     assert [
         (review["round_number"], review["reviewer"], review["finding_ids"])

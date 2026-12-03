@@ -20,6 +20,18 @@ if TYPE_CHECKING:
     from software_factory.roles.workflow_tool import WorkflowTool
 
 
+OUTSIDE_FACT_LABEL = "V1"
+
+
+def to_fact_check(findings: Sequence[NumberedFinding]) -> list[NumberedFinding]:
+    """The findings to check that FR-110 has the fact checker check."""
+    return [
+        n
+        for n in findings
+        if n.finding.label == OUTSIDE_FACT_LABEL and n.finding.mark == "to_check"
+    ]
+
+
 async def run_fact_checker(
     review_context: ReviewContext,
     work: ReviewedWork,

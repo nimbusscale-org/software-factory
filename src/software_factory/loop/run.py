@@ -40,6 +40,7 @@ from software_factory.loop.settings import (
     settings_file_at,
 )
 from software_factory.role_users import SFE_ROLE_USERS, RoleCommandError, RoleUsers
+from software_factory.roles.issue_tool import github_issue_tool
 from software_factory.roles.run import RoleFailedError, RoleRunner
 from software_factory.roles.transcripts import TranscriptError
 
@@ -155,6 +156,7 @@ async def run_in(
                 services.run_folder_name,
                 services.review_list,
                 taken,
+                github_issue_tool(services.graphql, request.repo),
             )
         )
         await push(copy)
