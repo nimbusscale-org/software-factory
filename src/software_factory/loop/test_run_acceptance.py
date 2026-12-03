@@ -164,13 +164,13 @@ def test_implementers_changes_to_acceptance_test_files_are_put_back_and_listed(
     roles = ScriptedQuery(
         [
             implementer_turn(
-                {"TILES.md": "Tiles\n", "tests/needs_tiles.sh": "exit 0\n"},
+                {"TILES.md": "More tiles\n", "tests/needs_tiles.sh": "exit 0\n"},
                 "Add the tiles",
             ),
             quality_reviewer_turn([finding("important", "Too few tiles.")], seen),
             doc_reviewer_turn(),
             implementer_turn(
-                {"TILES.md": "More tiles\n", "tests/needs_more.sh": None},
+                {"TILES.md": "More tiles, and more\n", "tests/needs_more.sh": None},
                 "Add more tiles",
             ),
             quality_reviewer_turn([]),
@@ -261,7 +261,7 @@ def test_run_that_ends_without_a_pr_puts_back_the_acceptance_test_files(
     roles = ScriptedQuery(
         [
             implementer_turn(
-                {"TILES.md": "Tiles\n", "tests/needs_tiles.sh": "exit 0\n"},
+                {"TILES.md": "More tiles\n", "tests/needs_tiles.sh": "exit 0\n"},
                 "Add the tiles",
                 stopped="`make check` failed to run.",
             )

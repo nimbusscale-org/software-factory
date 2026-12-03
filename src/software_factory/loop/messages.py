@@ -6,33 +6,12 @@ from software_factory.github.review_findings import MARK_NAMES, where, with_arti
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
 
-    from software_factory.github.pull_request import FailingFile
     from software_factory.github.review_findings import NumberedFinding
 
 FINDINGS_INTRO = (
     "The reviewers reviewed your change. Here are their findings. Fix each one,"
     " or decline it with a reason."
 )
-
-FAILING_INTRO = (
-    "These acceptance test files fail. You can't change an acceptance test file, so"
-    " change your work until each one passes. Run one with `make test FILE=<path>`."
-)
-
-
-def round_message(
-    given: Sequence[NumberedFinding], failing: Sequence[FailingFile]
-) -> str:
-    """The message that gives the implementer a round's findings (FR-9), and each
-    acceptance test file that fails (FR-70). Leaves out a part that has nothing in it.
-    """
-    parts = []
-    if given:
-        parts.append(findings_message(given).rstrip("\n"))
-    if failing:
-        parts.append(FAILING_INTRO)
-        parts.extend(f"### `{f.file}`\n\n{f.how_it_failed}" for f in failing)
-    return "\n\n".join(parts) + "\n"
 
 
 def findings_message(given: Sequence[NumberedFinding]) -> str:

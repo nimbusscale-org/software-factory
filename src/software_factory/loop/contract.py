@@ -251,16 +251,27 @@ async def start_make(
     They're files, not pipes, so a process the target leaves running can't keep the
     read from ending.
     """
-    output, errors = output_and_errors
     if shutil.which("make") is None:
         message = "make isn't installed, or isn't on the PATH."
         raise ContractError(message)
+    return await start_in_folder(
+        ("make", *arguments), folder, output_and_errors, time_limit_seconds
+    )
+
+
+async def start_in_folder(
+    command: Sequence[str],
+    folder: TargetFolder,
+    output_and_errors: tuple[IO[bytes], IO[bytes]],
+    time_limit_seconds: float,
+) -> asyncio.subprocess.Process:
+    """Starts `command` in the folder as the folder's user, as `start_make` starts
+    make."""
+    output, errors = output_and_errors
     env = {name: value for name, value in os.environ.items() if name not in LEFT_OUT}
     stop_after = f"{time_limit_seconds + ROLE_STOP_GRACE_SECONDS:.3f}"
     return await asyncio.create_subprocess_exec(
-        *folder.user.command(
-            "timeout", "--signal=KILL", stop_after, "make", *arguments
-        ),
+        *folder.user.command("timeout", "--signal=KILL", stop_after, *command),
         cwd=folder.path,
         env=env,
         stdin=asyncio.subprocess.DEVNULL,

@@ -5,10 +5,12 @@ from software_factory.git.review_copy import review_diff
 from software_factory.git.working_copy import commit, head, reading_repo
 from software_factory.github.pull_request import RunRecord
 from software_factory.github.review_findings import NumberedFinding
-from software_factory.loop.acceptance import (
-    failing_on_work,
-    passing_before_work,
-    put_back,
+from software_factory.loop.acceptance import passing_before_work, put_back
+from software_factory.loop.check_step import (
+    CheckStepError,
+    check_step,
+    ending_reason,
+    retry_message,
 )
 from software_factory.loop.fact_check import (
     FactChecked,
@@ -19,8 +21,8 @@ from software_factory.loop.fact_check import (
 from software_factory.loop.messages import (
     EarlierOutcomes,
     ReviewedWork,
+    findings_message,
     reviewer_message,
-    round_message,
 )
 from software_factory.loop.review_list import add_entry, check_entry, review_entry
 from software_factory.loop.reviewers import ReviewContext, reviewer_names, run_reviewers
@@ -35,18 +37,23 @@ if TYPE_CHECKING:
     from software_factory.git.review_copy import ReviewDiff
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.github.issue import Issue
-    from software_factory.github.pull_request import FailingFile
     from software_factory.github.review_findings import Mark
     from software_factory.loop.acceptance import TakenTests
     from software_factory.loop.reviewers import Review
     from software_factory.role_users import RoleUsers
+    from software_factory.roles.definition import RoleDefinition
     from software_factory.roles.implementer import DeclinedFinding, ImplementerResult
-    from software_factory.roles.run import RoleRunner
+    from software_factory.roles.run import RoleOutcome, RoleRunner
     from software_factory.roles.workflow_tool import WorkflowTool
 
 
 class NothingToReviewError(Exception):
     """The implementer's work changed no file."""
+
+
+# How many times a result that fails the check step goes back to the implementer
+# (FR-161).
+CHECK_STEP_TRIES = 2
 
 
 @dataclass(frozen=True)
@@ -64,6 +71,8 @@ class RunContext:
     taken: TakenTests | None
     # Given to the fact checker.
     issue_tool: WorkflowTool
+    # The folder of the factory plugin, which holds the doc check script.
+    factory_plugin: Path
 
 
 @dataclass
@@ -88,8 +97,8 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     """Runs the acceptance test files. Then runs the implementer on the issue (FR-2),
     then the rounds.
 
-    Commits each of the implementer's results (TD-8), and runs the acceptance test
-    files on each commit.
+    Commits each of the implementer's results (TD-8), and runs the check step on each
+    commit (FR-160).
     """
     taken = context.taken
     implementer_role = replace(
@@ -115,7 +124,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
             f"{changed}."
         )
         raise NothingToReviewError(message)
-    failing_files = await failing_after_result(context)
+    outcome = await checked(context, implementer_role, outcome, kept)
     # Meets FR-8 and FR-10.
     for round_number in range(1, context.settings.rounds + 1):
         diff = await review_diff(copy, diff_start)
@@ -124,21 +133,18 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         findings = await review(context, round_number, diff, kept)
         given = findings_to_give(findings)
         # Meets FR-107.
-        if not given and not failing_files:
+        if not given:
             break
         kept.given.update(n.finding_id for n in given)
-        # Meets TD-3 and FR-70.
+        # Meets TD-3.
         outcome = await context.runner.resume(
-            outcome,
-            implementer_role,
-            round_message(given, failing_files),
-            copy.path,
+            outcome, implementer_role, findings_message(given), copy.path
         )
-        # Meets TR-5. The acceptance test files aren't run again, since the work
-        # they ran on is the same.
+        # Meets TR-5. The check step doesn't run again, since the work it passed is
+        # the same.
         if await keep_result(copy, taken, outcome.result, kept) is None:
             break
-        failing_files = await failing_after_result(context)
+        outcome = await checked(context, implementer_role, outcome, kept)
     return RunRecord(
         issue=context.issue,
         run_branch=copy.run_branch,
@@ -150,8 +156,34 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         reviewers=reviewer_names(),
         passed_before=passed_before,
         changed_acceptance_files=None if taken is None else taken.changed_files(),
-        failing=None if taken is None else failing_files,
     )
+
+
+async def checked(
+    context: RunContext,
+    implementer_role: RoleDefinition[ImplementerResult],
+    outcome: RoleOutcome[ImplementerResult],
+    kept: Kept,
+) -> RoleOutcome[ImplementerResult]:
+    """Runs the check step on the implementer's committed result, and hands back the
+    outcome whose result passes it. Meets FR-161 and FR-162.
+
+    Raises CheckStepError when the result still fails after the last try.
+    """
+    copy = context.working_copy
+    failures = await check_step(copy, context.taken, context.factory_plugin)
+    for _ in range(CHECK_STEP_TRIES):
+        if not failures:
+            return outcome
+        outcome = await context.runner.resume(
+            outcome, implementer_role, retry_message(failures), copy.path
+        )
+        # A try that changes no file leaves the work the check step failed on.
+        if await keep_result(copy, context.taken, outcome.result, kept) is not None:
+            failures = await check_step(copy, context.taken, context.factory_plugin)
+    if failures:
+        raise CheckStepError(ending_reason(failures, CHECK_STEP_TRIES))
+    return outcome
 
 
 async def keep_result(
@@ -172,18 +204,11 @@ async def keep_result(
     return await commit(copy, result.commit_message)
 
 
-async def failing_after_result(context: RunContext) -> list[FailingFile]:
-    """Each acceptance test file that fails on the implementer's committed result."""
-    if context.taken is None:
-        return []
-    return await failing_on_work(context.working_copy, context.taken.tests)
-
-
 GIVEN_MARKS: frozenset[Mark] = frozenset({"important", "nit"})
 
 
 def findings_to_give(findings: Sequence[NumberedFinding]) -> list[NumberedFinding]:
-    """The findings the implementer gets from a round, or none (FR-23, FR-106)."""
+    """The findings the implementer gets from a round, or none (FR-23)."""
     if not any(n.finding.mark == "important" for n in findings):
         return []
     return [n for n in findings if n.finding.mark in GIVEN_MARKS]

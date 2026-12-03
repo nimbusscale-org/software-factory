@@ -52,7 +52,6 @@ class Moment(Enum):
     RUN_STARTED = auto()
     PR_OPENED = auto()
     PR_OPENED_WITH_FINDING_TO_CHECK = auto()
-    PR_OPENED_WITH_FAILING_ACCEPTANCE_TEST = auto()
     PR_OPENED_WITH_CHANGED_ACCEPTANCE_TEST = auto()
     PR_OPENED_WITH_WRONG_ACCEPTANCE_TEST = auto()
     RUN_ENDED_WITHOUT_PR = auto()
@@ -63,7 +62,6 @@ STATUS_AT: Mapping[Moment, StatusKey] = {
     Moment.RUN_STARTED: "in_development",  # FR-11
     Moment.PR_OPENED: "in_review",  # FR-104
     Moment.PR_OPENED_WITH_FINDING_TO_CHECK: "needs_attention",  # FR-29
-    Moment.PR_OPENED_WITH_FAILING_ACCEPTANCE_TEST: "needs_attention",  # FR-105
     Moment.PR_OPENED_WITH_CHANGED_ACCEPTANCE_TEST: "needs_attention",  # FR-119
     Moment.PR_OPENED_WITH_WRONG_ACCEPTANCE_TEST: "needs_attention",  # FR-120
     Moment.RUN_ENDED_WITHOUT_PR: "needs_attention",  # FR-13

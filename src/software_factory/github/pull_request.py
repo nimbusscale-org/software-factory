@@ -41,16 +41,6 @@ mutation CreatePullRequest(
 
 
 @dataclass(frozen=True)
-class FailingFile:
-    """An acceptance test file whose tests fail."""
-
-    file: str
-    # Sentences on how the file's run ended, such as its exit code, then the end of
-    # its output.
-    how_it_failed: str
-
-
-@dataclass(frozen=True)
 class RunRecord:
     """What a run keeps for its PR."""
 
@@ -71,9 +61,6 @@ class RunRecord:
     # The acceptance test files that FR-73 lists, or None when the run has no
     # acceptance test files.
     changed_acceptance_files: Sequence[str] | None
-    # The acceptance test files that FR-75 lists, or None when the run has no
-    # acceptance test files.
-    failing: Sequence[FailingFile] | None
 
     def to_check(self) -> list[NumberedFinding]:
         return to_check(self.findings)
@@ -173,9 +160,6 @@ def board_moment(record: RunRecord) -> Moment:
     # Meets FR-29.
     if record.to_check():
         return Moment.PR_OPENED_WITH_FINDING_TO_CHECK
-    # Meets FR-105.
-    if record.failing:
-        return Moment.PR_OPENED_WITH_FAILING_ACCEPTANCE_TEST
     # Meets FR-119.
     if record.changed_acceptance_files:
         return Moment.PR_OPENED_WITH_CHANGED_ACCEPTANCE_TEST
@@ -265,7 +249,7 @@ def review_comment(record: RunRecord) -> str:
 
 
 def acceptance_comment(record: RunRecord) -> str:
-    """Meets FR-72, FR-73 and FR-75. Empty when the run has no acceptance test files."""
+    """Meets FR-72 and FR-73. Empty when the run has no acceptance test files."""
     sections: dict[str, list[str]] = {}
     if record.passed_before is not None:
         heading = "Acceptance test files that passed before the implementer started"
@@ -275,11 +259,6 @@ def acceptance_comment(record: RunRecord) -> str:
             "Acceptance test files the implementer changed, which the workflow put back"
         )
         sections[heading] = [f"- `{file}`" for file in record.changed_acceptance_files]
-    if record.failing is not None:
-        sections["Acceptance test files that fail"] = [
-            f"- `{failing.file}`: {indent(failing.how_it_failed)}"
-            for failing in record.failing
-        ]
     return "".join(
         f"\n## {heading}\n\n" + ("\n".join(lines) if lines else NONE) + "\n"
         for heading, lines in sections.items()

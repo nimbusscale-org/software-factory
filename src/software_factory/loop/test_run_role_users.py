@@ -5,6 +5,7 @@ import shlex
 from typing import TYPE_CHECKING
 
 from software_factory.loop.conftest import (
+    FACTORY_PLUGIN,
     MAKEFILE_WITH_TEST,
     doc_reviewer_turn,
     fake_github,
@@ -25,13 +26,17 @@ if TYPE_CHECKING:
 
 def ran_as(log: Path) -> set[tuple[str, str]]:
     """Each role user in the log, with the command it ran, such as `make setup` or
-    `git commit`, without the options the workflow gives make and git."""
+    `git commit`, without the options the workflow gives make, git and the doc check,
+    and without the `timeout` the workflow runs a command under."""
     ran = set()
     for line in log.read_text().splitlines():
         user, command = line.split("\t")
         words = shlex.split(command)
         if words[0] == "timeout":
-            words = words[words.index("make") :]
+            # Its options, then the time limit.
+            words = words[3:]
+        if words[0] == "python3":
+            words = words[:2]
         if words[0] == "git":
             while words[1] == "-c":
                 del words[1:3]
@@ -63,6 +68,7 @@ def test_project_code_runs_as_the_user_of_the_role_whose_copy_it_runs_in(
         ("implementer", "make setup"),
         ("implementer", "make check"),
         ("implementer", "make test FILE=tests/test_tiles.sh"),
+        ("implementer", f"python3 {FACTORY_PLUGIN / 'skills/standards/check_docs.py'}"),
         ("implementer", "git commit"),
         ("quality-reviewer", "make setup"),
     } <= ran

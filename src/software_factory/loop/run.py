@@ -33,6 +33,7 @@ from software_factory.loop.acceptance import (
     put_back_text,
     take,
 )
+from software_factory.loop.check_step import CheckStepError
 from software_factory.loop.contract import ContractError, check_contract
 from software_factory.loop.rounds import (
     NothingToReviewError,
@@ -47,6 +48,7 @@ from software_factory.loop.settings import (
     settings_file_at,
 )
 from software_factory.role_users import SFE_ROLE_USERS, RoleCommandError, RoleUsers
+from software_factory.roles.definition import FACTORY_PLUGIN
 from software_factory.roles.issue_tool import github_issue_tool
 from software_factory.roles.run import RoleFailedError, RoleRunner
 from software_factory.roles.transcripts import TranscriptError
@@ -60,13 +62,14 @@ if TYPE_CHECKING:
 
 LEFT_WHEN_THE_RUN_ENDED = "Changes not yet committed when the run ended"
 
-# The errors that end a run with a reason for the owner, since each one means a job
-# aborted (FR-80).
+# The errors that end a run with a reason for the owner. Each one means a job aborted
+# (FR-80), or the check step still failed after its last try (FR-162).
 RUN_ENDING_ERRORS = (
     RoleFailedError,
     GitError,
     GitHubError,
     NothingToReviewError,
+    CheckStepError,
     ContractError,
     RoleCommandError,
     TranscriptError,
@@ -123,6 +126,8 @@ class Services:
     review_list: Path | None = None
     # The users the roles run as (TD-32).
     role_users: RoleUsers = SFE_ROLE_USERS
+    # The folder of the factory plugin, which holds the doc check script.
+    factory_plugin: Path = FACTORY_PLUGIN
 
 
 def github_remote(repo: Repo, token: str) -> Remote:
@@ -205,6 +210,7 @@ async def run_in(
                 services.review_list,
                 taken,
                 github_issue_tool(services.graphql, request.repo),
+                services.factory_plugin,
             )
         )
         await push(copy)
