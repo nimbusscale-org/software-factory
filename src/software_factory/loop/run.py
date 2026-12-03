@@ -33,7 +33,7 @@ from software_factory.loop.acceptance import (
     put_back_text,
     take,
 )
-from software_factory.loop.check_step import CheckStepError
+from software_factory.loop.check_step import CheckStepError, check_default_branch_docs
 from software_factory.loop.contract import ContractError, check_contract
 from software_factory.loop.rounds import (
     NothingToReviewError,
@@ -185,6 +185,7 @@ async def run_in(
         settings = run_settings(await read_settings_file(copy), request.rounds)
         acceptance = await acceptance_tests(copy, request.issue_number)
         await check_contract(copy)
+        await check_default_branch_docs(copy, services.factory_plugin)
     # Meets FR-78.
     except (
         SettingsError,

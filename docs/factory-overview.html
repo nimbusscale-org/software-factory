@@ -147,7 +147,7 @@ const steps=[
  {l:"gh",t:"Push acceptance tests",b:"The session writes them and pushes them to <code>acceptance/issue-N</code>. They aren't merged here."},
  {l:"code",t:"Start the run",b:"You run <code>bash tools/run-sfe.sh owner/repo N</code>. It rebuilds the SFE image if main moved, makes the run folder and starts a new container.",r:"FR-1, FR-101, FR-44, AD-12"},
  {ph:"Admission",note:"a refusal changes nothing on GitHub"},
- {l:"code",t:"Check the project",b:"Clone. Read settings from main, not the work. Read the issue. Check the acceptance branch only adds files. Check both specs exist, <code>make setup</code> and <code>make check</code> pass within 10 minutes and leave no stray files, and a <code>test</code> target exists.",r:"FR-26, FR-35 to FR-38, FR-65, FR-66, FR-77, FR-99"},
+ {l:"code",t:"Check the project",b:"Clone. Read settings from main, not the work. Read the issue. Check the acceptance branch only adds files. Check both specs exist, <code>make setup</code> and <code>make check</code> pass within 10 minutes and leave no stray files, and a <code>test</code> target exists. Run the doc check on main: a RULE line refuses the run, a SIGNAL line doesn't.",r:"FR-26, FR-35 to FR-38, FR-65, FR-66, FR-77, FR-99, FR-360-1"},
  {ph:"The implementer's first pass"},
  {l:"gh",t:"Board: In development",b:"The issue moves on the board.",r:"FR-11"},
  {l:"gap",col:"gh",t:"Parent issue to In development",b:"In the spec, not built.",r:"FR-85, #212"},

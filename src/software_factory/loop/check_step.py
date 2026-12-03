@@ -1,5 +1,5 @@
 """The check step that FR-162 calls for, and what it tells the implementer and the
-owner when it fails."""
+owner when it fails. Also the doc check the admission phase runs."""
 
 import tempfile
 from dataclasses import dataclass
@@ -7,8 +7,10 @@ from typing import TYPE_CHECKING
 
 from software_factory.git.working_copy import changed_files, in_copy
 from software_factory.loop.contract import (
+    LISTED_FILES,
     OUTPUT_LINES,
     TIME_LIMIT_SECONDS,
+    ContractError,
     TargetResult,
     end_of,
     listed,
@@ -124,13 +126,13 @@ def how_it_failed(result: TargetResult, left: Sequence[str]) -> str:
 
 
 async def doc_check_failure(
-    working_copy: WorkingCopy, factory_plugin: Path
+    working_copy: WorkingCopy, factory_plugin: Path, most_lines: int = OUTPUT_LINES
 ) -> str | None:
     """How the doc check failed on the last commit, or None when it passed.
 
     It runs against the commit the run branch started from, which is on the branch
     the run's PR merges into. A RULE line fails it, and so does a run of the script
-    that fails.
+    that fails. The failure shows at most `most_lines` RULE lines.
     """
     script = factory_plugin.joinpath(*DOC_CHECK_SCRIPT)
     command = ("python3", str(script), "docs", working_copy.start)
@@ -141,7 +143,27 @@ async def doc_check_failure(
     if not rules:
         return None
     intro = "It printed these RULE lines, each a broken rule:"
-    return intro + fenced(rules, "RULE lines")
+    return intro + fenced(rules, "RULE lines", most_lines)
+
+
+async def check_default_branch_docs(
+    working_copy: WorkingCopy, factory_plugin: Path
+) -> None:
+    """Meets FR-360-1, before the run makes any change.
+
+    Raises ContractError when the doc check fails on the commit the run starts from.
+    """
+    # Each RULE line names a file, so the reason shows as many RULE lines as it may
+    # name files (FR-122).
+    how = await doc_check_failure(working_copy, factory_plugin, LISTED_FILES)
+    if how is None:
+        return
+    message = (
+        "The doc check failed on the project's default branch, so it would fail on"
+        " every result of the run, whatever its work. Fix the default branch, then"
+        f" start the run again. {how}"
+    )
+    raise ContractError(message)
 
 
 async def failed_test_check(
@@ -191,11 +213,11 @@ async def run_script(command: Sequence[str], working_copy: WorkingCopy) -> Scrip
         return ScriptRun(code, lines, end_of(errors))
 
 
-def fenced(lines: Sequence[str], what: str) -> str:
-    """The first lines of a script's output, as a code block that follows a reason.
-    `what` names the lines, for the count of the ones left out."""
-    shown = "\n".join(lines[:OUTPUT_LINES])
-    more = len(lines) - OUTPUT_LINES
+def fenced(lines: Sequence[str], what: str, most_lines: int = OUTPUT_LINES) -> str:
+    """The first `most_lines` lines of a script's output, as a code block that follows
+    a reason. `what` names the lines, for the count of the ones left out."""
+    shown = "\n".join(lines[:most_lines])
+    more = len(lines) - most_lines
     if more > 0:
         shown += f"\n... and {more} more {what}"
     # A fence longer than any run of backticks in the lines, so none of them ends the

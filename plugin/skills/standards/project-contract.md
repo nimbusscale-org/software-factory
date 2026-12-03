@@ -1,5 +1,5 @@
-<!-- Restates FR-26, FR-35, FR-36, FR-37, FR-38, FR-65, FR-79, FR-80, TR-23, TR-34 and AD-13 for
-projects, which can't read the factory's specs. -->
+<!-- Restates FR-26, FR-35, FR-36, FR-37, FR-38, FR-65, FR-79, FR-80, FR-162, FR-360-1, TR-23,
+TR-34 and AD-13 for projects, which can't read the factory's specs. -->
 
 # Project contract
 
@@ -15,6 +15,12 @@ factory checks the contract, and refuses the run when the project doesn't meet i
 
 The paths are fixed, so a run and a person's own session find a project's docs the same way, with
 nothing to look up first.
+
+When a run starts, after `make check`, the factory runs the doc check script, `check_docs.py` in
+this folder, on the docs on the project's default branch. It refuses the run when the script prints
+a `RULE` line, and gives the `RULE` lines as the reason. A `SIGNAL` line doesn't refuse the run. The
+factory runs the same script against the same branch on each of the run's results, so a broken rule
+already on the default branch would fail every one of them, whatever the run's work.
 
 ## The Makefile
 
