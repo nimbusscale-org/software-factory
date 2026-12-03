@@ -21,7 +21,7 @@ decision on an open point while it writes the code, and a decision that turns ou
 rounds were spent on work that gets redone. The specs now have a planning phase between admission
 and implementation, in which the planner writes a plan and its acceptance tests, and a plan
 reviewer checks them as a peer, with the doc reviewer checking the plan's edits to the specs:
-F-SEC-9, FR-126, FR-127, FR-156 and FR-157, the changes to the Terms, FR-29, FR-30, FR-34, FR-76,
+F-SEC-9, FR-160, FR-161, FR-156 and FR-157, the changes to the Terms, FR-29, FR-30, FR-34, FR-76,
 TD-30 and TD-31 in the functional and technical specs, T-SEC-12, and the change to TR-22.
 
 ## The order
@@ -101,10 +101,10 @@ Done when the tool is in the code with tests, and `bash tools/check-code.sh` pas
 
 Two new refusals, and the end of a list that the first one makes empty.
 
-- **FR-126.** After FR-66's check, run each acceptance test file on the default branch, as the run
+- **FR-160.** After FR-66's check, run each acceptance test file on the default branch, as the run
   already does before the implementer starts. A file that passes refuses the run, and the reason
   names the files, up to the set number other refusals name.
-- **FR-127.** Read the issue's plan state through phase 1's function. An unsettled plan refuses the
+- **FR-161.** Read the issue's plan state through phase 1's function. An unsettled plan refuses the
   run, and the reason gives the plan comment's link.
 - **FR-72.** Delete FR-72 from the functional spec, and the list it calls for from the PR comment,
   with the tests and code comments that cite it. No run gets past admission with such a file.

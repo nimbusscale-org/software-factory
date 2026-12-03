@@ -448,7 +448,7 @@ from them. Labels for a plan would also make the rubric longer for every reviewe
 easier for them to miss something.
 
 **TD-65.** An issue's plan state is a line at the top of its plan comment, with a marker the
-workflow reads. This meets FR-127, FR-128, FR-129 and FR-151.
+workflow reads. This meets FR-161, FR-128, FR-129 and FR-151.
 
 *Why:* the plan and its state are in one place, so one can't change without the other. The reason
 an unsettled plan waits on the owner sits next to the plan it's about.
