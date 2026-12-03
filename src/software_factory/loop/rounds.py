@@ -11,7 +11,6 @@ from software_factory.loop.acceptance import (
     put_back,
 )
 from software_factory.loop.fact_check import (
-    CheckedFindings,
     apply_fact_check,
     findings_to_fact_check,
     run_fact_checker,
@@ -238,8 +237,8 @@ async def review(
             lambda reviews: keep_reviews(context.review_list, round_number, reviews),
         )
         checked = await check_facts(context, round_number, review_context, findings)
-    kept.findings.extend(checked.findings)
-    return checked.findings
+    kept.findings.extend(checked)
+    return checked
 
 
 async def check_facts(
@@ -247,7 +246,7 @@ async def check_facts(
     round_number: int,
     review_context: ReviewContext,
     findings: list[NumberedFinding],
-) -> CheckedFindings:
+) -> list[NumberedFinding]:
     """Runs the fact checker on the round's findings that FR-110 has it check, when
     the round has any, and applies its result to the round's findings (FR-113).
 
@@ -257,7 +256,7 @@ async def check_facts(
     """
     given = findings_to_fact_check(findings)
     if not given:
-        return CheckedFindings(findings=findings, dropped=[])
+        return findings
     result = await run_fact_checker(
         review_context, reviewed_work(context), given, context.issue_tool
     )

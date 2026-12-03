@@ -282,7 +282,8 @@ def acceptance_comment(record: RunRecord) -> str:
 
 
 def waits_on_owner(record: RunRecord, pull_request: PullRequest) -> str:
-    """The comment on the issue whose PR has a finding to check."""
+    """The comment on the issue whose PR has a finding to check. Meets FR-76 and
+    FR-119."""
     return (
         f"The factory's run on this issue opened its PR, {pull_request.url}. The PR"
         " waits on the owner because of these findings to check.\n\n"
@@ -298,12 +299,8 @@ def findings_comment(
 ) -> str:
     """The lists of a comment on a PR. Says None. for a list that has nothing in it.
 
-    `given` holds the IDs of the findings that `author` got. Meets FR-25, FR-30 and
-    FR-62.
-
-    The fact checker's labels and evidence stay out, and so do the findings it made
-    dropped candidates. No one looks for them on GitHub, so only the run folder keeps
-    them (FR-63), for checking how the agents behave.
+    `given` holds the IDs of the findings that `author` got. Meets FR-25, FR-30, FR-62
+    and FR-119.
     """
     not_given_lines = [
         f"- **{n.finding_id}**, a {MARK_NAMES[n.finding.mark]} from the"

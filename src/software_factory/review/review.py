@@ -10,7 +10,6 @@ from software_factory.github.issue import post_comment
 from software_factory.github.pull_request import findings_comment, transcripts_line
 from software_factory.loop.contract import ContractError
 from software_factory.loop.fact_check import (
-    CheckedFindings,
     apply_fact_check,
     findings_to_fact_check,
     run_fact_checker,
@@ -108,7 +107,7 @@ class ReviewedFindings:
     """The findings of the review command's reviews, once the fact checker checked
     them."""
 
-    checked: CheckedFindings
+    checked: list[NumberedFinding]
     still_open: list[OpenToCheck]
 
 
@@ -189,13 +188,13 @@ async def review_pull_request(
     except REVIEW_ENDING_ERRORS as error:
         raise ReviewEndedError(str(error)) from error
     checked = reviewed.checked
-    given = findings_to_give(checked.findings)
+    given = findings_to_give(checked)
     # Meets FR-90.
     comment = (
         f"The factory's reviewers, {reviewer_names()}, reviewed this PR at"
         f" `{head}`.\n\n"
         + findings_comment(
-            checked.findings,
+            checked,
             {n.finding_id for n in given},
             author="the PR's author",
         )
@@ -249,7 +248,7 @@ async def review_clone(
     )
     to_fact_check = findings_to_fact_check(findings)
     if not to_fact_check:
-        return ReviewedFindings(CheckedFindings(findings, []), [])
+        return ReviewedFindings(findings, [])
     result = await run_fact_checker(review_context, work, to_fact_check, issue_tool)
     # Meets FR-63.
     add_entry(services.review_list, check_entry(1, result, to_fact_check))
