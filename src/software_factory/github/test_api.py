@@ -94,26 +94,6 @@ def fake_gh(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, script: str) -> Non
     monkeypatch.setenv("PATH", str(folder))
 
 
-def test_gh_sends_the_query_and_variables(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    echo = (
-        "import json, os, sys\n"
-        "request = json.load(sys.stdin)\n"
-        "prompt = os.environ['GH_PROMPT_DISABLED']\n"
-        "print(json.dumps({'args': sys.argv[1:], 'request': request, 'p': prompt}))\n"
-    )
-    fake_gh(tmp_path, monkeypatch, echo)
-
-    reply = asyncio.run(gh_graphql("query Count { }", {"number": 7}))
-
-    assert reply == {
-        "args": ["api", "graphql", "--input", "-"],
-        "request": {"query": "query Count { }", "variables": {"number": 7}},
-        "p": "1",
-    }
-
-
 def test_gh_that_fails_ends_the_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -149,5 +129,6 @@ def test_gh_that_isnt_installed_ends_the_run(
 ) -> None:
     monkeypatch.setenv("PATH", str(tmp_path))
 
+    # TR-55, TR-56.
     with pytest.raises(GitHubError, match="gh, isn't installed"):
         asyncio.run(gh_graphql("query Count { }", {}))

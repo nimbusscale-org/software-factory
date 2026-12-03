@@ -81,6 +81,7 @@ def test_board_without_the_status_ends_the_run() -> None:
     github = FakeGitHub(issues=[TILES], boards=[board])
     issue = issue_from(github)
 
+    # TR-55, TR-56.
     with pytest.raises(GitHubError, match="no status 'In development'"):
         asyncio.run(move_issue(github, issue, Moment.RUN_STARTED))
 
@@ -89,6 +90,7 @@ def test_board_with_no_status_field_ends_the_run() -> None:
     github = FakeGitHub(issues=[TILES], boards=[FakeBoard(has_status_field=False)])
     issue = issue_from(github)
 
+    # TR-55, TR-56.
     with pytest.raises(GitHubError, match="has no Status field"):
         asyncio.run(move_issue(github, issue, Moment.RUN_STARTED))
 

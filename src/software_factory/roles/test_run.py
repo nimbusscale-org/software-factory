@@ -311,6 +311,7 @@ def test_sdk_error_after_a_success_result_aborts_the_job() -> None:
 
     runner = RoleRunner(crashing_query)
 
+    # TR-31: Claude Code failing after a good result still aborts the job.
     with pytest.raises(RoleFailedError, match="exit code 2"):
         asyncio.run(runner.start(IMPLEMENTER, "Do the work.", WORKING_COPY, USER))
 
