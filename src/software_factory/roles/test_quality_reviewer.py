@@ -29,6 +29,7 @@ FINDING = {
 def test_prompt_names_the_review_target_on_its_first_line() -> None:
     prompt = quality_reviewer(UNCOMMITTED_CHANGES).prompt
 
+    # TD-29: the prompt reviews the changes not yet committed.
     assert prompt.splitlines()[0] == "Review target: the changes not yet committed"
     assert REVIEW_TARGET_PLACEHOLDER not in prompt
 
@@ -46,6 +47,7 @@ def test_prompt_ends_with_the_review_rubric() -> None:
 def test_is_a_different_agent_from_the_implementer() -> None:
     reviewer = quality_reviewer(UNCOMMITTED_CHANGES)
 
+    # FR-3.
     assert reviewer.name != IMPLEMENTER.name
     assert reviewer.prompt != IMPLEMENTER.prompt
 
@@ -53,10 +55,12 @@ def test_is_a_different_agent_from_the_implementer() -> None:
 def test_has_no_tool_that_edits() -> None:
     tools = quality_reviewer(UNCOMMITTED_CHANGES).tools
 
+    # TR-36.
     assert not {"Edit", "Write", "NotebookEdit"} & set(tools)
 
 
 def test_result_needs_the_dropped_list_even_when_its_empty() -> None:
+    # FR-84, CS-8.
     with pytest.raises(ValidationError, match="dropped"):
         QualityReviewerResult.model_validate(
             {"status": "done", "reason": "No findings.", "findings": []}
@@ -74,10 +78,12 @@ def test_finding_takes_each_mark(mark: str) -> None:
         }
     )
 
+    # FR-82.
     assert result.findings[0].mark == mark
 
 
 def test_finding_refuses_any_other_mark() -> None:
+    # FR-82.
     with pytest.raises(ValidationError, match="mark"):
         QualityReviewerResult.model_validate(
             {
@@ -93,6 +99,7 @@ def test_dropped_candidate_takes_only_the_two_reasons() -> None:
     schema = QualityReviewerResult.model_json_schema()
 
     dropped_as = schema["$defs"]["DroppedCandidate"]["properties"]["dropped_as"]
+    # FR-82, FR-83, FR-84.
     assert dropped_as["enum"] == ["false_claim", "older_note", "earlier_finding"]
 
 
@@ -101,5 +108,6 @@ def test_dropped_candidate_takes_only_the_two_reasons() -> None:
     ["Review target:\n", "Review target: {{review_target}} {{review_target}}"],
 )
 def test_refuses_a_prompt_without_one_review_target_placeholder(template: str) -> None:
+    # TD-29: a reviewer's prompt names its review target once.
     with pytest.raises(ValueError, match="once"):
         fill_review_target(template, UNCOMMITTED_CHANGES)

@@ -36,16 +36,20 @@ def test_command_reads_the_repo_issue_and_rounds() -> None:
 
     request = parse_request(["example-org/example-repo", "7", "--rounds", "2"])
 
+    # FR-1, FR-32.
     assert request.repo == Repo(owner="example-org", name="example-repo")
     assert (request.issue_number, request.rounds) == (7, 2)
+    # FR-87: the time the run started, which names its run branch.
     assert before <= request.started_at <= datetime.now(UTC)
 
 
 def test_command_without_rounds_leaves_them_to_the_settings() -> None:
+    # FR-32.
     assert parse_request(["example-org/example-repo", "7"]).rounds is None
 
 
 def test_command_refuses_a_repo_that_isnt_owner_and_name() -> None:
+    # FR-1: a repo that isn't given as owner/name is refused.
     with pytest.raises(SystemExit):
         parse_request(["example-repo", "7"])
 

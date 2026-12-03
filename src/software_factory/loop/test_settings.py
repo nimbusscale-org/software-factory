@@ -43,4 +43,5 @@ def test_project_sets_the_fact_checkers_turn_cap() -> None:
 
 
 def test_rounds_from_the_command_win_over_the_project() -> None:
+    # FR-32.
     assert run_settings("rounds = 1\n", 5).rounds == 5

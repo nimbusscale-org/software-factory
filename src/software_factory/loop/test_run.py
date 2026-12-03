@@ -192,8 +192,10 @@ def test_round_with_no_important_finding_is_the_last(
 
     start_run(services(github, roles, remote, tmp_path / "home"))
 
+    # FR-107.
     assert not roles.turns
     assert commit_messages(remote) == ["Add the tiles"]
+    # FR-25.
     [opened] = github.pull_requests
     [comment] = github.comments[opened.id]
     assert "**R1-1**, a nit" in comment
@@ -220,8 +222,10 @@ def test_answer_that_changes_nothing_ends_the_rounds(
 
     start_run(services(github, roles, remote, tmp_path / "home"))
 
+    # TR-5.
     assert not roles.turns
     assert commit_messages(remote) == ["Add the tiles"]
+    # FR-18.
     [opened] = github.pull_requests
     assert "Every player gets tiles." in opened.body
 
@@ -276,6 +280,7 @@ def test_rounds_the_command_sets_win_over_the_project(
 
     start_run(services(fake_github(), roles, remote, tmp_path / "home"), rounds=2)
 
+    # FR-32.
     assert not roles.turns
 
 

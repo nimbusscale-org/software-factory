@@ -269,7 +269,8 @@ def test_case_that_doesnt_fit_the_format_fails_and_names_the_file(
 ) -> None:
     folder = write_case(tmp_path / "limits", {"place-files.sh": PLACE_FILES, **files})
 
-    # A case that doesn't fit the format fails to load, and the error names the file.
+    # TD-50, TD-51: a case that doesn't fit the format fails to load, and the error
+    # names the file.
     with pytest.raises(EvalCaseError, match=error):
         load_case(folder)
 

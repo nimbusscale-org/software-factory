@@ -25,5 +25,6 @@ def test_config_without_every_status_is_refused() -> None:
         "settings": SETTINGS,
     }
 
+    # TD-31: the config holds each status the factory moves an issue to.
     with pytest.raises(ValidationError, match=r"no status needs_attention\."):
         FactoryConfig.model_validate(config)

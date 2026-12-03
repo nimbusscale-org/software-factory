@@ -31,6 +31,7 @@ class CountReply(Reply):
 
 
 def test_repo_is_read_from_owner_and_name() -> None:
+    # FR-1: the repo is given as owner/name.
     assert Repo.parse("example-org/example-repo") == Repo("example-org", "example-repo")
 
 
@@ -38,6 +39,7 @@ def test_repo_is_read_from_owner_and_name() -> None:
     "text", ["example-repo", "/example-repo", "example-org/", "a/b/c"]
 )
 def test_repo_that_isnt_owner_and_name_is_refused(text: str) -> None:
+    # FR-1: a repo that isn't given as owner/name is refused.
     with pytest.raises(ValueError, match="Give it as owner/name"):
         Repo.parse(text)
 
@@ -60,6 +62,7 @@ def test_reply_is_read_from_githubs_camel_case_names() -> None:
 def test_reply_that_doesnt_fit_its_schema_ends_the_run() -> None:
     github = replying({"count": {"totalCount": "3"}})
 
+    # TR-14, TR-33.
     with pytest.raises(GitHubError, match="doesn't fit its schema"):
         asyncio.run(ask(github, "query Count { }", {}, CountReply))
 
@@ -67,6 +70,7 @@ def test_reply_that_doesnt_fit_its_schema_ends_the_run() -> None:
 def test_reply_with_data_of_another_shape_ends_the_run() -> None:
     github = FakeGitHub(broken={"Count"})
 
+    # TR-14, TR-33.
     with pytest.raises(GitHubError, match="doesn't fit its schema"):
         asyncio.run(ask(github, "query Count { }", {}, CountReply))
 
@@ -75,6 +79,7 @@ def test_reply_with_no_data_ends_the_run() -> None:
     async def github(_query: str, _variables: Mapping[str, JsonValue]) -> JsonValue:
         return {"errors": [{"message": "Something went wrong"}]}
 
+    # TR-14, TR-33.
     with pytest.raises(GitHubError, match="doesn't fit its schema"):
         asyncio.run(ask(github, "query Count { }", {}, CountReply))
 
@@ -134,6 +139,7 @@ def test_gh_reply_that_isnt_json_ends_the_run(
 ) -> None:
     fake_gh(tmp_path, monkeypatch, "print('<html>')\n")
 
+    # TR-33: a reply that isn't JSON doesn't fit its schema either.
     with pytest.raises(GitHubError, match="isn't JSON"):
         asyncio.run(gh_graphql("query Count { }", {}))
 

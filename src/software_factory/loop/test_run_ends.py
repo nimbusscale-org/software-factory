@@ -86,6 +86,7 @@ def test_result_that_doesnt_fit_its_schema_ends_the_run(
     )
     github = fake_github()
 
+    # TR-30, FR-80.
     with pytest.raises(RunEndedError, match="doesn't fit its result schema"):
         start_run(services(github, roles, remote, tmp_path / "home"))
 
@@ -323,6 +324,7 @@ def test_work_that_changes_nothing_ends_the_run(remote: Path, tmp_path: Path) ->
     roles = ScriptedQuery([implementer_turn({}, "Nothing")])
     github = fake_github()
 
+    # TR-35, FR-80.
     with pytest.raises(RunEndedError, match="without changing any file"):
         start_run(services(github, roles, remote, tmp_path / "home"))
 
@@ -351,6 +353,7 @@ def test_error_the_workflow_doesnt_handle_ends_the_run(
             )
         )
 
+    # FR-13, FR-14: an error the workflow doesn't handle still ends the run this way.
     assert_ended_without_pr(github, "an error it doesn't handle: RoleCrashError()")
 
 

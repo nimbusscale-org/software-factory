@@ -204,6 +204,7 @@ def test_view_with_a_field_the_board_lacks_is_refused() -> None:
     board_file = BoardFile(title="Factory", views=[view])
     owner = owner_with_board()
 
+    # TD-31: a view in the board file can show only fields the board has.
     with pytest.raises(SetUpError, match="fields the board doesn't have: 'Size'"):
         asyncio.run(set_up_board(owner, board_file, check=True))
 
