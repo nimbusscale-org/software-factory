@@ -98,7 +98,7 @@ def test_finding_the_fact_checker_drops_is_only_in_the_run_folder(
     # FR-113.
     assert NOTHING_TO_FIX in printed
     assert "R1-1" not in comment
-    # FR-119.
+    # FR-121.
     assert EVIDENCE not in comment
     entries = [json.loads(line) for line in review_list.read_text().splitlines()]
     # FR-63.

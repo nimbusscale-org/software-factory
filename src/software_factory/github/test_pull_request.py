@@ -271,8 +271,10 @@ def test_pr_gets_the_review_comment() -> None:
 
 
 def test_pr_with_no_finding_to_check_is_ready_for_the_owner() -> None:
-    github, _ = open_for(record(IMPORTANT, OLD_BUG))
+    no_wrong_test = LAST_RESULT.model_copy(update={"wrong_acceptance_tests": []})
+    github, _ = open_for(replace(record(IMPORTANT, OLD_BUG), last_result=no_wrong_test))
 
+    # FR-104.
     assert github.board.status_of(TILES) == "In review"
 
 

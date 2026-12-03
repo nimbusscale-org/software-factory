@@ -3,16 +3,17 @@ from typing import TYPE_CHECKING
 
 from software_factory.github.api import GitHubError, GraphQL, Reply, Repo, ask
 from software_factory.github.board import Moment, move_issue
-from software_factory.github.issue import Issue, post_comment
-from software_factory.github.review_findings import (
-    MARK_NAMES,
-    not_given,
-    to_check,
-    where,
+from software_factory.github.finding_lists import (
+    NONE,
+    findings_comment,
+    indent,
+    to_check_lines,
 )
+from software_factory.github.issue import Issue, post_comment
+from software_factory.github.review_findings import to_check, where
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Collection, Sequence
+    from collections.abc import Awaitable, Callable, Sequence
 
     from pydantic import JsonValue
 
@@ -37,8 +38,6 @@ mutation CreatePullRequest(
   }
 }
 """
-
-NONE = "None."
 
 
 @dataclass(frozen=True)
@@ -177,6 +176,12 @@ def board_moment(record: RunRecord) -> Moment:
     # Meets FR-105.
     if record.failing:
         return Moment.PR_OPENED_WITH_FAILING_ACCEPTANCE_TEST
+    # Meets FR-119.
+    if record.changed_acceptance_files:
+        return Moment.PR_OPENED_WITH_CHANGED_ACCEPTANCE_TEST
+    # Meets FR-120.
+    if record.last_result.wrong_acceptance_tests:
+        return Moment.PR_OPENED_WITH_WRONG_ACCEPTANCE_TEST
     # Meets FR-104.
     return Moment.PR_OPENED
 
@@ -283,54 +288,13 @@ def acceptance_comment(record: RunRecord) -> str:
 
 def waits_on_owner(record: RunRecord, pull_request: PullRequest) -> str:
     """The comment on the issue whose PR has a finding to check. Meets FR-76 and
-    FR-119."""
+    FR-121."""
     return (
         f"The factory's run on this issue opened its PR, {pull_request.url}. The PR"
         " waits on the owner because of these findings to check.\n\n"
         + "\n".join(to_check_lines(record.findings))
         + "\n"
     )
-
-
-def findings_comment(
-    findings: Sequence[NumberedFinding],
-    given: Collection[str],
-    author: str = "the implementer",
-) -> str:
-    """The lists of a comment on a PR. Says None. for a list that has nothing in it.
-
-    `given` holds the IDs of the findings that `author` got. Meets FR-25, FR-30, FR-62
-    and FR-119.
-    """
-    not_given_lines = [
-        f"- **{n.finding_id}**, a {MARK_NAMES[n.finding.mark]} from the"
-        f" {n.finding.reviewer}, {where(n.finding)}: {indent(n.finding.problem)}"
-        for n in not_given(findings, given)
-    ]
-    sections = {
-        f"Nits and pre-existing findings {author} didn't get": not_given_lines,
-        "Findings to check": to_check_lines(findings),
-    }
-    return (
-        "\n\n".join(
-            f"## {heading}\n\n" + ("\n".join(lines) if lines else NONE)
-            for heading, lines in sections.items()
-        )
-        + "\n"
-    )
-
-
-def to_check_lines(findings: Sequence[NumberedFinding]) -> list[str]:
-    return [
-        f"- **{n.finding_id}**, from the {n.finding.reviewer}, {where(n.finding)}:"
-        f" {indent(n.finding.problem)}"
-        for n in to_check(findings)
-    ]
-
-
-def indent(text: str) -> str:
-    """Indents each line after the first, so a blank line doesn't end the item."""
-    return text.replace("\n", "\n  ")
 
 
 def quote(text: str) -> str:

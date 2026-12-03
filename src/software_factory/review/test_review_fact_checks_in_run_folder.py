@@ -75,8 +75,7 @@ def test_review_command_keeps_the_fact_checkers_calls_in_the_run_folder_only(
 
     assert not roles.turns
     [comment] = github.comments[PR_ID]
-    # FR-49: the comment lists none of the fact checker's calls, and none of its
-    # evidence.
+    # FR-121.
     assert "Findings the fact checker settled" not in comment
     assert EVIDENCE not in comment
     assert "R1-1" not in comment

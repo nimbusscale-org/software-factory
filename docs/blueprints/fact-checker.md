@@ -66,7 +66,7 @@ behind it yet.
   candidate (FR-113). Each settled finding keeps the fact checker's evidence, for FR-114.
 - **Showing the evidence.** The implementer's message and the findings the review command prints
   give the evidence with each finding the fact checker marked (FR-114). No comment the factory
-  posts gives the fact checker's labels or evidence (FR-119).
+  posts gives the fact checker's labels or evidence (FR-121).
 - **The run folder and the turn cap.** The run folder's list of reviews gets an entry for each
   check, with what the fact checker handed back (FR-63). `fact_checker` goes in
   `[settings.turn_caps]` in `src/software_factory/factory.toml`, with a default of 100, and in

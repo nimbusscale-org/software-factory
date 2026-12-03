@@ -85,8 +85,7 @@ def test_run_keeps_the_fact_checkers_calls_in_the_run_folder_only(
     assert not roles.turns
     [opened] = github.pull_requests
     [pr_comment] = github.comments[opened.id]
-    # FR-89: the comment lists none of the fact checker's calls, and none of its
-    # evidence.
+    # FR-121.
     assert "Findings the fact checker settled" not in pr_comment
     assert EVIDENCE not in pr_comment
     assert "R1-1" not in pr_comment
@@ -97,8 +96,9 @@ def test_run_keeps_the_fact_checkers_calls_in_the_run_folder_only(
     # FR-29.
     assert board_status(github) == "Needs attention"
     [issue_comment] = github.comments[github.issue(ISSUE_NUMBER).id]
-    # FR-76: the finding to check is there, without the fact checker's evidence.
+    # FR-76.
     assert "R1-3" in issue_comment
+    # FR-121.
     assert EVIDENCE not in issue_comment
     entries = [json.loads(line) for line in review_list.read_text().splitlines()]
     # FR-63: the run folder keeps each call, with its evidence.
