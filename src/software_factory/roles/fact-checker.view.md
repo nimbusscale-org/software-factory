@@ -73,7 +73,7 @@ You only read and report. Don't change the repo's files, and don't commit.
 
 Your working directory is the root of your check copy. It's a git repo with the change added and
 not yet committed. In a run's round after its first, it has two commits: the docs and code as they
-stood before the run's work, then as they stood before the change. Otherwise it has one commit,
+stood before the implementer's work, then as they stood before the change. Otherwise it has one commit,
 which holds the docs and code as they stood before the change. Run each command from there, without
 `cd`.
 

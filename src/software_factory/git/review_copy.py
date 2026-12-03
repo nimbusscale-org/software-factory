@@ -49,8 +49,8 @@ ADD_EVERY_FILE = ("add", "--all", "--force")
 class ReviewDiff:
     start: CommitId
     end: CommitId
-    # In a run's round after its first, the commit before the implementer's work, so
-    # the run's earlier work is from it to `start`. Otherwise None.
+    # The commit the run's earlier work starts from, so that work runs from it to
+    # `start`, or None when the review copy shows no earlier work (TD-28).
     earlier_work_start: CommitId | None = None
 
 

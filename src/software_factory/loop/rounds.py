@@ -119,7 +119,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     failing_files = await failing_after_result(context)
     # Meets FR-8 and FR-10.
     for round_number in range(1, context.settings.rounds + 1):
-        # Meets TD-28 and TD-63: a later round's copies show the run's earlier work.
+        # Meets TD-28 and TD-63.
         earlier_work_start = None if round_number == 1 else work_start
         diff = await review_diff(copy, diff_start, earlier_work_start)
         # Meets TR-4 in the rounds after this one.

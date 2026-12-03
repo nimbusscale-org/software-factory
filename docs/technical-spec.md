@@ -265,8 +265,9 @@ implementer's account of its work. A reviewer that reads them may accept a choic
 explained, or look only where the author points. A fresh reviewer that couldn't see them has found
 bugs the author missed. A reviewer gets only its own earlier findings, since another reviewer's
 findings are about what it doesn't check. A reviewer sees the implementer's changes from before the
-round's review diff, since a problem in them counts as caused by the change, as much as one in the
-review diff does. Without them, it would take such a problem for one that was there before the run.
+round's review diff, since FR-82 counts a problem in them as caused by the reviewed work, as much as
+one in the review diff. Without them, it would take such a problem for one that was there before
+the run.
 
 **TR-23.** When the quality reviewer's review starts, its review copy shall hold the environment the
 project setup builds.
