@@ -1646,6 +1646,10 @@ in those comments, go.**
   and collecting data to figure out how the factory is behaving. But it doesn't need to go into the
   GitHub comment because no one's really going to look for it there."
 - Decided in: an interactive session on 2026-12-02 that followed PR #313.
+- The fact checker's evidence isn't posted with a finding to check either, such as in the comment
+  on the issue (FR-76). Joe: "I don't think there's any value of it being outside of that run data,
+  like it being posted anywhere or anything like that. But I don't think it should be dropped
+  completely." FR-63 keeps it in the run folder.
 - Likely home: `FR`, by deleting FR-115 and FR-118.
 
 **The implementer's decisions on open points stay in the PR's description (FR-20), and don't send
