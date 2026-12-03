@@ -102,9 +102,21 @@ project already has would keep the implementer from changing that file's other t
 
 **FR-78.** When a job in the admission phase aborts, the factory shall refuse the run.
 
-**FR-77.** When the factory refuses a run, the factory shall give whoever started the run the
-reason, naming the files the reason is about up to a set number, with how many more there are,
-and change nothing on the issue or the board.
+**FR-122.** When the factory refuses a run, the factory shall give whoever started the run the
+reason, naming the files the reason is about up to a set number, with how many more there are.
+
+**FR-123.** When the factory refuses a run for any reason but a setting the run was started with
+that isn't valid, the factory shall show on the board that the issue needs the owner before work on
+it can go on.
+
+*Why:* the owner doesn't watch every run start, such as runs a session starts while the owner is
+away, so a reason given only to whoever started the run is easy to miss. A setting the run was
+started with that isn't valid is a mistake by whoever started the run, not a problem with the
+issue.
+
+**FR-124.** When the factory refuses a run for any reason but a setting the run was started with
+that isn't valid, the factory shall post a comment on the issue that gives the reason FR-122 calls
+for.
 
 ## F-SEC-3. How a run goes
 
