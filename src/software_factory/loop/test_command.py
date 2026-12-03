@@ -9,7 +9,11 @@ from software_factory.github.api import GitHubError, Repo
 from software_factory.github.pull_request import OpenedPullRequestError, PullRequest
 from software_factory.loop import command
 from software_factory.loop.command import factory_home, parse_request
-from software_factory.loop.run import RunEndedError, RunRefusedError
+from software_factory.loop.run import (
+    RunEndedError,
+    RunRefusedError,
+    WorkingCopyLeftError,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -114,4 +118,40 @@ def test_command_prints_the_pr(
 
     assert capsys.readouterr().out == (
         "The run opened its PR: https://github.com/example-org/example-repo/pull/100\n"
+    )
+
+
+def test_command_prints_the_pr_when_the_working_copy_isnt_removed(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    left = WorkingCopyLeftError(pull_request(), OSError("Permission denied"))
+    monkeypatch.setattr(command, "run", fake_run(left))
+    monkeypatch.setattr(sys, "argv", ["run", "example-org/example-repo", "7"])
+
+    command.main()
+
+    # Bug: a working copy that couldn't be removed made a run that opened its PR say
+    # the run didn't start.
+    printed = capsys.readouterr()
+    assert printed.out == (
+        "The run opened its PR: https://github.com/example-org/example-repo/pull/100\n"
+    )
+    assert printed.err == "The run's working copy wasn't removed: Permission denied\n"
+
+
+def test_command_says_why_a_run_ended_when_the_working_copy_isnt_removed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    left = WorkingCopyLeftError(RunEndedError("No result."), OSError("Busy."))
+    monkeypatch.setattr(command, "run", fake_run(left))
+    monkeypatch.setattr(sys, "argv", ["run", "example-org/example-repo", "7"])
+
+    with pytest.raises(SystemExit) as exited:
+        command.main()
+
+    # Bug: a working copy that couldn't be removed made a run that ended without a PR
+    # say the run didn't start.
+    assert exited.value.code == (
+        "The run ended without a PR. No result.\n\n"
+        "The run's working copy wasn't removed: Busy."
     )

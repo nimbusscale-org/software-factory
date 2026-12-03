@@ -1603,28 +1603,26 @@ when it still has the `factory` label. Or the issue isn't a task or a bug. Or a 
 missing one of its sections.**
 - Why: this check is why `plugin/skills/standards/github.md` leaves the `factory` label on an
   issue that gets a sub-issue. Taking the label off could drop the owner's choice with nothing to
-  show it. Why the reason goes in a comment on the issue wasn't given. A refused run's issue goes to
-  Needs attention with a comment that gives the reason, as the functional spec's refusal items say.
+  show it. The comment fits FR-124, which posts the reason on the issue for a refused run.
 - Decided in: #138, from the proposal in #8.
 - Likely home: `FR`, in F-SEC-2.
 
-**An issue that waits on another issue isn't refused. The poller leaves it in Ready, and starts its
-run once nothing blocks it. An issue that doesn't meet what the factory needs is refused, and goes
-to Needs attention, as every refused run does.**
-- Why: Joe: "if an issue has a blocker on another issue, that's not refusing it, right? That's just
-  waiting to do it until it comes. But if the issue does not meet the contract [...] then it goes
-  to needs attention." And: "Otherwise, if it doesn't go to needs attention, then it just sits in
-  ready and I probably never notice it."
-- Decided in: #320.
-- Likely home: `FR`, next to the poller's requirements.
-
-**What the board shows when the poller is asked to start a run on an issue that isn't in Ready
-isn't decided yet.**
-- Why it matters: moving such an issue to Needs attention would wipe out a real status. For
-  example, an issue in In review started again by mistake would lose In review. The proposal in #8
-  leaves its status alone.
+**What the board shows for a run the poller refuses because the issue isn't in Ready isn't decided
+yet.**
+- Why it matters: a refused issue left in Ready would be picked up again at the next check. A
+  refused run moves its issue to Needs attention (FR-123), unless a setting the run was started
+  with isn't valid. The proposal in #8: moving every refusal to Needs attention would wipe out a
+  real status. For example, an issue in In review started again by mistake would lose In review.
+  So a refusal because the issue isn't in Ready likely leaves its status alone.
 - Raised in: #8, which left it to #10.
 - Likely home: `FR`, in F-SEC-2.
+
+**An issue blocked by another issue waits in Ready. That isn't a refusal, so it doesn't go to
+Needs attention.**
+- Why: Joe: "if an issue has a blocker on another issue, that's not refusing it, right? That's
+  just waiting to do it until it comes."
+- Decided in: #331.
+- Likely home: `FR`, once the poller starts runs.
 
 **A run's run folder records how the run ended: refused, ended without a PR, or opened its PR,
 with the reason, and whether its comment and its status change reached GitHub.**
