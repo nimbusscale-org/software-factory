@@ -10,12 +10,18 @@ from software_factory.loop.acceptance import (
     passing_before_work,
     put_back,
 )
+from software_factory.loop.fact_check import (
+    CheckedFindings,
+    apply_fact_check,
+    findings_to_fact_check,
+    run_fact_checker,
+)
 from software_factory.loop.messages import (
     ReviewedWork,
     reviewer_message,
     round_message,
 )
-from software_factory.loop.review_list import add_entry, review_entry
+from software_factory.loop.review_list import add_entry, check_entry, review_entry
 from software_factory.loop.reviewers import ReviewContext, reviewer_names, run_reviewers
 from software_factory.roles.implementer import implementer
 
@@ -35,6 +41,7 @@ if TYPE_CHECKING:
     from software_factory.role_users import RoleUsers
     from software_factory.roles.implementer import DeclinedFinding, ImplementerResult
     from software_factory.roles.run import RoleRunner
+    from software_factory.roles.workflow_tool import WorkflowTool
 
 
 class NothingToReviewError(Exception):
@@ -54,6 +61,8 @@ class RunContext:
     # The acceptance test files, once the run has committed them, or None when the
     # issue has none.
     taken: TakenTests | None
+    # Given to the fact checker.
+    issue_tool: WorkflowTool
 
 
 @dataclass
@@ -201,13 +210,18 @@ def keep_reviews(
     return findings
 
 
+def reviewed_work(context: RunContext) -> ReviewedWork:
+    taken = context.taken
+    return ReviewedWork(context.issue.body, () if taken is None else taken.tests.files)
+
+
 async def review(
     context: RunContext, round_number: int, diff: ReviewDiff, kept: Kept
 ) -> list[NumberedFinding]:
-    """Runs the round's review, with every reviewer, and keeps its findings."""
+    """Runs the round's review, with every reviewer, then the fact checker when a
+    finding needs it, and keeps the round's findings with the fact checker's marks."""
     declined_ids = {declined.finding_id for declined in kept.declined}
-    taken = context.taken
-    work = ReviewedWork(context.issue.body, () if taken is None else taken.tests.files)
+    work = reviewed_work(context)
 
     def message(reviewer: str) -> str:
         # Meets TR-21: only the reviewer's own findings from earlier rounds.
@@ -227,5 +241,31 @@ async def review(
             message,
             lambda reviews: keep_reviews(context.review_list, round_number, reviews),
         )
-    kept.findings.extend(findings)
-    return findings
+        checked = await check_facts(context, round_number, review_context, findings)
+    kept.findings.extend(checked.findings)
+    kept.fact_dropped.extend(checked.dropped)
+    return checked.findings
+
+
+async def check_facts(
+    context: RunContext,
+    round_number: int,
+    review_context: ReviewContext,
+    findings: list[NumberedFinding],
+) -> CheckedFindings:
+    """Runs the fact checker on the round's findings that FR-110 has it check, when
+    the round has any, and applies its result to the round's findings (FR-113).
+
+    Only the round's own findings are checked, not one the fact checker left open in
+    an earlier round. A fact it couldn't find out needs the owner, and a later round
+    wouldn't change that.
+    """
+    given = findings_to_fact_check(findings)
+    if not given:
+        return CheckedFindings(findings=findings, dropped=[])
+    result = await run_fact_checker(
+        review_context, reviewed_work(context), given, context.issue_tool
+    )
+    # Meets FR-63.
+    add_entry(context.review_list, check_entry(round_number, result, given))
+    return apply_fact_check(findings, result)

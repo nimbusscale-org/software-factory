@@ -166,6 +166,7 @@ def test_review_command_prints_the_evidence_with_a_marked_finding() -> None:
     review = Review(
         pull_request=pull_request,
         given=findings_to_give(checked.findings),
+        still_open=[],
         comment="The review's comment.",
     )
 

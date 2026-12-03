@@ -106,7 +106,7 @@ def test_eval_run(
         run = asyncio.run(run_role_run(case, case.role, test.number, services))
         role_record = role_case_record(
             case.name,
-            case.role.reviewer.name,
+            case.role.name,
             picked_runs(picked, test, ablation=False),
             [run],
         )

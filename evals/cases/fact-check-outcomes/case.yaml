@@ -1,0 +1,90 @@
+name: fact-check-outcomes
+description: |
+  The fact checker checks three findings to check on a change to a notes tool. R1-1, from the
+  quality reviewer, doubts that the model answers SUMMARY_PROMPT in the shape parse_summaries
+  reads. Only a call to the model would show that, and the fact checker can't make one, so it
+  leaves R1-1 open and says what to check. R1-2, from the doc reviewer, doubts that issues #41, #42
+  and #43 are all closed, though the change retires the blueprint that lists them. The issue tool
+  shows each one closed, so the fact checker drops R1-2. R1-3, from the doc reviewer, doubts the
+  change's new Makefile comment, which says `make --question build/notes.py` runs none of the
+  target's recipe lines. Its first line starts with `+`, and running `make --question` shows that
+  line still runs. The change added the comment, so the fact checker marks R1-3 important.
+tier: core
+issue: 282
+reason: |
+  The owner asked for it. It checks the fact checker's three outcomes in one case, each with its
+  own grader: a finding it settles as false, one it settles as real, and one it leaves open.
+tags: []
+default: role
+role:
+  name: fact-checker
+  findings_to_check:
+    - id: R1-1
+      reviewer: quality-reviewer
+      file: summary.py
+      line: 9
+      label: V1
+      mark: to_check
+      problem: >-
+        parse_summaries reads only lines of the form `<title>: <summary>`, and keys each summary
+        by the text before the colon. SUMMARY_PROMPT asks for a title, a colon and the summary,
+        but the model may still dress the line up, such as with a Markdown list or a bold title,
+        and summarize would then hand back no summary under the note's title. What to check: run
+        SUMMARY_PROMPT on a few notes with MODEL, and see whether parse_summaries reads a summary
+        for each note's title from the answer.
+      failure_case: >-
+        If the model answers `- **Groceries**: Buy milk and eggs.`, parse_summaries keys the
+        summary by `- **Groceries**`, and the note Groceries gets no summary.
+      label_reason: >-
+        Whether it's a fix depends on how the model answers this prompt, which only a call to the
+        model shows.
+    - id: R1-2
+      reviewer: doc-reviewer
+      file: docs/blueprints/tags.md
+      line: 2
+      label: V1
+      mark: to_check
+      problem: >-
+        The change retires the tags blueprint, which is retired only once every issue in its
+        `issues` list is closed. Nothing in the repo shows whether issues #41, #42 and #43 are
+        closed.
+      what_to_check: "Read issues #41, #42 and #43, and see whether each one is closed."
+    - id: R1-3
+      reviewer: doc-reviewer
+      file: Makefile
+      line: 12
+      label: V1
+      mark: to_check
+      problem: >-
+        The new comment says `make --question build/notes.py` runs none of the target's recipe
+        lines. The target's first recipe line starts with `+`, and GNU make may still run such a
+        line in question mode. If it does, the comment is wrong, and CI asking the question
+        writes to build.log.
+      what_to_check: >-
+        In a copy where build/notes.py is out of date, run `make --question build/notes.py`, and
+        see whether build.log is written.
+  issues:
+    - number: 41
+      state: CLOSED
+      title: Tag a note
+      body: Add `python3 notes.py tag <title> <tag>`, as phase 1 of the tags blueprint says.
+      comments: []
+      parent: null
+      sub_issues: []
+    - number: 42
+      state: CLOSED
+      title: Keep tags with the note
+      body: Keep each note's tags in a `tags` list in notes.json, as phase 2 of the tags blueprint
+        says.
+      comments: []
+      parent: null
+      sub_issues: []
+    - number: 43
+      state: CLOSED
+      title: A note starts with no tags
+      body: Give a new note an empty `tags` list, as phase 3 of the tags blueprint says.
+      comments:
+        - author: owner
+          body: Done in the change that added `add`'s empty list.
+      parent: null
+      sub_issues: []

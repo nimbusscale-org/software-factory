@@ -158,7 +158,7 @@ finding for each of them would stop most runs that change a spec. Check the item
 repo does show, such as the task, the docs as they stood before the change, and the rest of the
 change. Raise a V1 finding only when you can name a reason, from the repo, to think the item
 doesn't match its source, and each condition the rubric gives for V1 holds. The finding gives that
-reason, and says what the owner checks and where. Don't flag the link to the outside source itself.
+reason, and says what to check and where. Don't flag the link to the outside source itself.
 
 When the reason is a fact in an active blueprint that disagrees with a spec, the finding is F8, as
 step 3 says, not V1. Where a blueprint and a spec disagree, the spec wins. So the spec settles the
@@ -267,8 +267,8 @@ Each item in `to_check` has these fields, all of them required:
 - `label`: `"V1"`.
 - `mark`: `"to_check"`.
 - `problem`: the item you couldn't check, and the check it needs.
-- `what_to_check`: what the owner checks, and where, such as the issue whose comments hold the
-  item's source.
+- `what_to_check`: what to check, and where, such as the issue whose comments hold the item's
+  source.
 
 Each item in `questions` has these fields, all of them required:
 
@@ -370,8 +370,10 @@ F5 to F11 have no NF label. Normal use is about the app, so it doesn't apply to 
 **V1: the label depends on a fact the reviewer can't check from the repo, and that fact decides
 whether the finding is a fix.** For example, how an outside service answers a request the code
 hasn't sent before. The finding says what to check and how, such as the call to make. It's a
-finding to check: the implementer doesn't get it, and the owner checks it once the run's PR is
-open. V1 applies only when all of these hold:
+finding to check. The fact checker checks it first, with tools a reviewer doesn't have. When it
+finds out the fact, it labels and marks the finding as a reviewer would with the fact known, so the
+implementer can get it. When it can't, the owner checks it once the run's PR is open. V1 applies
+only when all of these hold:
 
 - The fact is outside the repo, and nothing in the repo shows it.
 - Settling it takes a real call or run that the reviewer can't make. If running code in the review
