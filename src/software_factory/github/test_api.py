@@ -121,8 +121,12 @@ def test_gh_that_fails_ends_the_run(
     )
     fake_gh(tmp_path, monkeypatch, fail)
 
-    with pytest.raises(GitHubError, match="failed: gh: Could not resolve"):
+    with pytest.raises(GitHubError, match="failed: gh: Could not resolve") as error:
         asyncio.run(gh_graphql("query Count { }", {}))
+
+    # TD-60: the issue tool tells an issue the repo doesn't have from a failure by the
+    # errors in GitHub's reply.
+    assert error.value.reply == errors
 
 
 def test_gh_reply_that_isnt_json_ends_the_run(
