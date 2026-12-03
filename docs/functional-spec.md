@@ -62,8 +62,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   installing its packages.
 - **Project tests.** A project's own tests.
 - **Quality reviewer.** The agent that checks whether the code in the work it reviews works.
-- **Review command.** The factory's command that runs the reviewers' jobs on an existing PR, one
-  made outside the factory.
+- **Review command.** The factory's command that reviews an existing PR, one made outside the
+  factory.
 - **Reviewer.** The quality reviewer or the doc reviewer.
 - **Round.** Each reviewer's review of a run's work, any check the fact checker makes of their
   findings, and any answer the implementer gives to their findings.
@@ -714,11 +714,17 @@ review found.
 
 ## F-SEC-7. Reviewing a PR outside a run
 
-**FR-47.** When the review command is called with a project's repo and a PR's number, the review
-command shall review the PR's work with each reviewer.
+**FR-47.** When the review command is called with a project's repo and a PR's number, and no
+reviewer, the review command shall review the PR's work with each reviewer.
 
 *Why:* work done outside the factory, such as in the owner's own session, then gets the same review
 as a run's work.
+
+**FR-170.** When the review command is called with a project's repo, a PR's number and a reviewer,
+the review command shall review the PR's work with only that reviewer.
+
+*Why:* it checks one reviewer's behavior on a real PR without paying for the other reviewers'
+reviews.
 
 **FR-168.** While the review command runs, the doc reviewer shall follow FR-167 with the issue the
 PR closes in place of the run's issue, and as for an issue with no parent issue when the PR closes
@@ -736,6 +742,12 @@ FR-23 would give the implementer after a round with the same findings.
 
 *Why:* the PR's author starts the review command, and fixes or declines each of these findings, as
 FR-9 has the implementer do.
+
+**FR-377-1.** Where the review command reviews a PR with only one reviewer (FR-170), the review
+command shall say that only that reviewer reviewed the PR's work, both in what it prints under FR-48
+and in the comment that FR-49 calls for.
+
+*Why:* nobody then reads a review with one reviewer as a full review.
 
 **FR-117.** When the review command's review ends, the review command shall print each finding to
 check that the fact checker left a finding to check (FR-112), with what to check.

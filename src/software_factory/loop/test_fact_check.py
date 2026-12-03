@@ -10,6 +10,7 @@ from software_factory.loop.messages import (
     reviewer_message,
 )
 from software_factory.loop.review_list import add_entry, check_entry
+from software_factory.loop.reviewers import REVIEWERS
 from software_factory.loop.rounds import findings_to_give
 from software_factory.review.pull_request import PullRequestToReview
 from software_factory.review.review import Review
@@ -164,6 +165,7 @@ def test_review_command_prints_the_evidence_with_a_marked_finding() -> None:
     )
     review = Review(
         pull_request=pull_request,
+        reviewers=REVIEWERS,
         given=findings_to_give(checked),
         still_open=[],
         comment="The review's comment.",

@@ -58,7 +58,9 @@ thrown away when the run ends.
   outside a run, in a new SFE, and the fact checker on the reviews' findings to check. It prints
   the findings for the PR's author to fix or decline, and each finding to check the fact checker
   couldn't settle. It posts the rest of the review as a comment on the PR. Its run folder is named
-  like `20261127T143000Z-review-nimbusscale-dust-law-5`.
+  like `20261127T143000Z-review-nimbusscale-dust-law-5`. `--reviewer <name>` after the PR's
+  number runs only that reviewer, `quality-reviewer` or `doc-reviewer`, to check one reviewer on a
+  real PR. It still posts its comment, which names only that reviewer.
 - `bash tools/test-in-sfe.sh` runs the tests that call Claude in an SFE, with this checkout
   mounted at `/factory`. `tools/check-code.sh` leaves those tests out. The tests of a whole run use
   Opus, or the model `FACTORY_TEST_MODEL` names, such as `claude-haiku-5-5`.

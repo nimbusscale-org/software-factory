@@ -12,7 +12,8 @@ from software_factory.loop.conftest import (
     finding,
     quality_reviewer_turn,
 )
-from software_factory.review.review import NOTHING_TO_FIX
+from software_factory.loop.reviewers import REVIEWERS
+from software_factory.review.review import nothing_to_fix
 from software_factory.review.test_review import (
     PR_ID,
     open_pull_request,
@@ -96,7 +97,7 @@ def test_finding_the_fact_checker_drops_is_only_in_the_run_folder(
 
     [comment] = github.comments[PR_ID]
     # FR-113.
-    assert NOTHING_TO_FIX in printed
+    assert nothing_to_fix(REVIEWERS) in printed
     assert "R1-1" not in comment
     # FR-121.
     assert EVIDENCE not in comment

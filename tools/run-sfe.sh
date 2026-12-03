@@ -2,7 +2,7 @@
 # Starts a run in a new SFE (AD-12), or a review of one PR with --review (FR-47).
 #
 #   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] <owner/name> <issue number> [--rounds N]
-#   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] --review <owner/name> <PR number>
+#   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] --review <owner/name> <PR number> [--reviewer NAME]
 #
 # --factory mounts the checkout of the factory's repo at PATH at /factory, in place of the image's
 # copy, to try a change before building an image. --image picks the image. Without either, the SFE

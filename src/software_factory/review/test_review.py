@@ -25,12 +25,13 @@ from software_factory.loop.conftest import (
     quality_reviewer_turn,
     stopped_quality_reviewer_turn,
 )
+from software_factory.loop.reviewers import REVIEWERS
 from software_factory.review.review import (
-    NOTHING_TO_FIX,
     Review,
     ReviewEndedError,
     ReviewRequest,
     ReviewServices,
+    nothing_to_fix,
     review_pull_request,
 )
 from software_factory.roles.fake_agent_sdk import (
@@ -193,7 +194,7 @@ def test_prints_no_finding_without_an_important_one(author: Path, remote: Path) 
     printed = start_review(open_pull_request(author), roles, remote).printed()
 
     # FR-48.
-    assert NOTHING_TO_FIX in printed
+    assert nothing_to_fix(REVIEWERS) in printed
     assert "A name could be clearer." not in printed
 
 
