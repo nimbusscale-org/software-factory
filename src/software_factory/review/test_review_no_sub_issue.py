@@ -10,17 +10,19 @@ from software_factory.loop.conftest import (
     doc_reviewer_turn,
     quality_reviewer_turn,
 )
-from software_factory.review.test_review import open_pull_request, start_review
+from software_factory.review.test_review import (
+    OTHER_ISSUE_NUMBER,
+    open_pull_request,
+    start_review,
+)
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-# The issue `open_pull_request` adds next to the one the PR closes.
-OTHER_ISSUE = 8
 # The first sentence of the section the doc reviewer gets for a sub-issue.
-SUB_ISSUE_TEXT = "The change's task issue is a sub-issue"
+SUB_ISSUE_TEXT = "The change's task issue is a sub-issue: one piece of a larger change."
 
 
 @pytest.mark.parametrize(
@@ -31,7 +33,7 @@ SUB_ISSUE_TEXT = "The change's task issue is a sub-issue"
         # No issue.
         ([], None),
         # More than one issue, one of them a sub-issue.
-        ([ISSUE_NUMBER, OTHER_ISSUE], OTHER_ISSUE),
+        ([ISSUE_NUMBER, OTHER_ISSUE_NUMBER], OTHER_ISSUE_NUMBER),
     ],
 )
 def test_doc_reviewer_of_a_pr_that_doesnt_close_one_sub_issue_gets_no_sub_issue_section(

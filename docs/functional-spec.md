@@ -364,14 +364,14 @@ work doesn't do as a problem only when the issue asks for that work, or when the
 doc false without it.
 
 *Why:* a reviewer of a sub-issue sees only that issue, so it can't tell work that's missing from
-work a sibling does. Checking that the sub-issues add up to the whole change is the parent's work. A
-doc the sub-issue's own work makes false is still the sub-issue's to fix, since no sibling is set to
-fix it.
+work another sub-issue of the same parent issue does. Checking that the sub-issues add up to the
+whole change is the parent issue's work. A doc the sub-issue's own work makes false is still the
+sub-issue's to fix, since no other sub-issue is set to fix it.
 
-*Accepted gap:* a sub-issue can't point to a rule that a sibling hasn't merged yet, so it writes its
-docs without the pointer. Nothing adds the pointer back once the sibling merges. This is accepted
-because the reviewer can check only what's false when the work lands. When a sub-issue needs a
-sibling's doc change, a blocked-by link on the sub-issue avoids the gap.
+*Accepted gap:* a sub-issue can't point to a rule that another sub-issue hasn't merged yet, so it
+writes its docs without the pointer. Nothing adds the pointer back once that sub-issue merges. This
+is accepted because the reviewer can check only what's false when the work lands. When a sub-issue
+needs another sub-issue's doc change, a blocked-by link on the sub-issue avoids the gap.
 
 **FR-82.** Where neither FR-71 nor FR-83 applies, the reviewers shall each mark each problem they
 find, or make it a dropped candidate, as this table shows, from the kind of problem its finding label names and whether the reviewed work

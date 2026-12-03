@@ -54,6 +54,7 @@ PR_ID = f"PR_{PR_NUMBER}"
 # The setup leaves a file git ignores, as a project's environment would be.
 SETUP_MAKEFILE = "setup:\n\t@mkdir -p .venv && touch .venv/ready\n"
 FAILING_SETUP_MAKEFILE = "setup:\n\t@echo no npm; exit 1\n"
+OTHER_ISSUE_NUMBER = 8
 
 
 def open_pull_request(
@@ -71,7 +72,9 @@ def open_pull_request(
     push_files(author, {"RULES.md": "Rules\n"})
     issues = [
         FakeIssue(number=ISSUE_NUMBER, title="Add the tiles", body=ISSUE_BODY),
-        FakeIssue(number=8, title="Add the rules", body="## Why\n\nRules.\n"),
+        FakeIssue(
+            number=OTHER_ISSUE_NUMBER, title="Add the rules", body="## Why\n\nRules.\n"
+        ),
     ]
     pull_request = FakePullRequest(
         number=PR_NUMBER,

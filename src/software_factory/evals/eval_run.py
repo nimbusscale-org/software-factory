@@ -104,8 +104,6 @@ async def run_role_run(
             repo.diff,
             factory_config().settings.turn_caps,
             services.role_users,
-            # An eval case's issue is given by its body alone, as a run's issue with
-            # no parent issue.
             has_parent_issue=False,
         )
         role_run = await run_role(role, review_context, agent_list)

@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 # The first sentence of the section the doc reviewer gets for a sub-issue.
-SUB_ISSUE_TEXT = "The change's task issue is a sub-issue"
+SUB_ISSUE_TEXT = "The change's task issue is a sub-issue: one piece of a larger change."
 # The end of the paragraph the section would follow, and the start of the next one.
 STEP_4_PARAGRAPHS = (
     "the docs as they stood before the\nchange.\n\nWhen the message says the change"
@@ -44,6 +44,6 @@ def test_doc_reviewer_of_an_issue_with_no_parent_issue_gets_no_sub_issue_section
     appended = str(prompt.get("append"))
     # FR-167, TD-69.
     assert SUB_ISSUE_TEXT not in appended
-    # TD-69: step 4 reads as it does with no section to add, placeholder and all.
+    # TD-69: step 4 has neither the section nor its placeholder.
     assert "{{sub_issue}}" not in appended
     assert STEP_4_PARAGRAPHS in appended

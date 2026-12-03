@@ -47,7 +47,9 @@ class ReviewContext:
     diff: ReviewDiff
     turn_caps: TurnCaps
     role_users: RoleUsers
-    # Whether the issue of the reviewed work has a parent issue (TD-69).
+    # Whether the doc reviewer's prompt gets FR-167's rule (TD-69): the run's issue has
+    # a parent issue, or in the review command, the PR closes exactly one issue and it
+    # has a parent issue (FR-168).
     has_parent_issue: bool
 
 
