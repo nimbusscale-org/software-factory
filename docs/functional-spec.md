@@ -268,10 +268,8 @@ branch, not on one an earlier run made.
 *Why:* a run then never has to delete or overwrite an earlier run's branch, which might still be
 needed.
 
-**FR-104.** While no review in a run has reported a finding to check, none of the run's acceptance
-test files fails, the implementer has changed none of them, and the implementer thinks none of the
-run's acceptance tests is wrong, when the run opens its PR, the factory shall show on the board that
-the run's PR is ready for the owner.
+**FR-104.** While none of FR-29, FR-105, FR-119 and FR-120 applies to a run, when the run opens its
+PR, the factory shall show on the board that the run's PR is ready for the owner.
 
 **FR-29.** While a review in a run has reported a finding to check, when the run opens its PR, the
 factory shall show on the board that the issue needs the owner before work on it can go on.
