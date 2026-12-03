@@ -90,8 +90,9 @@ def reviewer_message(
     """The message that starts a reviewer (TR-21, TR-26).
 
     `earlier` holds the reviewer's own findings from the run's earlier rounds.
-    `checks_passed` is True only in a run, whose check step passes on the work
-    before each round (FR-162).
+    `checks_passed` says whether the check step passed on the work the reviewer
+    reviews (FR-162, FR-164). When it's True, the message says which checks passed
+    (TR-21).
     """
     earlier_text = (
         "\n\n".join(
@@ -120,16 +121,17 @@ def checks_text(work: ReviewedWork) -> str:
         )
     return (
         "The workflow's checks passed on the work you review. `make check` passed. It"
-        " runs the project's checks, such as its type checker, its linter and its"
-        f" tests.{acceptance} The doc check passed: the factory's `check_docs.py`,"
-        " run against the branch the work merges into, printed no `RULE` line. So"
-        " each rule it checks holds, such as that each spec ID the docs and code cite"
-        " exists.\n\n"
+        " runs the project's checks, such as its tests and its linter. The"
+        f" `Makefile` says which ones.{acceptance} The doc check passed: the"
+        " factory's `check_docs.py`, run against the branch the work merges into,"
+        " printed no `RULE` line. So each rule it checks holds, such as that each"
+        " spec ID the docs and code cite exists.\n\n"
         "Don't raise a candidate these checks settle, and don't spend turns checking"
-        " one, such as a type error, an import that fails, a test that fails, or a"
-        " spec ID that doesn't exist. They settle only what they run. A case no test"
-        " covers isn't settled, and neither is a `SIGNAL` line of the doc check,"
-        " which is only worth a look."
+        " one, such as a test that fails or a spec ID that doesn't exist. A type"
+        " error or an import that fails is settled when `make check` runs a type"
+        " checker, or a test that imports the code. The checks settle only what they"
+        " run. A case no test covers isn't settled, and neither is a `SIGNAL` line"
+        " of the doc check, which is only worth a look."
     )
 
 
