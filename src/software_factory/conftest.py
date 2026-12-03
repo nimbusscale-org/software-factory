@@ -1,4 +1,5 @@
 import asyncio
+import re
 from typing import TYPE_CHECKING
 
 import pytest
@@ -7,6 +8,24 @@ from software_factory.git.command import CommitId, git
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+# A model sometimes ends a role without handing back a result that fits its result
+# schema, and a second try passes. Any other failure, such as a failed assert, is a real
+# one, so it gets no rerun.
+NO_RESULT_MESSAGES = (
+    "Failed to provide valid structured output",
+    "ended without handing back a result",
+)
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Gives each test marked claude one rerun when the role hands back no result."""
+    rerun = pytest.mark.flaky(
+        reruns=1, only_rerun=[re.escape(message) for message in NO_RESULT_MESSAGES]
+    )
+    for item in items:
+        if item.get_closest_marker("claude") is not None:
+            item.add_marker(rerun)
 
 
 @pytest.fixture(autouse=True)
