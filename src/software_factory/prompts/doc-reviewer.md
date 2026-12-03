@@ -121,7 +121,7 @@ finding for each of them would stop most runs that change a spec. Check the item
 repo does show, such as the task, the docs as they stood before the change, and the rest of the
 change. Raise a V1 finding only when you can name a reason, from the repo, to think the item
 doesn't match its source, and each condition the rubric gives for V1 holds. The finding gives that
-reason, and says what the owner checks and where. Don't flag the link to the outside source itself.
+reason, and says what to check and where. Don't flag the link to the outside source itself.
 
 When the reason is a fact in an active blueprint that disagrees with a spec, the finding is F8, as
 step 3 says, not V1. Where a blueprint and a spec disagree, the spec wins. So the spec settles the
@@ -230,8 +230,8 @@ Each item in `to_check` has these fields, all of them required:
 - `label`: `"V1"`.
 - `mark`: `"to_check"`.
 - `problem`: the item you couldn't check, and the check it needs.
-- `what_to_check`: what the owner checks, and where, such as the issue whose comments hold the
-  item's source.
+- `what_to_check`: what to check, and where, such as the issue whose comments hold the item's
+  source.
 
 Each item in `questions` has these fields, all of them required:
 

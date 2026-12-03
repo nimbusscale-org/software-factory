@@ -1,4 +1,4 @@
-<!-- Restates TD-27, FR-23, FR-25, FR-82, FR-83 and FR-84 for the reviewers, which can't read the factory's specs. -->
+<!-- Restates TD-27, FR-23, FR-25, FR-82, FR-83, FR-84, FR-110, FR-111, FR-112 and FR-113 for the reviewers, which can't read the factory's specs. -->
 
 # Review rubric
 
@@ -73,8 +73,10 @@ F5 to F11 have no NF label. Normal use is about the app, so it doesn't apply to 
 **V1: the label depends on a fact the reviewer can't check from the repo, and that fact decides
 whether the finding is a fix.** For example, how an outside service answers a request the code
 hasn't sent before. The finding says what to check and how, such as the call to make. It's a
-finding to check: the implementer doesn't get it, and the owner checks it once the run's PR is
-open. V1 applies only when all of these hold:
+finding to check. The fact checker checks it first, with tools a reviewer doesn't have. When it
+finds out the fact, it labels and marks the finding as a reviewer would with the fact known, so the
+implementer can get it. When it can't, the owner checks it once the run's PR is open. V1 applies
+only when all of these hold:
 
 - The fact is outside the repo, and nothing in the repo shows it.
 - Settling it takes a real call or run that the reviewer can't make. If running code in the review

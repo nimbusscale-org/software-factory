@@ -12,6 +12,7 @@ from software_factory.git.working_copy import Remote
 from software_factory.github.fake_github import REPO, FakeGitHub, FakeIssue
 from software_factory.loop.run import RunRequest, Services, run
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
+from software_factory.roles.fact_checker import FACT_CHECKER
 from software_factory.roles.fake_agent_sdk import (
     AT_ONCE,
     RoleTurn,
@@ -232,6 +233,28 @@ def doc_reviewer_turn(
         return [result_message(structured_output=result, session_id=str(cwd))]
 
     return RoleTurn(DOC_REVIEWER, turn, timing)
+
+
+def open_fact_check_turn(finding_id: str, what_to_check: str) -> RoleTurn:
+    """The fact checker leaves the finding with `finding_id` open."""
+
+    def turn(_: Path) -> list[RawMessage]:
+        result: dict[str, JsonValue] = {
+            "status": "done",
+            "reason": "Left 1 finding open.",
+            "settled": [],
+            "still_open": [
+                {
+                    "finding_id": finding_id,
+                    "tried": "The issue tool read #7, which has no comments.",
+                    "why_open": "The count was settled in a session, not on GitHub.",
+                    "what_to_check": what_to_check,
+                }
+            ],
+        }
+        return [result_message(structured_output=result)]
+
+    return RoleTurn(FACT_CHECKER, turn)
 
 
 PASSING_MAKEFILE = "setup:\n\t@true\n\ncheck:\n\t@true\n\ntest:\n\t@true\n"
