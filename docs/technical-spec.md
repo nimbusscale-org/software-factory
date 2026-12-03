@@ -240,7 +240,7 @@ summary, not the files it read, so a wrong summary could cost a reviewer a findi
 before that round.
 
 **TR-4.** While a run is in a round after its first, the review diff shall be the changes in the
-implementer's answer to the previous round's findings, and in each try that FR-161 gives it after
+implementer's answer to the previous round's findings, and in each try that FR-163 gives it after
 that answer.
 
 *Why:* the first round reviews all the work, so what it doesn't flag needs no more review.
@@ -383,13 +383,13 @@ before the number, so it can't be taken for a finding label.
 
 **TR-22.** The implementer shall have access only to the body of the run's issue, the issue's plan
 comment, the working copy, the factory standards, the findings the workflow gives it, what failed in
-the check step with its output (FR-161), and the web through web search and web fetch.
+the check step with its output (FR-163), and the web through web search and web fetch.
 
 *Why:* an agent in a run is short-lived and may work on any machine, so anything it needs has to be
 written where every agent can read it, not in Claude Code's memory.
 
 **TR-12.** When the implementer finishes the work the issue asks for, its changes in answer to a
-round's findings, or a try that FR-161 gives it, the implementer shall run the project's checks,
+round's findings, or a try that FR-163 gives it, the implementer shall run the project's checks,
 and the checks the factory standards give for its change.
 
 **TR-13.** When the checks TR-12 calls for find a problem the implementer's change caused, the

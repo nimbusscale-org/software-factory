@@ -46,7 +46,7 @@ def test_acceptance_test_the_implementer_thinks_is_wrong_still_fails_the_check_s
     start_run(services(fake_github(), roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    # FR-163.
+    # FR-165.
     [_, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert "TILES.md is missing" in retry_prompt
 
@@ -68,7 +68,7 @@ def test_doc_check_line_only_worth_a_look_passes_the_check_step(
 
     start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # FR-164: the reviews ran on the first result, with no try.
+    # FR-166: the reviews ran on the first result, with no try.
     assert not roles.turns
     assert len(roles.prompts_of(IMPLEMENTER.name)) == 1
     assert len(github.pull_requests) == 1

@@ -82,13 +82,13 @@ def test_failing_make_check_goes_back_to_the_implementer_before_any_review(
     start_run(run_services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    # FR-160, FR-161: the check step ran on the first result, and its failure went
+    # FR-162, FR-163: the check step ran on the first result, and its failure went
     # back to the implementer before any reviewer started.
     assert roles_in_order(roles)[:2] == [IMPLEMENTER.name, IMPLEMENTER.name]
     [_, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert "make check" in retry_prompt
     assert CHECK_FAILED in retry_prompt
-    # FR-160: the retry passed the check step, so the reviews ran and the PR opened.
+    # FR-162: the retry passed the check step, so the reviews ran and the PR opened.
     assert len(github.pull_requests) == 1
     assert board_status(github) == "In review"
 
@@ -106,7 +106,7 @@ def test_failing_acceptance_test_file_goes_back_to_the_implementer_before_any_re
     start_run(run_services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    # FR-160, FR-161.
+    # FR-162, FR-163.
     assert roles_in_order(roles)[:2] == [IMPLEMENTER.name, IMPLEMENTER.name]
     [_, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert TEST_FILE in retry_prompt
@@ -128,7 +128,7 @@ def test_failing_doc_check_goes_back_to_the_implementer_before_any_review(
     start_run(run_services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    # FR-160, FR-161.
+    # FR-162, FR-163.
     assert roles_in_order(roles)[:2] == [IMPLEMENTER.name, IMPLEMENTER.name]
     [_, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert "tiles.py" in retry_prompt
@@ -163,14 +163,14 @@ def test_retry_after_a_rounds_answer_gets_no_findings_and_isnt_a_round(
     order = roles_in_order(roles)
     implementer_calls = [p for p, role in enumerate(order) if role == IMPLEMENTER.name]
     review_calls = [p for p, role in enumerate(order) if role == QUALITY_REVIEWER]
-    # FR-160: the round's answer failed the check step, so the retry came before the
+    # FR-162: the round's answer failed the check step, so the retry came before the
     # second round's reviews.
     assert implementer_calls[2] < review_calls[1]
     [_, _, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
-    # FR-161: the retry gets what failed, and no findings.
+    # FR-163: the retry gets what failed, and no findings.
     assert CHECK_FAILED in retry_prompt
     assert "The deal skips the last player." not in retry_prompt
-    # FR-161: the retry isn't a round, so the second of the 2 rounds still ran.
+    # FR-163: the retry isn't a round, so the second of the 2 rounds still ran.
     assert len(roles.prompts_of(QUALITY_REVIEWER)) == 2
     assert len(roles.prompts_of(DOC_REVIEWER)) == 2
     assert len(github.pull_requests) == 1
@@ -193,11 +193,11 @@ def test_check_step_that_still_fails_after_two_tries_ends_the_run(
     with pytest.raises(RunEndedError):
         start_run(run_services(github, roles, remote, tmp_path / "home"))
 
-    # FR-161, FR-162: the first result and two tries, and no review.
+    # FR-163, FR-164: the first result and two tries, and no review.
     assert len(roles.prompts_of(IMPLEMENTER.name)) == 3
     assert roles.prompts_of(QUALITY_REVIEWER) == []
     assert roles.prompts_of(DOC_REVIEWER) == []
-    # FR-162, FR-80, FR-14: the run ends without a PR, and the issue's comment gives
+    # FR-164, FR-80, FR-14: the run ends without a PR, and the issue's comment gives
     # what failed, with its output.
     assert not github.pull_requests
     assert board_status(github) == "Needs attention"

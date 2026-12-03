@@ -52,7 +52,7 @@ class NothingToReviewError(Exception):
 
 
 # How many times a result that fails the check step goes back to the implementer
-# (FR-161).
+# (FR-163).
 CHECK_STEP_TRIES = 2
 
 
@@ -98,7 +98,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     then the rounds.
 
     Commits each of the implementer's results (TD-8), and runs the check step on each
-    commit (FR-160).
+    commit (FR-162).
     """
     taken = context.taken
     implementer_role = replace(
@@ -166,7 +166,7 @@ async def checked(
     kept: Kept,
 ) -> RoleOutcome[ImplementerResult]:
     """Runs the check step on the implementer's committed result, and hands back the
-    outcome whose result passes it. Meets FR-161 and FR-162.
+    outcome whose result passes it. Meets FR-163 and FR-164.
 
     Raises CheckStepError when the result still fails after the last try.
     """

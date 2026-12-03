@@ -127,7 +127,7 @@ def test_acceptance_test_that_leaves_a_file_on_the_work_fails_the_check_step(
 
     start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # FR-108, FR-161: the file's run failed the check step, so it went back to the
+    # FR-108, FR-163: the file's run failed the check step, so it went back to the
     # implementer before any review.
     assert not roles.turns
     [_, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)

@@ -205,7 +205,7 @@ each project's `Makefile` would still need a change, so `check` knows what to do
    files the implementer changed.
 5. **A test the implementer thinks is wrong.** The implementer says so in a new field of its
    result, and leaves the test alone. The PR's description lists each one for the owner. Such a
-   test still counts when it fails the check step (FR-160). Otherwise the implementer could flag
+   test still counts when it fails the check step (FR-162). Otherwise the implementer could flag
    any test it finds hard and get past the check step. When it still fails after the implementer's
    last try, the run ends, as step 8 says.
 6. **The reviewers.** The message that starts each reviewer names the acceptance test files. Its
@@ -213,10 +213,10 @@ each project's `Makefile` would still need a change, so `check` knows what to do
    finding to check, which sends the issue to Needs attention under FR-29. As an important
    finding, it would cost a round that the implementer could only spend declining it.
 7. **The check step.** After each implementer result, the workflow runs the acceptance tests in the
-   check step (FR-160). The failing files and their output go back to the implementer before any
-   review, with no findings (FR-161).
+   check step (FR-162). The failing files and their output go back to the implementer before any
+   review, with no findings (FR-163).
 8. **The end.** When an acceptance test still fails after the implementer's last try, the run ends
-   without a PR (FR-162). The issue's comment gives the failing tests, and the issue moves to Needs
+   without a PR (FR-164). The issue's comment gives the failing tests, and the issue moves to Needs
    attention.
 
 ### The spec changes

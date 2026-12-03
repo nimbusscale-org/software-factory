@@ -1,4 +1,4 @@
-"""The check step that FR-160 calls for, and what it tells the implementer and the
+"""The check step that FR-162 calls for, and what it tells the implementer and the
 owner when it fails."""
 
 import tempfile
@@ -28,13 +28,13 @@ if TYPE_CHECKING:
 
 DOC_CHECK_SCRIPT = ("skills", "standards", "check_docs.py")
 # The start of each line the doc check prints for a broken rule. Only these lines fail
-# the check step (FR-164).
+# the check step (FR-166).
 RULE = "RULE "
 
 
 class CheckStepError(Exception):
     """The implementer's result still fails the check step after its last try. The
-    message says what failed, with its output (FR-162)."""
+    message says what failed, with its output (FR-164)."""
 
 
 @dataclass(frozen=True)
@@ -49,7 +49,7 @@ async def check_step(
     working_copy: WorkingCopy, taken: TakenTests | None, factory_plugin: Path
 ) -> list[CheckFailure]:
     """Each part of the check step that fails on the implementer's committed result
-    (FR-160).
+    (FR-162).
 
     It runs every part, so the implementer gets every failure at once.
     """
@@ -158,7 +158,7 @@ def failures_text(failures: Sequence[CheckFailure]) -> str:
 
 
 def retry_message(failures: Sequence[CheckFailure]) -> str:
-    """The message that gives the implementer the check step's failures (FR-161)."""
+    """The message that gives the implementer the check step's failures (FR-163)."""
     return (
         "The workflow ran its checks on your result, and these failed, so no review of"
         " it has started. Fix each one, then hand back your result. This message has no"
@@ -169,7 +169,7 @@ def retry_message(failures: Sequence[CheckFailure]) -> str:
 
 
 def ending_reason(failures: Sequence[CheckFailure], tries: int) -> str:
-    """The reason a run ends with when its check step still fails (FR-162)."""
+    """The reason a run ends with when its check step still fails (FR-164)."""
     return (
         "The implementer's result failed the workflow's checks, and still failed them"
         f" after {tries} tries to fix it.\n\n"

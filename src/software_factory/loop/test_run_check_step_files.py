@@ -51,12 +51,12 @@ def test_make_check_that_leaves_a_file_fails_the_check_step(
     start_run(services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    # FR-160: a `make check` that leaves a file the repo doesn't ignore fails the
+    # FR-162: a `make check` that leaves a file the repo doesn't ignore fails the
     # check step, the same way FR-108 has an acceptance test file's run fail.
     [_, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert "### `make check`" in retry_prompt
     assert "`report.json`" in retry_prompt
-    # FR-160: the run puts the file back, the same way FR-109 has it do after an
+    # FR-162: the run puts the file back, the same way FR-109 has it do after an
     # acceptance test file's run, so the file isn't committed.
     branch_files = run_git("ls-tree", "-r", "--name-only", RUN_BRANCH, cwd=remote)
     assert "report.json" not in branch_files.split()

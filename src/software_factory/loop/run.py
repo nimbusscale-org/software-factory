@@ -63,7 +63,7 @@ if TYPE_CHECKING:
 LEFT_WHEN_THE_RUN_ENDED = "Changes not yet committed when the run ended"
 
 # The errors that end a run with a reason for the owner. Each one means a job aborted
-# (FR-80), or the check step still failed after its last try (FR-162).
+# (FR-80), or the check step still failed after its last try (FR-164).
 RUN_ENDING_ERRORS = (
     RoleFailedError,
     GitError,
