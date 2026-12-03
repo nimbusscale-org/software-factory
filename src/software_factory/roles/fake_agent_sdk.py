@@ -12,9 +12,11 @@ from typing import TYPE_CHECKING
 import anyio
 from claude_agent_sdk import ClaudeAgentOptions, Message, ProcessError, Transport, query
 
-from software_factory.roles.doc_reviewer import doc_reviewer
+from software_factory.roles.doc_reviewer import DOC_REVIEWER, doc_reviewer
+from software_factory.roles.fact_checker import FACT_CHECKER, fact_checker_prompt
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.quality_reviewer import (
+    QUALITY_REVIEWER,
     UNCOMMITTED_CHANGES,
     quality_reviewer,
 )
@@ -158,16 +160,17 @@ def role_name(options: ClaudeAgentOptions) -> str:
     Starts with, since a run with acceptance tests adds a section to the
     implementer's prompt.
     """
-    roles = (
-        IMPLEMENTER,
-        quality_reviewer(UNCOMMITTED_CHANGES),
-        doc_reviewer(UNCOMMITTED_CHANGES),
+    prompts = (
+        (IMPLEMENTER.name, IMPLEMENTER.prompt),
+        (QUALITY_REVIEWER, quality_reviewer(UNCOMMITTED_CHANGES).prompt),
+        (DOC_REVIEWER, doc_reviewer(UNCOMMITTED_CHANGES).prompt),
+        (FACT_CHECKER, fact_checker_prompt()),
     )
     system_prompt = options.system_prompt
     if isinstance(system_prompt, dict):
-        for role in roles:
-            if str(system_prompt.get("append")).startswith(role.prompt):
-                return role.name
+        for name, prompt in prompts:
+            if str(system_prompt.get("append")).startswith(prompt):
+                return name
     message = "The options hold no role's prompt."
     raise ValueError(message)
 

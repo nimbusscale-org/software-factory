@@ -90,6 +90,9 @@ class RoleDefinition[ResultT: ResultModel]:
     # The tools the workflow defines for the role. The role may call each one with no
     # rule for it in `allowed_rules`.
     workflow_tools: tuple[WorkflowTool, ...] = ()
+    # The permission rules that refuse calls `allowed_rules` would allow. Every role's
+    # `DENIED_COMMANDS` are added to them.
+    denied_rules: tuple[str, ...] = ()
 
 
 def read_prompt(file_name: str) -> str:
@@ -126,7 +129,7 @@ def role_options[ResultT: ResultModel](
             *(tool.permission_rule for tool in definition.workflow_tools),
         ],
         mcp_servers=workflow_servers(definition.workflow_tools),
-        disallowed_tools=list(DENIED_COMMANDS),
+        disallowed_tools=[*DENIED_COMMANDS, *definition.denied_rules],
         # Refuses each tool call the rules above don't allow, since no one is there
         # to ask.
         permission_mode="dontAsk",

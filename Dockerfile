@@ -61,6 +61,11 @@ COPY . .
 # The factory is installed from /factory as it stands, so a mounted checkout's code is
 # the code that runs.
 RUN uv sync --locked
+# Claude Code's program, which comes with the Agent SDK, can be run by every user but read only by
+# root. The kernel then keeps each other process of the user that runs it from reading its
+# environment through /proc. So no role's shell can take Claude Code's token from the Claude Code
+# it runs under (TR-21, TR-22, TR-50).
+RUN chmod 0711 /opt/sfe/venv/lib/python3.*/site-packages/claude_agent_sdk/_bundled/claude
 
 # The user ID of whoever builds the image, which tools/build-sfe.sh passes in. So the files the SFE
 # writes in the run folder, which run-sfe.sh mounts, belong to that user outside the SFE. run-sfe.sh
@@ -77,18 +82,18 @@ RUN useradd --create-home --uid "$SFE_UID" sfe && chmod 0711 /home/sfe
 # that way. The workflow then can't read the file, and the job fails with an error. Nothing leaks,
 # so that's accepted. The sudo rule
 # lets it run commands as each role's user, and as no other user, so it can't change anything
-# beyond what its own user and the role users can. A reviewer works in a review copy that the
-# workflow's user owns, and git refuses to work in a repo another user owns unless the user's git
-# config trusts it.
-RUN for role in implementer quality-reviewer doc-reviewer; do \
+# beyond what its own user and the role users can. A reviewer works in a review copy, and the fact
+# checker in a check copy, that the workflow's user owns, and git refuses to work in a repo another
+# user owns unless the user's git config trusts it.
+RUN for role in implementer quality-reviewer doc-reviewer fact-checker; do \
         useradd --create-home --user-group "$role" \
         && usermod --append --groups "$role" sfe; \
     done \
-    && for reviewer in quality-reviewer doc-reviewer; do \
-        git config --file "/home/$reviewer/.gitconfig" safe.directory '*' \
-        && chown "$reviewer:$reviewer" "/home/$reviewer/.gitconfig"; \
+    && for role in quality-reviewer doc-reviewer fact-checker; do \
+        git config --file "/home/$role/.gitconfig" safe.directory '*' \
+        && chown "$role:$role" "/home/$role/.gitconfig"; \
     done \
-    && echo 'sfe ALL=(implementer,quality-reviewer,doc-reviewer) NOPASSWD: ALL' \
+    && echo 'sfe ALL=(implementer,quality-reviewer,doc-reviewer,fact-checker) NOPASSWD: ALL' \
         > /etc/sudoers.d/software-factory \
     && chmod 0440 /etc/sudoers.d/software-factory \
     && visudo --check --quiet --file /etc/sudoers.d/software-factory
