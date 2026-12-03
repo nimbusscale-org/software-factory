@@ -43,7 +43,7 @@ Input schema:
 
 - Permission mode: `dontAsk`.
 - Allowed: `Read`, `Glob`, `Grep`, `Bash`, `WebSearch`, `WebFetch`, `Skill(software-factory:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`, `mcp__workflow__read_issue`.
-- Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`, `WebFetch(domain:github.com)`, `WebFetch(domain:api.github.com)`, `WebFetch(domain:patch-diff.githubusercontent.com)`, `Bash(claude:*)`.
+- Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`, `WebFetch(domain:github.com)`, `WebFetch(domain:www.github.com)`, `WebFetch(domain:api.github.com)`, `WebFetch(domain:patch-diff.githubusercontent.com)`, `Bash(claude:*)`.
 - Shell: no limit beyond the rules above.
 
 ## Settings

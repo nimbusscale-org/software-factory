@@ -63,8 +63,8 @@ COPY . .
 RUN uv sync --locked
 # Claude Code's program, which comes with the Agent SDK, can be run by every user but read only by
 # root. The kernel then keeps each other process of the user that runs it from reading its
-# environment through /proc. So a role's shell can't take Claude Code's token from the Claude Code
-# it runs under, and can't call Claude with it, whatever command it runs (TR-50).
+# environment through /proc. So no role's shell can take Claude Code's token from the Claude Code
+# it runs under (TR-21, TR-22, TR-50).
 RUN chmod 0711 /opt/sfe/venv/lib/python3.*/site-packages/claude_agent_sdk/_bundled/claude
 
 # The user ID of whoever builds the image, which tools/build-sfe.sh passes in. So the files the SFE

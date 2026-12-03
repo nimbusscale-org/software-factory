@@ -37,9 +37,12 @@ FACT_CHECKER_TOOLS = (
 # Meets TR-50.
 FACT_CHECKER_DENIED_RULES = (
     # The project's PRs and commits on GitHub, on each host that serves them, since a
-    # `domain:` rule matches only the host it names. Other hosts stay open, such as
-    # docs.github.com. The issue tool reads the project's issues.
+    # `domain:` rule matches only the host it names. www.github.com is one, since web
+    # fetch follows its redirect to github.com without checking these rules again.
+    # Other hosts stay open, such as docs.github.com. The issue tool reads the
+    # project's issues.
     "WebFetch(domain:github.com)",
+    "WebFetch(domain:www.github.com)",
     "WebFetch(domain:api.github.com)",
     "WebFetch(domain:patch-diff.githubusercontent.com)",
     # No call to Claude. The rule refuses only a command that starts with `claude`, and
