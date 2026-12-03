@@ -350,6 +350,11 @@ The owner needs to know that, rather than look for the branch.
 **FR-126.** When a run ends after the admission phase, the factory shall give whoever started the
 run the link to the run's PR, if the run opened one, and the reason, if a problem ended the run.
 
+**FR-127.** When the factory can't post the comment that FR-14 calls for, or can't show on the
+board what FR-13 calls for, the reason that FR-126 calls for shall say so, and why.
+
+*Why:* whoever started the run would otherwise look for a comment or a status that isn't there.
+
 **FR-88.** When an issue is closed, the factory shall delete each run branch of the issue's runs on
 GitHub.
 
