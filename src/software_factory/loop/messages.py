@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from software_factory.github.pull_request import EVIDENCE_HEADING
+from software_factory.github.finding_lists import EVIDENCE_HEADING
 from software_factory.github.review_findings import MARK_NAMES, where, with_article
 
 if TYPE_CHECKING:
