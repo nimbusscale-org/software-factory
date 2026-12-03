@@ -10,10 +10,11 @@ NO_RESULT = "The test role ended without handing back a result."
 
 
 def run_test(
-    pytester: pytest.Pytester, marker: str, failure: str, fails: int
+    pytester: pytest.Pytester, marker: str, failing_statement: str, fails: int
 ) -> dict[str, int]:
-    """Runs one test, with the project's conftest hook, that raises `failure` in each of
-    its first `fails` tries, and hands back its outcomes."""
+    """Runs one test, with the project's conftest hook, that runs the line of Python
+    `failing_statement` in each of its first `fails` tries, and hands back its
+    outcomes."""
     pytester.makeini("[pytest]\nmarkers =\n    claude: calls Claude\n")
     pytester.makeconftest(
         "from software_factory.conftest import pytest_collection_modifyitems\n"
@@ -28,7 +29,7 @@ def run_test(
         def test_role():
             tries.append(1)
             if len(tries) <= {fails}:
-                {failure}
+                {failing_statement}
         """
     )
     return pytester.runpytest().parseoutcomes()
@@ -55,7 +56,7 @@ def test_claude_test_with_no_result_gets_only_one_rerun(
     )
 
     # Bug: a test marked claude failed when Haiku handed back no valid result, and a
-    # second try passed.
+    # second try passed. A test that fails its rerun too gets no third try.
     assert outcomes == {"failed": 1, "rerun": 1}
 
 
