@@ -1267,7 +1267,7 @@ code bug that leaves the docs right.**
 **A gap that only shows up because of how a test run is set up isn't a lesson for the standards. In
 the Dust Law runs, reviewers don't see the writer's questions, on purpose.**
 - Why: the non-interactive conversions are a stress test, not a real mode. In real use, questions
-  are answered live in an interactive session, or raised by the issue checker or the implementer
+  are answered live in an interactive session, or raised by the planner or the implementer
   in the factory. Keeping the questions from reviewers means each agent makes its own judgment,
   without being swayed. The source docs are deleted only so the check script doesn't flag copies.
 - Decided in: #19, in review of the first run.
@@ -1351,19 +1351,85 @@ pass first, then its role run. Once the role run passes, it can become the eval 
   of run in #260.
 - Likely home: the evals README.
 
-## Issue checker
+## The planner and the plan reviewer
 
-**The issue checker checks that each requirement the issue asks for is clear enough to write as a
+**After the admission phase, the planner works out whether it has everything it needs to plan the
+issue's work. If it doesn't, its questions go in the issue and the issue goes to Needs attention.
+If it does, it writes a plan: the approach, its decisions on the points the issue and the docs
+leave open, and the issue's acceptance tests. The implementer then builds to the plan. One agent
+does both jobs, so the planner takes the place of the issue checker.**
+- Why: a bad decision is cheapest to change before any code exists. Checked only after the rounds,
+  it means the rounds were spent on work that gets redone. Joe: "we would have all these rounds of
+  reviews. We would get something that it is, past the checks, and then it goes to the decision
+  checker, and the decision checker says like, oh, no, this was all wrong." And: "maybe the
+  implementer is being asked to do too much. And things like those decisions, maybe they should be
+  made before the implementer." The agent that has just checked whether the issue is clear
+  understands it best, so it writes the plan. Joe: "when it's evaluating, do I have everything I
+  need? [...] It has a pretty good understanding of what that issue is then. At that point, maybe
+  we should have it do a design, like a planning session." On one agent, Joe: "I think we're in
+  agreement that we just have one agent".
+- Rejected: a purpose check right after the implementer's first result, before the quality and
+  doc reviewers, that sends the implementer back when its approach or its decisions don't fit.
+  Joe weighed it first, then moved the decisions to a plan for the reason above, that the
+  implementer is asked to do too much.
+- Decided in: an interactive session on 2026-12-02 about the purpose reviewer and the decision
+  reviewer.
+- Likely home: `FR`. It changes the run's phases, and the terms Admission phase and Acceptance
+  test, which says an acceptance test is written before a run starts.
+
+**A plan reviewer, a different agent from the planner, checks the plan and its acceptance tests
+against the issue, the docs and the factory's standards. Where the plan breaks a rule that a doc or
+a standard settles, or misses part of what the issue asks for, it goes back to the planner. Where
+the plan makes a new choice that nothing settles, the plan reviewer accepts it as reasonable or
+sends it to the owner, and the issue goes to Needs attention. For the tests, it checks that each
+acceptance criterion has a test, and that each test checks what its criterion says.**
+- Why: an author's own check of its work is thin (FR-3). Joe: "then that goes to a reviewer. This
+  reviewer, I guess, would be similar to sort of the purpose reviewer." A broken rule goes back
+  and a new choice doesn't, for the reason in "Decision reviewer": a new
+  choice passed back and forth between agents only swaps one agent's guess for another's. The
+  checks on the tests were Claude's proposal, and Joe: "I think everything you said here is
+  fine".
+- Decided in: the same session.
+- Likely home: `FR`.
+
+**The planner posts the plan as a comment on the issue. The implementer gets it, and the purpose
+reviewer also checks that the work follows it. A plan too long for one comment sends the issue to
+Needs attention, to be split.**
+- Why: the owner has to see the plan when the plan reviewer sends the issue to Needs attention,
+  and no PR exists then. A fresh run after the owner answers can read the old plan and the answers
+  together. Joe: "I was imagining the plan would go into a comment." A GitHub comment holds up to
+  65,536 characters, about 10,000 words, and a plan that long means the issue is too big, the way a
+  run that reaches its turn cap does (`plugin/skills/standards/github.md`, "An issue's size"). Joe
+  asked whether a plan could outgrow a comment, Claude proposed this, and Joe agreed to the list
+  of decisions that held it. Why the purpose reviewer checks the work against the plan wasn't
+  said.
+- Decided in: the same session.
+- Likely home: `FR`.
+
+**The planner pushes its acceptance tests to the issue's acceptance branch. Tests the owner already
+put there stay, and the planner adds tests only for the acceptance criteria they don't cover. Once
+the plan reviewer passes the plan, the tests don't change for the rest of the run, the way FR-68
+holds them today.**
+- Why: Joe: "once the run starts, the acceptance tests shouldn't change." Pushing them to the
+  acceptance branch keeps the rules for acceptance test files as they are. If the planner could
+  fix a test mid-run, the implementer could argue its way out of a test it finds hard, which is
+  what FR-107's Why guards against.
+- Not settled: FR-66 checks the acceptance branch in the admission phase, before the planner has
+  pushed. Whether that check moves to after the plan, or runs again, wasn't discussed.
+- Decided in: the same session.
+- Likely home: `FR`.
+
+**The planner checks that each requirement the issue asks for is clear enough to write as a
 rule a test could check. If one isn't, its questions go in the issue and the issue goes to Needs
 attention.**
 - Why: clear requirements matter most for the work to come out as wanted. Catching a vague point
   before the implementer starts saves a wasted attempt. Some vague points only show up while
   writing, such as an edge case the issue never mentions, so the implementation loop still lists
   its choices on open points in the PR's description (FR-20).
-- Decided in: #18, while planning #37. It goes into whichever issue builds the issue checker.
+- Decided in: #18, while planning #37, for the issue checker.
 - Likely home: `FR`.
 
-**The issue checker compares each spec item quoted in an issue with the item in the spec as it
+**The planner compares each spec item quoted in an issue with the item in the spec as it
 stands. When one differs, or the item is gone, it flags it, since the spec may have changed after
 the issue was written.**
 - Why: a task issue quotes each spec item it cites, as it stood when the issue was written
@@ -1372,12 +1438,12 @@ the issue was written.**
 - Decided in: the interactive session that answered #85, #86 and #87.
 - Likely home: `FR`.
 
-**Whether the issue checker reads commit messages isn't decided yet.**
+**Whether the planner reads commit messages isn't decided yet.**
 - Why it matters: a commit message can record a choice the owner already made. In the review of
   Dust Law's specs (nimbusscale-org/dust-law#17), the reviewer asked Joe to confirm choices he had made,
   such as SVG for tiles and no chat. The branch's commit messages recorded them, but the reviewer
   never read them. The quality reviewer is kept from commit messages on purpose (TR-21, TD-2),
-  since the author's reasons sway a review. The lean is that the issue checker may read them. Which
+  since the author's reasons sway a review. The lean is that the planner may read them. Which
   commit messages it would read, and why the quality reviewer's reason doesn't apply to it, wasn't
   said.
 - Raised in: #21, closed once the specs settled that the workflow runs every review.
@@ -1412,12 +1478,28 @@ confirmed yet.**
 
 ## Decision reviewer
 
+**The factory has no decision reviewer. Whether to add one, and where in a run, waits until the
+planner, the plan reviewer and the purpose reviewer are built and real runs show whether bad
+decisions get through. Meanwhile the implementer lists its decisions on open points in the PR's
+description (FR-20), and each finding to check puts the issue in Needs attention (FR-29). The
+entries below hold for a decision reviewer if one is added.**
+- Why: Joe: "maybe it's better just to leave where the decision check is going to happen after we've gotten the purpose
+  reviewer and the planner done, and we run a few rounds, and then we can kind of see where it
+  makes sense to add it, or if it makes sense to add it." And: "I guess the decision really hasn't
+  been bad".
+- Weighed: a check right after the implementer's first result, before the rounds. Joe raised it
+  in case a cheaper implementer model, such as Sonnet, makes worse decisions. It's the first place
+  to look if runs show a need.
+- Decided in: an interactive session on 2026-12-02 about the purpose reviewer and the decision
+  reviewer.
+- Likely home: `FR`.
+
 **A choice in the work that breaks a rule a doc or one of the factory's standards already settles,
 such as the test standards, is a purpose reviewer's finding. A spec or a code comment that breaks
 the doc standards is the doc reviewer's finding. The review rubric's labels decide whether either
 finding goes to the implementer, who fixes it or declines it. A new choice that nothing settles is
 the decision reviewer's. It decides which such choices go to the owner, and none goes back to
-the implementer. Until the decision reviewer is built, the doc reviewer flags such a choice in a
+the implementer. While there's no decision reviewer, the doc reviewer flags such a choice in a
 spec as V2. The two reviewers stay separate.**
 - Why: a rule that's written down settles what the work should do, so the implementer can fix
   the work without the owner. A new choice is settled only by the owner. If the implementer and a
@@ -1434,8 +1516,8 @@ spec as V2. The two reviewers stay separate.**
 **The decision reviewer gets the implementer's decisions on open points (FR-20) and each finding
 to check that the run's reviews raised. For each finding to check, it decides whether one of the
 implementer's decisions settles it, and whether that decision is reasonable. Only a finding to
-check that no reasonable decision settles puts the issue in Needs attention. Until the decision
-reviewer is built, every finding to check puts the issue in Needs attention (FR-29), and the owner
+check that no reasonable decision settles puts the issue in Needs attention. While there's no
+decision reviewer, every finding to check puts the issue in Needs attention (FR-29), and the owner
 settles each one.**
 - Why: Joe relies on Needs attention to tell him when an issue needs him, and doesn't review every
   PR. A finding to check stops the issue, and the owner has to work it out in a session. Often the
