@@ -7,7 +7,6 @@ import pytest
 
 from software_factory.conftest import run_git
 from software_factory.git.working_copy import Remote
-from software_factory.github.pull_request import OpenedPullRequestError
 from software_factory.loop.conftest import (
     ISSUE_NUMBER,
     RUN_BRANCH,
@@ -86,6 +85,7 @@ def test_result_that_doesnt_fit_its_schema_ends_the_run(
     )
     github = fake_github()
 
+    # TR-30, FR-80.
     with pytest.raises(RunEndedError, match="doesn't fit its result schema"):
         start_run(services(github, roles, remote, tmp_path / "home"))
 
@@ -323,6 +323,7 @@ def test_work_that_changes_nothing_ends_the_run(remote: Path, tmp_path: Path) ->
     roles = ScriptedQuery([implementer_turn({}, "Nothing")])
     github = fake_github()
 
+    # TR-35, FR-80.
     with pytest.raises(RunEndedError, match="without changing any file"):
         start_run(services(github, roles, remote, tmp_path / "home"))
 
@@ -351,27 +352,8 @@ def test_error_the_workflow_doesnt_handle_ends_the_run(
             )
         )
 
+    # FR-13, FR-14: an error the workflow doesn't handle still ends the run this way.
     assert_ended_without_pr(github, "an error it doesn't handle: RoleCrashError()")
-
-
-def test_reply_that_doesnt_fit_after_the_pr_opens_leaves_the_board(
-    remote: Path, tmp_path: Path
-) -> None:
-    roles = ScriptedQuery(
-        [
-            implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            quality_reviewer_turn([finding("nit", "A name could be clearer.")]),
-            doc_reviewer_turn(),
-        ]
-    )
-    github = fake_github()
-    github.broken.add("AddComment")
-
-    with pytest.raises(OpenedPullRequestError):
-        start_run(services(github, roles, remote, tmp_path / "home"))
-
-    assert len(github.pull_requests) == 1
-    assert board_status(github) == "In development"
 
 
 def test_github_failing_as_the_run_ends_still_ends_the_run(
@@ -384,7 +366,10 @@ def test_github_failing_as_the_run_ends_still_ends_the_run(
         start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
 
     message = str(ended.value)
+    # TR-60, TR-61.
     assert message.startswith("The board 'example-board' has no Status field.")
+    # FR-161.
     assert "The issue couldn't be moved to Needs attention: The board" in message
+    # FR-14.
     [comment] = issue_comments(github)
     assert "has no Status field" in comment

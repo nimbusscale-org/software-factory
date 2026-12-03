@@ -76,6 +76,7 @@ def test_run_branch_name_holds_the_start_time_in_utc() -> None:
 
     name = run_branch_name(ISSUE, datetime(2026, 11, 24, 16, 30, 0, tzinfo=eastern))
 
+    # FR-87: the run branch is named for the time the run started, in UTC.
     assert name == RUN_BRANCH
 
 

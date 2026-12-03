@@ -233,6 +233,7 @@ def test_description_names_the_run_folder() -> None:
 def test_comment_lists_the_findings_the_implementer_didnt_get() -> None:
     comment = review_comment(record(IMPORTANT, NIT_GIVEN, OLD_BUG, NIT_LAST_ROUND))
 
+    # FR-25.
     assert "**R1-3**, a pre-existing finding" in comment
     assert "`src/tiles.py:12`: A name could be clearer." in comment
     assert "R1-1" not in comment
@@ -266,6 +267,7 @@ def test_pr_gets_the_review_comment() -> None:
     run = record(IMPORTANT, TO_CHECK)
     github, pull_request = open_for(run)
 
+    # FR-89.
     assert github.comments[pull_request.id] == [review_comment(run)]
 
 
@@ -280,6 +282,7 @@ def test_pr_with_no_finding_to_check_is_ready_for_the_owner() -> None:
 def test_pr_with_a_finding_to_check_needs_the_owner() -> None:
     github, _ = open_for(record(IMPORTANT, TO_CHECK))
 
+    # FR-29.
     assert github.board.status_of(TILES) == "Needs attention"
 
 

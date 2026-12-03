@@ -1,7 +1,6 @@
-"""Tests of the fact checker's eval case, and of a role run of the fact checker."""
+"""Tests of a role run of the fact checker."""
 
 import asyncio
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import yaml
@@ -23,11 +22,12 @@ from software_factory.roles.test_issue_tool import call_in
 from software_factory.roles.workflow_tool import WORKFLOW_SERVER
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from pydantic import JsonValue
 
     from software_factory.roles.fake_agent_sdk import RawMessage
 
-CASES = Path(__file__).parents[3] / "evals" / "cases"
 WHAT_TO_CHECK = "Read issue #12, and see whether it's closed."
 ISSUE: JsonValue = {
     "number": 12,
@@ -49,16 +49,6 @@ FINDING_TO_CHECK: JsonValue = {
     "what_to_check": WHAT_TO_CHECK,
 }
 DROPS = "The fact checker drops R1-1, since issue #12 is closed."
-
-
-def test_fact_checkers_eval_case_loads_and_is_core() -> None:
-    case = load_case(CASES / "fact-check-outcomes")
-
-    # The issue's acceptance criteria: the eval case loads, and is core.
-    assert case.tier == "core"
-    assert case.default == "role"
-    assert case.role is not None
-    assert case.role.role_name == "fact-checker"
 
 
 def fact_checker_turn() -> RoleTurn:

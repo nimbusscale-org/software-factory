@@ -522,6 +522,12 @@ acting on it.
 **TR-33.** Where a request to GitHub isn't the review command posting its comment (FR-96), when
 GitHub's reply to the request doesn't fit its schema, the job that made the request shall abort.
 
+**TR-60.** When something the workflow depends on doesn't work as expected, such as a program
+missing from the SFE or a board without a status a run needs, the job that needs it shall abort.
+
+**TR-61.** When a job aborts as TR-60 says, the reason the job gives shall name what didn't work,
+and why.
+
 **TD-10.** The schemas that TR-1 and TR-14 call for are Pydantic models.
 
 *Why:* one definition gives both the check and the type the code uses, so the strict type check
