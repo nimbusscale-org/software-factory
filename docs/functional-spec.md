@@ -204,8 +204,11 @@ planner's answer to FR-138, the planner's job shall abort.
 *Why:* the reason FR-3 gives for the reviewers holds for the plan reviewer.
 
 **FR-141.** When the planner's acceptance test files pass the check that FR-137 calls for, the plan
-reviewer shall review the plan and its acceptance tests against the issue, the docs and the factory
-standards.
+reviewer shall review the plan, its acceptance tests and the acceptance tests already on the issue's
+acceptance branch against the issue, the docs and the factory standards.
+
+*Why:* acceptance tests written long before the run can be out of date by the time it starts, such
+as a test of a rule the specs have since changed.
 
 **FR-142.** When the plan reviewer reviews a plan, the plan reviewer shall raise each concern it
 has with the plan, with its reasons and any approach it suggests in its place, and mark each
@@ -240,15 +243,18 @@ marked as a minor point or a nit.
 plan reviewer shall review the plan a second time, with the planner's answers and their reasons.
 
 **FR-146.** When the plan reviewer reviews a plan a second time, the plan reviewer shall pass the
-plan, unless the plan breaks or leaves out something that the issue, the docs or the factory
-standards settle, or holds a choice that only the owner can make.
+plan, unless the plan or an acceptance test on the issue's acceptance branch breaks or leaves out
+something that the issue, the docs or the factory standards settle, other than in a minor point, or
+the plan holds a choice that only the owner can make.
 
 *Why:* the planner owns the plan. Where two choices are both reasonable, passing them back and
 forth between two agents only swaps one agent's guess for the other's, so the planner's choice
-stands.
+stands. Only the owner can fix an acceptance test the planner didn't write (FR-136), so a problem
+in one that isn't a minor point sends the plan to the owner. A minor point isn't worth stopping the
+issue for.
 
-**FR-147.** When the plan reviewer doesn't pass a plan the second time it reviews it, the factory shall end
-the run.
+**FR-147.** When the plan reviewer doesn't pass a plan the second time it reviews it, the factory
+shall end the run.
 
 **FR-148.** When the plan reviewer passes a plan the second time it reviews it, and the planner has
 answered each concern that review raised, the factory shall count the plan as settled.

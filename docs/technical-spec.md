@@ -417,8 +417,8 @@ but no author has explained the run's work when the planner starts. The environm
 acceptance tests as it writes them.
 
 **TR-56.** The plan reviewer shall have access only to the body of the run's issue, a copy of the
-project's default branch with its git history, the plan and its acceptance test files, the factory
-standards, the project's issues and PRs on GitHub with their comments, without changing them, and
+project's default branch with its git history, the plan and its acceptance test files, the issue's
+acceptance branch, the factory standards, the project's issues and PRs on GitHub with their comments, without changing them, and
 the web through web search and web fetch.
 
 *Why:* the plan reviewer decides which choices go to the owner, and a choice the owner already made

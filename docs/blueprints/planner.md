@@ -140,12 +140,15 @@ Done when the role and its view file are in the code with tests, and
 The plan reviewer, as a role, with its view file.
 
 - **Its prompt** holds its guide to reviewing a plan (TD-64), not the review rubric. It reviews the
-  plan and its tests against the issue, the docs and the factory standards (FR-141), and checks
+  plan, its tests and the tests already on the acceptance branch against the issue, the docs and the
+  factory standards (FR-141). A real problem in a test the planner didn't write is a concern in its
+  first review, and a reason to send the plan to the owner in its second, since only the owner can
+  fix that test. A minor one is noted, and never sends the plan to the owner (FR-146). It checks that
   each acceptance criterion that can be tested from outside has a test that checks what it says
   (FR-143). It raises each concern with its reasons and any approach it suggests in its place, and
   marks the minor points (FR-142). It checks that each acceptance test names the spec item it
   checks, as the test standards say. It counts a choice as settled only as FR-135 says. In its
-  second review, it passes the plan unless one of FR-146's two reasons holds. A choice the planner
+  second review, it passes the plan unless one of FR-146's reasons holds. A choice the planner
   made with a reason isn't one only the owner can make just because the plan reviewer would choose
   otherwise. It's the owner's only when nothing settles it and the issue gives no basis for picking.
 - **Raising a big change early.** A plan that goes past the issue and changes how the whole system
