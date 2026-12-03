@@ -62,15 +62,20 @@ def reviewer_prompt(file_name: str, review_target: str) -> str:
     return prompt + "\n" + review_rubric()
 
 
-RUBRIC_TOP_COMMENT = re.compile(r"\A<!--.*?-->\n+", re.DOTALL)
+TOP_COMMENT = re.compile(r"\A<!--.*?-->\n+", re.DOTALL)
 
 
 def review_rubric() -> str:
-    """The review rubric, without its top comment.
+    """The review rubric, without its top comment."""
+    return without_top_comment(read_prompt("review-rubric.md"))
 
-    The comment is for whoever changes a spec item it names, not for the reviewer.
+
+def without_top_comment(prompt: str) -> str:
+    """The prompt, without the comment at its top, if it has one.
+
+    The comment is for whoever changes a spec item it names, not for the role.
     """
-    return RUBRIC_TOP_COMMENT.sub("", read_prompt("review-rubric.md"), count=1)
+    return TOP_COMMENT.sub("", prompt, count=1)
 
 
 def fill_review_target(template: str, review_target: str) -> str:

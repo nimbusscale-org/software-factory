@@ -1,12 +1,77 @@
 from collections import Counter
 from typing import TYPE_CHECKING, Literal
 
-from software_factory.roles.definition import ResultModel
+from software_factory.config import factory_config
+from software_factory.roles.definition import (
+    OPUS,
+    ResultModel,
+    RoleDefinition,
+    read_prompt,
+)
+from software_factory.roles.quality_reviewer import (
+    review_rubric,
+    without_top_comment,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
+    from software_factory.roles.workflow_tool import WorkflowTool
+
 FACT_CHECKER = "fact checker"
+
+# No tool that edits, since the fact checker only reads and reports (TR-36). Each one
+# is also its own permission rule.
+FACT_CHECKER_TOOLS = (
+    # Read, Glob and Grep read the code and docs a finding is about.
+    "Read",
+    "Glob",
+    "Grep",
+    # Reads the review diff, and runs the project's code to find out a fact.
+    "Bash",
+    # Find out a fact from outside the repo, such as what a service's docs say.
+    "WebSearch",
+    "WebFetch",
+)
+
+# Meets TR-50.
+FACT_CHECKER_DENIED_RULES = (
+    # The project's PRs and commits on GitHub, on each host that serves them, since a
+    # `domain:` rule matches only the host it names. Other hosts stay open, such as
+    # docs.github.com. The issue tool reads the project's issues.
+    "WebFetch(domain:github.com)",
+    "WebFetch(domain:api.github.com)",
+    "WebFetch(domain:patch-diff.githubusercontent.com)",
+    # No call to Claude. The rule refuses only a command that starts with `claude`, and
+    # not one such as `bash -c 'claude -p ...'`, so it doesn't meet TR-50 alone.
+    "Bash(claude:*)",
+)
+
+
+def fact_checker_prompt() -> str:
+    """The fact checker's prompt, with the review rubric at its end (TD-34)."""
+    return without_top_comment(read_prompt("fact-checker.md")) + "\n" + review_rubric()
+
+
+def fact_checker(
+    given_ids: Sequence[str], issue_tool: WorkflowTool
+) -> RoleDefinition[FactCheckerResult]:
+    """The fact checker, given the findings to check with `given_ids`."""
+    return RoleDefinition(
+        name=FACT_CHECKER,
+        model=OPUS,
+        effort="high",
+        prompt=fact_checker_prompt(),
+        tools=FACT_CHECKER_TOOLS,
+        allowed_rules=FACT_CHECKER_TOOLS,
+        turn_cap=factory_config().settings.turn_caps.fact_checker,
+        result_model=FactCheckerResult,
+        aborts_job=aborts_job_for(given_ids),
+        # Reads the project's issues, such as the one whose comments hold a decision a
+        # finding turns on (TD-60).
+        workflow_tools=(issue_tool,),
+        denied_rules=FACT_CHECKER_DENIED_RULES,
+    )
 
 
 class SettledFinding(ResultModel):

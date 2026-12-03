@@ -48,6 +48,7 @@ class RoleUsers:
     implementer: RoleUser
     quality_reviewer: RoleUser
     doc_reviewer: RoleUser
+    fact_checker: RoleUser
 
 
 def sfe_role_user(name: str) -> RoleUser:
@@ -59,6 +60,7 @@ SFE_ROLE_USERS = RoleUsers(
     implementer=sfe_role_user("implementer"),
     quality_reviewer=sfe_role_user("quality-reviewer"),
     doc_reviewer=sfe_role_user("doc-reviewer"),
+    fact_checker=sfe_role_user("fact-checker"),
 )
 
 

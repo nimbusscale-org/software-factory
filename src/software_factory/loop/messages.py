@@ -79,7 +79,8 @@ def block_quote(text: str) -> str:
 
 @dataclass(frozen=True)
 class ReviewedWork:
-    """What a reviewer is told about the work it reviews, apart from its findings."""
+    """What a reviewer or the fact checker is told about the work, apart from the
+    findings."""
 
     # None when the work has no issue, such as a PR that closes no issue.
     issue_body: str | None
@@ -109,6 +110,28 @@ def reviewer_message(
         if earlier
         else "None."
     )
+    return (
+        f"{work_text(work)}\n\n"
+        "The findings from earlier rounds:\n\n"
+        f"<earlier_findings>\n{earlier_text}\n</earlier_findings>\n"
+    )
+
+
+def fact_checker_message(
+    work: ReviewedWork, findings: Sequence[NumberedFinding]
+) -> str:
+    """The message that starts the fact checker on `findings` (TR-50)."""
+    findings_text = "\n\n".join(finding_text(n, mark="") for n in findings)
+    return (
+        f"{work_text(work)}\n\n"
+        "The findings to check:\n\n"
+        f"<findings_to_check>\n{findings_text}\n</findings_to_check>\n"
+    )
+
+
+def work_text(work: ReviewedWork) -> str:
+    """The part of a message that gives the work's task issue and its acceptance test
+    files."""
     issue_text = "The change has no task issue."
     if work.issue_body is not None:
         # Tags, not headings, since the issue's body has headings of its own.
@@ -122,11 +145,7 @@ def reviewer_message(
             "\n\nThe acceptance test files:\n\n"
             f"<acceptance_test_files>\n{files_text}\n</acceptance_test_files>"
         )
-    return (
-        f"{issue_text}\n\n"
-        "The findings from earlier rounds:\n\n"
-        f"<earlier_findings>\n{earlier_text}\n</earlier_findings>\n"
-    )
+    return issue_text
 
 
 def earlier_mark(

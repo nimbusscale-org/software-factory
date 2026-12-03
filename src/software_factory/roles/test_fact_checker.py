@@ -6,13 +6,15 @@ import pytest
 from pydantic import ValidationError
 
 from software_factory.fake_role_users import FAKE_ROLE_USERS
-from software_factory.roles.definition import OPUS, RoleDefinition
+from software_factory.roles.definition import OPUS, RoleDefinition, role_options
 from software_factory.roles.fact_checker import (
     FACT_CHECKER,
     FactCheckerResult,
     aborts_job_for,
+    fact_checker,
 )
 from software_factory.roles.fake_agent_sdk import FakeQuery, result_message
+from software_factory.roles.fake_issue_tool import fake_issue_tool
 from software_factory.roles.run import RoleFailedError, RoleRunner
 
 if TYPE_CHECKING:
@@ -114,6 +116,19 @@ def test_settled_finding_takes_each_mark(mark: str) -> None:
 
     # FR-111.
     assert result.settled[0].mark == mark
+
+
+def test_web_fetch_is_refused_on_each_host_that_serves_prs_and_commits() -> None:
+    definition = fact_checker(["R1-1"], fake_issue_tool(()))
+
+    options = role_options(definition, Path("/work/check"), session_id=None)
+
+    # TR-50: not the project's PRs and commits through GitHub's API, nor a PR's
+    # patch. A `domain:` rule matches only the host it names.
+    assert "WebFetch(domain:api.github.com)" in options.disallowed_tools
+    assert (
+        "WebFetch(domain:patch-diff.githubusercontent.com)" in options.disallowed_tools
+    )
 
 
 @pytest.mark.parametrize("field", ["settled", "still_open"])

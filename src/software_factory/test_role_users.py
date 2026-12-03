@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from software_factory.roles.run import CLAUDE_CODE
+
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
@@ -20,7 +22,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 AS_ROLE = "/factory/tools/as-role.sh"
-ROLE_USERS = ("implementer", "quality-reviewer", "doc-reviewer")
+ROLE_USERS = ("implementer", "quality-reviewer", "doc-reviewer", "fact-checker")
 # Stands in for the GitHub token in the workflow's environment.
 PLANTED_VARIABLE = "FACTORY_TEST_PLANTED"
 
@@ -138,6 +140,35 @@ def test_a_role_cant_change_the_factory(role_user: str, existing: Path) -> None:
     assert not new_file.exists()
     assert changed.exit_code != 0
     assert mark not in existing.read_text()
+
+
+# Starts Claude Code with the planted token, as the Claude Code a role runs under, and
+# reads its command line and its environment while it runs. Its MCP server waits on its
+# input, so it runs without calling Claude until the input ends.
+READ_CLAUDE_CODES_ENVIRONMENT = (
+    'sleep 6 2>/dev/null | CLAUDE_CODE_OAUTH_TOKEN="$1" "$2" mcp serve'
+    ' >/dev/null 2>&1 & sleep 3; tr "\\0" " " < "/proc/$!/cmdline";'
+    ' cat "/proc/$!/environ"'
+)
+
+
+@pytest.mark.parametrize("role_user", ROLE_USERS)
+def test_a_roles_shell_cant_read_claude_codes_token(
+    role_user: str, planted: str
+) -> None:
+    switched = as_role(role_user, "id", "--user", "--name")
+    readable = as_role(role_user, "test", "-r", str(CLAUDE_CODE))
+    script = ("sh", "-c", READ_CLAUDE_CODES_ENVIRONMENT, "sh")
+    read = as_role(role_user, *script, planted, str(CLAUDE_CODE))
+
+    assert switched.output.strip() == role_user
+    # Claude Code was running when the shell read its environment.
+    assert f"{CLAUDE_CODE} mcp serve" in read.output
+    # TR-21, TR-22, TR-50: a role's shell can't read Claude Code's program, so it
+    # can't read Claude Code's environment, which holds its token.
+    assert readable.exit_code != 0
+    assert read.exit_code != 0
+    assert planted not in read.output
 
 
 @pytest.mark.parametrize("role_user", ROLE_USERS)
