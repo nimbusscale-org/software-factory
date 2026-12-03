@@ -1,4 +1,4 @@
-"""Tests of the board when the run's comment on its PR fails."""
+"""Tests of the board when a comment the run posts fails."""
 
 from typing import TYPE_CHECKING
 
@@ -15,6 +15,7 @@ from software_factory.loop.conftest import (
     services,
     start_run,
 )
+from software_factory.loop.run import RunEndedError
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
 
 if TYPE_CHECKING:
@@ -42,3 +43,21 @@ def test_failed_pr_comment_still_moves_the_issue(
 
     # FR-104, FR-29.
     assert board_status(github) == status
+
+
+def test_failed_issue_comment_as_the_run_ends_still_moves_the_issue(
+    remote: Path, tmp_path: Path
+) -> None:
+    roles = ScriptedQuery([implementer_turn({}, "Nothing")])
+    github = fake_github()
+    github.broken.add("AddComment")
+
+    with pytest.raises(RunEndedError) as ended:
+        start_run(services(github, roles, remote, tmp_path / "home"))
+
+    # FR-13.
+    assert board_status(github) == "Needs attention"
+    # FR-127.
+    message = str(ended.value)
+    assert "The comment on the issue couldn't be posted: " in message
+    assert "couldn't be moved" not in message
