@@ -81,6 +81,13 @@ the changes not yet committed, run `git diff HEAD`. For a range, such as `main..
 `git diff` on that range, as written. Review the whole target, not only the parts that changed
 since an earlier review.
 
+When the target is the changes not yet committed, also run `git diff HEAD~1 HEAD`. In a run's
+round after its first, the repo has two commits, and this shows the run's earlier work: the changes
+the implementer made before the target. Don't review the earlier work. It only tells you whether
+the change caused a problem you find, as the rubric's "From a label to a mark" says. Otherwise the
+repo has one commit, and git says `HEAD~1` is an unknown revision. Then there's no earlier work,
+and that's no reason to stop.
+
 Three forms of command need permission, so never write them: `@{upstream}` or `@{u}` next to `..`
 or `...`, commands grouped in parentheses, and shell variables such as `$?`.
 
@@ -535,6 +542,12 @@ Each finding the reviewer keeps gets a mark, from its label and from whether the
 problem. The change caused it when the problem is in a line the change adds or changes, or when the
 change makes an older problem worse or exposes it again. A problem in an unchanged line that the
 change only fails to fix was there before the change.
+
+In a run's round after its first, the change is the run's work from all its rounds, not only the
+diff this round reviews. So a problem in the run's earlier work, from before that diff, counts as
+caused by the change, even when that diff doesn't touch it. Only a problem that was there before
+the run's work was there before the change. What you review is still what
+your prompt says. The run's earlier work only decides whether the change caused a problem.
 
 | Label | The change caused it | It was there before |
 |---|---|---|

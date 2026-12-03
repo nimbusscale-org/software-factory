@@ -10,6 +10,7 @@ import pytest
 from software_factory.config import factory_config
 from software_factory.conftest import commit_file, run_git
 from software_factory.fake_role_users import FAKE_ROLE_USERS
+from software_factory.git.command import CommitId
 from software_factory.git.review_copy import ReviewDiff
 from software_factory.github.review_findings import NumberedFinding, ReviewerFinding
 from software_factory.loop.conftest import SeenReviewCopies
@@ -177,6 +178,28 @@ def test_check_copy_holds_the_code_before_the_diff_with_the_diff_added(
     changed = run_git("diff", "HEAD", "--name-only", cwd=kept)
     assert changed.split() == ["docs/blueprints/tiles.md"]
     assert (kept / "docs/blueprints/tiles.md").read_text() == "status: retired\n"
+
+
+def test_later_rounds_check_copy_shows_the_runs_earlier_work(tmp_path: Path) -> None:
+    repo, diff = project(tmp_path, PASSING_MAKEFILE)
+    earlier_work_start = run_git("rev-parse", f"{diff.start}~1", cwd=repo)
+    later = ReviewDiff(diff.start, diff.end, CommitId(earlier_work_start))
+    seen = SeenReviewCopies(tmp_path / "seen")
+    seen.folder.mkdir()
+    roles = ScriptedQuery(
+        [fact_checker_turn(["R2-1"], lambda cwd: seen.keep(cwd, "check"))]
+    )
+
+    check(roles, repo, later, ["R2-1"])
+
+    [kept] = seen.copies
+    # TD-63: the run's earlier work between its two commits, and the review diff not
+    # yet committed.
+    assert len(run_git("log", "--format=%H", cwd=kept).split()) == 2
+    earlier = run_git("diff", "HEAD~1", "HEAD", "--name-status", cwd=kept)
+    assert earlier == "A\tdocs/blueprints/tiles.md"
+    changed = run_git("diff", "HEAD", "--name-only", cwd=kept)
+    assert changed.split() == ["docs/blueprints/tiles.md"]
 
 
 def test_check_copy_holds_what_the_project_setup_builds(
