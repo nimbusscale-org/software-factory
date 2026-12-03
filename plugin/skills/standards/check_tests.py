@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Restates TR-62 for projects, which can't read the factory's specs.
+# Restates TR-62 and TR-63 for projects, which can't read the factory's specs.
 """Finds each of a project's tests that names no rule, as tests.md in this folder asks.
 
 Usage, from the repo root, with no arguments:
@@ -17,7 +17,9 @@ files such as test fixtures, which aren't the project's tests.
 A test is:
 
 - In Python, each function named test_... in a file named test_*.py or *_test.py, at
-  the top of the file or in a test class, much as pytest finds them.
+  the top of the file or in a test class. A test class is a class at the top of the
+  file, or in another test class, whose name starts with Test or that has a base other
+  than object.
 - In TypeScript, each it(...) or test(...) call whose first argument is a string, in a
   file named *.test.ts, *.test.tsx, *.spec.ts or *.spec.tsx. A modifier such as
   it.only(...), it.each(table)(...) or test.skipIf(slow)(...) still makes it a test.

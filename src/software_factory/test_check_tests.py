@@ -19,7 +19,7 @@ def test_deals_seven_tiles():
 
 
 def test_deals_to_each_player():
-    # FR-5.
+    # TR-62.
     assert helper() == 7
 
 
@@ -36,7 +36,7 @@ describe("deal", () => {
   });
 
   it("deals to each player", () => {
-    // FR-5.
+    // TR-62.
     expect(deal().length).toBe(7);
   });
 });
@@ -137,7 +137,7 @@ def test_passes_when_each_test_names_a_rule(tmp_path: Path) -> None:
     result = check_tests(
         tmp_path,
         {
-            "tests/test_tiles.py": "def test_deals():\n    # FR-5.\n    assert True\n",
+            "tests/test_tiles.py": "def test_deals():\n    # TR-62.\n    assert True\n",
             "tests/tiles.test.ts": (
                 'it("deals", () => {\n  // Bug: no tiles.\n  expect(1).toBe(1);\n});\n'
             ),
@@ -155,7 +155,7 @@ def test_leaves_out_the_paths_the_ignore_list_matches(tmp_path: Path) -> None:
         {
             "software-factory.toml": '[check_tests]\nignore = ["fixtures/"]\n',
             "fixtures/test_case.py": "def test_case():\n    assert True\n",
-            "tests/test_tiles.py": "def test_deals():\n    # FR-5.\n    assert True\n",
+            "tests/test_tiles.py": "def test_deals():\n    # TR-62.\n    assert True\n",
         },
     )
 

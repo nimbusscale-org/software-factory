@@ -137,6 +137,6 @@ def test_fails_on_a_python_file_it_cant_read(tmp_path: Path) -> None:
         tmp_path, {"test_tiles.py": "def test_deals():\n    x = (1,\n"}
     )
 
-    # TR-62: the tests in a file it can't read go unchecked, so the check fails.
+    # TR-63.
     assert result.returncode == 2
     assert "test_tiles.py" in result.stderr

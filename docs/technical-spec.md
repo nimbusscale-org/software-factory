@@ -819,12 +819,16 @@ running only the judges. The grader's wording keeps the summary readable after a
 
 **TR-62.** The test check script shall flag each test whose body has no rule comment, in each file
 that git doesn't ignore and that the project's `[check_tests] ignore` setting doesn't match. A test
-is a function named `test_...` in a Python file named `test_*.py` or `*_test.py`, or an `it(...)`
-or `test(...)` call in a TypeScript file named `*.test.ts`, `*.test.tsx`, `*.spec.ts` or
-`*.spec.tsx`. A rule comment is a comment, starting with `#` in Python or `//` in TypeScript, that
+is a function named `test_...` at the top of a Python file named `test_*.py` or `*_test.py`, or a
+method named `test_...` of a test class there, or an `it(...)` or `test(...)` call in a TypeScript
+file named `*.test.ts`, `*.test.tsx`, `*.spec.ts` or `*.spec.tsx`. A test class is a class at the
+top of the file, or in another test class, whose name starts with `Test` or that has a base other
+than `object`. A rule comment is a comment, starting with `#` in Python or `//` in TypeScript, that
 names an ID shaped like a spec item's or a spec section's, such as `FR-1` or `F-SEC-2`, whether or
 not the project's specs define it, or whose text after the marker starts with `Bug:`.
 
 *Accepted gap:* the script doesn't check where a rule comment sits in the test, or whether the rule
 it names is the one the asserts check. Only a reader of the test can judge those, so the reviewers
 check them.
+
+**TR-63.** When the test check script can't read a test file, the test check script shall fail.

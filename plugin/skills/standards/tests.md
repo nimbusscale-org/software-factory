@@ -1,4 +1,4 @@
-<!-- Restates TR-62 for projects, which can't read the factory's specs. -->
+<!-- Restates TR-62 and TR-63 for projects, which can't read the factory's specs. -->
 
 # Tests
 
