@@ -1,4 +1,4 @@
-"""The review command (FR-47).
+"""The review command (FR-47, FR-170).
 
 It runs only in an SFE, which `tools/run-sfe.sh --review` starts with the command's
 arguments.
@@ -18,6 +18,7 @@ from software_factory.loop.command import (
     RUN_FOLDER,
     workflow_github_token,
 )
+from software_factory.loop.reviewers import REVIEWERS
 from software_factory.loop.run import github_remote
 from software_factory.review.review import (
     ReviewEndedError,
@@ -34,6 +35,13 @@ def parse_request(argv: list[str] | None = None) -> ReviewRequest:
     )
     parser.add_argument("repo", help="the project's repo, owner/name")
     parser.add_argument("pull_request", type=int, help="the PR's number")
+    # The names the evals give the reviewers, so one name picks a reviewer in both.
+    reviewers = {r.name.replace(" ", "-"): r.name for r in REVIEWERS}
+    parser.add_argument(
+        "--reviewer",
+        choices=reviewers,
+        help="run only this reviewer, in place of each reviewer",
+    )
     args = parser.parse_args(argv)
     repo_text: str = args.repo
     try:
@@ -41,7 +49,12 @@ def parse_request(argv: list[str] | None = None) -> ReviewRequest:
     except ValueError as error:
         parser.error(str(error))
     number: int = args.pull_request
-    return ReviewRequest(repo=repo, pull_request_number=number)
+    reviewer: str | None = args.reviewer
+    return ReviewRequest(
+        repo=repo,
+        pull_request_number=number,
+        reviewer=None if reviewer is None else reviewers[reviewer],
+    )
 
 
 def from_environment(name: str) -> str:

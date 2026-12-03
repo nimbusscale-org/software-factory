@@ -18,7 +18,7 @@ from software_factory.roles.quality_reviewer import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Awaitable, Callable, Sequence
     from pathlib import Path
 
     from software_factory.config import TurnCaps
@@ -107,9 +107,9 @@ REVIEWERS = (
 )
 
 
-def reviewer_names() -> str:
-    """Every reviewer's name, joined into one phrase for a sentence."""
-    names = [f"the {reviewer.name}" for reviewer in REVIEWERS]
+def reviewer_names(reviewers: Sequence[Reviewer]) -> str:
+    """The reviewers' names, joined into one phrase for a sentence."""
+    names = [f"the {reviewer.name}" for reviewer in reviewers]
     if len(names) == 1:
         return names[0]
     return f"{', '.join(names[:-1])} and {names[-1]}"
@@ -117,14 +117,15 @@ def reviewer_names() -> str:
 
 async def run_reviewers[KeptT](
     review_context: ReviewContext,
+    reviewers: Sequence[Reviewer],
     message: Callable[[str], str],
     keep: Callable[[list[Review]], KeptT],
 ) -> KeptT:
-    """Runs every reviewer on the review diff, each in a review copy of its own (TD-23).
+    """Runs the reviewers on the review diff, each in a review copy of its own (TD-23).
 
     `message` gives the message that starts the reviewer it's given the name of. Each
     reviewer starts in a new session (TR-6). Hands each review that ended to `keep`,
-    in the order of REVIEWERS, and hands back what `keep` hands back.
+    in the order of `reviewers`, and hands back what `keep` hands back.
     """
     ended: dict[str, Review] = {}
     # The reviewers run at the same time (TD-22). When one reviewer's job aborts, which
@@ -132,7 +133,7 @@ async def run_reviewers[KeptT](
     # the other reviewers, since their work can't be used.
     try:
         async with asyncio.TaskGroup() as group:
-            for reviewer in REVIEWERS:
+            for reviewer in reviewers:
                 group.create_task(
                     review_in_copy(review_context, reviewer, message, ended)
                 )
@@ -141,19 +142,19 @@ async def run_reviewers[KeptT](
         # it.
         error = group_error.exceptions[0]
     else:
-        return keep(in_order(ended))
+        return keep(in_order(reviewers, ended))
     # A review that ended before another reviewer's job aborted is kept too, so the
     # run folder still holds it (FR-63).
-    keep(in_order(ended))
+    keep(in_order(reviewers, ended))
     # Raised outside the except block, since a raise in it needs a `from`, which would
     # replace the error's own cause.
     raise error
 
 
-def in_order(ended: dict[str, Review]) -> list[Review]:
-    # In the order of REVIEWERS, not the order the reviewers end in, so a round's
+def in_order(reviewers: Sequence[Reviewer], ended: dict[str, Review]) -> list[Review]:
+    # In the order of `reviewers`, not the order the reviewers end in, so a round's
     # finding IDs (TD-12) don't depend on which reviewer finished first.
-    return [ended[r.name] for r in REVIEWERS if r.name in ended]
+    return [ended[r.name] for r in reviewers if r.name in ended]
 
 
 async def review_in_copy(

@@ -25,7 +25,12 @@ from software_factory.loop.messages import (
     reviewer_message,
 )
 from software_factory.loop.review_list import add_entry, check_entry, review_entry
-from software_factory.loop.reviewers import ReviewContext, reviewer_names, run_reviewers
+from software_factory.loop.reviewers import (
+    REVIEWERS,
+    ReviewContext,
+    reviewer_names,
+    run_reviewers,
+)
 from software_factory.roles.implementer import implementer
 
 if TYPE_CHECKING:
@@ -156,7 +161,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         declined=kept.declined,
         findings=kept.counted(),
         given=frozenset(kept.given),
-        reviewers=reviewer_names(),
+        reviewers=reviewer_names(REVIEWERS),
         passed_before=passed_before,
         changed_acceptance_files=None if taken is None else taken.changed_files(),
     )
@@ -274,6 +279,7 @@ async def review(
         )
         findings = await run_reviewers(
             review_context,
+            REVIEWERS,
             message,
             lambda reviews: keep_reviews(context.review_list, round_number, reviews),
         )

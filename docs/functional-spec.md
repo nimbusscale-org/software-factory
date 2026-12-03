@@ -702,11 +702,17 @@ review found.
 
 ## F-SEC-7. Reviewing a PR outside a run
 
-**FR-47.** When the review command is called with a project's repo and a PR's number, the review
-command shall review the PR's work with each reviewer.
+**FR-47.** When the review command is called with a project's repo and a PR's number, and no
+reviewer, the review command shall review the PR's work with each reviewer.
 
 *Why:* work done outside the factory, such as in the owner's own session, then gets the same review
 as a run's work.
+
+**FR-170.** When the review command is called with a project's repo, a PR's number and a reviewer,
+the review command shall review the PR's work with only that reviewer.
+
+*Why:* it checks one reviewer's behavior on a real PR without paying for the other reviewers'
+reviews.
 
 **FR-168.** While the review command runs, the doc reviewer shall follow FR-167 with the issue the
 PR closes in place of the run's issue, and as for an issue with no parent issue when the PR closes
