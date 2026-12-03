@@ -103,9 +103,9 @@ yours. `run-sfe.sh` refuses an image built by another user.
 
 ## Checks on a PR
 
-GitHub Actions runs `make check` on every PR. When the PR changes a file the SFE's image or a run
-uses, such as in `src/`, `plugin/` or `tools/`, it also builds the image and runs
-`tools/test-in-sfe.sh` on Haiku. The Claude Code token comes from the repo secret
+GitHub Actions runs `make check` and the doc check on every PR. When the PR changes a file the
+SFE's image or a run uses, such as in `src/`, `plugin/` or `tools/`, it also builds the image and
+runs `tools/test-in-sfe.sh` on Haiku. The Claude Code token comes from the repo secret
 `FACTORY_CLAUDE_CODE_OAUTH_TOKEN`. The workflow is `.github/workflows/checks.yml`.
 
 ## A project's settings

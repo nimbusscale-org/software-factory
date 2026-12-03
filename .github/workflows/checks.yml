@@ -1,4 +1,5 @@
-# The checks a PR passes before it merges: make check, and the tests that call Claude.
+# The checks a PR passes before it merges: make check, the doc check, and the tests that call
+# Claude.
 name: Checks
 
 on:
@@ -18,6 +19,27 @@ jobs:
           version: "0.9.21"
       - run: make setup
       - run: make check
+
+  # Its own job, not part of make check, since a run's check step runs make check next to the doc
+  # check (FR-162), and would then run the doc check twice.
+  doc-check:
+    runs-on: ubuntu-latest
+    steps:
+      # The merge commit and its first parent, the base branch, so the doc check can diff them.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      # A SIGNAL line is only worth a look, so only a RULE line fails the job, as in a run's check
+      # step (FR-166). pipefail, so a run of the script that fails fails the job too.
+      - name: Run the doc check
+        run: |
+          set -o pipefail
+          python3 plugin/skills/standards/check_docs.py docs HEAD^1 | tee "$RUNNER_TEMP/doc-check.txt"
+          if grep -q '^RULE ' "$RUNNER_TEMP/doc-check.txt"; then
+            echo "::error::The doc check printed RULE lines, above, each a broken rule."
+            exit 1
+          fi
 
   claude-tests:
     runs-on: ubuntu-latest
