@@ -67,11 +67,9 @@ An eval case is a folder `cases/<case>/`. It holds:
       reviewer's result schema, or has an `id` that isn't a run's finding ID, that another finding
       to check has, or that's from another round.
     - `issues`: for the fact checker, each issue its issue tool hands back, in place of the
-      project's issues on GitHub (TD-61). Each has the fields the issue tool gives: `number`,
-      `state` (`OPEN` or `CLOSED`), `title`, `body`, `comments`, each with `author` and `body`,
-      `parent`, and `sub_issues`. A parent or a sub-issue has `repo`, as owner/name, `number`,
-      `title` and `state`. The issue tool answers that the repo has no such issue for any other
-      number.
+      project's issues on GitHub (TD-61). Each has the fields of `IssueDetails`, the issue
+      tool's answer, in `src/software_factory/github/issue_details.py`. The issue tool answers
+      that the repo has no such issue for any other number.
 
     For example:
 

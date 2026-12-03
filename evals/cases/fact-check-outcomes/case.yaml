@@ -18,6 +18,7 @@ tags: []
 default: role
 role:
   name: fact-checker
+  runs: 1
   findings_to_check:
     - id: R1-1
       reviewer: quality-reviewer
