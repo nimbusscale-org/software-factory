@@ -20,6 +20,16 @@ if TYPE_CHECKING:
     from software_factory.roles.workflow_tool import WorkflowTool
 
 
+def findings_to_fact_check(
+    findings: Sequence[NumberedFinding],
+) -> list[NumberedFinding]:
+    """Meets FR-110. V1 is the review rubric's label for a finding that turns on a
+    fact outside the repo."""
+    return [
+        n for n in findings if n.finding.mark == "to_check" and n.finding.label == "V1"
+    ]
+
+
 async def run_fact_checker(
     review_context: ReviewContext,
     work: ReviewedWork,
