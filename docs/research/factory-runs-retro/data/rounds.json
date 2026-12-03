@@ -1,0 +1,550 @@
+[
+ {
+  "run_folder": "20261202T193423Z-nimbusscale-org-software-factory-285",
+  "issue": "285",
+  "build": {
+   "replies": 48,
+   "num_turns": 80,
+   "cost": 2.61
+  },
+  "rounds": [
+   {
+    "reviews": {
+     "quality reviewer": 13,
+     "doc reviewer": 13
+    },
+    "review_cost": 1.5,
+    "fix": {
+     "replies": 16,
+     "cost": 0.88
+    },
+    "cost": 2.38
+   },
+   {
+    "reviews": {
+     "quality reviewer": 10,
+     "doc reviewer": 11
+    },
+    "review_cost": 1.23,
+    "fix": {
+     "replies": 13,
+     "cost": 0.76
+    },
+    "cost": 1.99
+   }
+  ],
+  "total": 6.98
+ },
+ {
+  "run_folder": "20261202T203122Z-nimbusscale-org-software-factory-204",
+  "issue": "204",
+  "build": {
+   "replies": 28,
+   "num_turns": 39,
+   "cost": 1.31
+  },
+  "rounds": [
+   {
+    "reviews": {
+     "doc reviewer": 6,
+     "quality reviewer": 17
+    },
+    "review_cost": 0.83,
+    "cost": 0.83
+   }
+  ],
+  "total": 2.14
+ },
+ {
+  "run_folder": "20261202T203122Z-nimbusscale-org-software-factory-281",
+  "issue": "281",
+  "build": {
+   "replies": 12,
+   "num_turns": 25,
+   "cost": 0.83
+  },
+  "rounds": [
+   {
+    "reviews": {
+     "quality reviewer": 11,
+     "doc reviewer": 9
+    },
+    "review_cost": 0.98,
+    "fix": {
+     "replies": 4,
+     "cost": 0.14
+    },
+    "cost": 1.12
+   },
+   {
+    "reviews": {
+     "quality reviewer": 6,
+     "doc reviewer": 6
+    },
+    "review_cost": 0.53,
+    "cost": 0.53
+   }
+  ],
+  "total": 2.48
+ },
+ {
+  "run_folder": "20261202T203122Z-nimbusscale-org-software-factory-283",
+  "issue": "283",
+  "build": {
+   "replies": 60,
+   "num_turns": 102,
+   "cost": 3.92
+  },
+  "rounds": [
+   {
+    "reviews": {
+     "quality reviewer": 11,
+     "doc reviewer": 12
+    },
+    "review_cost": 1.81,
+    "fix": {
+     "replies": 13,
+     "cost": 1.04
+    },
+    "cost": 2.85
+   },
+   {
+    "reviews": {
+     "quality reviewer": 10,
+     "doc reviewer": 9
+    },
+    "review_cost": 1.49,
+    "fix": {
+     "replies": 8,
+     "cost": 0.69
+    },
+    "cost": 2.18
+   }
+  ],
+  "total": 8.95
+ },
+ {
+  "run_folder": "20261202T210210Z-nimbusscale-org-software-factory-283",
+  "issue": "283",
+  "build": {
+   "replies": 43,
+   "num_turns": 54,
+   "cost": 2.4
+  },
+  "rounds": [
+   {
+    "reviews": {
+     "quality reviewer": 8,
+     "doc reviewer": 18
+    },
+    "review_cost": 1.96,
+    "fix": {
+     "replies": 6,
+     "cost": 0.4
+    },
+    "cost": 2.36
+   },
+   {
+    "reviews": {
+     "quality reviewer": 14,
+     "doc reviewer": 10
+    },
+    "review_cost": 1.61,
+    "fix": {
+     "replies": 7,
+     "cost": 0.45
+    },
+    "cost": 2.06
+   }
+  ],
+  "total": 6.82
+ },
+ {
+  "run_folder": "20261202T234603Z-nimbusscale-org-software-factory-299",
+  "issue": "299",
+  "build": {
+   "replies": 72,
+   "num_turns": 119,
+   "cost": 4.8
+  },
+  "rounds": [
+   {
+    "reviews": {
+     "quality reviewer": 18,
+     "doc reviewer": 12
+    },
+    "review_cost": 2.18,
+    "fix": {
+     "replies": 7,
+     "cost": 0.56
+    },
+    "cost": 2.74
+   },
+   {
+    "reviews": {
+     "doc reviewer": 9,
+     "quality reviewer": 8
+    },
+    "review_cost": 0.97,
+    "cost": 0.97
+   }
+  ],
+  "total": 8.51
+ },
+ {
+  "run_folder": "20261202T234605Z-nimbusscale-org-software-factory-300",
+  "issue": "300",
+  "build": {
+   "replies": 53,
+   "num_turns": 93,
+   "cost": 3.89
+  },
+  "rounds": [
+   {
+    "reviews": {
+     "quality reviewer": 19,
+     "doc reviewer": 11
+    },
+    "review_cost": 1.94,
+    "fix": {
+     "replies": 16,
+     "cost": 1.16
+    },
+    "cost": 3.1
+   },
+   {
+    "reviews": {
+     "quality reviewer": 10,
+     "doc reviewer": 10
+    },
+    "review_cost": 1.32,
+    "fix": {
+     "replies": 5,
+     "cost": 0.49
+    },
+    "cost": 1.81
+   }
+  ],
+  "total": 8.8
+ },
+ {
+  "run_folder": "20261202T234608Z-nimbusscale-org-software-factory-305",
+  "issue": "305",
+  "build": {
+   "replies": 31,
+   "num_turns": 52,
+   "cost": 1.63
+  },
+  "rounds": [
+   {
+    "reviews": {
+     "doc reviewer": 9,
+     "quality reviewer": 13
+    },
+    "review_cost": 1.02,
+    "fix": {
+     "replies": 3,
+     "cost": 0.15
+    },
+    "cost": 1.17
+   },
+   {
+    "reviews": {
+     "doc reviewer": 5,
+     "quality reviewer": 6
+    },
+    "review_cost": 0.37,
+    "cost": 0.37
+   }
+  ],
+  "total": 3.17
+ },
+ {
+  "run_folder": "20261203T020049Z-nimbusscale-org-software-factory-301",
+  "issue": "301",
+  "build": {
+   "replies": 69,
+   "num_turns": 124,
+   "cost": 5.22
+  },
+  "rounds": [
+   {
+    "reviews": {
+     "doc reviewer": 18,
+     "quality reviewer": 48
+    },
+    "review_cost": 4.01,
+    "fix": {
+     "replies": 4,
+     "cost": 0.33
+    },
+    "cost": 4.34
+   },
+   {
+    "reviews": {
+     "doc reviewer": 9,
+     "quality reviewer": 25
+    },
+    "review_cost": 1.47,
+    "fix": {
+     "replies": 2,
+     "cost": 0.2
+    },
+    "cost": 1.67
+   }
+  ],
+  "total": 11.23
+ },
+ {
+  "run_folder": "20261203T023539Z-nimbusscale-org-software-factory-302",
+  "issue": "302",
+  "build": {
+   "replies": 50,
+   "num_turns": 91,
+   "cost": 2.92
+  },
+  "rounds": [
+   {
+    "reviews": {
+     "quality reviewer": 17,
+     "doc reviewer": 13
+    },
+    "review_cost": 1.62,
+    "fix": {
+     "replies": 3,
+     "cost": 0.25
+    },
+    "cost": 1.87
+   },
+   {
+    "reviews": {
+     "doc reviewer": 4,
+     "quality reviewer": 5
+    },
+    "review_cost": 0.44,
+    "cost": 0.44
+   }
+  ],
+  "total": 5.23
+ },
+ {
+  "run_folder": "20261203T023539Z-nimbusscale-org-software-factory-303",
+  "issue": "303",
+  "build": {
+   "replies": 47,
+   "num_turns": 80,
+   "cost": 2.5
+  },
+  "rounds": [
+   {
+    "reviews": {
+     "doc reviewer": 11,
+     "quality reviewer": 23
+    },
+    "review_cost": 1.77,
+    "fix": {
+     "replies": 4,
+     "cost": 0.21
+    },
+    "cost": 1.98
+   },
+   {
+    "reviews": {
+     "quality reviewer": 8,
+     "doc reviewer": 8
+    },
+    "review_cost": 0.8,
+    "cost": 0.8
+   }
+  ],
+  "total": 5.28
+ },
+ {
+  "run_folder": "20261203T023539Z-nimbusscale-org-software-factory-304",
+  "issue": "304",
+  "build": {
+   "replies": 63,
+   "num_turns": 106,
+   "cost": 4.11
+  },
+  "rounds": [
+   {
+    "reviews": {
+     "doc reviewer": 19,
+     "quality reviewer": 23
+    },
+    "review_cost": 2.38,
+    "cost": 2.38
+   }
+  ],
+  "total": 6.49
+ },
+ {
+  "run_folder": "20261203T032801Z-nimbusscale-org-software-factory-318",
+  "issue": "318",
+  "build": {
+   "replies": 48,
+   "num_turns": 81,
+   "cost": 2.51
+  },
+  "rounds": [
+   {
+    "reviews": {
+     "quality reviewer": 9,
+     "doc reviewer": 14
+    },
+    "review_cost": 1.66,
+    "fix": {
+     "replies": 18,
+     "cost": 0.94
+    },
+    "cost": 2.6
+   },
+   {
+    "reviews": {
+     "quality reviewer": 12,
+     "doc reviewer": 18
+    },
+    "review_cost": 1.62,
+    "fix": {
+     "replies": 2,
+     "cost": 0.18
+    },
+    "cost": 1.8
+   }
+  ],
+  "total": 6.91
+ },
+ {
+  "run_folder": "20261203T032806Z-nimbusscale-org-software-factory-319",
+  "issue": "319",
+  "build": {
+   "replies": 34,
+   "num_turns": 61,
+   "cost": 1.74
+  },
+  "rounds": [
+   {
+    "reviews": {
+     "quality reviewer": 13,
+     "doc reviewer": 13
+    },
+    "review_cost": 1.5,
+    "fix": {
+     "replies": 3,
+     "cost": 0.18
+    },
+    "cost": 1.68
+   },
+   {
+    "reviews": {
+     "quality reviewer": 6,
+     "doc reviewer": 7
+    },
+    "review_cost": 0.75,
+    "cost": 0.75
+   }
+  ],
+  "total": 4.17
+ },
+ {
+  "run_folder": "20261203T134159Z-nimbusscale-org-software-factory-323",
+  "issue": "323",
+  "build": {
+   "replies": 29,
+   "num_turns": 37,
+   "cost": 1.09
+  },
+  "rounds": [
+   {
+    "reviews": {
+     "doc reviewer": 7,
+     "quality reviewer": 19
+    },
+    "review_cost": 1.52,
+    "fix": {
+     "replies": 4,
+     "cost": 0.15
+    },
+    "cost": 1.67
+   },
+   {
+    "reviews": {
+     "doc reviewer": 5,
+     "quality reviewer": 5
+    },
+    "review_cost": 0.44,
+    "cost": 0.44
+   }
+  ],
+  "total": 3.2
+ },
+ {
+  "run_folder": "20261203T140047Z-nimbusscale-org-software-factory-326",
+  "issue": "326",
+  "build": {
+   "replies": 48,
+   "num_turns": 89,
+   "cost": 2.47
+  },
+  "rounds": [
+   {
+    "reviews": {
+     "quality reviewer": 17,
+     "doc reviewer": 10
+    },
+    "review_cost": 1.54,
+    "fix": {
+     "replies": 4,
+     "cost": 0.27
+    },
+    "cost": 1.81
+   },
+   {
+    "reviews": {
+     "doc reviewer": 7,
+     "quality reviewer": 10
+    },
+    "review_cost": 0.8,
+    "cost": 0.8
+   }
+  ],
+  "total": 5.08
+ },
+ {
+  "run_folder": "20261203T155409Z-nimbusscale-org-software-factory-331",
+  "issue": "331",
+  "build": {
+   "replies": 47,
+   "num_turns": 96,
+   "cost": 3.09
+  },
+  "rounds": [
+   {
+    "reviews": {
+     "quality reviewer": 9,
+     "doc reviewer": 12
+    },
+    "review_cost": 2.02,
+    "fix": {
+     "replies": 4,
+     "cost": 0.23
+    },
+    "cost": 2.25
+   },
+   {
+    "reviews": {
+     "quality reviewer": 7,
+     "doc reviewer": 8
+    },
+    "review_cost": 0.81,
+    "fix": {
+     "replies": 2,
+     "cost": 0.16
+    },
+    "cost": 0.97
+   }
+  ],
+  "total": 6.31
+ }
+]
