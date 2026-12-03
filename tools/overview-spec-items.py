@@ -17,8 +17,8 @@ SPECS = (
     ("docs/functional-spec.md", "Functional spec"),
     ("docs/technical-spec.md", "Technical spec"),
 )
-ITEM_START = re.compile(r"^\*\*((?:FR|TR|TD|AD|CS)-\d+)\.\*\*\s*(.*)$")
-ITEM_ID = re.compile(r"\b(?:FR|TR|TD|AD|CS)-\d+\b")
+ITEM_START = re.compile(r"^\*\*((?:FR|TR|TD|AD|CS)-\d+(?:-\d+)?)\.\*\*\s*(.*)$")
+ITEM_ID = re.compile(r"\b(?:FR|TR|TD|AD|CS)-\d+(?:-\d+)?\b")
 BLOCK = re.compile(
     r'(<script id="spec-items" type="application/json">)(.*?)(</script>)', re.DOTALL
 )

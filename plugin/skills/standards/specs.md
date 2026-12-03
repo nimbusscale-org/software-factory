@@ -249,8 +249,15 @@ whole system again anyway. "Worker. The part of the app that runs tasks (AD-2)" 
 
 ### IDs
 
-- **Item IDs** are a prefix and a plain number, such as `FR-42`, `TR-7`, `AD-2`, `TD-3` or
-  `CS-5`. The number says nothing about where the item sits, so it never goes stale when the item
+- **Item IDs** have one of two forms. Each starts with a prefix, such as `FR`, `TR`, `AD`, `TD`
+  or `CS`.
+  - **The plain form** is the prefix and a plain number, such as `FR-42` or `TD-3`. The items
+    written in this form keep their IDs.
+  - **The issue form** is the prefix, the number of the issue the item was added for, and a count
+    within that issue, such as `FR-346-1`. Every new item gets an ID in this form, as "The fact is
+    written down once" in `changing-items.md` says.
+
+  Neither form says anything about where the item sits, so an ID never goes stale when the item
   moves. Don't put a topic in an ID, such as `TD-API-4`. It goes wrong the day the item moves to
   another section.
 - **Section IDs** have a different shape, so they can't be mistaken for item IDs: `F-SEC-3` in the
