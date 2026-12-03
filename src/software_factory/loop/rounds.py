@@ -61,7 +61,7 @@ class RunContext:
     # The acceptance test files, once the run has committed them, or None when the
     # issue has none.
     taken: TakenTests | None
-    # The fact checker's issue tool, which reads the project's issues (TD-60).
+    # Given to the fact checker.
     issue_tool: WorkflowTool
 
 
