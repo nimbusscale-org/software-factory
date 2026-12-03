@@ -141,10 +141,38 @@ def test_reads_an_issue_through_github() -> None:
         comments=[
             IssueComment(author=COMMENT_AUTHOR, body="Use the issue's number only.")
         ],
-        comments_left_out=0,
-        parent=IssueLink(number=5, title="The fact checker", state="OPEN"),
-        sub_issues=[IssueLink(number=8, title="The fake", state="CLOSED")],
+        parent=IssueLink(
+            repo=str(REPO), number=5, title="The fact checker", state="OPEN"
+        ),
+        sub_issues=[
+            IssueLink(repo=str(REPO), number=8, title="The fake", state="CLOSED")
+        ],
     )
+
+
+def test_reads_every_comment_past_the_first_page() -> None:
+    github = github_with_issues()
+    bodies = [f"Comment {n}." for n in range(1, 251)]
+    github.comments["I_7"] = bodies
+    tool = github_issue_tool(github, REPO)
+
+    issue = IssueDetails.model_validate_json(call(tool, 7).text)
+
+    # TD-60: the issue tool hands back all of an issue's comments, such as a decision
+    # in the newest one.
+    assert [comment.body for comment in issue.comments] == bodies
+    assert github.operations == ["ReadIssueDetails"] * 3
+
+
+def test_number_written_with_a_fraction_of_zero_reads_the_issue() -> None:
+    tool = github_issue_tool(github_with_issues(), REPO)
+
+    answer = call(tool, 7.0)
+
+    # Bug: a number the tool's JSON Schema allows, such as 7.0, failed the check of
+    # the tool's input, which aborted the role's job.
+    assert IssueDetails.model_validate_json(answer.text).number == 7
+    assert tool.failures == []
 
 
 def test_issue_the_repo_doesnt_have_is_an_answer() -> None:
@@ -164,7 +192,6 @@ def test_fake_hands_back_the_issues_it_was_given() -> None:
         title="Done",
         body="",
         comments=[],
-        comments_left_out=0,
         parent=None,
         sub_issues=[],
     )
@@ -223,7 +250,10 @@ def run_checker(github: FakeGitHub, number: int) -> CheckResult:
 
 
 def test_role_that_read_an_issue_hands_back_its_result() -> None:
-    assert run_checker(github_with_issues(), 7) == CheckResult(status="done")
+    result = run_checker(github_with_issues(), 7)
+
+    # TR-33: a reply that fits its schema leaves the job to go on.
+    assert result == CheckResult(status="done")
 
 
 def test_reply_that_doesnt_fit_its_schema_aborts_the_job() -> None:

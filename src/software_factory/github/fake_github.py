@@ -18,8 +18,9 @@ if TYPE_CHECKING:
 
 REPO = Repo(owner="example-org", name="example-repo")
 
-# The account each comment on an issue is from.
 COMMENT_AUTHOR = "example-owner"
+
+COMMENT_PAGE_SIZE = 100
 
 type Handler = Callable[[Mapping[str, JsonValue]], JsonValue]
 
@@ -143,10 +144,19 @@ class FakeGitHub:
         issue = next((i for i in self.issues if i.number == number), None)
         if issue is None:
             raise no_such_issue(number)
+        # The fake's cursor is the place of the first comment after a page.
+        after = variables["after"]
+        start = 0 if after is None else int(text(variables, "after"))
+        bodies = self.comments.get(issue.id, [])
+        end = start + COMMENT_PAGE_SIZE
         comments: list[JsonValue] = [
             {"author": {"login": COMMENT_AUTHOR}, "body": body}
-            for body in self.comments.get(issue.id, [])
+            for body in bodies[start:end]
         ]
+        page_info: dict[str, JsonValue] = {
+            "hasNextPage": end < len(bodies),
+            "endCursor": str(end) if comments else None,
+        }
         parent = None if issue.parent is None else self.issue(issue.parent)
         sub_issues = [i for i in self.issues if i.parent == number]
         node: dict[str, JsonValue] = {
@@ -154,7 +164,7 @@ class FakeGitHub:
             "title": issue.title,
             "body": issue.body,
             "state": issue.state,
-            "comments": {"totalCount": len(comments), "nodes": comments},
+            "comments": {"pageInfo": page_info, "nodes": comments},
             "parent": None if parent is None else issue_link(parent),
             "subIssues": {"nodes": [issue_link(i) for i in sub_issues]},
         }
@@ -238,10 +248,8 @@ class FakeGitHub:
 
 
 def no_such_issue(number: int) -> GitHubError:
-    """What the GitHub CLI raises when the repo has no issue `number`.
-
-    It fails on the error GitHub sends with the reply, and still prints the reply.
-    """
+    """The error `gh_graphql` raises when the repo has no issue `number`, with GitHub's
+    reply."""
     error = f"Could not resolve to an Issue with the number of {number}."
     errors: list[JsonValue] = [
         {"type": "NOT_FOUND", "path": ["repository", "issue"], "message": error}
@@ -252,7 +260,12 @@ def no_such_issue(number: int) -> GitHubError:
 
 
 def issue_link(issue: FakeIssue) -> JsonValue:
-    return {"number": issue.number, "title": issue.title, "state": issue.state}
+    return {
+        "number": issue.number,
+        "title": issue.title,
+        "state": issue.state,
+        "repository": {"nameWithOwner": str(REPO)},
+    }
 
 
 def json_options(board: FakeBoard) -> list[JsonValue]:

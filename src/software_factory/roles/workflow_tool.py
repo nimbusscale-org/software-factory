@@ -21,10 +21,12 @@ type Arguments = Mapping[str, object]
 class ToolInput(BaseModel):
     """A workflow tool's input schema.
 
-    Strict, so the check refuses what the JSON Schema the role gets refuses.
+    Not strict, since the Agent SDK checks the input against the JSON Schema first,
+    and that schema allows a whole number written as 7.0, which a strict check
+    refuses.
     """
 
-    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True)
 
 
 @dataclass(frozen=True)
@@ -34,8 +36,7 @@ class WorkflowTool:
     input_schema: dict[str, JsonValue]
     # Hands back the tool's answer, as text for the role.
     call: Callable[[Arguments], Awaitable[str]]
-    # Each error a call raised. Any one aborts the role's job, since the role then
-    # can't do the part of its task the tool is for.
+    # Each error a call raised, kept so the role's job can abort on it (TR-31).
     failures: list[Exception] = field(default_factory=list, compare=False)
 
     @property

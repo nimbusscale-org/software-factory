@@ -14,9 +14,10 @@ ISSUE_TOOL = "read_issue"
 
 ISSUE_TOOL_DESCRIPTION = (
     "Reads one issue in the project's repo, by its number. Hands back the issue's"
-    " state, title, body and comments, its parent issue, and its sub-issues. A parent"
-    " or sub-issue is given by its number, title and state, so read it with another"
-    " call when you need more."
+    " state, title, body and all its comments, its parent issue, and its sub-issues."
+    " A parent or sub-issue is given by its repo, as owner/name, and its number, title"
+    " and state. When it's in the project's repo, read it with another call when you"
+    " need more. This tool can't read an issue in another repo."
 )
 
 

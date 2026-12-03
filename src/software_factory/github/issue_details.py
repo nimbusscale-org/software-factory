@@ -11,13 +11,20 @@ if TYPE_CHECKING:
 
 # GitHub allows at most 100 sub-issues on an issue, so one page holds them all.
 READ_ISSUE_DETAILS = """
-query ReadIssueDetails($owner: String!, $name: String!, $number: Int!) {
+query ReadIssueDetails(
+  $owner: String!, $name: String!, $number: Int!, $after: String
+) {
   repository(owner: $owner, name: $name) {
     issue(number: $number) {
       number title body state
-      comments(first: 100) { totalCount nodes { author { login } body } }
-      parent { number title state }
-      subIssues(first: 100) { nodes { number title state } }
+      comments(first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes { author { login } body }
+      }
+      parent { number title state repository { nameWithOwner } }
+      subIssues(first: 100) {
+        nodes { number title state repository { nameWithOwner } }
+      }
     }
   }
 }
@@ -31,8 +38,8 @@ class Details(BaseModel):
 
 
 class IssueLink(Details):
-    """A parent or sub-issue, which the issue tool reads with a call of its own."""
-
+    # As owner/name, since GitHub lets a parent or sub-issue be in another repo.
+    repo: str
     number: int
     title: str
     state: IssueState
@@ -50,16 +57,19 @@ class IssueDetails(Details):
     title: str
     body: str
     comments: list[IssueComment]
-    # How many comments came after the first 100, which `comments` leaves out.
-    comments_left_out: int
     parent: IssueLink | None
     sub_issues: list[IssueLink]
+
+
+class RepositoryNode(Reply):
+    name_with_owner: str
 
 
 class LinkedIssueNode(Reply):
     number: int
     title: str
     state: IssueState
+    repository: RepositoryNode
 
 
 class AuthorNode(Reply):
@@ -71,8 +81,13 @@ class CommentNode(Reply):
     body: str
 
 
+class PageInfo(Reply):
+    has_next_page: bool
+    end_cursor: str | None
+
+
 class CommentPage(Reply):
-    total_count: int
+    page_info: PageInfo
     nodes: list[CommentNode]
 
 
@@ -110,11 +125,33 @@ class ErrorReply(Reply):
 async def read_issue_details(
     graphql: GraphQL, repo: Repo, number: int
 ) -> IssueDetails | None:
-    """The issue whose number is `number` in `repo`, or None when the repo has none."""
+    """The issue whose number is `number` in `repo`, with all its comments, or None
+    when the repo has none."""
+    node = await read_page(graphql, repo, number, after=None)
+    if node is None:
+        return None
+    first = node
+    comments = list(node.comments.nodes)
+    while node.comments.page_info.has_next_page:
+        cursor = node.comments.page_info.end_cursor
+        if cursor is None:
+            message = "A reply from GitHub has more comments to read, but no cursor."
+            raise GitHubError(message)
+        node = await read_page(graphql, repo, number, after=cursor)
+        if node is None:
+            return None
+        comments += node.comments.nodes
+    return details(first, comments)
+
+
+async def read_page(
+    graphql: GraphQL, repo: Repo, number: int, after: str | None
+) -> IssueDetailsNode | None:
     variables: dict[str, JsonValue] = {
         "owner": repo.owner,
         "name": repo.name,
         "number": number,
+        "after": after,
     }
     try:
         reply = await ask(graphql, READ_ISSUE_DETAILS, variables, ReadIssueDetailsReply)
@@ -122,7 +159,7 @@ async def read_issue_details(
         if is_no_such_issue(error.reply):
             return None
         raise
-    return details(reply.repository.issue)
+    return reply.repository.issue
 
 
 def is_no_such_issue(reply: JsonValue) -> bool:
@@ -137,8 +174,7 @@ def is_no_such_issue(reply: JsonValue) -> bool:
     )
 
 
-def details(node: IssueDetailsNode) -> IssueDetails:
-    comments = node.comments
+def details(node: IssueDetailsNode, comments: list[CommentNode]) -> IssueDetails:
     return IssueDetails(
         number=node.number,
         state=node.state,
@@ -148,13 +184,17 @@ def details(node: IssueDetailsNode) -> IssueDetails:
             IssueComment(
                 author=None if c.author is None else c.author.login, body=c.body
             )
-            for c in comments.nodes
+            for c in comments
         ],
-        comments_left_out=comments.total_count - len(comments.nodes),
         parent=None if node.parent is None else link(node.parent),
         sub_issues=[link(sub_issue) for sub_issue in node.sub_issues.nodes],
     )
 
 
 def link(node: LinkedIssueNode) -> IssueLink:
-    return IssueLink(number=node.number, title=node.title, state=node.state)
+    return IssueLink(
+        repo=node.repository.name_with_owner,
+        number=node.number,
+        title=node.title,
+        state=node.state,
+    )
