@@ -22,7 +22,9 @@ CHECK_DOCS = "python3 /factory/plugin/skills/standards/check_docs.py docs HEAD"
 
 def shell_refuses(command: str) -> bool:
     """Whether the doc reviewer's hook refuses the command before any rule is read."""
-    options = role_options(doc_reviewer(UNCOMMITTED_CHANGES), REVIEW_COPY, None)
+    options = role_options(
+        doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False), REVIEW_COPY, None
+    )
     assert options.hooks is not None
     [matcher] = options.hooks["PreToolUse"]
     [hook] = matcher.hooks
@@ -41,7 +43,9 @@ def shell_refuses(command: str) -> bool:
 
 
 def test_rules_allow_git_diff_and_the_doc_check_script() -> None:
-    options = role_options(doc_reviewer(UNCOMMITTED_CHANGES), REVIEW_COPY, None)
+    options = role_options(
+        doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False), REVIEW_COPY, None
+    )
     rules = [rule for rule in options.allowed_tools if rule.startswith("Bash")]
 
     # TR-36.
@@ -87,7 +91,7 @@ def test_shell_refuses_every_other_command(command: str) -> None:
 
 
 def test_prompt_ends_with_the_review_rubric() -> None:
-    prompt = doc_reviewer(UNCOMMITTED_CHANGES).prompt
+    prompt = doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False).prompt
     rubric = RUBRIC_FILE.read_text(encoding="utf-8")
 
     # TD-34.
@@ -98,7 +102,7 @@ def test_prompt_ends_with_the_review_rubric() -> None:
 
 
 def test_prompt_runs_the_doc_check_script_as_its_shell_allows() -> None:
-    prompt = doc_reviewer(UNCOMMITTED_CHANGES).prompt
+    prompt = doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False).prompt
 
     # TR-36.
     assert f"\n{CHECK_DOCS}\n" in prompt
@@ -106,7 +110,7 @@ def test_prompt_runs_the_doc_check_script_as_its_shell_allows() -> None:
 
 
 def test_has_no_tool_that_edits() -> None:
-    tools = doc_reviewer(UNCOMMITTED_CHANGES).tools
+    tools = doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False).tools
 
     # TR-36.
     assert not {"Edit", "Write", "NotebookEdit"} & set(tools)
@@ -138,7 +142,9 @@ def reviewer_result(status: str) -> DocReviewerResult:
 
 
 def test_stopped_result_aborts_the_job_and_says_why() -> None:
-    reason = doc_reviewer(UNCOMMITTED_CHANGES).aborts_job(reviewer_result("stopped"))
+    reason = doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False).aborts_job(
+        reviewer_result("stopped")
+    )
 
     # TR-31.
     assert reason is not None
@@ -146,7 +152,9 @@ def test_stopped_result_aborts_the_job_and_says_why() -> None:
 
 
 def test_done_result_doesnt_abort_the_job() -> None:
-    reason = doc_reviewer(UNCOMMITTED_CHANGES).aborts_job(reviewer_result("done"))
+    reason = doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False).aborts_job(
+        reviewer_result("done")
+    )
 
     # TR-31.
     assert reason is None

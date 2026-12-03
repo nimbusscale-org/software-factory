@@ -241,6 +241,7 @@ async def review_clone(
         clone.diff,
         settings.turn_caps,
         services.role_users,
+        has_parent_issue=pull_request.closes_sub_issue(),
     )
     findings = await run_reviewers(
         review_context,

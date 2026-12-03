@@ -46,7 +46,11 @@ def role_views() -> dict[str, str]:
     return {
         "implementer.view.md": role_view(implementer(ACCEPTANCE_TEST_FILES)),
         "quality-reviewer.view.md": role_view(quality_reviewer(UNCOMMITTED_CHANGES)),
-        "doc-reviewer.view.md": role_view(doc_reviewer(UNCOMMITTED_CHANGES)),
+        # With the section for an issue with a parent issue, since a prompt without it
+        # is the same prompt with less.
+        "doc-reviewer.view.md": role_view(
+            doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=True)
+        ),
         "fact-checker.view.md": role_view(fact_checker((), fake_issue_tool(()))),
     }
 

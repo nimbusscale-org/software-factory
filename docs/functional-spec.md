@@ -359,6 +359,20 @@ it after that result, passes the check step, the factory shall start the run's f
 *Why:* the doc reviewer checks code comments as well as the specs, so a round that changes only code
 still has docs for it to check.
 
+**FR-167.** Where the run's issue has a parent issue, the doc reviewer shall raise work the run's
+work doesn't do as a problem only when the issue asks for that work, or when the run's work makes a
+doc false without it.
+
+*Why:* a reviewer of a sub-issue sees only that issue, so it can't tell work that's missing from
+work another sub-issue of the same parent issue does. Checking that the sub-issues add up to the
+whole change is the parent issue's work. A doc the sub-issue's own work makes false is still the
+sub-issue's to fix, since no other sub-issue is set to fix it.
+
+*Accepted gap:* a sub-issue can't point to a rule that another sub-issue hasn't merged yet, so it
+writes its docs without the pointer. Nothing adds the pointer back once that sub-issue merges. This
+is accepted because the reviewer can check only what's false when the work lands. When a sub-issue
+needs another sub-issue's doc change, a blocked-by link on the sub-issue avoids the gap.
+
 **FR-82.** Where neither FR-71 nor FR-83 applies, the reviewers shall each mark each problem they
 find, or make it a dropped candidate, as this table shows, from the kind of problem its finding label names and whether the reviewed work
 caused it.
@@ -687,6 +701,10 @@ command shall review the PR's work with each reviewer.
 
 *Why:* work done outside the factory, such as in the owner's own session, then gets the same review
 as a run's work.
+
+**FR-168.** While the review command runs, the doc reviewer shall follow FR-167 with the issue the
+PR closes in place of the run's issue, and as for an issue with no parent issue when the PR closes
+no issue or more than one.
 
 **FR-116.** When a review in the review command reports a finding to check that FR-110 would have
 the fact checker check in a run, the review command shall have the fact checker check it before the

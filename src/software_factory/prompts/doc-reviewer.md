@@ -119,6 +119,8 @@ compare the change with its task and its source. The task is the body of the cha
 in the message that starts you. The source is that body and the docs as they stood before the
 change.
 
+{{sub_issue}}
+
 When the message says the change has no task issue, do what `reviewing.md` says for a review where
 you weren't told the task.
 

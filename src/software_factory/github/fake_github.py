@@ -137,8 +137,12 @@ class FakeGitHub:
             "number": issue.number,
             "title": issue.title,
             "body": issue.body,
+            "parent": self.parent_node(issue),
         }
         return {"repository": {"issue": node}}
+
+    def parent_node(self, issue: FakeIssue) -> JsonValue:
+        return None if issue.parent is None else {"number": issue.parent}
 
     def read_issue_details(self, variables: Mapping[str, JsonValue]) -> JsonValue:
         issue = self.issue_or_error(integer(variables, "number"))
@@ -245,7 +249,10 @@ class FakeGitHub:
         number = integer(variables, "number")
         pull_request = next(p for p in self.pull_requests if p.number == number)
         closing = [self.issue(n) for n in pull_request.closes]
-        nodes: list[JsonValue] = [{"body": issue.body} for issue in closing[:1]]
+        nodes: list[JsonValue] = [
+            {"body": issue.body, "parent": self.parent_node(issue)}
+            for issue in closing[:1]
+        ]
         node: dict[str, JsonValue] = {
             "id": pull_request.id,
             "number": pull_request.number,

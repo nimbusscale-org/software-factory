@@ -53,6 +53,7 @@ def test_fact_checker_gets_the_projects_turn_cap(tmp_path: Path) -> None:
         ReviewDiff(start=start, end=end),
         turn_caps,
         FAKE_ROLE_USERS,
+        has_parent_issue=False,
     )
     finding = ReviewerFinding(
         reviewer="quality reviewer",

@@ -163,7 +163,10 @@ def role_name(options: ClaudeAgentOptions) -> str:
     prompts = (
         (IMPLEMENTER.name, IMPLEMENTER.prompt),
         (QUALITY_REVIEWER, quality_reviewer(UNCOMMITTED_CHANGES).prompt),
-        (DOC_REVIEWER, doc_reviewer(UNCOMMITTED_CHANGES).prompt),
+        *(
+            (DOC_REVIEWER, doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=p).prompt)
+            for p in (False, True)
+        ),
         (FACT_CHECKER, fact_checker_prompt()),
     )
     system_prompt = options.system_prompt

@@ -8,7 +8,7 @@ if TYPE_CHECKING:
 READ_ISSUE = """
 query ReadIssue($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
-    issue(number: $number) { id number title body }
+    issue(number: $number) { id number title body parent { number } }
   }
 }
 """
@@ -22,12 +22,17 @@ mutation AddComment($subjectId: ID!, $body: String!) {
 """
 
 
+class ParentIssue(Reply):
+    number: int
+
+
 class Issue(Reply):
     # GitHub's node ID, which the API's mutations take.
     id: str
     number: int
     title: str
     body: str
+    parent: ParentIssue | None
 
 
 class IssueRepository(Reply):

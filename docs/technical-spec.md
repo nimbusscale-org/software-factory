@@ -322,6 +322,15 @@ standards. This meets FR-82 and FR-111.
 and those agents never label or mark findings. A role can also skip a file its prompt tells it to
 read, but it can't skip text in its prompt.
 
+**TD-69.** The workflow looks up on GitHub whether the run's issue, or the issue the PR closes in the
+review command, has a parent issue. It adds FR-167's rule to the doc reviewer's prompt only when it
+has one, so the prompt never holds the rule for the other case. This meets FR-167 and FR-168.
+
+*Why:* the workflow knows which case the work is in, so the reviewer doesn't have to judge it. A
+prompt that held both cases would leave that call to the reviewer, and it could get it wrong. The
+rule depends on the run, and the factory standards are shared with the agents in people's sessions,
+so it can't go in them.
+
 **TD-58.** The fact checker is a role of its own, not a step in a reviewer's task. This meets
 FR-110.
 

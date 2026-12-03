@@ -6,13 +6,17 @@ from software_factory.roles.definition import (
     OPUS,
     ResultModel,
     RoleDefinition,
+    read_prompt,
 )
 from software_factory.roles.quality_reviewer import (
     DroppedCandidate,
     reviewer_prompt,
+    without_top_comment,
 )
 
 DOC_REVIEWER = "doc reviewer"
+
+SUB_ISSUE_PLACEHOLDER = "{{sub_issue}}"
 
 # The prompt gives this path in the command it runs, so the two have to match.
 CHECK_DOCS_SCRIPT = FACTORY_PLUGIN / "skills" / "standards" / "check_docs.py"
@@ -101,17 +105,36 @@ def stopped_reason(result: DocReviewerResult) -> str | None:
     return None
 
 
-def doc_reviewer(review_target: str) -> RoleDefinition[DocReviewerResult]:
+def doc_reviewer(
+    review_target: str, *, has_parent_issue: bool
+) -> RoleDefinition[DocReviewerResult]:
     return RoleDefinition(
         name=DOC_REVIEWER,
         model=OPUS,
         # Its checks are careful reading, such as finding a condition a rewrite
         # dropped, and a lower effort is more likely to miss one.
         effort="high",
-        prompt=reviewer_prompt("doc-reviewer.md", review_target),
+        prompt=fill_sub_issue(
+            reviewer_prompt("doc-reviewer.md", review_target),
+            has_parent_issue=has_parent_issue,
+        ),
         tools=DOC_REVIEWER_TOOLS,
         allowed_rules=DOC_REVIEWER_ALLOWED_RULES,
         turn_cap=factory_config().settings.turn_caps.doc_reviewer,
         result_model=DocReviewerResult,
         aborts_job=stopped_reason,
     )
+
+
+def fill_sub_issue(template: str, *, has_parent_issue: bool) -> str:
+    """Puts the sub-issue section in the doc reviewer's prompt, or takes its
+    placeholder out, with the blank line after it (TD-69)."""
+    placeholder = f"{SUB_ISSUE_PLACEHOLDER}\n\n"
+    if template.count(placeholder) != 1:
+        message = f"The doc reviewer's prompt needs {SUB_ISSUE_PLACEHOLDER} once."
+        raise ValueError(message)
+    section = ""
+    if has_parent_issue:
+        section = without_top_comment(read_prompt("doc-reviewer-sub-issue.md"))
+        section = section.rstrip("\n") + "\n\n"
+    return template.replace(placeholder, section)

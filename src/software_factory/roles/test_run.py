@@ -321,7 +321,7 @@ def test_sdk_error_after_a_success_result_aborts_the_job() -> None:
     [
         IMPLEMENTER,
         quality_reviewer(UNCOMMITTED_CHANGES),
-        doc_reviewer(UNCOMMITTED_CHANGES),
+        doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False),
     ],
 )
 def test_role_loads_no_settings_and_gets_no_github_token(
@@ -346,7 +346,7 @@ def test_role_loads_no_settings_and_gets_no_github_token(
     [
         IMPLEMENTER,
         quality_reviewer(UNCOMMITTED_CHANGES),
-        doc_reviewer(UNCOMMITTED_CHANGES),
+        doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False),
     ],
 )
 def test_role_gets_the_factory_plugin_and_only_its_standards_skill(
@@ -374,7 +374,7 @@ def test_role_gets_the_factory_plugin_and_only_its_standards_skill(
     [
         IMPLEMENTER,
         quality_reviewer(UNCOMMITTED_CHANGES),
-        doc_reviewer(UNCOMMITTED_CHANGES),
+        doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False),
     ],
 )
 def test_role_gets_the_task_list_tools(

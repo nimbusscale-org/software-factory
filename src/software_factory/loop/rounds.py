@@ -270,6 +270,7 @@ async def review(
             diff,
             context.settings.turn_caps,
             context.role_users,
+            has_parent_issue=context.issue.parent is not None,
         )
         findings = await run_reviewers(
             review_context,
