@@ -1623,6 +1623,17 @@ besides.**
 - Decided in: an interactive session on 2026-12-02 that followed PR #313.
 - Likely home: `FR`. FR-105 already holds it.
 
+**The reviewers hand back their dropped candidates (FR-84) so their calls can be checked when
+the reviewers are tuned, such as a real bug a reviewer dropped as a false claim. They aren't there
+for the owner to read on each PR. FR-84's Why changes to say so.**
+- Why: FR-84's Why says the owner can check each call to drop a candidate, but the dropped
+  candidates go only into the reviewers' results in the run folder, and the owner doesn't read
+  them per PR, by the first entry in this section. The drop reasons were what the work on checking
+  the quality reviewer used. Claude proposed the change, and Joe: "I think changing the Y is the
+  right approach."
+- Decided in: an interactive session on 2026-12-02 that followed PR #313.
+- Likely home: `FR`, as FR-84's Why.
+
 **The implementer's decisions on open points stay in the PR's description (FR-20), and don't send
 the issue to Needs attention.**
 - Why unknown. Joe: "For FR20, I think that that continues to go to the PR description."
