@@ -19,9 +19,9 @@ A bad decision is cheapest to change before any code exists. Today the implement
 decision on an open point while it writes the code, and a decision that turns out wrong means the
 rounds were spent on work that gets redone. The specs now have a planning phase between admission
 and implementation, in which the planner writes a plan and its acceptance tests, and a plan
-reviewer checks them as a peer: F-SEC-9, FR-126, FR-127, FR-156 and FR-157, the changes to the
-Terms, FR-34, TD-30 and TD-31 in the functional and technical specs, T-SEC-12, and the change to
-TR-22.
+reviewer checks them as a peer, with the doc reviewer checking the plan's edits to the specs:
+F-SEC-9, FR-126, FR-127, FR-156 and FR-157, the changes to the Terms, FR-29, FR-30, FR-34, FR-76,
+TD-30 and TD-31 in the functional and technical specs, T-SEC-12, and the change to TR-22.
 
 ## The order
 
@@ -51,14 +51,17 @@ The shapes the two roles hand back, and the plan comment, as code with no role b
 - **The planner's result schema.** A `ResultModel` whose fields are all required (CS-8). It holds
   either questions for the owner (FR-132, FR-133) or a plan: the approach, each decision on an open
   point with the text it's about and what was unclear, and the names of the acceptance test files
-  it added (FR-134). Following CS-8's examples, questions and the plan are separate fields, one of
-  them empty, with a `status` that says which. Its answer to the plan reviewer adds, for each
-  concern, whether it took or declined it, and its reason (FR-144).
+  it added (FR-134). Its edits to the specs are in its copy, not in the result. Following CS-8's
+  examples, questions and the plan are separate fields, one of them empty, with a `status` that
+  says which. Its answer to a review adds, for each concern and each finding, whether it took or
+  declined it, and its reason (FR-144).
 - **The plan reviewer's result schema.** A list of concerns, each with its reasons, any approach
   it suggests, and whether it's a minor point (FR-142). For its second review, a verdict too:
   `passed`, or `to_owner` with the reason (FR-146).
-- **The plan comment.** A function that writes the plan comment from a plan, its plan state, and
-  the concerns the planner declined, with its reasons (FR-151). An unsettled plan's comment says
+- **The plan comment.** A function that writes the plan comment from a plan, its edits to the specs
+  as a diff, its plan state, and the concerns and findings the planner declined, with its reasons
+  (FR-151). The diff goes in a code block whose fence has more backticks than any run of backticks
+  in the diff, so spec text can't close the block early. An unsettled plan's comment says
   why (FR-152). The first line holds the plan state as text a person reads, and a marker the
   workflow reads (TD-65). A function that reads an issue's comments and hands back its plan state:
   no plan comment, settled or unsettled. A plan comment longer than GitHub allows for a comment is
@@ -110,8 +113,17 @@ The planner, as a role the workflow can start (AD-2), with its view file (CS-6).
   an issue's owner's decisions settle a choice, and that other text on GitHub is context (FR-135).
   It says to use upcoming issues to fit in with the work they'll do, not to do that work early. It
   says how to write acceptance tests, by the test standards, only in new files, leaving the files
-  on the acceptance branch as they are (FR-136). It says how to take or decline a concern, and that
-  a minor point needs no reason when it declines one (FR-144).
+  on the acceptance branch as they are (FR-136). It says how to take or decline a concern or a
+  finding, and that a minor point or a nit needs no reason when it declines one (FR-144).
+- **Where open points hide.** The prompt names the gaps issues most often leave, so the planner
+  settles them in the plan rather than leaving them to the implementer: what happens when a call
+  to an outside service fails, which inputs are refused, which result or round a rule looks at,
+  which rule wins when two hold, every copy of a changed spec item in prompts and other docs, and
+  any mechanism the issue leaves to whoever does the work. It settles these itself, and asks the
+  owner only when nothing gives it a basis for a choice. Names, types and where code goes are left
+  to the implementer (FR-134).
+- **Its edits to the specs.** It makes them in its copy, as the doc standards say, so the doc
+  reviewer can review them as a diff (FR-158).
 - **Its tools** (TR-55, TR-36): reading and searching its copy, git commands that read history,
   running the project's tests, writing new test files, the issue tool and phase 2's PR tool, and web
   search and web fetch. Each one has a comment that says what part of its task needs it (CS-11).
@@ -131,10 +143,15 @@ The plan reviewer, as a role, with its view file.
   plan and its tests against the issue, the docs and the factory standards (FR-141), and checks
   each acceptance criterion that can be tested from outside has a test that checks what it says
   (FR-143). It raises each concern with its reasons and any approach it suggests in its place, and
-  marks the minor points (FR-142). It counts a choice as settled only as FR-135 says. In its second
-  review, it passes the plan unless one of FR-146's two reasons holds. A choice the planner made
-  with a reason isn't one only the owner can make just because the plan reviewer would choose
+  marks the minor points (FR-142). It checks that each acceptance test names the spec item it
+  checks, as the test standards say. It counts a choice as settled only as FR-135 says. In its
+  second review, it passes the plan unless one of FR-146's two reasons holds. A choice the planner
+  made with a reason isn't one only the owner can make just because the plan reviewer would choose
   otherwise. It's the owner's only when nothing settles it and the issue gives no basis for picking.
+- **Raising a big change early.** A plan that goes past the issue and changes how the whole system
+  behaves, such as how secure every role is, gets a concern in the first review, with an approach
+  that stays within the issue. The planner then has its chance to change the plan. Sending it to
+  the owner is the last resort, when the second review still finds it in the plan.
 - **Its tools** (TR-56): reading and searching its copy, git commands that read history, the issue
   tool and phase 2's PR tool, and web search and web fetch. It doesn't run the project's code, so
   its copy needs no environment.
@@ -151,13 +168,16 @@ in its tests. Nothing in a run calls it yet.
 2. Check each acceptance test file it added (FR-137): in a file the default branch doesn't have, and
    failing on the default branch. A file that fails goes back to the planner with what the check
    found (FR-138). If one still fails after that answer, the planner's job aborts (FR-139).
-3. Start the plan reviewer on the plan and its tests.
-4. Give the planner the concerns. It answers each one (FR-144). Check its test files again, as in
-   step 2.
-5. Resume the plan reviewer for its second review, with the planner's answers (FR-145, TD-68). If it
-   doesn't pass the plan, the loop ends with its reason (FR-147).
-6. If its second review raises concerns, the planner answers them, with no third review. Check its
-   test files again, as in step 2. The plan is then settled (FR-148).
+3. Start the plan reviewer on the plan and its tests. If the planner edited the specs, start the doc
+   reviewer at the same time, in a review copy whose review diff is the planner's edits to the
+   specs (FR-158, TR-58).
+4. Give the planner the concerns and the doc reviewer's findings, other than its pre-existing
+   findings (FR-159). It answers each one (FR-144). Check its test files again, as in step 2.
+5. Resume the plan reviewer for its second review, with the planner's answers (FR-145, TD-68). If
+   the planner edited the specs, start the doc reviewer again, in a new session (TR-59). If the plan
+   reviewer doesn't pass the plan, the loop ends with its reason (FR-147).
+6. If the second review raises concerns or findings, the planner answers them, with no third
+   review. Check its test files again, as in step 2. The plan is then settled (FR-148).
 
 It hands back one of: the planner's questions, a settled plan with its test files, or an unsettled
 plan with the plan reviewer's reason. An aborted job raises, as in the implementation phase.
@@ -181,7 +201,10 @@ The run calls phase 6's loop, and acts on how it ends.
   workflow's access to GitHub (FR-149, AD-7). Post the plan comment (FR-150). Then start the
   implementation phase (FR-129).
 - **The implementer.** Its prompt gets the plan comment (TR-22), and says to follow the plan
-  (FR-154).
+  (FR-154). That includes making the plan's edits to the specs first, carried over to the specs as
+  they stand, since main may have changed since the plan was settled.
+- **Findings to check from planning.** A finding to check from the doc reviewer's review of a plan
+  goes to the planner, and doesn't count for FR-29, FR-30 or FR-76, which are about the rounds.
 - **The run folder.** The run folder's list of reviews, or a list of its own, gets an entry for
   each time the planner or the plan reviewer hands back a result (FR-155).
 - **The GitHub standards.** `plugin/skills/standards/github.md` gets a section on an issue's plan:

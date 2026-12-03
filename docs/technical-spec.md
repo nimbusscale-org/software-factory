@@ -427,6 +427,18 @@ such as a library function that already does what the plan would build.
 
 **TR-57.** When the project setup fails in the planner's copy, the planner's job shall abort.
 
+**TR-58.** When the doc reviewer reviews a plan's edits to the specs, the doc reviewer shall have
+access only to the body of the run's issue, the docs and code on the project's default branch, the
+plan's edits to the specs as its review diff, its own findings from its first review of the plan,
+and the factory standards.
+
+*Why:* the plan holds the planner's reasons, which sway a review as the implementer's do (TR-21).
+
+**TR-59.** The doc reviewer shall start each review of a plan's edits to the specs in a new
+session.
+
+*Why:* the reason TR-6 gives for a round holds for a review of a plan.
+
 **TD-64.** The plan reviewer's prompt holds its own guide to reviewing a plan, not the review
 rubric. This meets FR-142, FR-143 and FR-146.
 

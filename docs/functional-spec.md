@@ -172,9 +172,13 @@ as a requirement that isn't clear (FR-130) or a quoted spec item that differs fr
 calls for shall give the planner's questions for the owner.
 
 **FR-134.** When the planner has what it needs to plan the issue's work, the planner shall write a
-plan that holds the approach the work takes, its decision on each point the issue and the docs
-leave open, and an acceptance test for each of the issue's acceptance criteria that can be tested
-from outside the code and that no acceptance test on the issue's acceptance branch covers.
+plan that holds the approach the work takes, its decision on each point about what the work does
+that the issue and the docs leave open, the edits the work makes to the specs, and an acceptance
+test for each of the issue's acceptance criteria that can be tested from outside the code and that
+no acceptance test on the issue's acceptance branch covers.
+
+*Why:* a point about how the work is built, such as a name or where code goes, is settled better
+once the code is in view, so the implementer settles it (FR-20).
 
 **FR-135.** The planner and the plan reviewer shall each count a choice as settled only where the
 docs, the factory standards or the owner's decisions in an issue settle it.
@@ -214,15 +218,30 @@ decides what to do with each one.
 issue's acceptance criteria that can be tested from outside the code has an acceptance test, and
 that each acceptance test checks what its criterion says.
 
-**FR-144.** When the plan reviewer raises concerns, the planner shall take or decline each one,
-with a reason for each concern it declines that isn't marked as a minor point.
+**FR-158.** Where a plan holds edits to the specs, when the plan reviewer reviews the plan, the doc
+reviewer shall review the edits as it reviews a round's work.
 
-**FR-145.** When the planner answers the concerns from the plan reviewer's first review of a plan,
-the plan reviewer shall review the plan a second time, with the planner's answers and their reasons.
+*Why:* the doc reviewer already checks the specs against the doc standards, so the plan reviewer
+can keep to the approach and the tests.
+
+**FR-159.** When the doc reviewer reviews a plan's edits to the specs, the factory shall give the
+planner the review's important findings, nits and findings to check, not its pre-existing
+findings.
+
+*Why:* a pre-existing finding is about spec text the issue didn't ask to change (FR-23). A finding
+to check goes to the planner first, since the planner has often already made the choice it's
+about, and the plan reviewer reads the planner's answer (FR-145).
+
+**FR-144.** When the planner gets the plan reviewer's concerns or the doc reviewer's findings, the
+planner shall take or decline each one, with a reason for each it declines, other than a concern
+marked as a minor point or a nit.
+
+**FR-145.** When the planner answers the concerns and findings from the first review of a plan, the
+plan reviewer shall review the plan a second time, with the planner's answers and their reasons.
 
 **FR-146.** When the plan reviewer reviews a plan a second time, the plan reviewer shall pass the
-plan, unless the plan breaks or leaves out something that the issue, the docs or the factory standards settle, or holds a
-choice that only the owner can make.
+plan, unless the plan breaks or leaves out something that the issue, the docs or the factory
+standards settle, or holds a choice that only the owner can make.
 
 *Why:* the planner owns the plan. Where two choices are both reasonable, passing them back and
 forth between two agents only swaps one agent's guess for the other's, so the planner's choice
@@ -247,7 +266,8 @@ acceptance test files on the issue's acceptance branch.
 second time it reviews it, the factory shall post the plan comment on the issue.
 
 **FR-151.** The plan comment shall hold the plan, its plan state, and each concern from the plan
-reviewer that the planner declined, with the planner's reason.
+reviewer and each finding from the doc reviewer that the planner declined, with the planner's
+reason.
 
 **FR-152.** While an issue's plan is unsettled, the plan comment shall say why.
 
@@ -435,7 +455,8 @@ needed.
 **FR-104.** While none of FR-29, FR-105, FR-119 and FR-120 applies to a run, when the run opens its
 PR, the factory shall show on the board that the run's PR is ready for the owner.
 
-**FR-29.** While a review in a run has reported a finding to check, when the run opens its PR, the
+**FR-29.** While a review in one of a run's rounds has reported a finding to check, when the run
+opens its PR, the
 factory shall show on the board that the issue needs the owner before work on it can go on.
 
 **FR-105.** While one of a run's acceptance test files fails, when the run opens its PR, the factory
@@ -455,7 +476,8 @@ it can go on.
 *Why:* only the owner can fix an acceptance test (FR-71). The owner doesn't read every PR, so the
 list in the PR's description (FR-74) alone is easy to miss.
 
-**FR-76.** While a review in a run has reported a finding to check, when the run opens its PR, the
+**FR-76.** While a review in one of a run's rounds has reported a finding to check, when the run
+opens its PR, the
 factory shall post a comment on the issue that says the run's PR waits on the owner because of the
 findings to check, links the PR, and gives each finding to check by its ID, where it is and what it
 says.
@@ -540,8 +562,8 @@ wrong, with the implementer's reason.
 **FR-25.** The comment on a run's PR (FR-89) shall list each nit and pre-existing finding the
 implementer didn't get.
 
-**FR-30.** The comment on a run's PR (FR-89) shall list each finding to check from the run's
-reviews, with what to check.
+**FR-30.** The comment on a run's PR (FR-89) shall list each finding to check from the reviews in
+the run's rounds, with what to check.
 
 **FR-72.** Where a run has acceptance test files, the comment on the run's PR (FR-89) shall list
 each acceptance test file that passed before the implementer started.
