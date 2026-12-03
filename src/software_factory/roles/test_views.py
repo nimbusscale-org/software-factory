@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 def test_view_file_matches_the_code(file_name: str) -> None:
     saved = (VIEWS_FOLDER / file_name).read_text(encoding="utf-8")
 
+    # CS-6.
     assert saved == role_views()[file_name], (
         f"{file_name} doesn't match the code. Run `uv run write-role-views`."
     )
@@ -28,4 +29,5 @@ def test_write_role_views_writes_each_view_file(
     written = {
         path.name: path.read_text(encoding="utf-8") for path in tmp_path.iterdir()
     }
+    # CS-6: write-role-views rewrites each view file to match the code.
     assert written == role_views()

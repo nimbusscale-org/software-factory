@@ -137,6 +137,8 @@ def test_failed_clone_with_an_error_that_isnt_utf_8_refuses_the_run(
     # Git's error names the path, so its error isn't UTF-8 either.
     missing = Path(os.fsdecode(bytes(tmp_path) + b"/caf\xe9.git"))
 
+    # Bug: a failed clone whose error wasn't UTF-8 was reported as a settings file
+    # that isn't UTF-8.
     with pytest.raises(RunRefusedError, match="git clone") as refused:
         start_run(services(github, ScriptedQuery([]), missing, tmp_path / "home"))
 

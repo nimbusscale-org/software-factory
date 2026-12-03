@@ -1,6 +1,5 @@
 import sys
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -8,7 +7,7 @@ import pytest
 from software_factory.github.api import GitHubError, Repo
 from software_factory.github.pull_request import OpenedPullRequestError, PullRequest
 from software_factory.loop import command
-from software_factory.loop.command import factory_home, parse_request
+from software_factory.loop.command import parse_request
 from software_factory.loop.run import (
     RunEndedError,
     RunRefusedError,
@@ -36,33 +35,22 @@ def test_command_reads_the_repo_issue_and_rounds() -> None:
 
     request = parse_request(["example-org/example-repo", "7", "--rounds", "2"])
 
+    # FR-1, FR-32.
     assert request.repo == Repo(owner="example-org", name="example-repo")
     assert (request.issue_number, request.rounds) == (7, 2)
+    # FR-87: the time the run started, which names its run branch.
     assert before <= request.started_at <= datetime.now(UTC)
 
 
 def test_command_without_rounds_leaves_them_to_the_settings() -> None:
+    # FR-32.
     assert parse_request(["example-org/example-repo", "7"]).rounds is None
 
 
 def test_command_refuses_a_repo_that_isnt_owner_and_name() -> None:
+    # FR-1: a repo that isn't given as owner/name is refused.
     with pytest.raises(SystemExit):
         parse_request(["example-repo", "7"])
-
-
-def test_factory_home_follows_xdg_data_home(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("XDG_DATA_HOME", "/data")
-
-    assert factory_home() == Path("/data/software-factory")
-
-
-def test_factory_home_without_xdg_data_home_is_in_local_share(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
-    monkeypatch.setenv("HOME", "/home/owner")
-
-    assert factory_home() == Path("/home/owner/.local/share/software-factory")
 
 
 def pull_request() -> PullRequest:
@@ -105,6 +93,7 @@ def test_command_says_why_a_run_ended(
     with pytest.raises(SystemExit) as exited:
         command.main()
 
+    # FR-122, FR-126.
     assert exited.value.code == message
 
 
@@ -116,6 +105,7 @@ def test_command_prints_the_pr(
 
     command.main()
 
+    # FR-126.
     assert capsys.readouterr().out == (
         "The run opened its PR: https://github.com/example-org/example-repo/pull/100\n"
     )

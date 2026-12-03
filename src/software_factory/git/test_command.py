@@ -20,12 +20,15 @@ def test_git_works_in_cwd_when_git_dir_points_elsewhere(
 
     git_dir = run_git("rev-parse", "--absolute-git-dir", cwd=tmp_path / "repo")
 
+    # Bug: git run from the pre-commit hook worked in the hook's repo, since git sets
+    # GIT_DIR for its hooks.
     assert git_dir == str(tmp_path / "repo" / ".git")
 
 
 def test_git_never_waits_for_a_username(tmp_path: Path) -> None:
     show = "alias.show-prompt=!printenv GIT_TERMINAL_PROMPT"
 
+    # Bug: git could wait for a username that no one at the terminal would type.
     assert run_git("-c", show, "show-prompt", cwd=tmp_path) == "0"
 
 
@@ -45,6 +48,8 @@ def test_git_gives_up_on_a_silent_server(tmp_path: Path) -> None:
         # Two seconds, not the code's 60, so the test runs quickly.
         fetch = git("-c", "http.lowSpeedTime=2", "ls-remote", url, cwd=tmp_path)
         try:
+            # Bug: git waited with no limit on a server that accepted the connection
+            # and then went silent.
             with pytest.raises(GitError, match="too slow"):
                 await asyncio.wait_for(fetch, 10)
         finally:

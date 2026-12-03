@@ -36,6 +36,7 @@ def test_run_start_moves_the_issue_to_in_development() -> None:
 
     asyncio.run(move_issue(github, issue, Moment.RUN_STARTED))
 
+    # FR-11.
     assert github.board.status_of(TILES) == "In development"
 
 
@@ -46,6 +47,7 @@ def test_moving_an_issue_on_the_board_again_changes_its_status() -> None:
     asyncio.run(move_issue(github, issue, Moment.RUN_STARTED))
     asyncio.run(move_issue(github, issue, Moment.PR_OPENED))
 
+    # FR-104: the issue's one item on the board moves to the next status.
     assert github.board.status_of(TILES) == "In review"
     assert list(github.board.items) == [TILES.id]
 
@@ -57,6 +59,7 @@ def test_run_that_ends_without_a_pr_says_why_and_needs_the_owner() -> None:
     reason = "The implementer reached its turn cap of 100 turns."
     asyncio.run(end_without_pr(github, issue, reason))
 
+    # FR-13, FR-14.
     assert github.board.status_of(TILES) == "Needs attention"
     [comment] = github.comments[TILES.id]
     assert reason in comment
@@ -65,6 +68,7 @@ def test_run_that_ends_without_a_pr_says_why_and_needs_the_owner() -> None:
 def test_each_moment_has_a_status_in_the_config() -> None:
     statuses = factory_config().statuses
 
+    # TD-31: the config has a status for each moment a run moves the issue at.
     assert {statuses[STATUS_AT[moment]].name for moment in Moment} == {
         "In development",
         "In review",
@@ -77,6 +81,7 @@ def test_board_without_the_status_ends_the_run() -> None:
     github = FakeGitHub(issues=[TILES], boards=[board])
     issue = issue_from(github)
 
+    # TR-55, TR-56.
     with pytest.raises(GitHubError, match="no status 'In development'"):
         asyncio.run(move_issue(github, issue, Moment.RUN_STARTED))
 
@@ -85,6 +90,7 @@ def test_board_with_no_status_field_ends_the_run() -> None:
     github = FakeGitHub(issues=[TILES], boards=[FakeBoard(has_status_field=False)])
     issue = issue_from(github)
 
+    # TR-55, TR-56.
     with pytest.raises(GitHubError, match="has no Status field"):
         asyncio.run(move_issue(github, issue, Moment.RUN_STARTED))
 
@@ -93,6 +99,7 @@ def test_status_reply_that_doesnt_fit_its_schema_ends_the_run() -> None:
     github = FakeGitHub(issues=[TILES], broken={"SetItemStatus"})
     issue = issue_from(github)
 
+    # TR-14, TR-33.
     with pytest.raises(GitHubError, match="doesn't fit its schema"):
         asyncio.run(move_issue(github, issue, Moment.RUN_STARTED))
 
