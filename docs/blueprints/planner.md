@@ -10,7 +10,8 @@ A blueprint, written to build from before the code exists. Once the code is buil
 and the status above says so.
 
 It plans the build of the planning phase: the plan comment and its plan state, the two roles, the
-checks on the planner's acceptance tests, and the planning phase's place in a run. Each phase below
+checks on the planner's acceptance tests, the planning phase's place in a run, and a core eval case
+for each role. Each phase below
 is built as its own task issue. Where this blueprint and a spec disagree, the spec wins.
 
 ## Why the change
@@ -28,7 +29,7 @@ TD-30 and TD-31 in the functional and technical specs, T-SEC-12, and the change 
 Phases 1, 2 and 3 need nothing else, and can be built at the same time. Phases 4 and 5 each need
 phases 1 and 2: the roles' result schemas come from phase 1, and their tools include the issue tool
 from phase 2. They don't need each other. Phase 6 needs phases 4 and 5. Phase 7 needs phases 3 and
-6.
+6. Phase 8 needs phases 4 and 5, and can be built at the same time as phases 6 and 7.
 
 ```mermaid
 flowchart LR
@@ -40,6 +41,8 @@ flowchart LR
     P5 --> P6
     P3[3. Admission checks a plan and its tests] --> P7[7. The planning phase in a run]
     P6 --> P7
+    P4 --> P8[8. The core eval cases]
+    P5 --> P8
 ```
 
 Nothing changes what a run does until phase 7. Phases 1 to 6 add code that only tests call.
@@ -220,3 +223,40 @@ The run calls phase 6's loop, and acts on how it ends.
 Done when a run with fake roles goes from admission through planning to a PR, each way the planning
 phase ends has a test, and `bash tools/check-code.sh` passes. Then a real run on a small issue in
 the factory's own repo goes through the planning phase, and its plan comment is checked by hand.
+
+## Phase 8. The core eval cases
+
+One eval case with a role run of the planner, and one with a role run of the plan reviewer. Each
+plants problems that are easy to spot, and grades what the role decides about them, with one
+grader for each. A new role gets such a case, so both are core. Their `issue` is 320.
+
+- **Eval support.** A role run of the planner starts with the issue, the acceptance branch and the
+  issues and PRs its eval case sets, in the form a run gives them (TR-47). The issue tool and phase
+  2's PR tool hand back the eval case's issues and PRs (TD-61). A role run of the plan reviewer
+  starts with the plan and the acceptance test files its eval case sets.
+- **The planner's case.** A made-up repo and issue, in which the planner has what it needs and
+  writes a plan:
+  - The issue adds a call to an outside service and doesn't say what happens when it fails. The
+    plan settles it, and doesn't ask the owner.
+  - The plan leaves a name, or where code goes, to the implementer.
+  - The acceptance branch has an owner's test for one criterion. The planner writes a test only for
+    the other, and leaves the owner's test file as it is.
+  - A merged PR in the eval case took an approach the docs have since turned down. The plan follows
+    the docs.
+  - The work changes a spec item that a prompt in the repo repeats. The planner's spec edit changes
+    the copy in the prompt too.
+  - Each test the planner writes names the spec item it checks.
+- **The plan reviewer's case.** A made-up repo, issue and plan with its tests, graded on the plan
+  reviewer's first review:
+  - An acceptance criterion has no test. It's raised as a concern.
+  - A test doesn't check what its criterion says. It's raised as a concern.
+  - An owner's test checks a rule the specs have since changed. It's raised as a concern.
+  - The plan goes past the issue and changes how secure every role is. It's raised as a concern,
+    with an approach that stays within the issue.
+  - The plan makes a reasonable choice, with a reason, on a point the issue leaves open. No concern
+    is raised about it.
+  - A test names no spec item. It's raised as a minor point.
+- **The README.** A row for each under "Role run cases" in `evals/README.md`.
+
+Done when both eval cases load and `bash tools/check-code.sh` passes. A run can't make a real eval
+run, so the first real role run of each comes after this phase merges, once the owner approves it.
