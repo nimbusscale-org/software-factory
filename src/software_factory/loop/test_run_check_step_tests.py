@@ -39,7 +39,7 @@ def test_test_that_names_no_rule_goes_back_to_the_implementer_before_any_review(
     start_run(services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    # FR-167, FR-163: the test check failed the check step on the first result, and
+    # FR-169, FR-163: the test check failed the check step on the first result, and
     # the failure went back to the implementer before any reviewer started.
     assert [call.role for call in roles.calls[:2]] == [IMPLEMENTER.name] * 2
     [_, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
