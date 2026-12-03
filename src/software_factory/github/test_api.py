@@ -121,6 +121,6 @@ def test_gh_that_isnt_installed_ends_the_run(
 ) -> None:
     monkeypatch.setenv("PATH", str(tmp_path))
 
-    # TR-55, TR-56.
+    # TR-60, TR-61.
     with pytest.raises(GitHubError, match="gh, isn't installed"):
         asyncio.run(gh_graphql("query Count { }", {}))
