@@ -65,6 +65,19 @@ def test_run_that_ends_without_a_pr_says_why_and_needs_the_owner() -> None:
     assert reason in comment
 
 
+def test_run_end_that_fails_on_github_says_which_step_failed() -> None:
+    github = FakeGitHub(issues=[TILES], broken={"AddComment", "SetItemStatus"})
+    issue = issue_from(github)
+
+    with pytest.raises(GitHubError) as error:
+        asyncio.run(end_without_pr(github, issue, "The implementer crashed."))
+
+    # FR-161.
+    message = str(error.value)
+    assert "The comment on the issue couldn't be posted: " in message
+    assert "The issue couldn't be moved to Needs attention: " in message
+
+
 def test_each_moment_has_a_status_in_the_config() -> None:
     statuses = factory_config().statuses
 

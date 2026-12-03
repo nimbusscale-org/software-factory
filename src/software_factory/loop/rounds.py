@@ -111,7 +111,8 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         passed_before = await passing_before_work(copy, taken.tests)
     # The first review diff starts after the acceptance test files, since they
     # aren't the implementer's work (TR-3).
-    diff_start = await head(copy)
+    work_start = await head(copy)
+    diff_start = work_start
     outcome = await context.runner.start(
         implementer_role, context.issue.body, copy.path, copy.user
     )
@@ -127,7 +128,9 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     outcome = await checked(context, implementer_role, outcome, kept)
     # Meets FR-8 and FR-10.
     for round_number in range(1, context.settings.rounds + 1):
-        diff = await review_diff(copy, diff_start)
+        # Meets TD-28 and TD-63.
+        earlier_work_start = None if round_number == 1 else work_start
+        diff = await review_diff(copy, diff_start, earlier_work_start)
         # Meets TR-4 in the rounds after this one.
         diff_start = diff.end
         findings = await review(context, round_number, diff, kept)

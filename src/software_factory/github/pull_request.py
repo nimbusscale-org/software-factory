@@ -127,12 +127,9 @@ async def open_pull_request(
     reply = await ask(graphql, CREATE_PULL_REQUEST, variables, CreatePullRequestReply)
     pull_request = reply.create_pull_request.pull_request
     moment = board_moment(record)
-    try:
-        await post_comment(graphql, pull_request.id, review_comment(record))
-    except GitHubError as error:
-        raise OpenedPullRequestError(pull_request, error) from error
     steps: list[Callable[[], Awaitable[None]]] = [
-        lambda: move_issue(graphql, record.issue, moment)
+        lambda: post_comment(graphql, pull_request.id, review_comment(record)),
+        lambda: move_issue(graphql, record.issue, moment),
     ]
     if record.to_check():
         # Meets FR-76.
@@ -141,8 +138,9 @@ async def open_pull_request(
                 graphql, record.issue.id, waits_on_owner(record, pull_request)
             )
         )
-    # The move runs even when the comment on the issue fails, and the comment runs
-    # even when the move fails, so one failed request doesn't lose the other.
+    # Each step runs even when another one fails, so one failed request doesn't lose
+    # the others. Otherwise the board could show the issue as being worked on after
+    # the run has ended.
     errors: list[GitHubError] = []
     for step in steps:
         try:

@@ -44,6 +44,13 @@ the changes not yet committed, run `git diff HEAD`. For a range, such as `main..
 `git diff` on that range, as written. Review the whole target, not only the parts that changed
 since an earlier review.
 
+When the target is the changes not yet committed, also run `git diff HEAD~1 HEAD`. In a run's
+round after its first, the repo has two commits, and this shows the run's earlier work: the changes
+the implementer made before the target. Don't review the earlier work. It only tells you whether
+the change caused a problem you find, as the rubric's "From a label to a mark" says. Otherwise the
+repo has one commit, and git says `HEAD~1` is an unknown revision. Then there's no earlier work,
+and that's no reason to stop.
+
 Three forms of command need permission, so never write them: `@{upstream}` or `@{u}` next to `..`
 or `...`, commands grouped in parentheses, and shell variables such as `$?`.
 
