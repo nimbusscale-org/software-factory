@@ -143,12 +143,17 @@ Add an eval case only when one of these holds:
 - An agent didn't do what its prompt or the standards told it to, and the change fixes that. The
   issue links at least one run where it happened.
 - The owner has said the behavior needs an eval case. The issue says so.
+- The change adds a role. It gets one eval case that checks several of the behaviors the role is
+  meant to show, with problems planted that are easy to spot, and a grader for each.
 
-A change that makes an agent behave differently gets no eval case. That covers a new prompt, a new
-rule or a new agent. If a later run shows the agent not doing what the change told it to, the first
+Any other change that makes an agent behave differently gets no eval case. That covers a new prompt
+or a new rule. If a later run shows the agent not doing what the change told it to, the first
 condition then applies.
 
-An eval case added for either reason is core, unless the owner says it's extended, such as a few
+*Why:* one eval case that checks several behaviors is a cheap way to check a new role does its job
+as a whole.
+
+An eval case added for any of these reasons is core, unless the owner says it's extended, such as a few
 eval cases for a new agent's prompt. "Tiers" below says what that means.
 
 *Why:* eval cases are costly to write and to keep working.

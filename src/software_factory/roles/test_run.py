@@ -58,16 +58,20 @@ def test_hands_back_the_result_and_session() -> None:
         [result_message(structured_output=IMPLEMENTER_RESULT, session_id="s-1")],
     )
 
+    # TR-1.
     assert outcome.result == ImplementerResult.model_validate(IMPLEMENTER_RESULT)
+    # TD-3.
     assert outcome.session_id == "s-1"
 
 
 def test_success_without_structured_output_aborts_the_job() -> None:
+    # TR-30.
     with pytest.raises(RoleFailedError, match="without handing back a result"):
         start(IMPLEMENTER, saved_response("success_without_structured_output"))
 
 
 def test_turn_cap_reached_aborts_the_job() -> None:
+    # FR-81.
     with pytest.raises(RoleFailedError, match="reached its turn cap of 100 turns"):
         start(IMPLEMENTER, saved_response("turn_cap_reached"))
 
@@ -75,6 +79,7 @@ def test_turn_cap_reached_aborts_the_job() -> None:
 def test_result_that_doesnt_fit_its_schema_aborts_the_job() -> None:
     result: JsonValue = {**IMPLEMENTER_RESULT, "declined": [{"finding_id": "R1-1"}]}
 
+    # TR-30.
     with pytest.raises(RoleFailedError, match="doesn't fit its result schema"):
         start(IMPLEMENTER, [result_message(structured_output=result)])
 
@@ -82,6 +87,7 @@ def test_result_that_doesnt_fit_its_schema_aborts_the_job() -> None:
 def test_result_with_a_field_the_schema_lacks_aborts_the_job() -> None:
     result: JsonValue = {**IMPLEMENTER_RESULT, "notes": "extra"}
 
+    # TR-30.
     with pytest.raises(RoleFailedError, match="doesn't fit its result schema"):
         start(IMPLEMENTER, [result_message(structured_output=result)])
 
@@ -91,11 +97,13 @@ def test_error_result_aborts_the_job() -> None:
         subtype="error_during_execution", is_error=True, errors=["API error"]
     )
 
+    # TR-30.
     with pytest.raises(RoleFailedError, match="stopped with an error: API error"):
         start(IMPLEMENTER, [error])
 
 
 def test_no_result_message_aborts_the_job() -> None:
+    # TR-30.
     with pytest.raises(RoleFailedError, match="ended without a result"):
         start(IMPLEMENTER, [])
 
@@ -108,6 +116,7 @@ def test_quality_reviewer_that_stopped_aborts_the_job() -> None:
         "dropped": [],
     }
 
+    # TR-31.
     with pytest.raises(RoleFailedError, match="not a git repository"):
         start(
             quality_reviewer(UNCOMMITTED_CHANGES),
@@ -130,6 +139,7 @@ def test_start_uses_a_new_session_and_resume_the_same_one() -> None:
 
     asyncio.run(start_and_resume())
 
+    # TD-3.
     assert [options.resume for options in fake.options] == [None, "s-1"]
 
 
@@ -264,6 +274,7 @@ def test_gives_the_role_its_turn_cap_each_time() -> None:
 
     asyncio.run(start_and_resume())
 
+    # FR-6.
     assert [options.max_turns for options in fake.options] == [7, 7]
 
 
@@ -272,6 +283,7 @@ def test_gives_the_role_its_result_schema() -> None:
 
     asyncio.run(RoleRunner(fake).start(IMPLEMENTER, "Do the work.", WORKING_COPY, USER))
 
+    # TR-1: the role is given the schema its result is checked against.
     assert fake.options[0].output_format == {
         "type": "json_schema",
         "schema": ImplementerResult.model_json_schema(),
@@ -283,6 +295,8 @@ def test_api_failure_gives_the_text_claude_code_sent() -> None:
         is_error=True, errors=[], result="API Error: 529 Overloaded"
     )
 
+    # TR-30. Bug: an API failure comes as a success with is_error set, and the reason
+    # read "success".
     with pytest.raises(RoleFailedError, match="API Error: 529 Overloaded"):
         start(IMPLEMENTER, [failure])
 
@@ -297,6 +311,7 @@ def test_sdk_error_after_a_success_result_aborts_the_job() -> None:
 
     runner = RoleRunner(crashing_query)
 
+    # TR-31: Claude Code failing after a good result still aborts the job.
     with pytest.raises(RoleFailedError, match="exit code 2"):
         asyncio.run(runner.start(IMPLEMENTER, "Do the work.", WORKING_COPY, USER))
 

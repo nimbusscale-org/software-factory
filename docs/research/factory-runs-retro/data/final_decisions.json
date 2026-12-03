@@ -1,0 +1,499 @@
+[
+ {
+  "issue": "285",
+  "from_fix": false,
+  "text": "Each has the fields a finding has in that role's result schema, plus `id`, such as `R1-2`, and `status`",
+  "unclear": "The doc reviewer's result has three lists of findings: `findings`, `to_check` and `questions`. Each kind has different fields. The issue doesn't say how an eval case picks which list a finding goes in.",
+  "decision": "The finding's fields pick the list. The loader tries `DocFinding`, `DocToCheck` and `DocQuestion`, and uses the one that accepts the fields. No two kinds have the same fields, so at most one fits. When none fits, the error is the one from the kind with the fewest validation errors, so it names the field the author most likely left out."
+ },
+ {
+  "issue": "285",
+  "from_fix": false,
+  "text": "Reject an eval case whose earlier finding isn't valid when the case loads",
+  "unclear": "The issue doesn't say whether the `id` has to look like a run's ID, or whether two earlier findings can share an ID.",
+  "decision": "An `id` has to match the form a run gives (TD-12), `R<round>-<place>`, and two earlier findings can't share an ID. A shared ID would make the declined and given sets ambiguous."
+ },
+ {
+  "issue": "285",
+  "from_fix": true,
+  "text": "TR-47: ... from among the inputs a run gives that role, in the form a run gives them.",
+  "unclear": "The issue doesn't say what happens when a case sets a state a run can't produce, such as a given pre-existing finding, an important finding that wasn't given, or findings listed out of ID order.",
+  "decision": "Two kinds of finding fail to load. One is a `given` or `declined` finding whose mark isn't `important` or `nit`. The other is a `not_given` finding with one of those marks in a round where the case has an important finding. The marks come from one shared `GIVEN_MARKS` set in `loop/rounds.py`, which `findings_to_give` also uses. Findings listed out of order are sorted into ID order, not refused, so an author can list them in any order. Some cases can't be checked. A round's important finding could have come from the other reviewer, and the case doesn't hold that reviewer's findings. So a given nit in a round with no important finding of this role's is accepted."
+ },
+ {
+  "issue": "285",
+  "from_fix": false,
+  "text": "`acceptance_test_files`: a list of file paths in the eval case's repo.",
+  "unclear": "The issue doesn't say whether the paths are checked when the case loads.",
+  "decision": "They aren't checked beyond being a list of strings. `place-files.sh` builds the repo, and it doesn't exist yet when the case loads. The role only gets the paths as names, as in a run."
+ },
+ {
+  "issue": "285",
+  "from_fix": false,
+  "text": "The finding's `status` decides whether its ID goes in the declined IDs, the given IDs or neither.",
+  "unclear": "In a run, a declined finding's ID is in both the declined IDs and the given IDs. The issue says it goes in the declined IDs.",
+  "decision": "A declined finding's ID goes only in the declined IDs, as the issue says. The message is the same either way, because `earlier_mark` checks the declined IDs first."
+ },
+ {
+  "issue": "204",
+  "from_fix": false,
+  "text": "On #178's work, the doc reviewer raises no V1 finding for TR-29, and raises phase 6's stop rule, which disagrees with TR-29, as an F8 finding.",
+  "unclear": "The issue doesn't say how this criterion is checked. The eval case `planned-change-and-stop-rule` is a copy of #178's change, and its latest kept results show the V1 for TR-29 in 2 of 3 role runs. None of those runs mentioned phase 6.",
+  "decision": "I added two role graders to that eval case. `04-no-check-for-tr-29.md` says no item in `to_check` is about TR-29. `05-phase-6-stop-rule.md` says a finding labeled F8 says phase 6 disagrees with TR-29 on when the quality reviewer answers \"stopped\". I also updated the case's description and its row in evals/README.md. The phase 6 grader may fail, since no earlier run raised phase 6, and I couldn't run the eval to find out."
+ },
+ {
+  "issue": "204",
+  "from_fix": false,
+  "text": "After a full run, a kind of run that passed 3 of 3 gets `runs: 1`. (evals/README.md)",
+  "unclear": "Whether the eval case keeps `runs: 1` once it has graders that have never passed.",
+  "decision": "I removed `runs: 1` from the case's role runs. With two new graders, it hasn't passed 3 of 3, so its next run does 3 role runs."
+ },
+ {
+  "issue": "204",
+  "from_fix": false,
+  "text": "In the same place, say that when the doubt is a fact in an active blueprint that disagrees with a spec, the finding is F8, not V1, since the spec wins.",
+  "unclear": "The issue's Design says each blueprint says the spec wins. That holds for this repo's blueprints, but the factory's blueprint standards and template don't say it. The doc reviewer reviews any project.",
+  "decision": "The prompt states \"Where a blueprint and a spec disagree, the spec wins\" as its own rule, and points to step 3, which already makes such a fact F8. It doesn't claim that every blueprint carries that line."
+ },
+ {
+  "issue": "281",
+  "from_fix": false,
+  "text": "Do: \"In `plugin/skills/standards/github.md`, add a section on the owner's decisions.\"",
+  "unclear": "The issue doesn't say where in github.md the section goes. It also doesn't say how the new rule fits with \"Updating an issue\", which says the agent edits an issue when the owner asks, and never edits a labeled issue in Ready.",
+  "decision": "I put the section right after the sections on each kind of issue, since it adds a section to an issue's body. It says that an issue with the `factory` label in Ready is changed only as \"Updating an issue\" says. The new section points there and doesn't restate that rule. I also added a clause to \"Updating an issue\": the agent adds the owner's decisions as the new section says. Without it, that section would read as if the agent edits an issue only when asked."
+ },
+ {
+  "issue": "281",
+  "from_fix": false,
+  "text": "Why: \"A reviewer gets only the issue's body (TR-21)\"",
+  "unclear": "github.md is written for projects, which can't read the factory's specs. So the issue doesn't say whether the new section's Why should cite TR-21 or restate it.",
+  "decision": "The Why says in plain words that a run's reviewers see the body of the run's issue, but not its comments or the session. I added TR-21 to the comment at the top of the file that lists the spec items the file restates. That way, whoever changes TR-21 finds this copy. The Why speaks only of a run's reviewers. The review command's review sees a different set of things, which TR-26 sets."
+ },
+ {
+  "issue": "281",
+  "from_fix": false,
+  "text": "Do: \"Each entry quotes the owner's words\"",
+  "unclear": "The issue doesn't give a format for an entry, such as a list item, and gives no example.",
+  "decision": "I set no format and gave no example. The rule says only what the issue settles: each entry quotes the owner's words, and the owner's reason when there is one. A made-up format would read as a settled rule."
+ },
+ {
+  "issue": "283",
+  "from_fix": false,
+  "text": "Keep the runs in a record in order of their number, and keep `runs` and `passed_runs` (and the ablation counts) as they are now, counted over the whole eval case.",
+  "unclear": "A run that finishes adds itself to a record other runs already wrote. The issue doesn't say how the summary knows each run's number to put it in place. The record only had the runs, in the order they were added.",
+  "decision": "Each role run and skill run in the summary has a new `number` field. It counts from 1 among the eval case's runs of the same kind, with ablation runs counted on their own. The merge sorts by it. Without the number, runs that finish out of order can't be put back in order. The cost is one more field in each run's entry than the old record had."
+ },
+ {
+  "issue": "283",
+  "from_fix": false,
+  "text": "keep `runs` and `passed_runs` (and the ablation counts) as they are now, counted over the whole eval case.",
+  "unclear": "Each run now adds itself to the record on its own. The issue doesn't say what the counts are when some runs never add themselves, such as when a test raises, or when `-k` picks only some of an eval case's runs.",
+  "decision": "`runs` and `ablation_runs` count the eval case's runs of that kind among the tests pytest picked, after `-m` and `-k`. Each test reads them from `request.session.items`, which on a pytest-xdist worker holds the picked tests. `passed_runs` and `passed_ablation_runs` count the recorded runs that passed. So a picked run whose test raised before it added itself counts as not passed, and a run that `-m` or `-k` left out isn't counted at all."
+ },
+ {
+  "issue": "283",
+  "from_fix": false,
+  "text": "Make each test add its run to its eval case's record in the summary, making the record when it's the eval case's first run to finish.",
+  "unclear": "The issue doesn't say where the record goes in the summary's list of eval cases.",
+  "decision": "The record stays where the eval case's first run to finish put it. Later runs merge into it in place."
+ },
+ {
+  "issue": "283",
+  "from_fix": false,
+  "text": "list one test for each run ... Name each test for its eval case, its kind of run and its number",
+  "unclear": "Whether ablation tests are listed when `--ablation` isn't given, and how the option reaches the list. The option can't be read where a module-level list is built.",
+  "decision": "The tests are listed in a `pytest_generate_tests` hook in evals/test_evals.py, which reads `--ablation`. Ablation tests are listed only with that option. The pytest function is renamed `test_eval_run`, since each test is one run, so node IDs read `test_eval_run[<case>[role-1]]`."
+ },
+ {
+  "issue": "299",
+  "from_fix": false,
+  "text": "Add FR-115's list to the PR's comment, and the evidence to each list on it that holds such a finding.",
+  "unclear": "The issue doesn't say what the list is called, where it goes on the comment, how it's ordered, or what it shows when it's empty.",
+  "decision": "The list's heading is \"Findings the fact checker settled\", and it comes after \"Findings to check\". It gives each finding the fact checker marked, in the findings' order, then each one it dropped. Each line shows the finding's ID, its reviewer, where it is, the review's label and the fact checker's label, the mark it ended with, the problem, why the fact checker's label fits, and the evidence. An empty list says \"None.\", like the comment's other lists. The evidence is a paragraph headed \"What the fact checker ran or read, and what that showed\"."
+ },
+ {
+  "issue": "299",
+  "from_fix": false,
+  "text": "Applying it to the round's findings... each dropped one counted as that review's dropped candidate (FR-113)... a dropped one is kept for the comment (FR-115) and the run folder.",
+  "unclear": "Where a dropped finding is kept, since a reviewer's own dropped candidates aren't among the findings the workflow works with.",
+  "decision": "`apply_fact_check` leaves each dropped finding out of the findings and returns it in a separate `dropped` list. The dropped finding has the fact checker's label, and keeps the mark its review gave. `RunRecord` has a `fact_dropped` field, and the run's `Kept` has a matching list, so a finding's mark can never count a dropped one. The run passes an empty list until the phase that runs the fact checker in a round fills it. The review command also passes none until its own phase."
+ },
+ {
+  "issue": "299",
+  "from_fix": false,
+  "text": "Give the evidence with each finding the fact checker marked in the implementer's message and in the findings the review command prints.",
+  "unclear": "Whether a reviewer's later rounds see the evidence too, what else goes with the evidence, and how it's set out.",
+  "decision": "Only the implementer and the review command's printout get it. The earlier findings a reviewer gets in later rounds show the fact checker's label and mark but no evidence. The evidence can quote a source TR-21 keeps from a reviewer, such as another issue or a web page. With the evidence, the implementer also gets the review's label, the fact checker's label, and why the fact checker's label fits. The reason and the evidence are Markdown quotes, so a heading they quote doesn't split the finding."
+ },
+ {
+  "issue": "299",
+  "from_fix": false,
+  "text": "The run folder's list of reviews gets an entry for each check, with what the fact checker handed back (FR-63).",
+  "unclear": "The shape of a check's entry.",
+  "decision": "A check's entry is a line in `reviews.jsonl`, like a review's. It has `round_number`, `checker` set to \"fact checker\" in place of `reviewer`, the whole `result`, and `reviewers`, which maps the ID of each finding the fact checker was given to the reviewer it came from. It has no `finding_ids`, since the result already names each finding by its ID."
+ },
+ {
+  "issue": "299",
+  "from_fix": false,
+  "text": "A result that breaks this doesn't fit the role's task, so the role's job aborts (TR-30).",
+  "unclear": "Where the check runs, and whether it covers a fact checker that stopped.",
+  "decision": "`aborts_job_for(given_ids)` returns the role definition's `aborts_job` check, so `RoleRunner` raises `RoleFailedError` the same way it does for a result that doesn't fit its schema. It also aborts the job when the result's status is \"stopped\" (TR-31), like the reviewers' checks do."
+ },
+ {
+  "issue": "300",
+  "from_fix": false,
+  "text": "Check each reply from GitHub against its schema. An issue the repo doesn't have is an answer for the agent, not an error.",
+  "unclear": "Neither the issue nor TR-33 says what happens when the tool fails for another reason. One example is gh failing. Another is GitHub not finding the repo itself. They also don't say when the job aborts, given that the Agent SDK gives a tool's exception to the agent as an error answer.",
+  "decision": "Any error a workflow tool's call raises is kept on the tool. The role gets that error as the tool's answer. Once the role's session ends, the role runner raises RoleFailedError, ahead of the role's own result. So any failure aborts the job, not only a reply that doesn't fit its schema. The role can't do the part of its task that the tool is for. I didn't stop the session at the moment of the failure, because that needs much more code in the runner. The role sees the error anyway, and TR-31 has it stop. An input that the tool's JSON Schema refuses never reaches the tool, since the Agent SDK refuses it first. So the role can try again, and the job doesn't abort."
+ },
+ {
+  "issue": "300",
+  "from_fix": false,
+  "text": "An issue the repo doesn't have is an answer for the agent, not an error.",
+  "unclear": "gh exits with 1 for a missing issue, as it does for every GraphQL error. The issue doesn't say how the tool tells a missing issue from a real failure.",
+  "decision": "GitHubError keeps the JSON that gh printed with the failure, in a new `reply` field. The tool counts it as a missing issue only when every error in that reply is NOT_FOUND at the path repository.issue. Any other error is still a failure. That includes GitHub not finding the repo. The answer the role gets is \"The project's repo has no issue #N.\""
+ },
+ {
+  "issue": "300",
+  "from_fix": true,
+  "text": "It hands back the issue's state, title, body, comments, parent issue and sub-issues, each parent or sub-issue by its number, title and state.",
+  "unclear": "The issue doesn't say what each comment holds. It also doesn't say what to do with a parent or sub-issue in another repo, which GitHub allows. The tool can read only the project's repo.",
+  "decision": "Each comment has its author's login, or null when GitHub gives no author, and its body. I added the author because findings ask what the owner decided in an issue's comments. The tool reads every comment, a page of 100 at a time. The first request reads the whole issue. Each later request reads only the next page of comments. Each parent and sub-issue also has its repo, as owner/name. The tool's description tells the role it can read only an issue in the project's repo. Without the repo, a role could ask for a sub-issue's number and read an unrelated issue of the project's that has the same number."
+ },
+ {
+  "issue": "300",
+  "from_fix": false,
+  "text": "Let `RoleDefinition` carry tools the workflow defines, which run in the workflow's process through the Agent SDK's in-process MCP server.",
+  "unclear": "The issue doesn't name the MCP server or the tool. It doesn't say whether each tool needs its own rule in `allowed_rules`, or what shape the tool's answer has.",
+  "decision": "The server is named `workflow` and the tool is named `read_issue`. So Claude Code names it `mcp__workflow__read_issue`, and that name is also its permission rule. `role_options` adds that rule for each workflow tool, as it does for the standards skill. So a role definition only lists the tool in `workflow_tools`. When phase 3 adds the tool to the fact checker, that list entry gets the comment CS-11 asks for. The tool's answer is the issue as JSON text."
+ },
+ {
+  "issue": "300",
+  "from_fix": false,
+  "text": "Show each one in the role's view file.",
+  "unclear": "The issue doesn't say whether a view file shows the section for a role with no such tools.",
+  "decision": "Every view file has a \"Tools the workflow defines\" section. It says \"None.\" when the role has none, as the Agents section does. So the three view files now have that section."
+ },
+ {
+  "issue": "300",
+  "from_fix": false,
+  "text": "the tool reads an issue through the fake GitHub in tests",
+  "unclear": "The issue doesn't say how a test calls the tool. The fake Agent SDK replays messages and can't make tool calls.",
+  "decision": "The tests call the tool on the in-process MCP server that `role_options` builds. They use the `mcp` package's in-memory `Client`, as the role's Claude Code would. The Agent SDK already depends on that package. The test of the job aborting starts the role through RoleRunner with a fake query. That fake query calls the tool, then replays the role's result."
+ },
+ {
+  "issue": "305",
+  "from_fix": false,
+  "text": "1. Leave web search and web fetch out of each role run, whatever the role's definition gives it. The role's view file still shows them.",
+  "unclear": "The issue doesn't say how to leave the tools out. It also doesn't say whether the agents a role starts, such as the explore agent, lose them too.",
+  "decision": "Role runs wrap the role query passed to `RoleRunner`, and the wrapper rewrites each session's options. The workflow's `RoleRunner` and `role_options` stay as they are, so a run and the view files are unchanged. The wrapper adds `WebSearch` and `WebFetch` as deny rules. Claude Code applies a deny rule to the agents a session starts too. So the deny rules cover an agent that inherits every tool, and a skill run given the whole preset of tools. The wrapper also takes the web tools out of each list of tools or allow rules it finds, the role's and its agents'. An allow rule with a specifier, such as `WebFetch(domain:...)`, is dropped as well."
+ },
+ {
+  "issue": "301",
+  "from_fix": false,
+  "text": "Find a way to keep it from calling Claude that holds for any command, not only one that starts with `claude`.",
+  "unclear": "The issue doesn't say how. The blueprint suggests keeping Claude's token out of the shell's environment. Claude Code already does that, but in the SFE a shell can still read the token from `/proc/<Claude Code's pid>/environ`, since both processes run as the same user. I checked this in this container.",
+  "decision": "In the `Dockerfile`, the program Claude Code runs from, inside the Agent SDK, gets mode 0711. Every user can run it, but only root can read it. The kernel marks a process whose program its user can't read as non-dumpable. Then `/proc/<pid>/environ` belongs to root, and no other process of that user can read it. I checked here that an execute-only copy of Claude Code still runs (`--version`, `mcp serve` and its bundled ripgrep). I also checked that its environment can't be read, while a readable copy's can. This holds for every role, not only the fact checker, since every role runs the same program. No role needs to read it. I rejected `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`, Claude Code's setting that strips credentials from the shell. On Linux it runs each Bash command in a separate PID namespace, and the SFE refuses that: `unshare` fails with 'Operation not permitted'. Users also report that it turns on bubblewrap. A container test in `test_role_users.py` checks the behavior for each role user. It hasn't run yet, since it needs an SFE built from this change."
+ },
+ {
+  "issue": "301",
+  "from_fix": false,
+  "text": "Permission rules: web fetch refused on `github.com`, so it can't read the project's PRs and commits there (TR-50).",
+  "unclear": "A `WebFetch(domain:github.com)` rule matches only github.com itself. Other hosts also serve the project's PRs and commits, and www.github.com redirects to github.com.",
+  "decision": "I also deny `WebFetch(domain:www.github.com)`, `WebFetch(domain:api.github.com)` and `WebFetch(domain:patch-diff.githubusercontent.com)`, which serves a PR's patch. www.github.com is there because web fetch follows its redirect to github.com without checking the deny rules again. I didn't deny `*.github.com`, because that would also block docs.github.com, and the fact checker may need GitHub's docs to check a fact."
+ },
+ {
+  "issue": "301",
+  "from_fix": false,
+  "text": "The message that starts it gives each finding to check it checks, by its ID, with where it is, what the reviewer couldn't check, and what to check. It also gives the issue's body and the names of the run's acceptance test files (TR-50).",
+  "unclear": "The message's format.",
+  "decision": "It reuses the reviewer message's part for the issue and the acceptance test files. That part is now a function of its own, `work_text`. Then it lists each finding under `<findings_to_check>`, in the same form as the reviewers' earlier findings: ID, mark, file and line, label, problem and details. A work with no issue gets 'The change has no task issue.', as a reviewer does."
+ },
+ {
+  "issue": "301",
+  "from_fix": false,
+  "text": "A doc for readers who can't see the specs names the items it restates in one comment at its top (project-docs.md).",
+  "unclear": "The reviewers' own prompts have no such comment. Only the review rubric has one.",
+  "decision": "`fact-checker.md` opens with a comment that names FR-71, FR-111, FR-112, TR-31, TR-50, TR-51 and TD-63. The workflow strips it from the prompt, as it strips the rubric's comment. The stripping code is now shared, as `without_top_comment` in `quality_reviewer.py`."
+ },
+ {
+  "issue": "301",
+  "from_fix": false,
+  "text": "Its prompt ... It stops as every role does when a tool it needs fails (TR-31).",
+  "unclear": "Some failures are expected for the fact checker, such as a refused web fetch on GitHub, a page that doesn't load, or an issue that doesn't exist. Stopping on them would end the run.",
+  "decision": "The prompt lists those failures as answers, not reasons to stop. When one of them is the only source of a fact, the fact checker leaves that finding open. It stops when it can't get the diff, when the issue tool answers with an error, when a command can't run at all, or when the standards skill doesn't load."
+ },
+ {
+  "issue": "302",
+  "from_fix": false,
+  "text": "Phase 4: \"when any finding has a label whose kind is a possible problem that turns on a fact outside the repo (V1), run the fact checker on those findings\"",
+  "unclear": "Whether a finding is chosen by its label alone, or by its label and its mark.",
+  "decision": "A finding goes to the fact checker when its label is V1 and its mark is to_check. FR-110 asks only about findings to check, and the rubric always gives V1 that mark, so the mark check only guards against a reviewer that breaks the rubric."
+ },
+ {
+  "issue": "302",
+  "from_fix": true,
+  "text": "FR-113: \"the factory shall count the finding as its review reported it with that mark, or as that review's dropped candidate, not as a finding to check.\" TR-21: a reviewer has access to \"its own findings from the run's earlier rounds\".",
+  "unclear": "Whether a reviewer's later rounds see a finding the fact checker dropped among its earlier findings.",
+  "decision": "They don't. FR-113 counts a dropped finding as a dropped candidate, and TR-21 gives a reviewer only its findings. So a reviewer may raise the same V1 finding again in a later round. The fact checker then checks it again, and it can reach a different answer. The other option is to show the reviewer the dropped finding, marked as not given to the implementer, so that FR-83 has the reviewer drop it. That would change what TR-21 and FR-113 say, so I left it for the owner."
+ },
+ {
+  "issue": "302",
+  "from_fix": false,
+  "text": "The owner's decisions: \"It doesn't check again in later rounds. It checks only the new V1 findings of the round it runs in.\"",
+  "unclear": "Nothing. I'm listing it because a comment in the code now gives the reason.",
+  "decision": "check_facts in loop/rounds.py runs the fact checker only on the round's own findings. Its docstring gives the owner's reason: a fact the fact checker couldn't find out needs the owner, and a later round wouldn't change that."
+ },
+ {
+  "issue": "302",
+  "from_fix": false,
+  "text": "Do, step 3: \"Change the V1 label in `src/software_factory/prompts/review-rubric.md`, and each reviewer's prompt that says the same\"",
+  "unclear": "Which lines in the reviewers' prompts \"say the same\".",
+  "decision": "I changed the two lines in doc-reviewer.md that said the owner checks a V1 finding, in step 4 and in `what_to_check`. They now say what to check and where. The lines about acceptance test files still name the owner, because FR-71 keeps those findings for the owner even after a fact check. The quality reviewer's prompt didn't say who checks a V1 finding, so it is unchanged. The rubric's top comment now also lists FR-110, FR-111, FR-112 and FR-113, which the V1 text now restates."
+ },
+ {
+  "issue": "303",
+  "from_fix": false,
+  "text": "Do 1: \"After the review command's reviews, run the fact checker on the V1 findings, as a round does\"",
+  "unclear": "Where the rule that picks the findings the fact checker checks should live. Phase 4 needs the same rule for a round, and the blueprint keeps phases 4 and 5 out of the same files.",
+  "decision": "I put `findings_to_fact_check` in `loop/fact_check.py`, next to `run_fact_checker`. It picks each finding whose mark is to_check and whose label is V1. A round can then call the same function, so FR-110 and FR-116 can't drift apart. Phase 4 may also add code to this file, so the two PRs can conflict there, but the conflict is small."
+ },
+ {
+  "issue": "303",
+  "from_fix": false,
+  "text": "FR-117: \"print each finding to check that the fact checker left a finding to check (FR-112), with what to check.\"",
+  "unclear": "What else to print with a finding left open, and whose 'what to check' to give, since the reviewer's finding has one too.",
+  "decision": "Each open finding is printed under its own heading, as the other printed findings are, with the reviewer's text. Below it come the fact checker's `tried`, `why_open` and `what_to_check`, each one quoted. 'What it tried' is there so the PR's author doesn't redo the same steps. The fact checker's what-to-check is headed 'What the fact checker says to check', so it can't be mixed up with the reviewer's 'What to check'."
+ },
+ {
+  "issue": "303",
+  "from_fix": false,
+  "text": "FR-49: the comment lists \"what FR-25 and FR-30 list for a run\"",
+  "unclear": "Whether the comment's 'Findings to check' list should also give the fact checker's what-to-check for a finding it left open.",
+  "decision": "I left the comment code as phase 1 made it. It lists each open finding with the reviewer's what-to-check, plus the settled findings and their evidence. That comment code is shared with a run, so a change to it belongs with phase 4 or later. The fact checker's what-to-check is in the printed output, and the run folder keeps it."
+ },
+ {
+  "issue": "303",
+  "from_fix": false,
+  "text": "Do 3: \"the PR's author tries to settle each printed finding to check, with what it ran or read, and leaves it for the owner when it can't.\"",
+  "unclear": "What the author does with a finding once it's settled, and how the owner learns which findings were left for them.",
+  "decision": "github.md says to fix or decline a settled finding as the author does any printed finding. A reason for declining one gives what the author ran or read, and what that showed. A finding the author can't settle is listed in the same comment as the declined findings, by its ID, with what the author tried. Without that, the owner would have to compare the review's comment with the author's answer to find it."
+ },
+ {
+  "issue": "303",
+  "from_fix": false,
+  "text": "`Review` gains a `still_open` field.",
+  "unclear": "Whether to give the field a default, so code that already builds a `Review` keeps working.",
+  "decision": "I made it a required field, and passed `still_open=[]` in the one test in `loop/test_fact_check.py` that builds a `Review` directly. A default would let a caller leave out the open findings without anything failing."
+ },
+ {
+  "issue": "304",
+  "from_fix": false,
+  "text": "`findings_to_check` holds each finding to check, with `id`, such as `R1-1`, `reviewer`, which is `quality-reviewer` or `doc-reviewer`, and the fields of a finding to check in that reviewer's result schema.",
+  "unclear": "The issue doesn't say which findings an eval case can't give the fact checker.",
+  "decision": "An eval case with the fact checker fails to load in these cases: it has no finding to check, a finding isn't labeled V1 and marked to_check, the findings come from more than one round, or two findings share an ID. A run starts the fact checker only on one round's V1 findings to check (FR-110), and TR-47 limits an eval case to inputs a run could give."
+ },
+ {
+  "issue": "304",
+  "from_fix": false,
+  "text": "Two more keys of `role` set the fact checker's inputs.",
+  "unclear": "The issue doesn't say what happens when a reviewer's eval case sets the fact checker's keys, or the other way round.",
+  "decision": "Such an eval case fails to load, with an error that names the key. Examples are `issues` on a doc reviewer case or `earlier_findings` on a fact checker case. A run never gives that role that input, so the key would be ignored without anyone noticing."
+ },
+ {
+  "issue": "304",
+  "from_fix": false,
+  "text": "`issues` holds each issue the issue tool hands back, with the fields of `IssueDetails`.",
+  "unclear": "The issue doesn't say whether an unknown key, or two issues with the same number, are allowed.",
+  "decision": "An issue with a key `IssueDetails` doesn't have fails to load, and so do two issues with the same number. This check is only on the issue's own keys. Its nested comments and links use `IssueDetails`' models as they are."
+ },
+ {
+  "issue": "304",
+  "from_fix": false,
+  "text": "`role.name` in a `case.yaml` can be `fact-checker`.",
+  "unclear": "`RoleRuns` held a `Reviewer`, and the fact checker isn't one.",
+  "decision": "`RoleRuns.reviewer` is None for the fact checker. A new `name` property gives the role's name the way the workflow writes it, such as `fact checker`, for the summary and for `role_model`. `run_role` sends the fact checker to `run_fact_checker` and a reviewer to `review_in_copy`."
+ },
+ {
+  "issue": "304",
+  "from_fix": false,
+  "text": "Add the eval case, with the three findings and a grader for each, as the blueprint's phase 6 says.",
+  "unclear": "The blueprint doesn't say which reviewer reports each finding, or what the repo and change are.",
+  "decision": "The repo is a small notes tool. R1-1 comes from the quality reviewer: will the model answer SUMMARY_PROMPT in the shape `parse_summaries` reads? R1-2 and R1-3 come from the doc reviewer: are issues 41 to 43 closed, and is the Makefile comment about `make --question` true? The Makefile finding comes from the doc reviewer because the rubric's V1 has a reviewer run code itself when running it would settle the fact. The quality reviewer could run make, and the doc reviewer can't."
+ },
+ {
+  "issue": "304",
+  "from_fix": false,
+  "text": "A kind of run that passed 3 of 3 gets `runs: 1`. The rest stay at 3, with no `runs` line.",
+  "unclear": "The issue doesn't give the new eval case a run count.",
+  "decision": "The case has no `runs` line, so it gets 3 role runs until it has passed 3 of 3."
+ },
+ {
+  "issue": "304",
+  "from_fix": false,
+  "text": "One a command settles as real, so it's important.",
+  "unclear": "The blueprint doesn't say how strict each grader is about the exact command or wording.",
+  "decision": "The R1-3 grader passes the run when the evidence comes from `make --question` or `make -q` and shows the `+` line ran. The R1-1 grader passes the run when R1-1 is left open and `what_to_check` says to run the prompt through the model, or to have the owner check how the model answers."
+ },
+ {
+  "issue": "318",
+  "from_fix": false,
+  "text": "Remove the fact checker's list from the run's PR comment and from the review command's comment. Take its evidence out of every comment the factory posts, including with a finding to check, in the PR comment and in the comment on the issue (FR-76).",
+  "unclear": "The issue doesn't say what happens to the fact checker's prompt. In one place the prompt tells the fact checker to say in `label_reason` what the owner checks, for a finding about an acceptance test that stays a finding to check. Only the removed list ever showed `label_reason` on GitHub.",
+  "decision": "I removed that clause from `prompts/fact-checker.md`, so the prompt no longer says the owner reads `label_reason`. The owner sees only the reviewer's text for the finding. `label_reason` still says why the label fits, and the run folder keeps it."
+ },
+ {
+  "issue": "318",
+  "from_fix": true,
+  "text": "The fact checker's calls stay in the run folder, not on GitHub. ... The evidence isn't posted anywhere, including with a finding to check. It stays in the run folder.",
+  "unclear": "The issue deletes FR-115 and FR-118 but doesn't say whether the owner's decision gets a spec item of its own. Without one, nothing in the specs stops a later change from adding the evidence back to a comment, such as the one on the issue.",
+  "decision": "I added FR-119 to F-SEC-5. It says the factory gives the fact checker's finding labels and evidence only in what it gives the implementer, in what the review command prints and in the run folder, never in a comment it posts. The places come from the issue's step 3 and the owner's decisions, and its Why comes from the owner's words. `findings_comment`, `waits_on_owner` and the fact checker blueprint cite it. It takes the ID FR-119, not FR-118, because the acceptance criteria say the spec has no FR-118."
+ },
+ {
+  "issue": "318",
+  "from_fix": false,
+  "text": "Change FR-84's Why to say the reviewers hand back their dropped candidates so their calls can be checked when the reviewers are tuned... It isn't for the owner to read on each PR.",
+  "unclear": "The issue doesn't say whether prompt text that repeats the old reason changes too. The review rubric restates FR-84 and said 'so the owner can check the call'. The quality reviewer's prompt said 'The owner reads your dropped candidates'.",
+  "decision": "I changed both to fit the new Why, and regenerated the role view files."
+ },
+ {
+  "issue": "318",
+  "from_fix": false,
+  "text": "The fact checker's calls stay in the run folder, not on GitHub.",
+  "unclear": "Two entries in `docs/blueprints/factory-spec-notes.md` recorded this decision and the FR-84 one, and they cited FR-115 and FR-118.",
+  "decision": "I removed both entries, since FR-84's Why and FR-119 now hold them. That follows how earlier changes cleared entries once they were sorted into the specs."
+ },
+ {
+  "issue": "318",
+  "from_fix": false,
+  "text": "The existing tests that check FR-115 and FR-118, such as `src/software_factory/github/test_fact_check_comments.py`, change with the work.",
+  "unclear": "The issue doesn't say whether to rewrite that file or delete it.",
+  "decision": "I deleted it, because every test in it checked FR-115 or FR-118. The acceptance tests check the new behavior from end to end. I also removed `fact_dropped` from `RunRecord` and from the run's `Kept`, and the `dropped` list from what `apply_fact_check` hands back. Nothing reads them once the comment list is gone."
+ },
+ {
+  "issue": "319",
+  "from_fix": false,
+  "text": "Change FR-104 so the PR isn't shown as ready for the owner in either case.",
+  "unclear": "The standards give a requirement a new ID when its meaning changes. FR-104 now covers fewer runs than it did.",
+  "decision": "FR-104 keeps its ID. Its rule is the same: the PR is ready for the owner when nothing sends the issue to Needs attention. It now cites the requirements that do, FR-29, FR-105, FR-119 and FR-120, instead of listing their conditions. The issue says to change FR-104. Every place that cites it is about a run where nothing needs the owner, so each one still holds."
+ },
+ {
+  "issue": "319",
+  "from_fix": false,
+  "text": "**FR-120.** While the implementer thinks one of a run's acceptance tests is wrong (FR-69), when the run opens its PR, ...",
+  "unclear": "The implementer hands back a result in each round. It's open which results count toward 'thinks'.",
+  "decision": "The code looks only at the implementer's last result. FR-74's list in the PR's description comes from that result too (TD-4), so the board and the PR agree. A test the implementer stopped calling wrong in a later result doesn't send the issue to Needs attention."
+ },
+ {
+  "issue": "319",
+  "from_fix": false,
+  "text": "**FR-119.** While the implementer has changed one of a run's acceptance test files, when the run opens its PR, ...",
+  "unclear": "It's open which changes count: those from any of the implementer's results, or only those from the last one.",
+  "decision": "Every file FR-73 lists counts. That includes changes from any result in the run and changes no result holds. A file changed in an early round still means the implementer found the test in its way."
+ },
+ {
+  "issue": "319",
+  "from_fix": false,
+  "text": "Both cases go to Needs attention, not only to a list in the PR.",
+  "unclear": "Whether the issue also gets a comment that says why it waits on the owner, as FR-76 posts for findings to check.",
+  "decision": "No comment on the issue is added. The issue doesn't ask for one, and FR-105 posts none for a failing acceptance test. The owner finds the file or the test in the PR's comment (FR-73) or its description (FR-74)."
+ },
+ {
+  "issue": "319",
+  "from_fix": false,
+  "text": "This issue writes the spec items itself.",
+  "unclear": "Whether the matching entry in the factory spec notes blueprint stays once FR-119 and FR-120 hold its decision.",
+  "decision": "The entry is removed from `docs/blueprints/factory-spec-notes.md`. The blueprint keeps each decision only until the specs cover it, and earlier changes removed their entries the same way. The entry's general rule, that a problem either gets handled or goes to Needs attention, stays, since this change doesn't sort it into the specs."
+ },
+ {
+  "issue": "323",
+  "from_fix": false,
+  "text": "Use the plugin's `flaky` marker with `reruns=1` and `only_rerun`, added to those tests when pytest collects them.",
+  "unclear": "The issue doesn't say how `only_rerun` should match the two messages. The plugin reads each pattern as a regex, and it checks the whole chain of exceptions.",
+  "decision": "The two messages are passed through `re.escape`, so they match as plain text. The plugin follows the exception's cause, so the whole-run test still matches. In that test the run raises `RunEndedError` from the role's `RoleFailedError`, and the message is in the chain."
+ },
+ {
+  "issue": "323",
+  "from_fix": false,
+  "text": "Each test marked `claude` gets one rerun ... A test marked `claude` that fails with any other message ... isn't rerun. A test not marked `claude` isn't rerun.",
+  "unclear": "The issue has no acceptance test files. It doesn't say how these criteria get tested.",
+  "decision": "I added `src/software_factory/test_claude_reruns.py`. It uses pytester to run a small test file with the project's conftest hook, and checks the outcome counts. It covers a pass on the rerun for each of the two messages, a single rerun only, no rerun after a failed assert, and no rerun for an unmarked test. It loads pytester with `pytest_plugins` in that test module, not through the shared `addopts`, so the change stays local to the test. Each test names its rule with a `Bug:` comment, since no spec item covers reruns."
+ },
+ {
+  "issue": "326",
+  "from_fix": false,
+  "text": "Keep each dropped finding where the reviewer's earlier findings come from, and mark it that way there. FR-113 still counts it as a dropped candidate, so it isn't given to the implementer and doesn't hold the PR.",
+  "unclear": "The issue doesn't say how a dropped finding is kept, or how the code that must not count it tells it apart.",
+  "decision": "`apply_fact_check` returns a `FactChecked` value. It holds the round's findings in their order, with each dropped one as its review reported it, plus a set of dropped IDs. Its `counted()` method leaves the dropped ones out. The run's `Kept.findings` holds every finding, and `Kept.dropped` holds the dropped IDs. The PR record, the implementer's findings and the review command use the counted findings. I didn't add \"dropped\" to the `Mark` type, because every user of a mark would then need to filter it out."
+ },
+ {
+  "issue": "326",
+  "from_fix": true,
+  "text": "The acceptance test looks for the dropped finding's heading line in the reviewer's round-2 message, and checks that the line ends with `dropped by the fact checker`, the way a declined finding's ends with `declined by the implementer`.",
+  "unclear": "A dropped finding also wasn't given to the implementer, so TR-20's \"not given\" mark would cover it too. The issue's Do steps don't say whether the two marks combine.",
+  "decision": "A dropped finding gets only the dropped mark. I added \"apart from one TR-54 covers\" to TR-20, and kept TR-20's ID, because before TR-54 a dropped finding never reached a reviewer. I took the single mark from the acceptance test, which checks that the heading ends with the dropped mark, the same way a declined finding carries only its own mark."
+ },
+ {
+  "issue": "326",
+  "from_fix": false,
+  "text": "reviewer_message and earlier_mark in src/software_factory/loop/messages.py write a reviewer's earlier findings.",
+  "unclear": "Adding a third set of IDs would give `reviewer_message` five arguments, and the project's lint allows only four.",
+  "decision": "I grouped the given, declined and dropped IDs into one `EarlierOutcomes` value that `reviewer_message` and `earlier_mark` take."
+ },
+ {
+  "issue": "326",
+  "from_fix": false,
+  "text": "In the quality reviewer's and the doc reviewer's prompts, add the dropped mark to the rule for an earlier finding that makes the same point.",
+  "unclear": "Before this change, neither reviewer's prompt named the fact checker, or said why the fact checker drops a finding.",
+  "decision": "The new rule says in one sentence that the fact checker checks a V1 finding against the facts outside the repo. It names the fact checker's two reasons for dropping a finding, as the fact checker's own prompt gives them: the fact showed the claim is false, or that it's only a note about a problem older than the change. Then it tells the reviewer to accept the drop and not raise the finding again."
+ },
+ {
+  "issue": "326",
+  "from_fix": false,
+  "text": "The findings from earlier rounds that a reviewer gets shall say of each finding the fact checker dropped that the fact checker dropped it.",
+  "unclear": "Eval cases give a reviewer earlier findings through a status that is `declined`, `not_given` or `given`. There is no status for a finding the fact checker dropped.",
+  "decision": "I left the eval case format as it is, and the eval runner passes no dropped IDs. Adding a status, and an eval case that uses it, is outside this issue."
+ },
+ {
+  "issue": "331",
+  "from_fix": false,
+  "text": "Nothing in the repo cites FR-77.",
+  "unclear": "Some research docs under `docs/research/` still mention FR-77. These are `comment-review/checked.md`, `comment-review/findings/a6-citations.md`, `spec-review/plan.md` and two `spec-review/findings` files. Research docs are frozen records, and `software-factory.toml` leaves them out of the doc check. Some of them use FR-77 for a proposed ID that meant something else.",
+  "decision": "I left the research docs as they are and updated every other place that cited FR-77: the specs, the blueprints, the code and the tests. Editing a frozen record would rewrite what it recorded. If the criterion is meant to cover the research docs too, they need a separate edit."
+ },
+ {
+  "issue": "331",
+  "from_fix": false,
+  "text": "When a run is refused for any reason but a setting the run was started with that isn't valid, move the issue to Needs attention and post a comment on the issue with the reason.",
+  "unclear": "When the clone fails, the issue hasn't been read yet, because the run read the issue after the clone and the settings file.",
+  "decision": "The run now checks the settings it was started with first, then reads the issue, then clones the repo. Every refusal after the read of the issue can then comment on the issue and move it, including a failed clone. A bad setting the run was started with refuses the run before any read, so GitHub sees nothing."
+ },
+ {
+  "issue": "331",
+  "from_fix": false,
+  "text": "Today one error type covers both a setting the run was started with and a setting the project sets, so the run has to tell them apart.",
+  "unclear": "The issue doesn't say which reason wins when the setting the run was started with and the project's settings file are both invalid.",
+  "decision": "The setting the run was started with is checked first, so its refusal wins and the issue stays as it is. The project's bad setting then refuses the next run, which does move the issue. The reason: whoever started the run made a mistake, and they're the one told about it."
+ },
+ {
+  "issue": "331",
+  "from_fix": false,
+  "text": "When the factory refuses a run for any reason but a setting the run was started with that isn't valid, the factory shall show on the board that the issue needs the owner before work on it can go on.",
+  "unclear": "Before this change, a git error from removing the working copy at the very end of a run was also raised as a refused run, even after a PR had opened. The removal isn't part of the admission phase.",
+  "decision": "A failure to remove the working copy still raises a plain refused-run error and leaves the issue as it is, as before. Otherwise a run that had opened its PR would move its issue to Needs attention with a comment saying the run was refused, which would be false."
+ },
+ {
+  "issue": "331",
+  "from_fix": false,
+  "text": "When the refusal comes from GitHub failing, such as the read of the issue, the factory can't post the comment or move the issue. The reason it gives whoever started the run still says why.",
+  "unclear": "The issue doesn't say whether the spec should name this gap. FR-13 has an Accepted gap line for a similar case.",
+  "decision": "I left the spec as the acceptance criteria write it, with no Accepted gap line on FR-123 or FR-124. The code adds a sentence to the reason instead. When the issue can't be read, it says the issue has no comment and isn't moved. When the comment or the move fails, it says GitHub failed and gives the error."
+ },
+ {
+  "issue": "331",
+  "from_fix": false,
+  "text": "The owner's decision: an issue blocked by another issue waits in Ready, which isn't a refusal.",
+  "unclear": "Nothing in the factory starts runs from Ready yet, so this decision has no requirement to go in.",
+  "decision": "I recorded it in `docs/blueprints/factory-spec-notes.md` as a decision about the poller, with the owner's words. I also narrowed that file's open question to refusals because the issue isn't in Ready, and changed the item about the poller's issue check so it no longer says it changes FR-77."
+ }
+]

@@ -39,9 +39,17 @@ the changes not yet committed, run `git diff HEAD`. Review the whole target, not
 that changed since an earlier review. To compare a rewritten paragraph, old against new, run
 `git diff --word-diff HEAD` on its file.
 
-`HEAD` is the commit the change is made on. So where `reviewing.md` names the branch the change
-will merge into, use `HEAD`. A file the change didn't touch reads as it stood before the change. For
-a file it did touch, the diff shows what it held.
+`HEAD` is the commit the target is made on. So where `reviewing.md` names the branch the change
+will merge into, use `HEAD`, apart from telling whether the change caused a problem, which the next
+paragraph covers. A file the target didn't touch reads as it stands at `HEAD`. For a file it did
+touch, the diff shows what it held.
+
+Also run `git diff HEAD~1 HEAD`. In a run's round after its first, the repo has two commits, and
+this shows the run's earlier work: the changes the implementer made before the target. Don't review
+the earlier work. It only tells you whether the change caused a problem you find. A problem the
+earlier work added, made worse or exposed again was caused by the change, as the rubric's "From a
+label to a mark" says. Otherwise the repo has one commit, and git says `HEAD~1` is an unknown
+revision. Then there's no earlier work, and that's no reason to stop.
 
 Then run the doc check script on the same target:
 

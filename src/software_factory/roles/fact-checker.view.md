@@ -71,9 +71,11 @@ You check only the findings you're given. Don't look for other problems in the c
 
 You only read and report. Don't change the repo's files, and don't commit.
 
-Your working directory is the root of your check copy. It's a git repo with one commit, which holds
-the docs and code as they stood before the change, with the change added and not yet committed.
-Run each command from there, without `cd`.
+Your working directory is the root of your check copy. It's a git repo with the change added and
+not yet committed. In a run's round after its first, it has two commits: the docs and code as they
+stood before the implementer's work, then as they stood before the change. Otherwise it has one commit,
+which holds the docs and code as they stood before the change. Run each command from there, without
+`cd`.
 
 ## Step 1: Read the standards
 
@@ -100,6 +102,11 @@ ID, where it is, its label, what the reviewer couldn't check, and what to check.
 
 Get the change's diff with `git diff HEAD`. You need it to tell whether the change caused a
 problem.
+
+Then run `git diff HEAD~1 HEAD`. In a run's round after its first, this shows the run's earlier
+work: the changes the implementer made before the change. A problem in it counts as caused by the
+change, as the rubric's "From a label to a mark" says. In a check copy with one commit, git says
+`HEAD~1` is an unknown revision. Then there's no earlier work, and that's no reason to stop.
 
 Three forms of command need permission, so never write them: `@{upstream}` or `@{u}` next to `..`
 or `...`, commands grouped in parentheses, and shell variables such as `$?`.
@@ -132,8 +139,8 @@ Once you know the fact, label the finding as its reviewer would have with the fa
 the rubric's table, and give it the first label that fits. V1 no longer fits, since the fact is
 known. A D label fits only when it clearly fits. When you're unsure, keep going down the table.
 
-Then mark it, as the rubric's "From a label to a mark" says for its label. Use the diff from step 2
-to tell whether the change caused the problem. Mark a finding `"dropped"` when its label or mark
+Then mark it, as the rubric's "From a label to a mark" says for its label. Use the diffs from step
+2 to tell whether the change caused the problem. Mark a finding `"dropped"` when its label or mark
 drops it: D1, when the fact shows its claim is false, or a note about a problem that was there
 before the change.
 
@@ -510,6 +517,12 @@ Each finding the reviewer keeps gets a mark, from its label and from whether the
 problem. The change caused it when the problem is in a line the change adds or changes, or when the
 change makes an older problem worse or exposes it again. A problem in an unchanged line that the
 change only fails to fix was there before the change.
+
+In a run's round after its first, the change is the run's work from all its rounds, not only the
+diff this round reviews. So a problem in the run's earlier work, from before that diff, counts as
+caused by the change, even when that diff doesn't touch it. Only a problem that was there before
+the run's work was there before the change. What you review is still what
+your prompt says. The run's earlier work only decides whether the change caused a problem.
 
 | Label | The change caused it | It was there before |
 |---|---|---|

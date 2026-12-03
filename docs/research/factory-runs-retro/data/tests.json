@@ -1,0 +1,169 @@
+[
+ {
+  "issue": "285",
+  "pr": 286,
+  "acc_files": 0,
+  "acc_tests": 0,
+  "impl_tests": 8,
+  "impl_tests_no_rule": [],
+  "impl_test_files": 3,
+  "deleted_tests": 0,
+  "code_add": 197
+ },
+ {
+  "issue": "204",
+  "pr": 291,
+  "acc_files": 0,
+  "acc_tests": 0,
+  "impl_tests": 0,
+  "impl_tests_no_rule": [],
+  "impl_test_files": 0,
+  "deleted_tests": 0,
+  "code_add": 0
+ },
+ {
+  "issue": "281",
+  "pr": 292,
+  "acc_files": 0,
+  "acc_tests": 0,
+  "impl_tests": 0,
+  "impl_tests_no_rule": [],
+  "impl_test_files": 0,
+  "deleted_tests": 0,
+  "code_add": 0
+ },
+ {
+  "issue": "283",
+  "pr": 293,
+  "acc_files": 0,
+  "acc_tests": 0,
+  "impl_tests": 10,
+  "impl_tests_no_rule": [],
+  "impl_test_files": 4,
+  "deleted_tests": 6,
+  "code_add": 135
+ },
+ {
+  "issue": "299",
+  "pr": 308,
+  "acc_files": 0,
+  "acc_tests": 0,
+  "impl_tests": 19,
+  "impl_tests_no_rule": [],
+  "impl_test_files": 4,
+  "deleted_tests": 0,
+  "code_add": 368
+ },
+ {
+  "issue": "300",
+  "pr": 309,
+  "acc_files": 0,
+  "acc_tests": 0,
+  "impl_tests": 11,
+  "impl_tests_no_rule": [],
+  "impl_test_files": 1,
+  "deleted_tests": 0,
+  "code_add": 538
+ },
+ {
+  "issue": "305",
+  "pr": 307,
+  "acc_files": 0,
+  "acc_tests": 0,
+  "impl_tests": 1,
+  "impl_tests_no_rule": [],
+  "impl_test_files": 1,
+  "deleted_tests": 0,
+  "code_add": 66
+ },
+ {
+  "issue": "301",
+  "pr": 312,
+  "acc_files": 1,
+  "acc_tests": 6,
+  "impl_tests": 3,
+  "impl_tests_no_rule": [],
+  "impl_test_files": 3,
+  "deleted_tests": 0,
+  "code_add": 156
+ },
+ {
+  "issue": "302",
+  "pr": 315,
+  "acc_files": 1,
+  "acc_tests": 3,
+  "impl_tests": 2,
+  "impl_tests_no_rule": [],
+  "impl_test_files": 1,
+  "deleted_tests": 0,
+  "code_add": 48
+ },
+ {
+  "issue": "303",
+  "pr": 314,
+  "acc_files": 1,
+  "acc_tests": 3,
+  "impl_tests": 2,
+  "impl_tests_no_rule": [],
+  "impl_test_files": 1,
+  "deleted_tests": 0,
+  "code_add": 105
+ },
+ {
+  "issue": "304",
+  "pr": 316,
+  "acc_files": 1,
+  "acc_tests": 2,
+  "impl_tests": 2,
+  "impl_tests_no_rule": [],
+  "impl_test_files": 1,
+  "deleted_tests": 0,
+  "code_add": 386
+ },
+ {
+  "issue": "318",
+  "pr": 322,
+  "acc_files": 2,
+  "acc_tests": 2,
+  "impl_tests": 1,
+  "impl_tests_no_rule": [],
+  "impl_test_files": 1,
+  "deleted_tests": 6,
+  "code_add": 32
+ },
+ {
+  "issue": "319",
+  "pr": 321,
+  "acc_files": 1,
+  "acc_tests": 2,
+  "impl_tests": 0,
+  "impl_tests_no_rule": [],
+  "impl_test_files": 0,
+  "deleted_tests": 0,
+  "code_add": 127
+ },
+ {
+  "issue": "323",
+  "pr": 327,
+  "acc_files": 0,
+  "acc_tests": 0,
+  "impl_tests": 5,
+  "impl_tests_no_rule": [
+   "test_claude_reruns.py::test_role"
+  ],
+  "impl_test_files": 1,
+  "deleted_tests": 0,
+  "code_add": 0
+ },
+ {
+  "issue": "326",
+  "pr": 328,
+  "acc_files": 1,
+  "acc_tests": 1,
+  "impl_tests": 0,
+  "impl_tests_no_rule": [],
+  "impl_test_files": 0,
+  "deleted_tests": 0,
+  "code_add": 79
+ }
+]

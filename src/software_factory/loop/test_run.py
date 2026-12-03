@@ -36,6 +36,14 @@ def changed_files(review_copy: Path) -> list[str]:
     return run_git("diff", "HEAD", "--name-only", cwd=review_copy).splitlines()
 
 
+def commit_count(review_copy: Path) -> int:
+    return int(run_git("rev-list", "--count", "HEAD", cwd=review_copy))
+
+
+def earlier_work_files(review_copy: Path) -> list[str]:
+    return run_git("diff", "HEAD~1", "HEAD", "--name-only", cwd=review_copy).split()
+
+
 def test_run_with_an_important_finding_each_round(remote: Path, tmp_path: Path) -> None:
     seen = SeenReviewCopies(tmp_path)
     roles = ScriptedQuery(
@@ -83,6 +91,12 @@ def test_run_with_an_important_finding_each_round(remote: Path, tmp_path: Path) 
         ["TILES.md"],
         ["RULES.md"],
     ]
+    # TD-28: the first round's review copy has one commit, and a later round's shows
+    # the run's earlier work between its two.
+    first_copy, second_copy = seen.copies
+    assert commit_count(first_copy) == 1
+    assert commit_count(second_copy) == 2
+    assert earlier_work_files(second_copy) == ["TILES.md"]
     # TD-3.
     assert [options.resume for options in roles.options_of(IMPLEMENTER.name)] == [
         None,
@@ -192,8 +206,10 @@ def test_round_with_no_important_finding_is_the_last(
 
     start_run(services(github, roles, remote, tmp_path / "home"))
 
+    # FR-107.
     assert not roles.turns
     assert commit_messages(remote) == ["Add the tiles"]
+    # FR-25.
     [opened] = github.pull_requests
     [comment] = github.comments[opened.id]
     assert "**R1-1**, a nit" in comment
@@ -220,8 +236,10 @@ def test_answer_that_changes_nothing_ends_the_rounds(
 
     start_run(services(github, roles, remote, tmp_path / "home"))
 
+    # TR-5.
     assert not roles.turns
     assert commit_messages(remote) == ["Add the tiles"]
+    # FR-18.
     [opened] = github.pull_requests
     assert "Every player gets tiles." in opened.body
 
@@ -276,6 +294,7 @@ def test_rounds_the_command_sets_win_over_the_project(
 
     start_run(services(fake_github(), roles, remote, tmp_path / "home"), rounds=2)
 
+    # FR-32.
     assert not roles.turns
 
 

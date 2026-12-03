@@ -83,6 +83,33 @@ async def check_review_copy(path: Path) -> None:
     assert (path / "TILES.md").read_text() == "Fixed tiles\n"
 
 
+def test_later_rounds_review_copy_shows_the_runs_earlier_work(
+    remote: Path, tmp_path: Path
+) -> None:
+    async def run() -> None:
+        async with started(remote, tmp_path) as copy:
+            await committed(copy, {"TILES.md": "Tiles\n", "RULES.md": "Rules\n"})
+            first = await review_diff(copy, copy.start)
+            await committed(copy, {"TILES.md": "Fixed tiles\n", "RULES.md": None})
+            second = await review_diff(copy, first.end, copy.start)
+            async with review_copy(copy.path, second, REVIEWER) as path:
+                log = await git("log", "--format=%an: %s", cwd=path)
+                earlier = await git("diff", "HEAD~1", "HEAD", "--name-status", cwd=path)
+                changes = await git("diff", "HEAD", "--name-status", cwd=path)
+            # TD-28: two commits of the factory's own, with none of the implementer's
+            # commit messages.
+            assert log.splitlines() == [
+                "Software factory: base",
+                "Software factory: before the run's earlier work",
+            ]
+            # TD-28: the run's earlier work is the diff between the two commits.
+            assert earlier.splitlines() == ["A\tRULES.md", "A\tTILES.md"]
+            # TD-29.
+            assert changes.splitlines() == ["D\tRULES.md", "M\tTILES.md"]
+
+    asyncio.run(run())
+
+
 def test_review_copy_belongs_to_the_reviewers_group_which_can_write_it(
     remote: Path, tmp_path: Path
 ) -> None:

@@ -101,7 +101,9 @@ a broken rule, so it's always a problem. A `SIGNAL` line is only something to lo
   should cover the item. If it shouldn't, the citing item needs a change.
 - **Item shape:** each requirement follows GEARS, with one "shall", and has an ID. Each paragraph
   under a requirement starts with a label, such as `*Why:*`, or is a table the requirement's text
-  points to. Each decision has a Why line right after it.
+  points to. As a signal only, it lists each decision with no Why line right after it, since a
+  decision whose reason is still unknown is written with no Why. Check that the reason really isn't
+  in the source, as "Writing a decision" in `specs.md` says.
 - **Blueprint status:** each blueprint opens with front matter whose `status` is `active` or
   `retired`. Its `retired` date is empty while it's active, and a date such as `2026-11-18` once
   it's retired.

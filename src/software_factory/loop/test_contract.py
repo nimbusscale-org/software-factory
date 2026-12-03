@@ -22,6 +22,7 @@ from software_factory.loop.contract import (
     make,
 )
 from software_factory.loop.run import RunRefusedError
+from software_factory.loop.test_run_refused import assert_refused_on_github
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
 
 if TYPE_CHECKING:
@@ -39,9 +40,9 @@ def refused_reason(remote: Path, tmp_path: Path) -> str:
     with pytest.raises(RunRefusedError) as refused:
         start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
 
-    # FR-77.
-    assert github.operations == ["ReadIssue"]
-    return str(refused.value)
+    reason = str(refused.value)
+    assert_refused_on_github(github, reason)
+    return reason
 
 
 @pytest.mark.parametrize(

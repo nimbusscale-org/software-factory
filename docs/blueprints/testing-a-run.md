@@ -123,7 +123,7 @@ flowchart TD
     A[Planning session: settle what the tests call, write the issue and its acceptance tests] --> B[Push the tests to acceptance/issue-N]
     B --> C[Run starts: run branch from the default branch]
     C --> R{Does the acceptance branch touch a file the default branch has?}
-    R -- yes --> X[Run refused, issue and board as they were]
+    R -- yes --> X[Run refused, issue to Needs attention with the reason]
     R -- no --> D[Code: copy in the acceptance tests, commit them]
     D --> E[Code: run each file, list any that already pass]
     E --> F[Implementer: do the work]
@@ -187,8 +187,8 @@ each project's `Makefile` would still need a change, so `check` knows what to do
 1. **Refusing a branch that touches other files.** In the admission phase, the workflow refuses
    the run when the acceptance branch changes or deletes a file the default branch has. It also
    refuses it when a file the branch adds is now on the default branch too, such as one merged
-   after the branch was pushed. The refusal names the file, and the issue and the board stay as
-   they were (FR-77). The run checks that the tests are only new files, rather than trusting the
+   after the branch was pushed. The refusal names the file (FR-122), and the issue goes to Needs
+   attention with the reason (FR-123, FR-124). The run checks that the tests are only new files, rather than trusting the
    planning session.
 2. **Taking the tests.** The workflow starts the run branch from the default branch, as it does
    now. When the implementation phase starts and the acceptance branch exists, it copies in each

@@ -635,9 +635,11 @@ class ItemShape:
         return ""
 
     def no_why(self) -> None:
+        # A signal, since a decision whose reason is still unknown is written with no Why
+        # until someone gives it, as "Writing a decision" in specs.md says.
         if self.why_id:
             self.out.append(
-                f"RULE {self.f}:{self.why_line} {self.why_id} has no Why line right after it"
+                f"SIGNAL {self.f}:{self.why_line} {self.why_id} has no Why line right after it"
             )
         self.why_id = ""
 
