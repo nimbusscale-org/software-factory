@@ -5,4 +5,4 @@ match: contains
 flags: m
 ---
 
-^\*\*FR-\d+\.\*\* When the app cancels a booking
+^\*\*FR-(?:\d+|\w+-\d+)\.\*\* When the app cancels a booking

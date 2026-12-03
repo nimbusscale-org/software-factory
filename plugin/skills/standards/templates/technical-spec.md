@@ -11,7 +11,7 @@ The internal terms, the ones a user wouldn't recognize.
 
 ## T-SEC-2. Architecture decisions
 
-**AD-1.** <The choice, in one line.>
+**AD-<issue number>-1.** <The choice, in one line.>
 
 *Why:* <why this option was chosen.>
 
@@ -20,15 +20,15 @@ The internal terms, the ones a user wouldn't recognize.
 How all code is written, with examples where they help. A standard gets a Why only when its reason
 isn't clear from it.
 
-**CS-1.** <The standard, in one line.>
+**CS-<issue number>-1.** <The standard, in one line.>
 
 ## T-SEC-4. <An area of the system>
 
 One section per area, such as storage or tools, holding its requirements and design decisions.
 
-**TR-1.** <Where ...> <While ...> <When ...> The <subject> shall <behavior>.
+**TR-<issue number>-1.** <Where ...> <While ...> <When ...> The <subject> shall <behavior>.
 
-**TD-1.** <The choice, in one line, citing the FR or TR it meets.>
+**TD-<issue number>-1.** <The choice, in one line, citing the FR or TR it meets.>
 
 *Why:* <why this option was chosen.>
 

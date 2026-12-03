@@ -194,7 +194,7 @@ const md=text=>{
   for(const l of text.split("\n")){if(!l.trim())flush();else{if(buf.length&&(l.startsWith("|")!==buf[0].startsWith("|")))flush();buf.push(l);}}
   flush();return out.join("");
 };
-const ID="(?:FR|TR|TD|AD|CS)-\\d+";
+const ID="(?:FR|TR|TD|AD|CS)-\\d+(?:-\\d+)?";
 const RE=new RegExp(`(${ID})(?: to (${ID}))?|#(\\d+)`,"g");
 const ISSUES="https://github.com/nimbusscale-org/software-factory/issues/";
 const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest("script,style,#tip,a,code")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
@@ -207,8 +207,8 @@ for(const n of nodes){
     const a=byId.get(m[1]),b=m[2]&&byId.get(m[2]);
     if(!a){continue;}
     f.append(t.slice(last,m.index));
-    const num=id=>+id.split("-")[1],pre=id=>id.split("-")[0];
-    const ids=b&&pre(a.id)===pre(b.id)&&num(b.id)>num(a.id)?items.filter(x=>pre(x.id)===pre(a.id)&&num(x.id)>=num(a.id)&&num(x.id)<=num(b.id)).sort((x,y)=>num(x.id)-num(y.id)).map(x=>x.id):[a.id];
+    const num=id=>+id.split("-")[1],pre=id=>id.split("-")[0],plain=id=>id.split("-").length===2;
+    const ids=b&&plain(a.id)&&plain(b.id)&&pre(a.id)===pre(b.id)&&num(b.id)>num(a.id)?items.filter(x=>plain(x.id)&&pre(x.id)===pre(a.id)&&num(x.id)>=num(a.id)&&num(x.id)<=num(b.id)).sort((x,y)=>num(x.id)-num(y.id)).map(x=>x.id):[a.id];
     const s=document.createElement("span");s.className="sid";s.tabIndex=0;s.dataset.ids=ids.join(" ");s.textContent=b&&ids.length>1?m[0]:m[1];
     f.append(s);last=b&&ids.length>1?m.index+m[0].length:m.index+m[1].length;RE.lastIndex=last;
   }

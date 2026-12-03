@@ -165,4 +165,4 @@ apply. Then, for every sentence, in any doc:
 
 To point to a group of items, cite the section ID. It means whatever the section holds now. To
 point to specific items, list each ID. Never cite a range, such as "FR-12 to FR-18". A new item
-placed among them gets an ID of its own, so a range can't say whether it's included.
+placed among them gets an ID outside the range's numbers, so a range can't say whether it's included.
