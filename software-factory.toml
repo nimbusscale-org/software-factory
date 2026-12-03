@@ -17,3 +17,10 @@ ignore = [
     # The standards are full of example IDs that this repo doesn't define.
     "plugin/",
 ]
+
+[check_tests]
+# Paths the test check leaves out. Written like a .gitignore. CS-13 limits what goes here.
+ignore = [
+    # The eval cases' tests are fixtures for the agents an eval runs, not this repo's tests.
+    "/evals/cases/",
+]

@@ -1,10 +1,13 @@
+<!-- Restates TR-62 and TR-63 for projects, which can't read the factory's specs. -->
+
 # Tests
 
 The standards for a project's tests: which tests are written, how each one names the rule it
 checks, and how an acceptance test is written. They cover each test a change adds or changes.
-Tests already in a repo aren't changed to meet them, with one exception. A comment that names a
+Tests already in a repo aren't changed to meet them, with two exceptions. A comment that names a
 rule, and names the wrong one, or sits in the wrong place or form, is fixed wherever it's found,
-since a reader trusts it. A test that names no rule is still left as it is.
+since a reader trusts it. A test that names no rule gets a comment that names one, since the test
+check script below flags it.
 
 A test is worth its cost when its expected value comes from somewhere the code's author didn't
 write, such as a spec item or a test written before the work. A test written after the code copies
@@ -43,6 +46,21 @@ A test that guards against a bug names it with `Bug:` and a sentence that says w
 such as `# Bug: a settings file saved in Latin-1 was refused as invalid TOML.` The marker sets the
 comment apart from other comments, so a reader can tell why the test is there. Like any comment,
 it holds no issue number or date.
+
+### Run the test check script
+
+Before you count a change to a test as done, run the test check script, `check_tests.py` in this
+folder, from the repo root: `python3 <this folder>/check_tests.py`. It needs git and Python 3.10 or
+newer, and no other package. It reads the Python and TypeScript tests in each file git doesn't
+ignore. It prints one line for each test whose body has no comment that names a spec ID or starts
+with `Bug:`, with its file, its line and its name, and exits with 1 when it prints any. It exits
+with 2 instead when it can't run, or can't read a test file, with the reason on stderr. It leaves
+out every path that `[check_tests] ignore` in `software-factory.toml` at the repo root matches, if
+the project sets it, such as test fixtures, which aren't the project's tests. The patterns are
+written like a `.gitignore`. Give each test it prints a comment that names its rule, as above.
+
+The script checks only that the comment is in the test's body. Check yourself that it sits right
+above the asserts it's about, and that it names the rule they check.
 
 ## A test with no rule to name isn't written
 

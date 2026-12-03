@@ -13,6 +13,7 @@ SETTINGS = {
         "fact_checker": 100,
     },
     "check_docs": {"ignore": []},
+    "check_tests": {"ignore": []},
 }
 
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs every check on the Python code in src/, in order, and stops at the first failure.
+# Runs every check on the Python code in src/, checks the test check's ignore list, and runs
+# the test check on the repo's tests, in order, and stops at the first failure.
 # Run it from the repo root: bash tools/check-code.sh
 #
 # It leaves out the scripts in plugin/, since they follow AD-16, not the code standards.
@@ -39,6 +40,12 @@ done < <(find src -name '*.py' -print0)
 ((too_long == 0))
 
 run mypy
+
+# The test check script is in this repo, so its own checks run it too. The ignore list is
+# checked first, so the test check can't skip this repo's own tests (CS-13).
+# Both run with the project's Python, which reads TOML, unlike a python3 older than 3.11.
+run python tools/check-tests-ignore.py
+run python plugin/skills/standards/check_tests.py
 
 # pytest exits with 5 when it finds no tests, which isn't a failed test.
 status=0
