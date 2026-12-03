@@ -70,9 +70,6 @@ class Kept:
     """What a run keeps from its rounds, for the reviews after them and for its PR."""
 
     findings: list[NumberedFinding] = field(default_factory=list)
-    # Each finding the fact checker made a dropped candidate, which isn't in
-    # `findings` (FR-113).
-    fact_dropped: list[NumberedFinding] = field(default_factory=list)
     # From every one of the implementer's results (TD-5).
     declined: list[DeclinedFinding] = field(default_factory=list)
     # The IDs of the findings the workflow gave the implementer.
@@ -141,7 +138,6 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         last_result=outcome.result,
         declined=kept.declined,
         findings=kept.findings,
-        fact_dropped=kept.fact_dropped,
         given=frozenset(kept.given),
         reviewers=reviewer_names(),
         passed_before=passed_before,
@@ -243,7 +239,6 @@ async def review(
         )
         checked = await check_facts(context, round_number, review_context, findings)
     kept.findings.extend(checked.findings)
-    kept.fact_dropped.extend(checked.dropped)
     return checked.findings
 
 

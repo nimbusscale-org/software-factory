@@ -77,7 +77,7 @@ def test_fact_checker_checks_only_the_findings_to_check_labeled_v1(
     assert "### R1-3," not in prompt
 
 
-def test_finding_the_fact_checker_drops_is_on_the_comment_and_in_the_run_folder(
+def test_finding_the_fact_checker_drops_is_only_in_the_run_folder(
     author: Path, remote: Path, tmp_path: Path
 ) -> None:
     roles = ScriptedQuery(
@@ -95,13 +95,9 @@ def test_finding_the_fact_checker_drops_is_on_the_comment_and_in_the_run_folder(
     printed = start_review(github, roles, remote, review_list).printed()
 
     [comment] = github.comments[PR_ID]
-    _, to_check, settled = comment.split("## ")[1:4]
     # FR-113.
     assert NOTHING_TO_FIX in printed
-    assert "R1-1" not in to_check
-    # FR-115, FR-118.
-    assert "labeled V1 by its review and D1 by the fact checker" in settled
-    assert EVIDENCE in settled
+    assert "R1-1" not in comment
     entries = [json.loads(line) for line in review_list.read_text().splitlines()]
     # FR-63.
     assert entries[-1]["checker"] == FACT_CHECKER

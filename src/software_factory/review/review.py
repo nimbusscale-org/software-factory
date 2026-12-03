@@ -197,7 +197,6 @@ async def review_pull_request(
         + findings_comment(
             checked.findings,
             {n.finding_id for n in given},
-            fact_dropped=checked.dropped,
             author="the PR's author",
         )
         + f"\nReviewed by factory version `{services.factory_version}`."
