@@ -365,6 +365,13 @@ implementer didn't get that it wasn't given to the implementer.
 finding, for one whose fix didn't work. It raises the finding again under a new ID, so the PR's
 comment lists the same problem twice.
 
+**TR-54.** The findings from earlier rounds that a reviewer gets shall say of each finding the fact
+checker dropped that the fact checker dropped it, with none of the fact checker's evidence.
+
+*Why:* without that, the reviewer raises a dropped finding again in each round, and the fact
+checker checks it again each time. The evidence is left out, since it can quote a source TR-21
+keeps from a reviewer, such as another issue or a web page.
+
 **TD-12.** The workflow gives each finding an ID made of its round and its place among the round's
 findings from every reviewer, such as `R2-3` for the third finding of round 2. This meets FR-18,
 FR-63 and FR-76.

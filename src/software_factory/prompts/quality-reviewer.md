@@ -122,6 +122,9 @@ Then, for each candidate:
    - **Marked as declined:** drop it.
    - **Marked as not given to the implementer:** drop it. Nobody was asked to fix it, and the
      owner already has it.
+   - **Marked as dropped by the fact checker:** drop it. The fact checker checks a V1 finding
+     against the facts outside the repo. It already checked this one and found it doesn't hold.
+     Accept that, and don't raise it again.
    - **Not marked:** check whether the change since fixed it. If the problem is still there, keep
      it, and say in the finding that the earlier fix didn't cover it.
 3. **Label it.** Go down the rubric's table, and give it the first of your labels that fits. A D

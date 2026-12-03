@@ -6,7 +6,11 @@ from typing import TYPE_CHECKING
 from software_factory.git.command import GitError
 from software_factory.loop.contract import ContractError
 from software_factory.loop.fact_check import run_fact_checker
-from software_factory.loop.messages import ReviewedWork, reviewer_message
+from software_factory.loop.messages import (
+    EarlierOutcomes,
+    ReviewedWork,
+    reviewer_message,
+)
 from software_factory.loop.reviewers import review_in_copy
 from software_factory.role_users import RoleCommandError
 from software_factory.roles.agent_list import AgentListEntry
@@ -97,12 +101,12 @@ async def run_role(
 
 def reviewer_message_for(role: RoleRuns, work: ReviewedWork) -> str:
     earlier = role.earlier_findings
-    return reviewer_message(
-        work,
-        [e.numbered for e in earlier],
-        {e.numbered.finding_id for e in earlier if e.status == "declined"},
-        {e.numbered.finding_id for e in earlier if e.status == "given"},
+    outcomes = EarlierOutcomes(
+        given_ids={e.numbered.finding_id for e in earlier if e.status == "given"},
+        declined_ids={e.numbered.finding_id for e in earlier if e.status == "declined"},
+        dropped_ids=(),
     )
+    return reviewer_message(work, [e.numbered for e in earlier], outcomes)
 
 
 def last_entry(agent_list: Path) -> AgentListEntry | None:

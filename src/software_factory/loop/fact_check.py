@@ -1,7 +1,7 @@
 """How the workflow runs the fact checker on a round's findings to check, and what it
 does with the fact checker's result."""
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from software_factory.git.review_copy import review_copy
@@ -53,24 +53,34 @@ async def run_fact_checker(
     return outcome.result
 
 
+@dataclass(frozen=True)
+class FactChecked:
+    """A round's findings after the fact checker's check."""
+
+    # In their order, each one the fact checker marked with its label and mark, and
+    # each one it made a dropped candidate as its review reported it, since the
+    # reviewer's later rounds get that one too (TR-54).
+    findings: list[NumberedFinding]
+    # The IDs of the ones it made dropped candidates.
+    dropped: frozenset[str]
+
+    def counted(self) -> list[NumberedFinding]:
+        """The findings, with each dropped one left out, since it counts as its
+        review's dropped candidate (FR-113), which the run folder keeps (FR-63)."""
+        return [n for n in self.findings if n.finding_id not in self.dropped]
+
+
 def apply_fact_check(
     findings: Sequence[NumberedFinding], result: FactCheckerResult
-) -> list[NumberedFinding]:
-    """The round's findings, in their order, each one the fact checker marked with its
-    label and mark. Leaves out each one it made a dropped candidate, which the run
-    folder keeps (FR-63).
-
-    Meets FR-113. `result` is one whose finding IDs fit the findings the fact checker
-    was given.
-    """
+) -> FactChecked:
+    """Meets FR-113. `result` is one whose finding IDs fit the findings the fact
+    checker was given."""
     settled = {s.finding_id: s for s in result.settled}
     kept: list[NumberedFinding] = []
     for numbered in findings:
         check = settled.get(numbered.finding_id)
-        if check is None:
+        if check is None or check.mark == "dropped":
             kept.append(numbered)
-            continue
-        if check.mark == "dropped":
             continue
         finding = replace(
             numbered.finding,
@@ -83,4 +93,5 @@ def apply_fact_check(
             ),
         )
         kept.append(replace(numbered, finding=finding))
-    return kept
+    dropped = frozenset(s.finding_id for s in result.settled if s.mark == "dropped")
+    return FactChecked(kept, dropped)

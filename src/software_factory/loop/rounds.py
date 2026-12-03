@@ -11,11 +11,13 @@ from software_factory.loop.acceptance import (
     put_back,
 )
 from software_factory.loop.fact_check import (
+    FactChecked,
     apply_fact_check,
     findings_to_fact_check,
     run_fact_checker,
 )
 from software_factory.loop.messages import (
+    EarlierOutcomes,
     ReviewedWork,
     reviewer_message,
     round_message,
@@ -68,11 +70,18 @@ class RunContext:
 class Kept:
     """What a run keeps from its rounds, for the reviews after them and for its PR."""
 
+    # As `FactChecked.findings` holds them, for every round.
     findings: list[NumberedFinding] = field(default_factory=list)
     # From every one of the implementer's results (TD-5).
     declined: list[DeclinedFinding] = field(default_factory=list)
     # The IDs of the findings the workflow gave the implementer.
     given: set[str] = field(default_factory=set)
+    # The IDs of the findings the fact checker made dropped candidates.
+    dropped: set[str] = field(default_factory=set)
+
+    def counted(self) -> list[NumberedFinding]:
+        """The findings, with each dropped one left out (FR-113)."""
+        return [n for n in self.findings if n.finding_id not in self.dropped]
 
 
 async def work_and_rounds(context: RunContext) -> RunRecord:
@@ -136,7 +145,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         run_folder_name=context.run_folder_name,
         last_result=outcome.result,
         declined=kept.declined,
-        findings=kept.findings,
+        findings=kept.counted(),
         given=frozenset(kept.given),
         reviewers=reviewer_names(),
         passed_before=passed_before,
@@ -214,14 +223,16 @@ async def review(
     context: RunContext, round_number: int, diff: ReviewDiff, kept: Kept
 ) -> list[NumberedFinding]:
     """Runs the round's review, with every reviewer, then the fact checker when a
-    finding needs it, and keeps the round's findings with the fact checker's marks."""
+    finding needs it, and keeps the round's findings with the fact checker's marks.
+    Hands back the ones FR-113 counts as findings."""
     declined_ids = {declined.finding_id for declined in kept.declined}
+    outcomes = EarlierOutcomes(kept.given, declined_ids, kept.dropped)
     work = reviewed_work(context)
 
     def message(reviewer: str) -> str:
         # Meets TR-21: only the reviewer's own findings from earlier rounds.
         own = [n for n in kept.findings if n.finding.reviewer == reviewer]
-        return reviewer_message(work, own, declined_ids, kept.given)
+        return reviewer_message(work, own, outcomes)
 
     async with reading_repo(context.working_copy) as repo:
         review_context = ReviewContext(
@@ -237,8 +248,9 @@ async def review(
             lambda reviews: keep_reviews(context.review_list, round_number, reviews),
         )
         checked = await check_facts(context, round_number, review_context, findings)
-    kept.findings.extend(checked)
-    return checked
+    kept.findings.extend(checked.findings)
+    kept.dropped.update(checked.dropped)
+    return checked.counted()
 
 
 async def check_facts(
@@ -246,7 +258,7 @@ async def check_facts(
     round_number: int,
     review_context: ReviewContext,
     findings: list[NumberedFinding],
-) -> list[NumberedFinding]:
+) -> FactChecked:
     """Runs the fact checker on the round's findings that FR-110 has it check, when
     the round has any, and applies its result to the round's findings (FR-113).
 
@@ -256,7 +268,7 @@ async def check_facts(
     """
     given = findings_to_fact_check(findings)
     if not given:
-        return findings
+        return FactChecked(findings, frozenset())
     result = await run_fact_checker(
         review_context, reviewed_work(context), given, context.issue_tool
     )

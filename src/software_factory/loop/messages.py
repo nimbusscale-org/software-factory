@@ -54,9 +54,8 @@ def fact_check_text(numbered: NumberedFinding) -> str:
     """What the fact checker found out about the finding (FR-114), or empty when it
     didn't settle the finding.
 
-    Only the implementer gets it, not the reviewer's later rounds, since the evidence
-    can quote a source TR-21 keeps from a reviewer, such as another issue or a web
-    page.
+    Only the implementer gets it, not the reviewer's later rounds. The reason TR-54
+    gives for leaving out a dropped finding's evidence holds for this one too.
     """
     check = numbered.finding.fact_check
     if check is None:
@@ -90,22 +89,30 @@ class ReviewedWork:
     acceptance_files: Sequence[str] = ()
 
 
+@dataclass(frozen=True)
+class EarlierOutcomes:
+    """What became of the findings from a run's earlier rounds, by finding ID."""
+
+    # The ones the workflow gave the implementer.
+    given_ids: Collection[str]
+    # The ones the implementer declined.
+    declined_ids: Collection[str]
+    # The ones the fact checker made dropped candidates.
+    dropped_ids: Collection[str]
+
+
 def reviewer_message(
     work: ReviewedWork,
     earlier: Sequence[NumberedFinding],
-    declined_ids: Collection[str],
-    given_ids: Collection[str],
+    outcomes: EarlierOutcomes,
 ) -> str:
     """The message that starts a reviewer (TR-21, TR-26).
 
     `earlier` holds the reviewer's own findings from the run's earlier rounds.
-    `given_ids` holds the IDs of the ones the workflow gave the implementer, and
-    `declined_ids` the IDs of the ones the implementer declined.
     """
     earlier_text = (
         "\n\n".join(
-            finding_text(n, earlier_mark(n.finding_id, declined_ids, given_ids))
-            for n in earlier
+            finding_text(n, earlier_mark(n.finding_id, outcomes)) for n in earlier
         )
         if earlier
         else "None."
@@ -148,14 +155,16 @@ def work_text(work: ReviewedWork) -> str:
     return issue_text
 
 
-def earlier_mark(
-    finding_id: str, declined_ids: Collection[str], given_ids: Collection[str]
-) -> str:
+def earlier_mark(finding_id: str, outcomes: EarlierOutcomes) -> str:
     """What the heading of an earlier finding adds after the finding's mark."""
-    if finding_id in declined_ids:
+    # Checked before TR-20's case, since the implementer didn't get a dropped finding
+    # either. The fact checker's evidence stays out (TR-54).
+    if finding_id in outcomes.dropped_ids:
+        return ", dropped by the fact checker"
+    if finding_id in outcomes.declined_ids:
         # The implementer's reason stays out (TR-10).
         return ", declined by the implementer"
-    if finding_id not in given_ids:
+    if finding_id not in outcomes.given_ids:
         # Meets TR-20.
         return ", not given to the implementer"
     return ""
