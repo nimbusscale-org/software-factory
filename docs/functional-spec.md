@@ -331,7 +331,8 @@ result before any review of it and before the run's PR opens: the project checks
 test file on its own, and the doc check script against the branch the run's PR merges into.
 
 *Why:* otherwise work that fails a check costs a whole round of reviews before the implementer
-hears of the failure.
+hears of the failure. After the last round, the step finds anything in the work that doesn't pass,
+and gives it back to the implementer to fix before the PR opens.
 
 **FR-165.** When an acceptance test file fails in the check step, the factory shall count the check
 step as failing, whether or not the implementer thinks a test in it is wrong (FR-69).
