@@ -24,9 +24,9 @@ class SettingsError(Exception):
 
 
 class CommandSettingsError(Exception):
-    """A setting the command sets isn't valid (FR-26).
+    """A setting the run was started with isn't valid (FR-26).
 
-    The message says why, in words for whoever started the command. It's apart from
+    The message says why, in words for whoever started the run. It's apart from
     SettingsError, since a run refused for it leaves the issue as it is (FR-123).
     """
 
@@ -51,9 +51,9 @@ def run_settings(settings_file: str | None, command_rounds: int | None) -> Setti
 
     `settings_file` is the text of the project's settings file, or None when the
     project has none. `command_rounds` is the number of rounds the command sets, or
-    None when it sets none (FR-32).
+    None when it sets none (FR-32). The caller checks it with check_command_settings
+    first.
     """
-    check_command_settings(command_rounds)
     settings = project_settings(settings_file)
     if command_rounds is None:
         return settings

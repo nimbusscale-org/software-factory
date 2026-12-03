@@ -314,8 +314,7 @@ says.
 on the board that the issue needs the owner before work on it can go on.
 
 *Accepted gap:* when the factory itself stops partway, such as when its machine shuts down, the
-board still shows the issue as being worked on. This is accepted because the owner starts each run
-by hand, so they see when one stops.
+board still shows the issue as being worked on.
 
 **FR-14.** When a run ends after the admission phase without opening a PR, the factory shall post a
 comment on the issue that gives the reason.
