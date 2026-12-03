@@ -118,6 +118,11 @@ issue.
 that isn't valid, the factory shall post a comment on the issue that gives the reason FR-122 calls
 for.
 
+**FR-125.** When the factory can't post the comment that FR-124 calls for, or can't show on the
+board what FR-123 calls for, the reason that FR-122 calls for shall say so, and why.
+
+*Why:* whoever started the run would otherwise look for a comment or a status that isn't there.
+
 ## F-SEC-3. How a run goes
 
 **FR-2.** When the implementation phase starts, the implementer shall do the work the issue asks
@@ -314,7 +319,8 @@ says.
 on the board that the issue needs the owner before work on it can go on.
 
 *Accepted gap:* when the factory itself stops partway, such as when its machine shuts down, the
-board still shows the issue as being worked on.
+board still shows the issue as being worked on. This is accepted because whoever started the run
+sees when it stops.
 
 **FR-14.** When a run ends after the admission phase without opening a PR, the factory shall post a
 comment on the issue that gives the reason.

@@ -76,9 +76,21 @@ RUN_ENDING_ERRORS = (
 class RunRefusedError(Exception):
     """The run is refused. The message says why, in words for the owner (FR-122).
 
-    When GitHub fails as the run is refused, the message says that too, since the
-    issue may then not say why.
+    When GitHub fails as the run is refused, the message says that too (FR-125).
     """
+
+
+class WorkingCopyLeftError(Exception):
+    """The run is over, and then the removal of its working copy failed.
+
+    `outcome` is how the run ended: its PR, or the error it ended with.
+    """
+
+    def __init__(
+        self, outcome: PullRequest | BaseException | None, error: Exception
+    ) -> None:
+        super().__init__(f"The run's working copy wasn't removed: {error}")
+        self.outcome = outcome
 
 
 class RunEndedError(Exception):
@@ -121,7 +133,8 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
     """Meets FR-1. Hands back the run's PR.
 
     Raises RunRefusedError when the run doesn't start, RunEndedError when it ends
-    without a PR, and OpenedPullRequestError when it ends after opening one.
+    without a PR, OpenedPullRequestError when it ends after opening one, and
+    WorkingCopyLeftError when its working copy isn't removed after any of these.
     """
     try:
         check_command_settings(request.rounds)
@@ -145,17 +158,19 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
     remote = services.remote(repo)
     implementer = services.role_users.implementer
     made = False
+    pull_request = None
     try:
         async with working_copy(remote, branch, path, implementer) as copy:
             made = True
-            return await run_in(request, services, issue, copy)
+            pull_request = await run_in(request, services, issue, copy)
     except (GitError, RoleCommandError) as error:
-        if made:
-            # The removal of the working copy failed. It comes after the admission
-            # phase, so the issue stays as it is.
-            raise RunRefusedError(str(error)) from error
-        # Meets FR-78 for the clone.
-        raise await refuse(services, issue, str(error)) from error
+        if not made:
+            # Meets FR-78 for the clone.
+            raise await refuse(services, issue, str(error)) from error
+        # Only the removal of the working copy raises them here. The run's outcome is
+        # already on GitHub by then, so it stands, and the issue stays as it is.
+        raise WorkingCopyLeftError(pull_request or error.__context__, error) from error
+    return pull_request
 
 
 async def run_in(

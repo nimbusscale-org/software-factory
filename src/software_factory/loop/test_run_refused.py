@@ -76,8 +76,9 @@ def test_issue_that_cant_be_read_refuses_the_run(remote: Path, tmp_path: Path) -
     with pytest.raises(RunRefusedError) as refused:
         start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
 
-    # FR-122: the reason says why the issue has no comment.
+    # FR-122.
     assert "doesn't fit its schema" in str(refused.value)
+    # FR-125.
     assert "The issue couldn't be read, so it has no comment" in str(refused.value)
     assert github.operations == ["ReadIssue"]
 
@@ -95,6 +96,7 @@ def test_github_failing_as_the_run_is_refused_still_gives_the_reason(
     message = str(refused.value)
     # FR-122.
     assert message.startswith("The project's software-factory.toml has a setting")
+    # FR-125.
     assert "GitHub failed, so the issue may have no comment that says why" in message
     assert board_status(github) is None
 
