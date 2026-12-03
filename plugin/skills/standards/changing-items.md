@@ -29,14 +29,14 @@ If it's already there, you're changing, replacing or deleting that item, not add
 something close is there, decide whether it's the same fact, by the test in "One item for each
 fact" in `specs.md`. If it is, you're changing that item. If not, yours is a new item.
 
-A new item's ID is one more than the highest number with that prefix in the doc:
+A new item's ID is its prefix, the number of the issue the item is added for, and a count that
+starts at 1 for each prefix within that issue. An issue numbered 346 that adds two functional
+requirements and a design decision gives them `FR-346-1`, `FR-346-2` and `TD-346-1`. Every change
+that adds an item has an issue. "A task issue" in `github.md` says how an issue's new items get
+their IDs.
 
-```bash
-grep -oE '\bFR-[0-9]+' docs/functional-spec.md | grep -oE '[0-9]+$' | sort -n | tail -1
-```
-
-An ID that was retired and deleted can come back this way. That's accepted, since a retired ID
-shouldn't be cited anywhere. Use only the doc's current text, not its git history.
+*Why:* GitHub gives each issue its own number, so no other issue's work can take the same ID, even
+when two issues are written from the same branch and built at the same time.
 
 ## A changed item keeps its ID only if its meaning stayed the same
 
