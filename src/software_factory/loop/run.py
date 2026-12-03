@@ -280,8 +280,6 @@ async def end_run(services: Services, issue: Issue, reason: str) -> RunEndedErro
     try:
         await end_without_pr(services.graphql, issue, reason)
     except GitHubError as error:
-        status = factory_config().statuses["needs_attention"].name
-        return RunEndedError(
-            f"{reason}\n\nThe issue couldn't be moved to {status}: {error}"
-        )
+        # Meets FR-127.
+        return RunEndedError(f"{reason}\n\n{error}")
     return RunEndedError(reason)
