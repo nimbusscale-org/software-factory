@@ -126,24 +126,19 @@ def how_it_failed(result: TargetResult, left: Sequence[str]) -> str:
 
 
 async def doc_check_failure(
-    working_copy: WorkingCopy, factory_plugin: Path, most_lines: int = OUTPUT_LINES
+    working_copy: WorkingCopy, factory_plugin: Path
 ) -> str | None:
     """How the doc check failed on the last commit, or None when it passed.
 
-    It runs against the commit the run branch started from, which is on the branch
-    the run's PR merges into. A RULE line fails it, and so does a run of the script
-    that fails. The failure shows at most `most_lines` RULE lines.
+    A RULE line fails it, and so does a run of the script that fails.
     """
-    script = factory_plugin.joinpath(*DOC_CHECK_SCRIPT)
-    command = ("python3", str(script), "docs", working_copy.start)
-    ran = await run_script(command, working_copy)
+    ran = await run_doc_check(working_copy, factory_plugin)
     if ran.exit_code != 0:
-        return how_it_failed(TargetResult(ran.exit_code, ran.errors_end), [])
-    rules = [line for line in ran.lines if line.startswith(RULE)]
+        return script_failure(ran)
+    rules = rule_lines(ran)
     if not rules:
         return None
-    intro = "It printed these RULE lines, each a broken rule:"
-    return intro + fenced(rules, "RULE lines", most_lines)
+    return broken_rules(rules, OUTPUT_LINES)
 
 
 async def check_default_branch_docs(
@@ -154,16 +149,48 @@ async def check_default_branch_docs(
 
     Raises ContractError when the doc check fails on the commit the run starts from.
     """
-    # Meets FR-360-2.
-    how = await doc_check_failure(working_copy, factory_plugin, LISTED_FILES)
-    if how is None:
+    ran = await run_doc_check(working_copy, factory_plugin)
+    if ran.exit_code != 0:
+        # The project's docs may be fine, so the reason doesn't ask the owner to fix
+        # them.
+        message = (
+            "The doc check script failed on the project's default branch, so the"
+            " factory couldn't check its docs, and refuses the run."
+            f" {script_failure(ran)}"
+        )
+        raise ContractError(message)
+    rules = rule_lines(ran)
+    if not rules:
         return
     message = (
         "The doc check failed on the project's default branch, so the factory refuses"
         " runs on the project until it's fixed there. Fix the default branch, then"
-        f" start the run again. {how}"
+        # Meets FR-360-2.
+        f" start the run again. {broken_rules(rules, LISTED_FILES)}"
     )
     raise ContractError(message)
+
+
+async def run_doc_check(working_copy: WorkingCopy, factory_plugin: Path) -> ScriptRun:
+    """Runs the doc check script against the commit the run branch started from, which
+    is on the branch the run's PR merges into."""
+    script = factory_plugin.joinpath(*DOC_CHECK_SCRIPT)
+    command = ("python3", str(script), "docs", working_copy.start)
+    return await run_script(command, working_copy)
+
+
+def script_failure(ran: ScriptRun) -> str:
+    return how_it_failed(TargetResult(ran.exit_code, ran.errors_end), [])
+
+
+def rule_lines(ran: ScriptRun) -> list[str]:
+    return [line for line in ran.lines if line.startswith(RULE)]
+
+
+def broken_rules(rules: Sequence[str], most_lines: int) -> str:
+    """The RULE lines as a reason's text, showing at most `most_lines` of them."""
+    intro = "It printed these RULE lines, each a broken rule:"
+    return intro + fenced(rules, "RULE lines", most_lines)
 
 
 async def failed_test_check(

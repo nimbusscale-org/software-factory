@@ -97,18 +97,17 @@ run.
 *Why:* a run that started on a project whose checks already fail would hand the implementer
 failures it didn't cause.
 
-**FR-360-1.** When the doc check script runs in the admission phase, against the branch the run's
-PR merges into, the factory shall refuse the run on any broken rule the script reports, and on
-nothing it reports as only worth a look.
+**FR-360-1.** When the doc check script, run against the branch the run's PR merges into, reports
+a line that FR-166 counts as failing the check step, the factory shall refuse the run in the
+admission phase.
 
-*Why:* the check step runs the doc check script against the same branch, and fails on each broken
-rule it reports and on nothing else (FR-162, FR-166). So a broken rule already there would fail
-each result of the run that doesn't fix it, and such a run would end without a PR after doing all
-its work.
+*Why:* the check step runs the doc check script against the same branch (FR-162). So a line already
+there that fails it would fail each result of the run that doesn't fix it, and such a run would end
+without a PR after doing all its work.
 
 **FR-360-2.** When the factory refuses a run under FR-360-1, the reason that FR-122 calls for shall
-give each broken rule the doc check script reported, up to the set number of files that FR-122
-names, with how many more there are.
+give each broken rule the doc check script reported, up to the same set number that FR-122 uses for
+files, with how many more broken rules there are.
 
 **FR-79.** When the project setup or the project checks that the factory runs go past the
 factory's time limit for them, the factory shall count them as failed.

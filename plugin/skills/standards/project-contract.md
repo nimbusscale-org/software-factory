@@ -18,10 +18,11 @@ nothing to look up first.
 
 When a run starts, after `make check`, the factory runs the doc check script, `check_docs.py` in
 this folder, on the docs on the project's default branch. It refuses the run when the script prints
-a `RULE` line, and gives the `RULE` lines as the reason. A `SIGNAL` line doesn't refuse the run. The
-factory runs the same script against the same branch on each of the run's results, and a `RULE`
-line fails the result. So a broken rule already on the default branch would fail each result that
-doesn't fix it. Fix a broken rule on the default branch before starting a run.
+a `RULE` line, and gives the first `RULE` lines as the reason, with how many more there are. A
+`SIGNAL` line doesn't refuse the run. The factory runs the same script against the same branch on
+each of the run's results, and a `RULE` line fails the result. So a broken rule already on the
+default branch would fail each result that doesn't fix it. Fix a broken rule on the default branch
+before starting a run.
 
 ## The Makefile
 

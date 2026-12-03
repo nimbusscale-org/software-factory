@@ -1,7 +1,9 @@
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
 
+from software_factory.loop.check_step import DOC_CHECK_SCRIPT
 from software_factory.loop.conftest import (
     doc_reviewer_turn,
     fake_github,
@@ -60,3 +62,22 @@ def test_refusal_for_broken_rules_gives_10_of_them_and_how_many_more(
     reason = str(refused.value)
     assert reason.count("\nRULE ") == 10
     assert "... and 2 more RULE lines" in reason
+
+
+def test_doc_check_script_that_fails_doesnt_ask_the_owner_to_fix_the_docs(
+    remote: Path, tmp_path: Path
+) -> None:
+    plugin = tmp_path / "plugin"
+    script = plugin.joinpath(*DOC_CHECK_SCRIPT)
+    script.parent.mkdir(parents=True)
+    script.write_text("import sys\nsys.exit('The script broke')\n")
+    run_services = services(fake_github(), ScriptedQuery([]), remote, tmp_path / "home")
+
+    with pytest.raises(RunRefusedError) as refused:
+        start_run(replace(run_services, factory_plugin=plugin))
+
+    # Bug: a doc check script that failed to run told the owner to fix the default
+    # branch's docs.
+    reason = str(refused.value)
+    assert "Fix the default branch" not in reason
+    assert "The script broke" in reason

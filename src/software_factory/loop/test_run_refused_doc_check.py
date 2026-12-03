@@ -33,13 +33,13 @@ def test_default_branch_that_breaks_a_doc_check_rule_refuses_the_run(
     github = fake_github()
     roles = ScriptedQuery([])
 
-    # FR-37.
+    # FR-360-1.
     with pytest.raises(RunRefusedError) as refused:
         start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # FR-122: the reason gives the RULE line.
+    # FR-360-2: the reason gives the broken rule.
     assert BROKEN_RULE in str(refused.value)
-    # FR-37: refused before any work.
+    # FR-360-1: refused before any work.
     assert not roles.prompts_of(IMPLEMENTER.name)
     assert github.pull_requests == []
     # FR-123, FR-124.
