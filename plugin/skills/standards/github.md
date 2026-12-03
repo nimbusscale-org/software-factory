@@ -153,11 +153,12 @@ Suggest splitting an issue when either of these holds:
    code.
 
 *Why:* an issue too big for the cap ends the run partway, with no PR. A run that reaches the cap
-is taken as a sign that its issue is too big, not that the cap is too low. Both signs can be seen
-while the issue is written. The files and lines a change touches track the turns too, but the
-implementer chooses them, so they can't be known then. The numbers fit the factory's default cap,
-and come from the factory's own runs. There, they flagged five of the six issues that took more
-than two thirds of the cap, and a few that took much less. One sign is enough, since more, smaller issues are better than fewer, larger
+is taken as a sign that its issue is too big, not that the cap is too low. In the factory's own
+runs, the longer an issue's body, the more turns its run takes. Both signs can be seen while the
+issue is written. The files and lines a change touches track the turns too, but the implementer
+chooses them, so they can't be known then. The numbers fit the factory's default cap. They're set
+to flag an issue well before it would reach the cap, so they also flag some issues that turn out
+to be small. One sign is enough, since more, smaller issues are better than fewer, larger
 ones. A long body can still be a small job when the work is new code with little existing code
 around it to read.
 
