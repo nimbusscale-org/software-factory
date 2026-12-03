@@ -388,9 +388,9 @@ the check step with its output (FR-161), and the web through web search and web 
 *Why:* an agent in a run is short-lived and may work on any machine, so anything it needs has to be
 written where every agent can read it, not in Claude Code's memory.
 
-**TR-12.** When the implementer finishes the work the issue asks for, or its changes in answer to a
-round's findings, the implementer shall run the project's checks, and the checks the factory
-standards give for its change.
+**TR-12.** When the implementer finishes the work the issue asks for, its changes in answer to a
+round's findings, or a try that FR-161 gives it, the implementer shall run the project's checks,
+and the checks the factory standards give for its change.
 
 **TR-13.** When the checks TR-12 calls for find a problem the implementer's change caused, the
 implementer shall fix it before it hands back its result, unless the factory standards say the problem isn't the

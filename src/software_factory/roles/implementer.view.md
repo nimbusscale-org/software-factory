@@ -52,7 +52,8 @@ Your working directory is the repo root. Run each command from there, without `c
 ## What you get
 
 Your first message is the body of the task issue. It's the task. Later messages give you the
-findings from a review of your change, one review at a time.
+findings from a review of your change, one review at a time, or the workflow's checks that failed on
+your result.
 
 You can't reach GitHub. Everything you need is in the issue's body, the repo, the factory's
 standards and the web.
@@ -199,6 +200,11 @@ puts back any change you made to them another way, such as through the shell.
 When you think an acceptance test is wrong, leave it as it is. List it in `wrong_acceptance_tests`
 in your result, with your reason. The workflow lists each one in the PR's description, and the
 owner decides. List only a test you think is wrong, not one that's only hard to pass.
+
+The workflow runs every acceptance test file after each of your results, including a file with a
+test you think is wrong. A file that fails comes back to you before any review. When it still
+fails after your tries to fix it, the run ends without a PR, and the owner sees the failure on the
+issue.
 ````
 
 ## Agents

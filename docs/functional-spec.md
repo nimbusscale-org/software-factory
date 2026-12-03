@@ -98,8 +98,8 @@ failures it didn't cause.
 **FR-79.** When the project setup or the project checks that the factory runs go past the
 factory's time limit for them, the factory shall count them as failed.
 
-**FR-38.** When the project setup or the project checks add or change a file that the project's
-repo doesn't ignore, the factory shall refuse the run.
+**FR-38.** When the project setup or the project checks that run in the admission phase add or
+change a file that the project's repo doesn't ignore, the factory shall refuse the run.
 
 *Why:* a run commits every change in its copy of the repo, so such a file would be committed with
 the run's work.
@@ -328,23 +328,30 @@ turn caps.
 
 **FR-160.** When the implementer hands back a result, the factory shall run the check step on the
 result before any review of it and before the run's PR opens: the project checks, each acceptance
-test file on its own whether or not the implementer thinks a test in it is wrong (FR-69), and the
-doc check script against the branch the run's PR merges into, counting only a broken rule it reports
-as a failure.
+test file on its own, and the doc check script against the branch the run's PR merges into.
 
 *Why:* otherwise work that fails a check costs a whole round of reviews before the implementer
-hears of the failure. An acceptance test file the implementer thinks is wrong still counts, since
-otherwise the implementer could call any test it finds hard wrong, and get past the check step.
+hears of the failure.
+
+**FR-163.** When an acceptance test file fails in the check step, the factory shall count the check
+step as failing, whether or not the implementer thinks a test in it is wrong (FR-69).
+
+*Why:* otherwise the implementer could call any test it finds hard wrong, and get past the check
+step.
+
+**FR-164.** When the doc check script runs in the check step, the factory shall count each broken
+rule it reports as a failure, and not a thing it reports as only worth a look.
 
 **FR-161.** When the check step fails on one of the implementer's results, the factory shall give
 the implementer what failed, with its output and none of a round's findings, as a try outside the
-run's rounds, up to 2 tries after each result that answers the issue or a round's findings.
+run's rounds, up to 2 tries after its result for the work the issue asks for and after each answer
+to a round's findings.
 
 **FR-162.** When the check step still fails after the last try that FR-161 gives the implementer,
 the factory shall end the run, with what failed and its output as the reason.
 
-**FR-8.** When the implementer finishes the work the issue asks for, the factory shall start the
-run's first round.
+**FR-8.** When the implementer's result for the work the issue asks for passes the check step, the
+factory shall start the run's first round.
 
 **FR-61.** The factory shall have each reviewer review the run's work in every round.
 
@@ -536,7 +543,8 @@ out of its status and back, and a branch deleted on that could still be needed.
 
 ## F-SEC-5. The PR
 
-**FR-15.** When a run's last round ends, the factory shall open a PR for the run's work.
+**FR-15.** While the implementer's last result passes the check step, when a run's last round ends,
+the factory shall open a PR for the run's work.
 
 *Scenario:* Given a run with 2 rounds, where each review reports an important finding, when the
 implementation phase starts, then the implementer does the work, the reviewers review it, the

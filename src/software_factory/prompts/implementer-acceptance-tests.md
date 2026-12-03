@@ -14,3 +14,8 @@ puts back any change you made to them another way, such as through the shell.
 When you think an acceptance test is wrong, leave it as it is. List it in `wrong_acceptance_tests`
 in your result, with your reason. The workflow lists each one in the PR's description, and the
 owner decides. List only a test you think is wrong, not one that's only hard to pass.
+
+The workflow runs every acceptance test file after each of your results, including a file with a
+test you think is wrong. A file that fails comes back to you before any review. When it still
+fails after your tries to fix it, the run ends without a PR, and the owner sees the failure on the
+issue.

@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
 DOC_CHECK_SCRIPT = ("skills", "standards", "check_docs.py")
 # The start of each line the doc check prints for a broken rule. Only these lines fail
-# the check step (FR-160).
+# the check step (FR-164).
 RULE = "RULE "
 
 
