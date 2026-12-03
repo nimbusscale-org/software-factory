@@ -28,6 +28,7 @@ from software_factory.loop.conftest import (
 )
 from software_factory.loop.run import RunRequest, Services, run
 from software_factory.roles.doc_reviewer import doc_reviewer
+from software_factory.roles.fact_checker import fact_checker_prompt
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.quality_reviewer import (
     UNCOMMITTED_CHANGES,
@@ -49,10 +50,15 @@ AS_ROLE = "/factory/tools/as-role.sh"
 IMPLEMENTER_USER = "implementer"
 QUALITY_REVIEWER_USER = "quality-reviewer"
 DOC_REVIEWER_USER = "doc-reviewer"
+FACT_CHECKER_USER = "fact-checker"
+REVIEWER_USERS = {QUALITY_REVIEWER_USER, DOC_REVIEWER_USER}
+# The fact checker starts only when a reviewer reports a finding to check (FR-110),
+# which a reviewer on real Claude does in some runs and not others.
 ROLE_USERS = {
     IMPLEMENTER.prompt: IMPLEMENTER_USER,
     quality_reviewer(UNCOMMITTED_CHANGES).prompt: QUALITY_REVIEWER_USER,
     doc_reviewer(UNCOMMITTED_CHANGES).prompt: DOC_REVIEWER_USER,
+    fact_checker_prompt(): FACT_CHECKER_USER,
 }
 # The project setup writes the name of the user it ran as into this file.
 SETUP_USER = ".setup-user"
@@ -228,7 +234,7 @@ def test_each_role_reaches_only_its_own_copy(
     assert len(github.pull_requests) == 1
     implementer_start = watching.starts[0]
     reviewer_starts = [
-        start for start in watching.starts if start.role_user != IMPLEMENTER_USER
+        start for start in watching.starts if start.role_user in REVIEWER_USERS
     ]
     [quality_reviewer_start] = [
         start for start in reviewer_starts if start.role_user == QUALITY_REVIEWER_USER
@@ -241,10 +247,7 @@ def test_each_role_reaches_only_its_own_copy(
     assert implementer_start.setup_user == IMPLEMENTER_USER
     # TR-21, TR-22: each reviewer can write only its own review copy, and can't read
     # the working copy, which holds the implementer's commit messages.
-    assert {start.role_user for start in reviewer_starts} == {
-        QUALITY_REVIEWER_USER,
-        DOC_REVIEWER_USER,
-    }
+    assert {start.role_user for start in reviewer_starts} == REVIEWER_USERS
     for start in reviewer_starts:
         assert start.can_write_copy, start
         assert start.implementer_can_write_copy is False, start
