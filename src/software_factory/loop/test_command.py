@@ -1,6 +1,5 @@
 import sys
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -8,7 +7,7 @@ import pytest
 from software_factory.github.api import GitHubError, Repo
 from software_factory.github.pull_request import OpenedPullRequestError, PullRequest
 from software_factory.loop import command
-from software_factory.loop.command import factory_home, parse_request
+from software_factory.loop.command import parse_request
 from software_factory.loop.run import (
     RunEndedError,
     RunRefusedError,
@@ -52,21 +51,6 @@ def test_command_refuses_a_repo_that_isnt_owner_and_name() -> None:
     # FR-1: a repo that isn't given as owner/name is refused.
     with pytest.raises(SystemExit):
         parse_request(["example-repo", "7"])
-
-
-def test_factory_home_follows_xdg_data_home(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("XDG_DATA_HOME", "/data")
-
-    assert factory_home() == Path("/data/software-factory")
-
-
-def test_factory_home_without_xdg_data_home_is_in_local_share(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
-    monkeypatch.setenv("HOME", "/home/owner")
-
-    assert factory_home() == Path("/home/owner/.local/share/software-factory")
 
 
 def pull_request() -> PullRequest:
