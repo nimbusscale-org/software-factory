@@ -14,14 +14,17 @@ FINDINGS_INTRO = (
 )
 
 
-def findings_message(given: Sequence[NumberedFinding]) -> str:
-    """The message that gives the implementer a round's findings (FR-9).
+def findings_message(
+    given: Sequence[NumberedFinding], intro: str = FINDINGS_INTRO
+) -> str:
+    """The message that gives the implementer a round's findings (FR-9), opening with
+    `intro`.
 
-    It names no reviewer, neither in its opening line nor on a finding. The
-    implementer answers each finding the same way whichever reviewer it came from, so
-    it has no need to know.
+    With the default `intro`, it names no reviewer, neither in its opening line nor on
+    a finding. The implementer answers each finding the same way whichever reviewer it
+    came from, so it has no need to know.
     """
-    parts = [FINDINGS_INTRO]
+    parts = [intro]
     parts.extend(
         finding_text(numbered, mark="") + fact_check_text(numbered)
         for numbered in given

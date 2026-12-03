@@ -62,8 +62,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   installing its packages.
 - **Project tests.** A project's own tests.
 - **Quality reviewer.** The agent that checks whether the code in the work it reviews works.
-- **Review command.** The factory's command that runs the reviewers' jobs on an existing PR, one
-  made outside the factory.
+- **Review command.** The factory's command that reviews an existing PR, one made outside the
+  factory.
 - **Reviewer.** The quality reviewer or the doc reviewer.
 - **Round.** Each reviewer's review of a run's work, any check the fact checker makes of their
   findings, and any answer the implementer gives to their findings.
@@ -730,6 +730,12 @@ FR-23 would give the implementer after a round with the same findings.
 
 *Why:* the PR's author starts the review command, and fixes or declines each of these findings, as
 FR-9 has the implementer do.
+
+**FR-377-1.** Where the review command reviews a PR with only one reviewer (FR-170), the review
+command shall say that only that reviewer reviewed the PR's work, both in what it prints under FR-48
+and in the comment that FR-49 calls for.
+
+*Why:* nobody then reads a review with one reviewer as a full review.
 
 **FR-117.** When the review command's review ends, the review command shall print each finding to
 check that the fact checker left a finding to check (FR-112), with what to check.

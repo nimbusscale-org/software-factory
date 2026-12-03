@@ -35,7 +35,6 @@ def parse_request(argv: list[str] | None = None) -> ReviewRequest:
     )
     parser.add_argument("repo", help="the project's repo, owner/name")
     parser.add_argument("pull_request", type=int, help="the PR's number")
-    # The names the evals give the reviewers, so one name picks a reviewer in both.
     reviewers = {r.name.replace(" ", "-"): r.name for r in REVIEWERS}
     parser.add_argument(
         "--reviewer",

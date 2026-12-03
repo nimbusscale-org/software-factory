@@ -16,6 +16,7 @@ from software_factory.loop.fact_check import (
     run_fact_checker,
 )
 from software_factory.loop.messages import (
+    FINDINGS_INTRO,
     EarlierOutcomes,
     ReviewedWork,
     block_quote,
@@ -68,9 +69,15 @@ REVIEW_ENDING_ERRORS = (
 
 
 def nothing_to_fix(reviewers: Sequence[Reviewer]) -> str:
+    if len(reviewers) > 1:
+        return (
+            f"{reviewer_names(reviewers).capitalize()} reported no important finding,"
+            " so there's nothing to fix."
+        )
+    # Meets FR-377-1.
     return (
-        f"{reviewer_names(reviewers).capitalize()} reported no important finding,"
-        " so there's nothing to fix."
+        f"Only the {reviewers[0].name} reviewed your change, and it reported no"
+        " important finding, so there's nothing to fix."
     )
 
 
@@ -86,14 +93,15 @@ class ReviewRequest:
     # reviewer (FR-47).
     reviewer: str | None = None
 
+    def __post_init__(self) -> None:
+        if self.reviewer is not None and not self.reviewers():
+            message = f"No reviewer is named {self.reviewer!r}."
+            raise ValueError(message)
+
     def reviewers(self) -> tuple[Reviewer, ...]:
         if self.reviewer is None:
             return REVIEWERS
-        named = tuple(r for r in REVIEWERS if r.name == self.reviewer)
-        if not named:
-            message = f"No reviewer is named {self.reviewer!r}."
-            raise ValueError(message)
-        return named
+        return tuple(r for r in REVIEWERS if r.name == self.reviewer)
 
 
 @dataclass(frozen=True)
@@ -148,7 +156,7 @@ class Review:
     def printed(self) -> str:
         """What the review command prints for the PR's author (FR-48, FR-117)."""
         answer = (
-            findings_message(self.given)
+            findings_message(self.given, findings_intro(self.reviewers))
             if self.given
             else f"{nothing_to_fix(self.reviewers)}\n"
         )
@@ -164,6 +172,16 @@ class Review:
             f"{answer}\nThe rest of the review couldn't be posted on the PR:"
             f" {self.comment_error}\n\nHere it is instead:\n\n{self.comment}"
         )
+
+
+def findings_intro(reviewers: Sequence[Reviewer]) -> str:
+    if len(reviewers) > 1:
+        return FINDINGS_INTRO
+    # Meets FR-377-1.
+    return (
+        f"Only the {reviewers[0].name} reviewed your change. Here are its findings."
+        " Fix each one, or decline it with a reason."
+    )
 
 
 def still_open_message(still_open: Sequence[OpenToCheck]) -> str:
@@ -241,7 +259,7 @@ def reviewed_by(reviewers: Sequence[Reviewer]) -> str:
     """The subject of the comment's opening sentence, which names each reviewer
     that ran."""
     if len(reviewers) == 1:
-        # "Only", so nobody reads a review with one reviewer as a full review.
+        # Meets FR-377-1.
         return f"Only the factory's {reviewers[0].name}"
     return f"The factory's reviewers, {reviewer_names(reviewers)},"
 
