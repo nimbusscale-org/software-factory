@@ -7,11 +7,11 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 
 - **Abort.** A job aborts when it ends without an output the factory can use.
 - **Acceptance branch.** The branch on GitHub that holds an issue's acceptance tests.
-- **Acceptance test.** A test of one of an issue's acceptance criteria, written before a run on the
-  issue starts.
+- **Acceptance test.** A test of one of an issue's acceptance criteria, written before the
+  implementation phase of a run on the issue starts.
 - **Acceptance test file.** A file on an issue's acceptance branch that holds acceptance tests.
 - **Admission phase.** The phase of a run that checks that the issue and the project's repo are in
-  order for the run, before any work on the issue.
+  order for the run, before the run's other phases.
 - **Blueprint.** A plan for building a change to a project, written before the code.
 - **Board.** The factory's GitHub project board.
 - **Declined finding.** A finding that the implementer chose not to fix.
@@ -39,7 +39,16 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   code, such as the implementer's work on the issue, a reviewer's review or the project setup.
 - **Nit.** A finding marked as a nit (FR-82).
 - **Owner.** The person the factory does a project's work for.
+- **Owner's decisions.** The section of an issue's body that quotes what the owner decided about the
+  issue's work.
 - **Phase.** A part of a run, made of the jobs that do one thing.
+- **Plan.** How the work an issue asks for is to be done, written before the work starts.
+- **Plan comment.** The comment on an issue that holds the issue's plan.
+- **Plan reviewer.** The agent that checks a plan the planner wrote.
+- **Plan state.** Whether an issue's plan is settled, so the work can be built to it, or unsettled,
+  so it waits on the owner.
+- **Planner.** The agent that writes an issue's plan.
+- **Planning phase.** The phase of a run that writes the issue's plan and checks it.
 - **PR.** A GitHub pull request in a project's repo.
 - **Pre-existing finding.** A finding marked as pre-existing (FR-82).
 - **Project.** A piece of software the factory builds, with its own GitHub repo.
@@ -55,7 +64,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Round.** Each reviewer's review of a run's work, any check the fact checker makes of their
   findings, and any answer the implementer gives to their findings.
 - **Run.** The factory's work on one issue, from its start to its end. Its phases, in order, are
-  the admission phase and the implementation phase.
+  the admission phase, the planning phase and the implementation phase.
 - **Run branch.** The git branch that holds a run's work.
 - **Run folder.** The folder that holds what the factory keeps from one run, or from one use of the
   review command.
@@ -100,6 +109,17 @@ default branch, the factory shall refuse the run.
 *Why:* the implementer can't change an acceptance test file. An acceptance test in a file the
 project already has would keep the implementer from changing that file's other tests.
 
+**FR-126.** When an acceptance test file on an issue's acceptance branch passes on the project's
+default branch, the factory shall refuse the run.
+
+*Why:* an acceptance test that passes before the work may not check it.
+
+**FR-127.** While an issue's plan is unsettled, when a run on the issue starts, the factory shall
+refuse the run.
+
+*Why:* an unsettled plan waits on the owner, who settles it in a session before the issue goes back
+to the factory.
+
 **FR-78.** When a job in the admission phase aborts, the factory shall refuse the run.
 
 **FR-122.** When the factory refuses a run, the factory shall give whoever started the run the
@@ -122,6 +142,153 @@ for.
 board what FR-123 calls for, the reason that FR-122 calls for shall say so, and why.
 
 *Why:* whoever started the run would otherwise look for a comment or a status that isn't there.
+
+## F-SEC-9. The planning phase
+
+**FR-128.** While an issue has no plan comment, when the admission phase ends without refusing the
+run, the factory shall start the planning phase.
+
+**FR-129.** While an issue's plan is settled, when the admission phase ends without refusing the
+run, or the planning phase ends, the factory shall start the implementation phase.
+
+**FR-130.** When the planning phase starts, the planner shall check that each requirement the issue
+asks for is clear enough to write as a rule a test could check.
+
+*Why:* catching a vague point before the work starts saves an attempt built on a guess. Some vague
+points only show up during the work, such as an edge case the issue never mentions, so the
+implementer still lists its decisions on open points (FR-20).
+
+**FR-131.** When the planning phase starts, the planner shall check that each spec item the issue
+quotes says the same in the spec.
+
+*Why:* a task issue quotes each spec item it cites as the item stood when the issue was written. A
+difference shows the work may not fit what the issue asked for.
+
+**FR-132.** When the planner finds that it lacks something it needs to plan the issue's work, such
+as a requirement that isn't clear (FR-130) or a quoted spec item that differs from the spec
+(FR-131), the factory shall end the run.
+
+**FR-133.** When a run ends because the planner lacks something it needs, the comment that FR-14
+calls for shall give the planner's questions for the owner.
+
+**FR-134.** When the planner has what it needs to plan the issue's work, the planner shall write a
+plan that holds the approach the work takes, its decision on each point about what the work does
+that the issue and the docs leave open, the edits the work makes to the specs, and an acceptance
+test for each of the issue's acceptance criteria that can be tested from outside the code and that
+no acceptance test on the issue's acceptance branch covers.
+
+*Why:* a point about how the work is built, such as a name or where code goes, is settled better
+once the code is in view, so the implementer settles it (FR-20).
+
+**FR-135.** The planner and the plan reviewer shall each count a choice as settled only where the
+docs, the factory standards or the owner's decisions in an issue settle it.
+
+*Why:* an issue, a PR or a comment on GitHub can hold an approach the owner later turned down.
+
+**FR-136.** The planner shall add acceptance tests only in new files, and leave each acceptance
+test file on the issue's acceptance branch as it is.
+
+*Why:* only the owner can fix the owner's acceptance tests (FR-71).
+
+**FR-137.** When the planner hands back acceptance test files, the factory shall check each one as
+FR-66 and FR-126 check the files on an acceptance branch.
+
+**FR-138.** When an acceptance test file the planner handed back fails the check that FR-137 calls
+for, the factory shall give the planner the file and what the check found.
+
+**FR-139.** When an acceptance test file still fails the check that FR-137 calls for after the
+planner's answer to FR-138, the planner's job shall abort.
+
+**FR-140.** The plan reviewer shall be a different agent from the planner.
+
+*Why:* the reason FR-3 gives for the reviewers holds for the plan reviewer.
+
+**FR-141.** When the planner's acceptance test files pass the check that FR-137 calls for, the plan
+reviewer shall review the plan, its acceptance tests and the acceptance tests already on the issue's
+acceptance branch against the issue, the docs and the factory standards.
+
+*Why:* acceptance tests written long before the run can be out of date by the time it starts, such
+as a test of a rule the specs have since changed.
+
+**FR-142.** When the plan reviewer reviews a plan, the plan reviewer shall raise each concern it
+has with the plan, with its reasons and any approach it suggests in its place, and mark each
+concern that's a minor point.
+
+*Why:* a plan is cheap to change, so the planner sees every concern, minor points included, and
+decides what to do with each one.
+
+**FR-143.** When the plan reviewer reviews a plan, the plan reviewer shall check that each of the
+issue's acceptance criteria that can be tested from outside the code has an acceptance test, and
+that each acceptance test checks what its criterion says.
+
+**FR-158.** Where a plan holds edits to the specs, when the plan reviewer reviews the plan, the doc
+reviewer shall review the edits as it reviews a round's work.
+
+*Why:* the doc reviewer already checks the specs against the doc standards, so the plan reviewer
+can keep to the approach and the tests.
+
+**FR-159.** When the doc reviewer reviews a plan's edits to the specs, the factory shall give the
+planner the review's important findings, nits and findings to check, not its pre-existing
+findings.
+
+*Why:* a pre-existing finding is about spec text the issue didn't ask to change (FR-23). A finding
+to check goes to the planner first, since the planner has often already made the choice it's
+about, and the plan reviewer reads the planner's answer (FR-145).
+
+**FR-144.** When the planner gets the plan reviewer's concerns or the doc reviewer's findings, the
+planner shall take or decline each one, with a reason for each it declines, other than a concern
+marked as a minor point or a nit.
+
+**FR-145.** When the planner answers the concerns and findings from the first review of a plan, the
+plan reviewer shall review the plan a second time, with the planner's answers and their reasons.
+
+**FR-146.** When the plan reviewer reviews a plan a second time, the plan reviewer shall pass the
+plan, unless the plan or an acceptance test on the issue's acceptance branch breaks or leaves out
+something that the issue, the docs or the factory standards settle, other than in a minor point, or
+the plan holds a choice that only the owner can make.
+
+*Why:* the planner owns the plan. Where two choices are both reasonable, passing them back and
+forth between two agents only swaps one agent's guess for the other's, so the planner's choice
+stands. Only the owner can fix an acceptance test the planner didn't write (FR-136), so a problem
+in one that isn't a minor point sends the plan to the owner. A minor point isn't worth stopping the
+issue for.
+
+**FR-147.** When the plan reviewer doesn't pass a plan the second time it reviews it, the factory
+shall end the run.
+
+**FR-148.** When the plan reviewer passes a plan the second time it reviews it, and the planner has
+answered each concern that review raised, the factory shall count the plan as settled.
+
+*Scenario:* Given a plan whose acceptance tests pass FR-137's check, when the plan reviewer raises
+two concerns, the planner takes one and declines the other with a reason, and the plan reviewer's
+second review passes the plan with one minor point, then the planner takes or declines the minor
+point, its acceptance test files are checked again if it changed them, and the plan is settled with
+no third review.
+
+**FR-149.** When a plan is settled in the planning phase, the factory shall put the planner's
+acceptance test files on the issue's acceptance branch.
+
+**FR-150.** When a plan is settled in the planning phase, or the plan reviewer doesn't pass it the
+second time it reviews it, the factory shall post the plan comment on the issue.
+
+**FR-151.** The plan comment shall hold the plan, its plan state, and each concern from the plan
+reviewer and each finding from the doc reviewer that the planner declined, with the planner's
+reason.
+
+**FR-152.** While an issue's plan is unsettled, the plan comment shall say why.
+
+**FR-153.** When a plan is too long for one comment on GitHub, the factory shall end the run.
+
+*Why:* a plan that long is a sign the issue is too big for one run.
+
+**FR-154.** When the implementation phase starts, the implementer shall follow the issue's plan in
+the work FR-2 calls for.
+
+**FR-155.** The factory shall keep in the run folder of each run what the planner and the plan
+reviewer each handed back.
+
+*Why:* the owner tunes the plan reviewer from what it raised and which plans it didn't pass, such as
+a plan reviewer that sends the owner choices the planner had already made with a reason.
 
 ## F-SEC-3. How a run goes
 
@@ -275,8 +442,12 @@ round.
 **FR-11.** When the implementation phase starts, the factory shall show on the board that the issue
 is being worked on.
 
-**FR-85.** When the implementation phase starts on an issue whose parent issue is in Backlog or
-Ready on the board, the factory shall move the parent issue to In development.
+**FR-156.** When the planning phase starts, the factory shall show on the board that the issue is
+being planned.
+
+**FR-157.** When a run's admission phase ends without refusing the run, on an issue whose parent
+issue is in Backlog or Ready on the board, the factory shall move the parent issue to In
+development.
 
 *Why:* working on a child is working on its parent, so the parent is in development while any child
 is. It moves only from Backlog or Ready, since a later status, such as Done, is the owner's to set.
@@ -290,7 +461,8 @@ needed.
 **FR-104.** While none of FR-29, FR-105, FR-119 and FR-120 applies to a run, when the run opens its
 PR, the factory shall show on the board that the run's PR is ready for the owner.
 
-**FR-29.** While a review in a run has reported a finding to check, when the run opens its PR, the
+**FR-29.** While a review in one of a run's rounds has reported a finding to check, when the run
+opens its PR, the
 factory shall show on the board that the issue needs the owner before work on it can go on.
 
 **FR-105.** While one of a run's acceptance test files fails, when the run opens its PR, the factory
@@ -310,7 +482,8 @@ it can go on.
 *Why:* only the owner can fix an acceptance test (FR-71). The owner doesn't read every PR, so the
 list in the PR's description (FR-74) alone is easy to miss.
 
-**FR-76.** While a review in a run has reported a finding to check, when the run opens its PR, the
+**FR-76.** While a review in one of a run's rounds has reported a finding to check, when the run
+opens its PR, the
 factory shall post a comment on the issue that says the run's PR waits on the owner because of the
 findings to check, links the PR, and gives each finding to check by its ID, where it is and what it
 says.
@@ -335,7 +508,7 @@ implementer changed.
 **FR-86.** When a run that ends after the admission phase without opening a PR puts its run branch
 on GitHub, the comment that FR-14 calls for shall name the run branch.
 
-**FR-34.** When a run ends after the admission phase without opening a PR, the factory shall put
+**FR-34.** When a run ends in the implementation phase without opening a PR, the factory shall put
 the run branch on GitHub.
 
 *Why:* the factory can run on any machine, not only the owner's, so nothing kept on the machine is
@@ -395,8 +568,8 @@ wrong, with the implementer's reason.
 **FR-25.** The comment on a run's PR (FR-89) shall list each nit and pre-existing finding the
 implementer didn't get.
 
-**FR-30.** The comment on a run's PR (FR-89) shall list each finding to check from the run's
-reviews, with what to check.
+**FR-30.** The comment on a run's PR (FR-89) shall list each finding to check from the reviews in
+the run's rounds, with what to check.
 
 **FR-72.** Where a run has acceptance test files, the comment on the run's PR (FR-89) shall list
 each acceptance test file that passed before the implementer started.

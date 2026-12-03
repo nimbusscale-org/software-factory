@@ -382,8 +382,8 @@ declined findings. The workflow knows the round, so no agent has to keep count. 
 which reviewer a finding came from, since the implementer has no need to know. It has no letter
 before the number, so it can't be taken for a finding label.
 
-**TR-22.** The implementer shall have access only to the body of the run's issue, the working copy,
-the factory standards, the findings the workflow gives it, each failing acceptance test file with
+**TR-22.** The implementer shall have access only to the body of the run's issue, the issue's plan
+comment, the working copy, the factory standards, the findings the workflow gives it, each failing acceptance test file with
 its output (FR-70), and the web through web search and web fetch.
 
 *Why:* an agent in a run is short-lived and may work on any machine, so anything it needs has to be
@@ -402,6 +402,75 @@ meets FR-9.
 
 *Why:* handling a finding needs the implementer's own reasons, such as why it made a choice the
 finding questions. Without them, a fix can undo a decision.
+
+## T-SEC-12. The planner and the plan reviewer
+
+**TR-55.** The planner shall have access only to the body of the run's issue, a copy of the
+project's default branch with its git history and the environment the project setup builds, the
+issue's acceptance branch, the factory standards, the project's issues and PRs on GitHub with their
+comments, without changing them, and the web through web search and web fetch.
+
+*Why:* the planner decides how the issue's work fits the whole project, so it reads what was done
+and what's coming, such as a PR that tried an approach, a commit message that records a choice the
+owner made, or an open issue that builds on this one. The author's reasons sway a review (TR-21),
+but no author has explained the run's work when the planner starts. The environment lets it run its
+acceptance tests as it writes them.
+
+**TR-56.** The plan reviewer shall have access only to the body of the run's issue, a copy of the
+project's default branch with its git history, the plan and its acceptance test files, the issue's
+acceptance branch, the factory standards, the project's issues and PRs on GitHub with their comments, without changing them, and
+the web through web search and web fetch.
+
+*Why:* the plan reviewer decides which choices go to the owner, and a choice the owner already made
+is often recorded on GitHub or in a commit message. It reads the web to suggest other approaches,
+such as a library function that already does what the plan would build.
+
+**TR-57.** When the project setup fails in the planner's copy, the planner's job shall abort.
+
+**TR-58.** When the doc reviewer reviews a plan's edits to the specs, the doc reviewer shall have
+access only to the body of the run's issue, the docs and code on the project's default branch, the
+plan's edits to the specs as its review diff, its own findings from its first review of the plan,
+and the factory standards.
+
+*Why:* the plan holds the planner's reasons, which sway a review as the implementer's do (TR-21).
+
+**TR-59.** The doc reviewer shall start each review of a plan's edits to the specs in a new
+session.
+
+*Why:* the reason TR-6 gives for a round holds for a review of a plan.
+
+**TD-64.** The plan reviewer's prompt holds its own guide to reviewing a plan, not the review
+rubric. This meets FR-142, FR-143 and FR-146.
+
+*Why:* the review rubric's finding labels let a check move from one reviewer to another (TD-27).
+The plan reviewer is a peer that advises the planner, not one of the reviewers, so it gains nothing
+from them. Labels for a plan would also make the rubric longer for every reviewer, which makes it
+easier for them to miss something.
+
+**TD-65.** An issue's plan state is a line at the top of its plan comment, with a marker the
+workflow reads. This meets FR-127, FR-128, FR-129 and FR-151.
+
+*Why:* the plan and its state are in one place, so one can't change without the other. The reason
+an unsettled plan waits on the owner sits next to the plan it's about.
+
+**TD-66.** The planner and the plan reviewer read the project's issues and PRs through the issue
+tool, which also reads PRs and the comments on issues and PRs. This meets TR-55, TR-56 and AD-7.
+
+*Why:* the reason TD-60 gives for the fact checker holds for them.
+
+**TD-67.** The planner keeps one session for the whole planning phase, and resumes it for each
+answer it gives. This meets FR-138 and FR-144.
+
+*Why:* answering a concern needs the planner's own reasons, such as why it made the choice the
+concern questions.
+
+**TD-68.** The plan reviewer resumes its session for its second review of a plan. This meets
+FR-145 and FR-146.
+
+*Why:* the second review checks the planner's answers to the plan reviewer's own concerns. A
+reviewer starts each round in a new session so it doesn't hold out for the fix it had in mind
+(TR-6), but the plan reviewer reads the planner's reasons, and the planner's choice stands where
+both are reasonable (FR-146).
 
 ## T-SEC-10. The working copy and run branch
 
@@ -491,7 +560,7 @@ read the GitHub token from the workflow's process.
 
 **TD-30.** The board's settings that GitHub's API can set, the organization's issue types and each
 linked repo's issue labels are set by the factory's own code, not by Terraform or Pulumi. This
-meets FR-11, FR-13, FR-29, FR-85, FR-104, FR-105, FR-119, FR-120 and FR-123, which need the
+meets FR-11, FR-13, FR-29, FR-104, FR-105, FR-119, FR-120, FR-123, FR-156 and FR-157, which need the
 statuses on the board, and FR-52.
 
 *Why:* neither the Terraform GitHub provider nor the Pulumi one built from it has resources for
@@ -500,8 +569,8 @@ its own state to keep.
 
 **TD-31.** The code TD-30 names sets them from a board file and the statuses, issue types and issue
 labels in the factory's config. It's safe to run again, and has a check mode that lists how GitHub
-differs without changing anything. This meets FR-11, FR-13, FR-29, FR-52, FR-85, FR-104, FR-105,
-FR-119, FR-120 and FR-123.
+differs without changing anything. This meets FR-11, FR-13, FR-29, FR-52, FR-104, FR-105,
+FR-119, FR-120, FR-123, FR-156 and FR-157.
 
 *Why:* the file is what's intended and committed, and the board is what's set up, so the check can
 tell the two apart.
