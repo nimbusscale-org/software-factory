@@ -110,6 +110,7 @@ class FakeGitHub:
         handlers: dict[str, Handler] = {
             "ReadIssue": self.read_issue,
             "ReadIssueDetails": self.read_issue_details,
+            "ReadIssueComments": self.read_issue_comments,
             "AddComment": self.add_comment,
             "ReadBoard": self.read_board,
             "AddItem": self.add_item,
@@ -140,13 +141,32 @@ class FakeGitHub:
         return {"repository": {"issue": node}}
 
     def read_issue_details(self, variables: Mapping[str, JsonValue]) -> JsonValue:
-        number = integer(variables, "number")
+        issue = self.issue_or_error(integer(variables, "number"))
+        parent = None if issue.parent is None else self.issue(issue.parent)
+        sub_issues = [i for i in self.issues if i.parent == issue.number]
+        node: dict[str, JsonValue] = {
+            "number": issue.number,
+            "title": issue.title,
+            "body": issue.body,
+            "state": issue.state,
+            "comments": self.comment_page(issue, start=0),
+            "parent": None if parent is None else issue_link(parent),
+            "subIssues": {"nodes": [issue_link(i) for i in sub_issues]},
+        }
+        return {"repository": {"issue": node}}
+
+    def read_issue_comments(self, variables: Mapping[str, JsonValue]) -> JsonValue:
+        issue = self.issue_or_error(integer(variables, "number"))
+        page = self.comment_page(issue, start=int(text(variables, "after")))
+        return {"repository": {"issue": {"comments": page}}}
+
+    def issue_or_error(self, number: int) -> FakeIssue:
         issue = next((i for i in self.issues if i.number == number), None)
         if issue is None:
             raise no_such_issue(number)
-        # The fake's cursor is the place of the first comment after a page.
-        after = variables["after"]
-        start = 0 if after is None else int(text(variables, "after"))
+        return issue
+
+    def comment_page(self, issue: FakeIssue, start: int) -> JsonValue:
         bodies = self.comments.get(issue.id, [])
         end = start + COMMENT_PAGE_SIZE
         comments: list[JsonValue] = [
@@ -157,18 +177,7 @@ class FakeGitHub:
             "hasNextPage": end < len(bodies),
             "endCursor": str(end) if comments else None,
         }
-        parent = None if issue.parent is None else self.issue(issue.parent)
-        sub_issues = [i for i in self.issues if i.parent == number]
-        node: dict[str, JsonValue] = {
-            "number": issue.number,
-            "title": issue.title,
-            "body": issue.body,
-            "state": issue.state,
-            "comments": {"pageInfo": page_info, "nodes": comments},
-            "parent": None if parent is None else issue_link(parent),
-            "subIssues": {"nodes": [issue_link(i) for i in sub_issues]},
-        }
-        return {"repository": {"issue": node}}
+        return {"pageInfo": page_info, "nodes": comments}
 
     def add_comment(self, variables: Mapping[str, JsonValue]) -> JsonValue:
         subject_comments = self.comments.setdefault(text(variables, "subjectId"), [])

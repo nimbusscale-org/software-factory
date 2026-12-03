@@ -11,19 +11,32 @@ if TYPE_CHECKING:
 
 # GitHub allows at most 100 sub-issues on an issue, so one page holds them all.
 READ_ISSUE_DETAILS = """
-query ReadIssueDetails(
-  $owner: String!, $name: String!, $number: Int!, $after: String
-) {
+query ReadIssueDetails($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     issue(number: $number) {
       number title body state
-      comments(first: 100, after: $after) {
+      comments(first: 100) {
         pageInfo { hasNextPage endCursor }
         nodes { author { login } body }
       }
       parent { number title state repository { nameWithOwner } }
       subIssues(first: 100) {
         nodes { number title state repository { nameWithOwner } }
+      }
+    }
+  }
+}
+"""
+
+READ_ISSUE_COMMENTS = """
+query ReadIssueComments(
+  $owner: String!, $name: String!, $number: Int!, $after: String!
+) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) {
+      comments(first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes { author { login } body }
       }
     }
   }
@@ -113,6 +126,18 @@ class ReadIssueDetailsReply(Reply):
     repository: DetailsRepository
 
 
+class CommentsIssue(Reply):
+    comments: CommentPage
+
+
+class CommentsRepository(Reply):
+    issue: CommentsIssue
+
+
+class ReadIssueCommentsReply(Reply):
+    repository: CommentsRepository
+
+
 class ReplyError(Reply):
     type: str | None = None
     path: list[str | int] | None = None
@@ -127,39 +152,50 @@ async def read_issue_details(
 ) -> IssueDetails | None:
     """The issue whose number is `number` in `repo`, with all its comments, or None
     when the repo has none."""
-    node = await read_page(graphql, repo, number, after=None)
-    if node is None:
-        return None
-    first = node
-    comments = list(node.comments.nodes)
-    while node.comments.page_info.has_next_page:
-        cursor = node.comments.page_info.end_cursor
-        if cursor is None:
-            message = "A reply from GitHub has more comments to read, but no cursor."
-            raise GitHubError(message)
-        node = await read_page(graphql, repo, number, after=cursor)
-        if node is None:
-            return None
-        comments += node.comments.nodes
-    return details(first, comments)
-
-
-async def read_page(
-    graphql: GraphQL, repo: Repo, number: int, after: str | None
-) -> IssueDetailsNode | None:
     variables: dict[str, JsonValue] = {
         "owner": repo.owner,
         "name": repo.name,
         "number": number,
-        "after": after,
     }
+    reply = await ask_about_issue(
+        graphql, READ_ISSUE_DETAILS, variables, ReadIssueDetailsReply
+    )
+    if reply is None:
+        return None
+    node = reply.repository.issue
+    page = node.comments
+    comments = list(page.nodes)
+    while page.page_info.has_next_page:
+        cursor = page.page_info.end_cursor
+        if cursor is None:
+            message = "A reply from GitHub has more comments to read, but no cursor."
+            raise GitHubError(message)
+        later = await ask_about_issue(
+            graphql,
+            READ_ISSUE_COMMENTS,
+            {**variables, "after": cursor},
+            ReadIssueCommentsReply,
+        )
+        if later is None:
+            return None
+        page = later.repository.issue.comments
+        comments += page.nodes
+    return details(node, comments)
+
+
+async def ask_about_issue[ReplyT: Reply](
+    graphql: GraphQL,
+    query: str,
+    variables: dict[str, JsonValue],
+    reply_model: type[ReplyT],
+) -> ReplyT | None:
+    """Sends the request, or hands back None when the repo has no such issue."""
     try:
-        reply = await ask(graphql, READ_ISSUE_DETAILS, variables, ReadIssueDetailsReply)
+        return await ask(graphql, query, variables, reply_model)
     except GitHubError as error:
         if is_no_such_issue(error.reply):
             return None
         raise
-    return reply.repository.issue
 
 
 def is_no_such_issue(reply: JsonValue) -> bool:

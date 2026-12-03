@@ -161,7 +161,11 @@ def test_reads_every_comment_past_the_first_page() -> None:
     # TD-60: the issue tool hands back all of an issue's comments, such as a decision
     # in the newest one.
     assert [comment.body for comment in issue.comments] == bodies
-    assert github.operations == ["ReadIssueDetails"] * 3
+    assert github.operations == [
+        "ReadIssueDetails",
+        "ReadIssueComments",
+        "ReadIssueComments",
+    ]
 
 
 def test_number_written_with_a_fraction_of_zero_reads_the_issue() -> None:
@@ -252,7 +256,7 @@ def run_checker(github: FakeGitHub, number: int) -> CheckResult:
 def test_role_that_read_an_issue_hands_back_its_result() -> None:
     result = run_checker(github_with_issues(), 7)
 
-    # TR-33: a reply that fits its schema leaves the job to go on.
+    # TD-60: a role that reads an issue through the issue tool hands back its result.
     assert result == CheckResult(status="done")
 
 
