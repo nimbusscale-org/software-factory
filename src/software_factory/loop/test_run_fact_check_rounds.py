@@ -1,0 +1,152 @@
+"""Tests of a run's rounds with the fact checker."""
+
+from typing import TYPE_CHECKING
+
+import pytest
+
+from software_factory.loop.conftest import (
+    DocReview,
+    board_status,
+    doc_question,
+    doc_reviewer_turn,
+    doc_to_check,
+    fake_github,
+    implementer_turn,
+    quality_reviewer_turn,
+    services,
+    start_run,
+)
+from software_factory.loop.run import RunEndedError
+from software_factory.roles.doc_reviewer import DOC_REVIEWER
+from software_factory.roles.fact_checker import FACT_CHECKER
+from software_factory.roles.fake_agent_sdk import (
+    RoleTurn,
+    ScriptedQuery,
+    result_message,
+)
+from software_factory.roles.implementer import IMPLEMENTER
+from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
+
+    from pydantic import JsonValue
+
+    from software_factory.roles.fake_agent_sdk import RawMessage
+
+SPEC = "docs/functional-spec.md"
+TO_CHECK = "The item says 7 tiles, and the issue's comments may settle another count."
+QUESTION = "How many tiles each player gets."
+EVIDENCE = "The issue tool read #7. Its last comment says: 'Each player gets 9 tiles.'"
+
+
+def settled(finding_id: str, label: str, mark: str) -> JsonValue:
+    return {
+        "finding_id": finding_id,
+        "label": label,
+        "label_reason": "The change wrote the count, and the issue settles another.",
+        "mark": mark,
+        "evidence": EVIDENCE,
+    }
+
+
+def fact_checker_turn(
+    settled_findings: Sequence[JsonValue],
+    status: str = "done",
+    reason: str = "Checked each finding.",
+) -> RoleTurn:
+    def turn(_: Path) -> list[RawMessage]:
+        result: dict[str, JsonValue] = {
+            "status": status,
+            "reason": reason,
+            "settled": list(settled_findings),
+            "still_open": [],
+        }
+        return [result_message(structured_output=result)]
+
+    return RoleTurn(FACT_CHECKER, turn)
+
+
+def test_finding_to_check_the_fact_checker_marks_important_goes_to_the_implementer(
+    remote: Path, tmp_path: Path
+) -> None:
+    roles = ScriptedQuery(
+        [
+            implementer_turn({SPEC: "# Functional spec\n\nDeal 7 tiles.\n"}, "Deal"),
+            quality_reviewer_turn([]),
+            doc_reviewer_turn(
+                DocReview(
+                    to_check=[doc_to_check(TO_CHECK)],
+                    questions=[doc_question(QUESTION)],
+                )
+            ),
+            fact_checker_turn([settled("R1-1", "F6", "important")]),
+            implementer_turn({SPEC: "# Functional spec\n\nDeal 9 tiles.\n"}, "Fix"),
+            quality_reviewer_turn([]),
+            doc_reviewer_turn(),
+        ]
+    )
+
+    start_run(services(fake_github(), roles, remote, tmp_path / "home"), rounds=2)
+
+    [prompt] = roles.prompts_of(FACT_CHECKER)
+    # FR-110: the V1 finding, and not the V2 one, whose fact isn't outside the repo.
+    assert "R1-1" in prompt
+    assert TO_CHECK in prompt
+    assert QUESTION not in prompt
+    order = [call.role for call in roles.calls]
+    first_reviews = max(order.index(QUALITY_REVIEWER), order.index(DOC_REVIEWER))
+    answer = [p for p, role in enumerate(order) if role == IMPLEMENTER.name][1]
+    # FR-110: after the round's reviews, before the implementer gets any finding.
+    assert first_reviews < order.index(FACT_CHECKER) < answer
+    [_, answer_prompt] = roles.prompts_of(IMPLEMENTER.name)
+    # FR-113, FR-23.
+    assert "### R1-1, an important finding" in answer_prompt
+    # FR-114.
+    assert EVIDENCE in answer_prompt
+    # FR-113: round 2 starts.
+    assert not roles.turns
+    assert len(roles.prompts_of(QUALITY_REVIEWER)) == 2
+
+
+def test_finding_to_check_the_fact_checker_drops_doesnt_hold_the_pr(
+    remote: Path, tmp_path: Path
+) -> None:
+    roles = ScriptedQuery(
+        [
+            implementer_turn({SPEC: "# Functional spec\n\nDeal 7 tiles.\n"}, "Deal"),
+            quality_reviewer_turn([]),
+            doc_reviewer_turn(DocReview(to_check=[doc_to_check(TO_CHECK)])),
+            fact_checker_turn([settled("R1-1", "D1", "dropped")]),
+        ]
+    )
+    github = fake_github()
+
+    start_run(services(github, roles, remote, tmp_path / "home"), rounds=2)
+
+    assert not roles.turns
+    # FR-113, FR-107: the round has no important finding, so it's the run's last.
+    assert len(roles.prompts_of(IMPLEMENTER.name)) == 1
+    # FR-113, FR-104: no finding to check is left, so the PR is ready for the owner.
+    assert board_status(github) == "In review"
+
+
+def test_fact_checker_that_stops_ends_the_run(remote: Path, tmp_path: Path) -> None:
+    roles = ScriptedQuery(
+        [
+            implementer_turn({SPEC: "# Functional spec\n\nDeal 7 tiles.\n"}, "Deal"),
+            quality_reviewer_turn([]),
+            doc_reviewer_turn(DocReview(to_check=[doc_to_check(TO_CHECK)])),
+            fact_checker_turn(
+                [], status="stopped", reason="The issue tool failed: a timeout."
+            ),
+        ]
+    )
+    github = fake_github()
+
+    # FR-80, TR-31.
+    with pytest.raises(RunEndedError, match="The issue tool failed: a timeout"):
+        start_run(services(github, roles, remote, tmp_path / "home"), rounds=2)
+
+    assert not github.pull_requests
