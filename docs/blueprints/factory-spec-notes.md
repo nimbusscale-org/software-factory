@@ -1401,8 +1401,9 @@ Needs attention, to be split.**
   65,536 characters, about 10,000 words, and a plan that long means the issue is too big, the way a
   run that reaches its turn cap does (`plugin/skills/standards/github.md`, "An issue's size"). Joe
   asked whether a plan could outgrow a comment, Claude proposed this, and Joe agreed to the list
-  of decisions that held it. Why the purpose reviewer checks the work against the plan wasn't
-  said.
+  of decisions that held it. The purpose reviewer checks the work against the plan to catch an
+  implementer that drifts from it. Joe: "The drift check just makes sure that the implementer is
+  executing the plan."
 - Decided in: the same session.
 - Likely home: `FR`.
 
@@ -1414,9 +1415,31 @@ holds them today.**
   acceptance branch keeps the rules for acceptance test files as they are. If the planner could
   fix a test mid-run, the implementer could argue its way out of a test it finds hard, which is
   what FR-107's Why guards against.
-- Not settled: FR-66 checks the acceptance branch in the admission phase, before the planner has
-  pushed. Whether that check moves to after the plan, or runs again, wasn't discussed.
 - Decided in: the same session.
+- Likely home: `FR`.
+
+**A run has three phases: admission, planning and implementation. Admission is code only, such as
+the settings, the project setup and checks, and the issue's shape. When it fails, the run is refused
+and nothing changes on the board, as today. When it passes, the issue moves from Ready to a new
+Planning status, and the planner starts. Once the plan reviewer passes the plan, the issue moves to
+In development and the implementer starts.**
+- Why: Joe: "I kind of feel like having a separate planning status makes sense, because then we
+  can see where an issue is." The status shows whether a run is still on its plan or already
+  writing code.
+- Decided in: an interactive session on 2026-12-02 that followed PR #313.
+- Likely home: `FR`, and the statuses in the factory's config.
+
+**After the planner pushes its acceptance tests, and before the plan reviewer starts, code checks
+that each test is in a file the project's default branch doesn't have, and that each test fails
+before any work is done. A test that fails either check goes back to the planner. So FR-66's check
+moves from the admission phase to planning, and a test that passes before the work no longer only
+gets listed in the PR comment (FR-72).**
+- Why: the planner writes the tests during the run, so FR-66's check can't run before it. A test
+  that passes before the work may not check it (FR-72's Why), so it goes back rather than being
+  noted for the owner, by the entry under "What reaches the owner". The checks are code, which is
+  cheap, so they run before the plan reviewer, as Claude proposed. Joe: "I agreed with everything
+  you said in the previous turn."
+- Decided in: an interactive session on 2026-12-02 that followed PR #313.
 - Likely home: `FR`.
 
 **The planner checks that each requirement the issue asks for is clear enough to write as a
@@ -1475,6 +1498,30 @@ confirmed yet.**
   rubric checks that text (F2, NF2, N3), so Claude proposed counting them as code. Joe didn't say.
 - Raised in: the same session.
 - Likely home: `FR`.
+
+**The purpose reviewer checks four things: that the work meets each acceptance criterion, that
+each spec item and bug fix the work calls for has a test, that the code does what the docs say,
+and that the work follows the plan. A planner and a plan reviewer don't change its name or its
+other checks.**
+- Why: the plan reviewer checks a plan, and the code can still fall short of it. Not every
+  acceptance criterion has an acceptance test, such as one that changes a spec item. The plan
+  can't show whether the implementer wrote the tests. Nothing else checks that the code does what
+  the docs say, since the doc reviewer checks only that the docs follow the doc standards. Each of
+  the four asks whether the work does what it was meant to, so it's still a check of fit for
+  purpose. Joe asked whether, with a planner, the purpose reviewer only checks drift from the plan,
+  and whether its name still fits. Claude proposed the four checks and the name, and Joe: "Yes, I
+  agree with keeping the purpose reviewer and the 4 checks in its name."
+- Decided in: an interactive session on 2026-12-02 that followed PR #313.
+- Likely home: `FR`, with the purpose reviewer (#141).
+
+**A decision the implementer makes beyond the plan is a purpose reviewer's finding only when it
+breaks the plan or a rule a doc or a standard settles. A new choice that breaks neither isn't
+checked. The implementer lists it in the PR's description (FR-20), as today.**
+- Why: Joe: "They're probably smaller decisions, so maybe it's not even worth having a check." It
+  matches the entry under "Decision reviewer" that waits for real runs before adding a check of
+  decisions.
+- Decided in: an interactive session on 2026-12-02 that followed PR #313.
+- Likely home: `FR`, with the purpose reviewer (#141).
 
 ## Decision reviewer
 
@@ -1543,6 +1590,44 @@ docs, isn't decided yet.**
 - Raised in: an interactive session that reviewed #160's decisions on open points. It's settled
   when the decision reviewer is designed.
 - Likely home: `FR`.
+
+## What reaches the owner
+
+**Each problem a run finds is handled by code or by an agent's judgment, or it sends the issue to
+Needs attention. A note in a PR's description or comment isn't a way for a problem to reach the
+owner. It's the direction the factory works toward, and some requirements still only report to
+the PR. Each one is weighed against this when its part of the factory is designed.**
+- Why: the owner doesn't read every PR, and merging may become automatic. Joe: "We've got, 4, 6 PRs
+  in flight. The chances of me seeing them are pretty low, and we're going to get to the point where
+  merging is going to be potentially automatic as well. So really, I think we need to get to the
+  point of it either needs to be handled some way, either programmatically or through agent
+  judgment, or it needs to come to needs attention. That's really the time that I'll probably know
+  to look at something." And: "I don't expect us to be there yet. So, but I think that's the kind
+  of thinking we should have in mind".
+- Decided in: an interactive session on 2026-12-02 that followed PR #313.
+- Likely home: a decision (`AD`).
+
+**When the implementer changes an acceptance test file (FR-73), or thinks an acceptance test is
+wrong (FR-74), the issue goes to Needs attention when the run opens its PR. FR-68 still puts a
+changed file back.**
+- Why: by the entry above, a list in the PR isn't enough. Only the owner can fix an acceptance
+  test (FR-71). Joe: "So FR73 and FR74, yeah, so I think this ideally goes to needs attention
+  instead."
+- Decided in: an interactive session on 2026-12-02 that followed PR #313.
+- Likely home: `FR`.
+
+**An acceptance test that still fails when the run opens its PR sends the issue to Needs
+attention. FR-105 already does this, and FR-75 lists the failing test files in the PR comment
+besides.**
+- Why: Joe: "Same for FR75, goes and needs attention."
+- Decided in: an interactive session on 2026-12-02 that followed PR #313.
+- Likely home: `FR`. FR-105 already holds it.
+
+**The implementer's decisions on open points stay in the PR's description (FR-20), and don't send
+the issue to Needs attention.**
+- Why unknown. Joe: "For FR20, I think that that continues to go to the PR description."
+- Decided in: an interactive session on 2026-12-02 that followed PR #313.
+- Likely home: `FR`. FR-20 already holds it.
 
 ## The factory board
 
