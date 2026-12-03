@@ -55,18 +55,26 @@ def fact_check_text(numbered: NumberedFinding) -> str:
     """What the fact checker found out about the finding (FR-114), or empty when it
     didn't settle the finding.
 
-    Only the implementer gets it, not the reviewer's later rounds, since TR-21 gives a
-    reviewer no source the fact checker reads, such as an issue or a web page.
+    Only the implementer gets it, not the reviewer's later rounds, since the evidence
+    can quote a source TR-21 keeps from a reviewer, such as another issue or a web
+    page.
     """
     check = numbered.finding.fact_check
     if check is None:
         return ""
+    # Quoted, since the fact checker's text can quote Markdown with headings of its
+    # own, which would otherwise split the finding under its `###` heading.
     return (
         f"\n\nThe review labeled it {check.reviewer_label}, and the fact checker"
         f" labeled it {numbered.finding.label}."
-        f"\n\n**Why the fact checker's label fits:** {check.label_reason}"
-        f"\n\n**{EVIDENCE_HEADING}:** {check.evidence}"
+        "\n\n**Why the fact checker's label fits:**"
+        f"\n\n{block_quote(check.label_reason)}"
+        f"\n\n**{EVIDENCE_HEADING}:**\n\n{block_quote(check.evidence)}"
     )
+
+
+def block_quote(text: str) -> str:
+    return "\n".join(f"> {line}".rstrip() for line in text.splitlines())
 
 
 @dataclass(frozen=True)

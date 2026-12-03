@@ -58,7 +58,7 @@ def aborts_job_for(
 
 def unfit_ids(result: FactCheckerResult, given_ids: Sequence[str]) -> str | None:
     """Why the result's finding IDs don't fit the findings the fact checker was
-    given, or None when each one is in exactly one of its lists.
+    given, or None when each one is in exactly one of its lists and no other ID is.
     """
     handed = Counter(
         [settled.finding_id for settled in result.settled]

@@ -96,7 +96,7 @@ def test_settled_finding_counts_with_the_fact_checkers_label_and_mark() -> None:
     assert [(n.finding_id, n.finding.label) for n in checked.dropped] == [
         ("R1-2", "F7")
     ]
-    # FR-113: a finding the fact checker left open stays as its review reported it.
+    # FR-112: a finding the fact checker left open stays as its review reported it.
     [open_finding] = [n for n in checked.findings if n.finding_id == "R1-4"]
     assert open_finding == ROUND[3]
 
@@ -129,10 +129,27 @@ def test_implementer_gets_the_evidence_with_a_finding_the_fact_checker_marked() 
     assert "### R1-1, an important finding" in message
     assert "The review labeled it V1, and the fact checker labeled it F3." in message
     assert (
-        "**What the fact checker ran or read, and what that showed:** Read issue #12,"
-        " whose state is CLOSED."
+        "**What the fact checker ran or read, and what that showed:**\n\n> Read issue"
+        " #12, whose state is CLOSED."
     ) in message
-    assert "**Why the fact checker's label fits:** The change retires" in message
+    assert "**Why the fact checker's label fits:**\n\n> The change retires" in message
+
+
+def test_evidence_that_quotes_a_heading_stays_inside_its_finding() -> None:
+    evidence = "Read issue #12, whose body says:\n\n## Design\n\n- Deal 7 tiles."
+    checked = apply_fact_check(
+        ROUND[:1],
+        result(
+            settled("R1-1", "F3", "important").model_copy(update={"evidence": evidence})
+        ),
+    )
+
+    message = round_message(findings_to_give(checked.findings), [])
+
+    # Bug: evidence that quoted a Markdown heading split its finding in the
+    # implementer's message.
+    assert "> Read issue #12, whose body says:\n>\n> ## Design\n>\n> - Deal" in message
+    assert "\n## Design" not in message
 
 
 def test_review_command_prints_the_evidence_with_a_marked_finding() -> None:
@@ -154,7 +171,8 @@ def test_review_command_prints_the_evidence_with_a_marked_finding() -> None:
 
     # FR-114.
     assert (
-        "**What the fact checker ran or read, and what that showed:** Read issue #12,"
+        "**What the fact checker ran or read, and what that showed:**\n\n> Read issue"
+        " #12,"
     ) in review.printed()
 
 
@@ -163,7 +181,7 @@ def test_reviewers_later_rounds_get_no_evidence() -> None:
 
     message = reviewer_message(ReviewedWork("Tiles."), checked.findings, (), {"R1-1"})
 
-    # TR-21: the evidence comes from sources a reviewer has no access to.
+    # TR-21: the evidence can quote a source a reviewer has no access to.
     assert "R1-1" in message
     assert EVIDENCE not in message
 
