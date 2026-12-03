@@ -390,9 +390,9 @@ reviewer it came from.
 *Why:* the owner tunes each reviewer from what it reports, and reads the reviews on the PR, often
 away from the machine that holds the run folder.
 
-**FR-119.** The factory shall give the finding labels the fact checker gives, and what it ran or
-read to find out a fact and what that showed, only where FR-114 gives them and in the run folder
-(FR-63), not in any comment it posts.
+**FR-119.** The factory shall give the finding labels the fact checker gives, and what the fact
+checker ran or read and what that showed, only in what it gives the implementer, in what the review
+command prints and in the run folder (FR-63), not in any comment it posts.
 
 *Why:* no one looks for them on GitHub. They're used from the run folder, to check how the agents
 behave.
