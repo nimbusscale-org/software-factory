@@ -17,7 +17,7 @@ files such as test fixtures, which aren't the project's tests.
 A test is:
 
 - In Python, each function named test_... in a file named test_*.py or *_test.py, at
-  the top of the file or in a test class, as pytest finds them.
+  the top of the file or in a test class, much as pytest finds them.
 - In TypeScript, each it(...) or test(...) call whose first argument is a string, in a
   file named *.test.ts, *.test.tsx, *.spec.ts or *.spec.tsx. A modifier such as
   it.only(...), it.each(table)(...) or test.skipIf(slow)(...) still makes it a test.
@@ -32,8 +32,10 @@ where a test ends.
 
 Prints one line for each test that names no rule:  <file>:<line> <name>
 The line is the def's, or the it( or test( call's. The name is the function's, or the
-string given to it or test. It exits 1 when it prints any, 0 when it prints none, and 2
-when it can't run, or can't read a test file's Python tokens, with the reason on stderr.
+string given to it or test. It exits 0 when it prints none, and 1 when it prints any.
+It exits 2 instead when it can't run, or can't read a test file's Python tokens, with the
+reason on stderr. When it can't read a file, it still prints each test it flags in the
+others.
 """
 
 import io
@@ -74,10 +76,10 @@ MODIFIERS = {
     "fixme",
 }
 # The modifiers that take arguments of their own first, such as
-# it.each(table)("name", body), it.each`table`("name", body) or
-# it.skipIf(slow)("name", body). Any other modifier, such as test.todo("name"), takes no
-# test body, so the call isn't a test.
-TAKE_ARGUMENTS = {"each", "skipIf", "runIf"}
+# it.each(table)("name", body), it.each`table`("name", body), test.for(table)("name",
+# body) or it.skipIf(slow)("name", body). A call with any other modifier, such as Jest's
+# test.todo("name") or test.describe(...), isn't a test.
+TAKE_ARGUMENTS = {"each", "for", "skipIf", "runIf", "if", "todoIf", "failsIf"}
 
 
 @dataclass(frozen=True)
@@ -110,13 +112,13 @@ class Block:
 
 
 def python_tests(text: str) -> list[Test]:
-    """Each test in a Python file, found the way pytest finds one: a function named
+    """Each test in a Python file, found much as pytest finds one: a function named
     test_... at the top of the file, or a method named test_... of a test class. A test
     class is a class at the top of the file, or in another test class, whose name starts
-    with Test or one of whose bases ends in TestCase.
+    with Test or that has a base other than object.
 
-    It reads the file's tokens, not its syntax tree, so it also reads a file whose syntax
-    only a newer Python knows. Raises tokenize.TokenError or SyntaxError, such as for an
+    It reads the file's tokens, not its syntax tree, so it also reads a file that the
+    running Python can't parse, such as one whose syntax only a newer Python knows. Raises tokenize.TokenError or SyntaxError, such as for an
     indent that matches no outer one, when it can't read the file's tokens.
     """
     tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
@@ -201,8 +203,11 @@ def block_header(
     )
     ends_line = following is None or following.type == tokenize.NEWLINE
     if word == "class":
+        # pytest collects a class named Test..., and any subclass of unittest.TestCase,
+        # whose base can be a project's own class from another file. So a class with a
+        # base is taken for a test class.
         is_test_class = name.string.startswith("Test") or any(
-            part.endswith("TestCase") for part in rest
+            part.isidentifier() and part != "object" for part in rest
         )
         return Block(column, holds_tests=holds_tests and is_test_class), ends_line
     test = None
@@ -221,11 +226,13 @@ class Token:
     kind: str
     text: str
     line: int
+    # How many template literals' ${...} it's inside.
+    in_templates: int
 
 
-# A / after one of these starts a regular expression, not a division.
-# A } or a < is left out, since in TSX a / after one is far more often a tag's, as in
-# size={size} /> or </p>, and taking it for a regular expression can hide a ).
+# A / after one of these starts a regular expression, not a division. A < is left out,
+# since in TSX a / after one is a closing tag's, as in </p>, and taking it for a regular
+# expression can hide a ). A } is handled in regex_can_start().
 BEFORE_REGEX = set("(,=:[!&|?{;+-*%>~^")
 WORDS_BEFORE_REGEX = {
     "return",
@@ -271,7 +278,7 @@ class TypeScriptScanner:
             elif text.startswith("//", self.at):
                 end = text.find("\n", self.at)
                 end = len(text) if end < 0 else end
-                self.tokens.append(Token("comment", text[self.at : end], self.line))
+                self.add("comment", text[self.at : end])
                 self.at = end
             elif text.startswith("/*", self.at):
                 end = text.find("*/", self.at + 2)
@@ -279,7 +286,7 @@ class TypeScriptScanner:
             elif c in "'\"":
                 self.quoted(c)
             elif c == "`":
-                self.tokens.append(Token("string", "", self.line))
+                self.add("string", "")
                 self.template(len(self.tokens) - 1, self.at + 1)
             elif c == "}" and self.templates and self.templates[-1][0] == self.braces:
                 _, index = self.templates.pop()
@@ -290,13 +297,16 @@ class TypeScriptScanner:
                 end = self.at
                 while end < len(text) and (text[end].isalnum() or text[end] in "_$"):
                     end += 1
-                self.tokens.append(Token("word", text[self.at : end], self.line))
+                self.add("word", text[self.at : end])
                 self.at = end
             else:
                 self.braces += {"{": 1, "}": -1}.get(c, 0)
-                self.tokens.append(Token("punct", c, self.line))
+                self.add("punct", c)
                 self.at += 1
         return self.tokens
+
+    def add(self, kind: str, text: str) -> None:
+        self.tokens.append(Token(kind, text, self.line, len(self.templates)))
 
     def skip_to(self, end: int) -> None:
         self.line += self.text.count("\n", self.at, end)
@@ -311,10 +321,10 @@ class TypeScriptScanner:
         while end < len(text) and text[end] not in (quote, "\n"):
             end += 2 if text[end] == "\\" else 1
         if text[end : end + 1] != quote:
-            self.tokens.append(Token("punct", quote, self.line))
+            self.add("punct", quote)
             self.at += 1
             return
-        self.tokens.append(Token("string", text[self.at + 1 : end], self.line))
+        self.add("string", text[self.at + 1 : end])
         self.at = end + 1
 
     def template(self, index: int, start: int) -> None:
@@ -335,6 +345,10 @@ class TypeScriptScanner:
         if not self.tokens:
             return True
         last = self.tokens[-1]
+        if last.kind == "punct" and last.text == "}":
+            # A / after a } starts a regular expression, as in a statement after a
+            # block, unless it ends a TSX tag, as in size={size} />.
+            return self.text[self.at + 1 : self.at + 2] != ">"
         if last.kind == "punct":
             return last.text in BEFORE_REGEX
         return last.kind == "word" and last.text in WORDS_BEFORE_REGEX
@@ -357,13 +371,13 @@ class TypeScriptScanner:
         # A / that nothing on its line closes, such as in a JSX closing tag, is only a
         # character, for the reason quoted() gives.
         if text[end : end + 1] != "/":
-            self.tokens.append(Token("punct", "/", self.line))
+            self.add("punct", "/")
             self.at += 1
             return
         end += 1
         while end < len(text) and text[end].isalpha():
             end += 1
-        self.tokens.append(Token("string", text[self.at : end], self.line))
+        self.add("string", text[self.at : end])
         self.at = min(end, len(text))
 
 
@@ -397,13 +411,41 @@ def after_modifiers(tokens: list[Token], at: int) -> int:
         if modifier in MODIFIERS:
             at += 2
         elif modifier in TAKE_ARGUMENTS and at + 2 < len(tokens):
-            at += 2
-            if tokens[at].kind == "string":
-                at += 1
-            elif tokens[at].text == "(":
+            at = after_type_arguments(tokens, at + 2)
+            if at < len(tokens) and tokens[at].kind == "string":
+                at = after_template(tokens, at)
+            elif at < len(tokens) and tokens[at].text == "(":
                 at = closing(tokens, at) + 1
         else:
             break
+    return at
+
+
+def after_type_arguments(tokens: list[Token], at: int) -> int:
+    """The index after the type arguments that start at `at`, such as the <[number]> of
+    it.each<[number]>(table), or `at` when there are none."""
+    if at >= len(tokens) or tokens[at].text != "<":
+        return at
+    depth = 0
+    for after in range(at, len(tokens)):
+        text = tokens[after].text
+        if text == "<":
+            depth += 1
+        # The > of a => in a function type closes nothing.
+        elif text == ">" and tokens[after - 1].text != "=":
+            depth -= 1
+            if depth == 0:
+                return after + 1
+    return len(tokens)
+
+
+def after_template(tokens: list[Token], at: int) -> int:
+    """The index after the string at `at`, past the tokens of any ${...} in it, which
+    the scanner gives after the string's own token."""
+    depth = tokens[at].in_templates
+    at += 1
+    while at < len(tokens) and tokens[at].in_templates > depth:
+        at += 1
     return at
 
 
@@ -436,7 +478,9 @@ def ignored(patterns: list[str]) -> set[str]:
 
 def unnamed(path: str) -> list[Test]:
     """Each test in the file at `path` that names no rule."""
-    text = Path(path).read_text(encoding="utf-8", errors="replace")
+    # utf-8-sig drops a byte order mark, which tokenize would otherwise join to the first
+    # name, so a test on the first line would be missed.
+    text = Path(path).read_text(encoding="utf-8-sig", errors="replace")
     if PYTHON_FILE.search(path):
         tests = python_tests(text)
         marker = PYTHON_COMMENT

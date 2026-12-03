@@ -53,7 +53,8 @@ Before you count a change to a test as done, run the test check script, `check_t
 folder, from the repo root: `python3 <this folder>/check_tests.py`. It needs git and Python 3.10 or
 newer, and no other package. It reads the Python and TypeScript tests in each file git doesn't
 ignore. It prints one line for each test whose body has no comment that names a spec ID or starts
-with `Bug:`, with its file, its line and its name, and exits with 1 when it prints any. It leaves
+with `Bug:`, with its file, its line and its name, and exits with 1 when it prints any. It exits
+with 2 instead when it can't run, or can't read a test file, with the reason on stderr. It leaves
 out every path that `[check_tests] ignore` in `software-factory.toml` at the repo root matches, if
 the project sets it, such as test fixtures, which aren't the project's tests. The patterns are
 written like a `.gitignore`. Give each test it prints a comment that names its rule, as above.

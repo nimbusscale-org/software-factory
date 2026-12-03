@@ -14,10 +14,20 @@ describe("tiles", () => {
     // TR-62.
   });
   test.each([1, 2])("counts %s", (n) => {});
-  it.skipIf(slow)("deals fast", () => {
+  it.skipIf(slow)("deals fast", () => {});
+  it.each`
+    a    | b
+    ${1} | ${2}
+  `("adds $a", ({ a }) => {});
+  test.for<[number]>([[1]])("sums %i", ([n]) => {});
+  test.todo("shuffles");
+  it("checks", () => {
+    if (ready) { start(); }
+    /\\(/.test(name);
+  });
+  it("names one", () => {
     // TR-62.
   });
-  test.todo("shuffles");
 });
 """
 
@@ -49,6 +59,11 @@ class Helpers:
         return 7
 
 
+class ViewTests(BaseViewTest):
+    def test_lists(self):
+        assert True
+
+
 def test_shuffles():
     def test_order():
         return 7
@@ -58,22 +73,25 @@ def test_shuffles():
 
 
 def test_counts():
-    try:
-        pass
-    except ValueError, TypeError:
-        pass
+    total = = 7
 '''
 
 
 def test_flags_typescript_tests_by_their_calls(tmp_path: Path) -> None:
     result = check_tests(tmp_path, {"tiles.test.ts": TYPESCRIPT_CALLS})
 
-    # TR-62: a call with a modifier such as .only, or one such as .each(...) that takes
-    # arguments of its own first, is a test. A method call such as pattern.test(...)
-    # isn't, and neither is test.todo(...), which takes no test body.
+    # TR-62: a call with a modifier such as .only is a test. So is one with a modifier
+    # that takes arguments of its own first, even as a tagged template with values or
+    # with type arguments. A method call such as pattern.test(...) isn't a test, and
+    # neither is Jest's test.todo(...). A regular expression after a block's } holds a
+    # ( that isn't code, so it doesn't hide where its test ends.
     assert flagged(result) == [
         "tiles.test.ts:3 deals ${…} tiles",
         "tiles.test.ts:9 counts %s",
+        "tiles.test.ts:10 deals fast",
+        "tiles.test.ts:11 adds $a",
+        "tiles.test.ts:15 sums %i",
+        "tiles.test.ts:17 checks",
     ]
 
 
@@ -91,14 +109,27 @@ def test_finds_python_tests_and_their_comments_as_pytest_reads_them(
 ) -> None:
     result = check_tests(tmp_path, {"test_tiles.py": PYTHON_TESTS})
 
-    # TR-62: a test class's method is a test too, and an ID in a string isn't a
-    # comment. A test_... function nested in a test, or in a class pytest doesn't
-    # collect, isn't a test. A comment after a test's last statement is still in its
-    # body. Syntax that only a newer Python parses is still read.
+    # TR-62: a test class's method is a test too, and a class with a base may be a
+    # TestCase, so its methods are tests. An ID in a string isn't a comment. A test_...
+    # function nested in a test, or in a class pytest doesn't collect, isn't a test. A
+    # comment after a test's last statement is still in its body. Code that Python
+    # can't parse, such as syntax only a newer Python knows, is still read.
     assert flagged(result) == [
         "test_tiles.py:2 test_deals",
-        "test_tiles.py:25 test_counts",
+        "test_tiles.py:18 test_lists",
+        "test_tiles.py:30 test_counts",
     ]
+
+
+def test_reads_a_python_file_that_starts_with_a_byte_order_mark(
+    tmp_path: Path,
+) -> None:
+    result = check_tests(
+        tmp_path, {"test_tiles.py": "\ufeffdef test_deals():\n    assert True\n"}
+    )
+
+    # TR-62.
+    assert flagged(result) == ["test_tiles.py:1 test_deals"]
 
 
 def test_fails_on_a_python_file_it_cant_read(tmp_path: Path) -> None:

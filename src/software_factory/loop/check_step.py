@@ -28,8 +28,8 @@ if TYPE_CHECKING:
 
 DOC_CHECK_SCRIPT = ("skills", "standards", "check_docs.py")
 TEST_CHECK_SCRIPT = ("skills", "standards", "check_tests.py")
-# The exit code of the test check when it flags a test. Any other exit code but 0 means
-# the script itself failed to run.
+# The test check's exit code when it flags a test (FR-167). Any other exit code but 0
+# fails the step on the script's stderr, with any tests it flagged.
 FLAGGED = 1
 # The start of each line the doc check prints for a broken rule. Only these lines fail
 # the check step (FR-166).
@@ -155,14 +155,18 @@ async def failed_test_check(
     ran = await run_script(("python3", str(script)), working_copy)
     if ran.exit_code == 0:
         return None
-    if ran.exit_code != FLAGGED or not ran.lines:
-        return how_it_failed(TargetResult(ran.exit_code, ran.errors_end), [])
-    intro = (
-        "It printed these tests, each with its file and line. None of them has a"
-        " comment in its body that names the rule it checks, a spec ID or a bug,"
-        " as `tests.md` in the factory standards says:"
-    )
-    return intro + fenced(ran.lines, "tests")
+    flagged = ""
+    if ran.lines:
+        flagged = (
+            "It printed these tests, each with its file and line. None of them has a"
+            " comment in its body that names the rule it checks, a spec ID or a bug,"
+            " as `tests.md` in the factory standards says:"
+        ) + fenced(ran.lines, "tests")
+    if ran.exit_code == FLAGGED and flagged:
+        return flagged
+    # The flagged tests go with the failure, so the implementer can fix both in one try.
+    failed = how_it_failed(TargetResult(ran.exit_code, ran.errors_end), [])
+    return f"{failed}\n\n{flagged}" if flagged else failed
 
 
 @dataclass(frozen=True)
