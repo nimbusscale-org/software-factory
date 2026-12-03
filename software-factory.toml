@@ -22,8 +22,7 @@ ignore = [
 ]
 
 [check_tests]
-# Paths the test check leaves out. Written like a .gitignore. tools/check-tests-ignore.py
-# refuses a pattern outside the eval cases (CS-13).
+# Paths the test check leaves out. Written like a .gitignore. CS-13 limits what goes here.
 ignore = [
     # The eval cases' tests are fixtures for the agents an eval runs, not this repo's tests.
     "/evals/cases/",

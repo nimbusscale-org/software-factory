@@ -16,10 +16,11 @@ files such as test fixtures, which aren't the project's tests.
 
 A test is:
 
-- In Python, each function named test_... in a file named test_*.py or *_test.py.
+- In Python, each function named test_... in a file named test_*.py or *_test.py, at
+  the top of the file or in a test class, as pytest finds them.
 - In TypeScript, each it(...) or test(...) call whose first argument is a string, in a
   file named *.test.ts, *.test.tsx, *.spec.ts or *.spec.tsx. A modifier such as
-  it.only(...) or test.skip(...) still makes it a test.
+  it.only(...), it.each(table)(...) or test.skipIf(slow)(...) still makes it a test.
 
 A test names a rule when its body has a comment, # in Python or // in TypeScript, that
 names a spec ID the doc check counts as one, such as FR-5 or F-SEC-2, or starts with
@@ -32,11 +33,9 @@ where a test ends.
 Prints one line for each test that names no rule:  <file>:<line> <name>
 The line is the def's, or the it( or test( call's. The name is the function's, or the
 string given to it or test. It exits 1 when it prints any, 0 when it prints none, and 2
-when it can't run, with the reason on stderr. A file that doesn't parse is named on
-stderr and skipped, since the project's own tests fail on it.
+when it can't run, or can't read a test file's Python tokens, with the reason on stderr.
 """
 
-import ast
 import io
 import os
 import re
@@ -63,9 +62,22 @@ TYPESCRIPT_FILE = re.compile(r"\.(?:test|spec)\.tsx?$")
 # A comment's marker, and the spaces after it.
 PYTHON_COMMENT = re.compile(r"^#\s*")
 TYPESCRIPT_COMMENT = re.compile(r"^//\s*")
-# The modifiers that still make a call a test. Others, such as test.each(...) or
-# test.todo(...), take no test body as their first call.
-MODIFIERS = {"only", "skip", "concurrent", "fails", "failing"}
+# The modifiers that still make a call a test, such as it.only("name", body).
+MODIFIERS = {
+    "only",
+    "skip",
+    "concurrent",
+    "sequential",
+    "fails",
+    "failing",
+    "fail",
+    "fixme",
+}
+# The modifiers that take arguments of their own first, such as
+# it.each(table)("name", body), it.each`table`("name", body) or
+# it.skipIf(slow)("name", body). Any other modifier, such as test.todo("name"), takes no
+# test body, so the call isn't a test.
+TAKE_ARGUMENTS = {"each", "skipIf", "runIf"}
 
 
 @dataclass(frozen=True)
@@ -84,23 +96,119 @@ def names_a_rule(comment: str, marker: re.Pattern[str]) -> bool:
 # --- Python -------------------------------------------------------------------------
 
 
+@dataclass
+class Block:
+    """An indented block of a Python file, or the file itself."""
+
+    # The column of the line that opens it. The file's is -1.
+    column: int
+    # Whether a function named test_... in it is a test: in the file itself, or in a
+    # test class.
+    holds_tests: bool
+    # The test it's the body of, if it's one.
+    test: Test | None = None
+
+
 def python_tests(text: str) -> list[Test]:
-    """Each test function in a Python file. Raises SyntaxError or tokenize.TokenError
-    when the file doesn't parse."""
-    tree = ast.parse(text)
-    comments: dict[int, list[str]] = {}
-    for token in tokenize.generate_tokens(io.StringIO(text).readline):
-        if token.type == tokenize.COMMENT:
-            comments.setdefault(token.start[0], []).append(token.string)
+    """Each test in a Python file, found the way pytest finds one: a function named
+    test_... at the top of the file, or a method named test_... of a test class. A test
+    class is a class at the top of the file, or in another test class, whose name starts
+    with Test or one of whose bases ends in TestCase.
+
+    It reads the file's tokens, not its syntax tree, so it also reads a file whose syntax
+    only a newer Python knows. Raises tokenize.TokenError or SyntaxError, such as for an
+    indent that matches no outer one, when it can't read the file's tokens.
+    """
+    tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+    stack = [Block(-1, holds_tests=True)]
+    # A block whose header has ended, waiting for the indent that starts its body.
+    opening: Block | None = None
+    # A test whose body is the rest of its def's line.
+    one_line: Test | None = None
     tests = []
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and (
-            node.name.startswith("test_")
-        ):
-            end = node.end_lineno or node.lineno
-            body = [c for n in range(node.lineno, end + 1) for c in comments.get(n, [])]
-            tests.append(Test(node.lineno, node.name, body))
-    return sorted(tests, key=lambda test: test.line)
+    line_start = True
+    for at, token in enumerate(tokens):
+        kind = token.type
+        if kind == tokenize.COMMENT:
+            # A comment belongs to each test it's indented further than, so one on a line
+            # of its own after a test's last statement is still in its body.
+            column = token.start[1]
+            blocks = [*stack, opening] if opening else stack
+            for block in blocks:
+                if block and block.test and column > block.column:
+                    block.test.comments.append(token.string)
+            if one_line:
+                one_line.comments.append(token.string)
+            continue
+        if kind in (tokenize.NL, tokenize.ENCODING):
+            continue
+        if kind == tokenize.INDENT:
+            stack.append(opening or Block(token.start[1], holds_tests=False))
+            opening = None
+        elif kind == tokenize.DEDENT:
+            stack.pop()
+        elif kind == tokenize.NEWLINE:
+            one_line = None
+        elif line_start and kind == tokenize.NAME and token.string in DEF_WORDS:
+            header = block_header(tokens, at, holds_tests=stack[-1].holds_tests)
+            if header is not None:
+                block, ends_line = header
+                if block.test:
+                    tests.append(block.test)
+                if ends_line:
+                    opening = block
+                else:
+                    one_line = block.test
+        line_start = kind in (tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT)
+    return tests
+
+
+DEF_WORDS = {"async", "def", "class"}
+
+
+def block_header(
+    tokens: list[tokenize.TokenInfo], at: int, *, holds_tests: bool
+) -> tuple[Block, bool] | None:
+    """The block that the def or class header starting at `at` opens, and whether its
+    body starts on a line of its own. None when it isn't a def or class header."""
+    column = tokens[at].start[1]
+    if tokens[at].string == "async":
+        at += 1
+    word = tokens[at].string
+    if word not in ("def", "class") or at + 1 >= len(tokens):
+        return None
+    name = tokens[at + 1]
+    depth = 0
+    rest = []
+    for after in range(at + 2, len(tokens)):
+        token = tokens[after]
+        if token.type == tokenize.OP and token.string in "([{":
+            depth += 1
+        elif token.type == tokenize.OP and token.string in ")]}":
+            depth -= 1
+        elif token.type == tokenize.OP and token.string == ":" and depth == 0:
+            break
+        rest.append(token.string)
+    else:
+        return None
+    following = next(
+        (
+            t
+            for t in tokens[after + 1 :]
+            if t.type not in (tokenize.COMMENT, tokenize.NL)
+        ),
+        None,
+    )
+    ends_line = following is None or following.type == tokenize.NEWLINE
+    if word == "class":
+        is_test_class = name.string.startswith("Test") or any(
+            part.endswith("TestCase") for part in rest
+        )
+        return Block(column, holds_tests=holds_tests and is_test_class), ends_line
+    test = None
+    if holds_tests and name.string.startswith("test_"):
+        test = Test(name.start[0], name.string, [])
+    return Block(column, holds_tests=False, test=test), ends_line
 
 
 # --- TypeScript ---------------------------------------------------------------------
@@ -116,7 +224,9 @@ class Token:
 
 
 # A / after one of these starts a regular expression, not a division.
-BEFORE_REGEX = set("(,=:[!&|?{};+-*%<>~^")
+# A } or a < is left out, since in TSX a / after one is far more often a tag's, as in
+# size={size} /> or </p>, and taking it for a regular expression can hide a ).
+BEFORE_REGEX = set("(,=:[!&|?{;+-*%>~^")
 WORDS_BEFORE_REGEX = {
     "return",
     "typeof",
@@ -268,13 +378,7 @@ def typescript_tests(text: str) -> list[Test]:
         # A call such as regex.test(...) is a method, not a test.
         if start > 0 and tokens[start - 1].text == ".":
             continue
-        at = start + 1
-        while (
-            at + 1 < len(tokens)
-            and tokens[at].text == "."
-            and tokens[at + 1].text in MODIFIERS
-        ):
-            at += 2
+        at = after_modifiers(tokens, start + 1)
         if at + 1 >= len(tokens) or tokens[at].text != "(":
             continue
         if tokens[at + 1].kind != "string":
@@ -283,6 +387,24 @@ def typescript_tests(text: str) -> list[Test]:
         body = [t.text for t in tokens[at:end] if t.kind == "comment"]
         tests.append(Test(token.line, tokens[at + 1].text, body))
     return tests
+
+
+def after_modifiers(tokens: list[Token], at: int) -> int:
+    """The index of the first token after the modifiers that start at `at`, with any
+    arguments of their own."""
+    while at + 1 < len(tokens) and tokens[at].text == ".":
+        modifier = tokens[at + 1].text
+        if modifier in MODIFIERS:
+            at += 2
+        elif modifier in TAKE_ARGUMENTS and at + 2 < len(tokens):
+            at += 2
+            if tokens[at].kind == "string":
+                at += 1
+            elif tokens[at].text == "(":
+                at = closing(tokens, at) + 1
+        else:
+            break
+    return at
 
 
 def closing(tokens: list[Token], opening: int) -> int:
@@ -328,7 +450,8 @@ def unnamed(path: str) -> list[Test]:
     ]
 
 
-def check() -> list[str]:
+def check() -> tuple[list[str], list[str]]:
+    """A line for each test that names no rule, and one for each file it can't read."""
     top = git("rev-parse", "--show-toplevel").strip()
     if realpath(top) != realpath(os.getcwd()):
         message = "check_tests.py runs from the repo root"
@@ -344,17 +467,17 @@ def check() -> list[str]:
         and os.path.isfile(p)
     )
     lines = []
+    unread = []
     for path in paths:
         try:
             tests = unnamed(path)
-        except (SyntaxError, tokenize.TokenError, ValueError) as error:
-            message = f"check_tests.py: skipped {path}, which doesn't parse: {error}"
-            print(message, file=sys.stderr)
+        except (SyntaxError, tokenize.TokenError) as error:
+            unread.append(f"check_tests.py: can't read {path}: {error}")
             continue
         # A name can span lines, such as a template literal's, and the output has one
         # line for each test.
         lines += [f"{path}:{test.line} {' '.join(test.name.split())}" for test in tests]
-    return lines
+    return lines, unread
 
 
 def main() -> int:
@@ -363,12 +486,16 @@ def main() -> int:
         print("usage: check_tests.py, run from the repo root", file=sys.stderr)
         return 2
     try:
-        lines = check()
+        lines, unread = check()
     except CheckError as error:
         print(f"check_tests.py: {error}", file=sys.stderr)
         return 2
     for line in lines:
         print(line)
+    if unread:
+        # The tests in a file it can't read aren't checked, so the check didn't pass.
+        print("\n".join(unread), file=sys.stderr)
+        return 2
     if lines:
         print(
             "check_tests.py: each test above names no rule. It needs a comment in its"
