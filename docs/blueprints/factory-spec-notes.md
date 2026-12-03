@@ -1351,127 +1351,6 @@ pass first, then its role run. Once the role run passes, it can become the eval 
   of run in #260.
 - Likely home: the evals README.
 
-## The planner and the plan reviewer
-
-**After the admission phase, the planner works out whether it has everything it needs to plan the
-issue's work. If it doesn't, its questions go in the issue and the issue goes to Needs attention.
-If it does, it writes a plan: the approach, its decisions on the points the issue and the docs
-leave open, and the issue's acceptance tests. The implementer then builds to the plan. One agent
-does both jobs, so the planner takes the place of the issue checker.**
-- Why: a bad decision is cheapest to change before any code exists. Checked only after the rounds,
-  it means the rounds were spent on work that gets redone. Joe: "we would have all these rounds of
-  reviews. We would get something that it is, past the checks, and then it goes to the decision
-  checker, and the decision checker says like, oh, no, this was all wrong." And: "maybe the
-  implementer is being asked to do too much. And things like those decisions, maybe they should be
-  made before the implementer." The agent that has just checked whether the issue is clear
-  understands it best, so it writes the plan. Joe: "when it's evaluating, do I have everything I
-  need? [...] It has a pretty good understanding of what that issue is then. At that point, maybe
-  we should have it do a design, like a planning session." On one agent, Joe: "I think we're in
-  agreement that we just have one agent".
-- Rejected: a purpose check right after the implementer's first result, before the quality and
-  doc reviewers, that sends the implementer back when its approach or its decisions don't fit.
-  Joe weighed it first, then moved the decisions to a plan for the reason above, that the
-  implementer is asked to do too much.
-- Decided in: an interactive session on 2026-12-02 about the purpose reviewer and the decision
-  reviewer.
-- Likely home: `FR`. It changes the run's phases, and the terms Admission phase and Acceptance
-  test, which says an acceptance test is written before a run starts.
-
-**A plan reviewer, a different agent from the planner, checks the plan and its acceptance tests
-against the issue, the docs and the factory's standards. Where the plan breaks a rule that a doc or
-a standard settles, or misses part of what the issue asks for, it goes back to the planner. Where
-the plan makes a new choice that nothing settles, the plan reviewer accepts it as reasonable or
-sends it to the owner, and the issue goes to Needs attention. For the tests, it checks that each
-acceptance criterion has a test, and that each test checks what its criterion says.**
-- Why: an author's own check of its work is thin (FR-3). Joe: "then that goes to a reviewer. This
-  reviewer, I guess, would be similar to sort of the purpose reviewer." A broken rule goes back
-  and a new choice doesn't, for the reason in "Decision reviewer": a new
-  choice passed back and forth between agents only swaps one agent's guess for another's. The
-  checks on the tests were Claude's proposal, and Joe: "I think everything you said here is
-  fine".
-- Decided in: the same session.
-- Likely home: `FR`.
-
-**The planner posts the plan as a comment on the issue. The implementer gets it, and the purpose
-reviewer also checks that the work follows it. A plan too long for one comment sends the issue to
-Needs attention, to be split.**
-- Why: the owner has to see the plan when the plan reviewer sends the issue to Needs attention,
-  and no PR exists then. A fresh run after the owner answers can read the old plan and the answers
-  together. Joe: "I was imagining the plan would go into a comment." A GitHub comment holds up to
-  65,536 characters, about 10,000 words, and a plan that long means the issue is too big, the way a
-  run that reaches its turn cap does (`plugin/skills/standards/github.md`, "An issue's size"). Joe
-  asked whether a plan could outgrow a comment, Claude proposed this, and Joe agreed to the list
-  of decisions that held it. The purpose reviewer checks the work against the plan to catch an
-  implementer that drifts from it. Joe: "The drift check just makes sure that the implementer is
-  executing the plan."
-- Decided in: the same session.
-- Likely home: `FR`.
-
-**The planner pushes its acceptance tests to the issue's acceptance branch. Tests the owner already
-put there stay, and the planner adds tests only for the acceptance criteria they don't cover. Once
-the plan reviewer passes the plan, the tests don't change for the rest of the run, the way FR-68
-holds them today.**
-- Why: Joe: "once the run starts, the acceptance tests shouldn't change." Pushing them to the
-  acceptance branch keeps the rules for acceptance test files as they are. If the planner could
-  fix a test mid-run, the implementer could argue its way out of a test it finds hard, which is
-  what FR-107's Why guards against.
-- Decided in: the same session.
-- Likely home: `FR`.
-
-**A run has three phases: admission, planning and implementation. Admission is code only, such as
-the settings, the project setup and checks, and the issue's shape. When it fails, the run is refused
-and nothing changes on the board, as today. When it passes, the issue moves from Ready to a new
-Planning status, and the planner starts. Once the plan reviewer passes the plan, the issue moves to
-In development and the implementer starts.**
-- Why: Joe: "I kind of feel like having a separate planning status makes sense, because then we
-  can see where an issue is." The status shows whether a run is still on its plan or already
-  writing code.
-- Decided in: an interactive session on 2026-12-02 that followed PR #313.
-- Likely home: `FR`, and the statuses in the factory's config.
-
-**After the planner pushes its acceptance tests, and before the plan reviewer starts, code checks
-that each test is in a file the project's default branch doesn't have, and that each test fails
-before any work is done. A test that fails either check goes back to the planner. So FR-66's check
-moves from the admission phase to planning, and a test that passes before the work no longer only
-gets listed in the PR comment (FR-72).**
-- Why: the planner writes the tests during the run, so FR-66's check can't run before it. A test
-  that passes before the work may not check it (FR-72's Why), so it goes back rather than being
-  noted for the owner, by the entry under "What reaches the owner". The checks are code, which is
-  cheap, so they run before the plan reviewer, as Claude proposed. Joe: "I agreed with everything
-  you said in the previous turn."
-- Decided in: an interactive session on 2026-12-02 that followed PR #313.
-- Likely home: `FR`.
-
-**The planner checks that each requirement the issue asks for is clear enough to write as a
-rule a test could check. If one isn't, its questions go in the issue and the issue goes to Needs
-attention.**
-- Why: clear requirements matter most for the work to come out as wanted. Catching a vague point
-  before the implementer starts saves a wasted attempt. Some vague points only show up while
-  writing, such as an edge case the issue never mentions, so the implementation loop still lists
-  its choices on open points in the PR's description (FR-20).
-- Decided in: #18, while planning #37, for the issue checker.
-- Likely home: `FR`.
-
-**The planner compares each spec item quoted in an issue with the item in the spec as it
-stands. When one differs, or the item is gone, it flags it, since the spec may have changed after
-the issue was written.**
-- Why: a task issue quotes each spec item it cites, as it stood when the issue was written
-  (`plugin/skills/standards/github.md`). A difference shows the work may no longer match what the issue
-  asked for.
-- Decided in: the interactive session that answered #85, #86 and #87.
-- Likely home: `FR`.
-
-**Whether the planner reads commit messages isn't decided yet.**
-- Why it matters: a commit message can record a choice the owner already made. In the review of
-  Dust Law's specs (nimbusscale-org/dust-law#17), the reviewer asked Joe to confirm choices he had made,
-  such as SVG for tiles and no chat. The branch's commit messages recorded them, but the reviewer
-  never read them. The quality reviewer is kept from commit messages on purpose (TR-21, TD-2),
-  since the author's reasons sway a review. The lean is that the planner may read them. Which
-  commit messages it would read, and why the quality reviewer's reason doesn't apply to it, wasn't
-  said.
-- Raised in: #21, closed once the specs settled that the workflow runs every review.
-- Likely home: `TR`.
-
 ## Reviewers in a round
 
 **Whether the code does what the docs say is the purpose reviewer's check. The doc reviewer checks
@@ -1724,19 +1603,38 @@ when it still has the `factory` label. Or the issue isn't a task or a bug. Or a 
 missing one of its sections.**
 - Why: this check is why `plugin/skills/standards/github.md` leaves the `factory` label on an
   issue that gets a sub-issue. Taking the label off could drop the owner's choice with nothing to
-  show it. Why the reason goes in a comment on the issue wasn't given. It changes FR-77, which
-  says a refused run changes nothing on the issue.
+  show it. Why the reason goes in a comment on the issue wasn't given. A refused run's issue goes to
+  Needs attention with a comment that gives the reason, as the functional spec's refusal items say.
 - Decided in: #138, from the proposal in #8.
-- Likely home: `FR`, in F-SEC-2, with FR-77 changed to fit.
+- Likely home: `FR`, in F-SEC-2.
 
-**What the board shows for a run the poller refuses isn't decided yet.**
-- Why it matters: a refused issue left in Ready would be picked up again at the next check. Today
-  a refusal doesn't touch the board (FR-77). The proposal in #8: moving every refusal to Needs
-  attention would wipe out a real status. For example, an issue in In review started again by
-  mistake would lose In review. So a refusal because the issue isn't in Ready leaves its status
-  alone. Other refusals likely go to Needs attention.
+**An issue that waits on another issue isn't refused. The poller leaves it in Ready, and starts its
+run once nothing blocks it. An issue that doesn't meet what the factory needs is refused, and goes
+to Needs attention, as every refused run does.**
+- Why: Joe: "if an issue has a blocker on another issue, that's not refusing it, right? That's just
+  waiting to do it until it comes. But if the issue does not meet the contract [...] then it goes
+  to needs attention." And: "Otherwise, if it doesn't go to needs attention, then it just sits in
+  ready and I probably never notice it."
+- Decided in: #320.
+- Likely home: `FR`, next to the poller's requirements.
+
+**What the board shows when the poller is asked to start a run on an issue that isn't in Ready
+isn't decided yet.**
+- Why it matters: moving such an issue to Needs attention would wipe out a real status. For
+  example, an issue in In review started again by mistake would lose In review. The proposal in #8
+  leaves its status alone.
 - Raised in: #8, which left it to #10.
 - Likely home: `FR`, in F-SEC-2.
+
+**A run's run folder records how the run ended: refused, ended without a PR, or opened its PR,
+with the reason, and whether its comment and its status change reached GitHub.**
+- Why: once the poller starts runs, no one reads what a run prints when it ends. Joe: "I think that
+  we should have a log that when the poller [...] it would log how, you know, for each issue,
+  whether it met the contract or didn't, and if it didn't, why, and if it could post the comment to
+  GitHub." Claude proposed the run folder, so the record works for runs started by hand too. Joe:
+  "Yeah, so R1-4, your recommendations make sense to me. So let's do those."
+- Decided in: #331, while settling the findings to check on its PR. It waits for the poller.
+- Likely home: `FR`, in F-SEC-6.
 
 **How a run that's already going gets stopped, once the poller starts runs, isn't decided yet.**
 - Why it matters: when an issue in Ready has to change, the owner moves it back to Backlog, stops

@@ -1,0 +1,196 @@
+---
+status: active
+retired:
+issues: []
+---
+
+# The planner and the plan reviewer
+
+A blueprint, written to build from before the code exists. Once the code is built, it's retired,
+and the status above says so.
+
+It plans the build of the planning phase: the plan comment and its plan state, the two roles, the
+checks on the planner's acceptance tests, and the planning phase's place in a run. Each phase below
+is built as its own task issue. Where this blueprint and a spec disagree, the spec wins.
+
+## Why the change
+
+A bad decision is cheapest to change before any code exists. Today the implementer makes every
+decision on an open point while it writes the code, and a decision that turns out wrong means the
+rounds were spent on work that gets redone. The specs now have a planning phase between admission
+and implementation, in which the planner writes a plan and its acceptance tests, and a plan
+reviewer checks them as a peer: F-SEC-9, FR-126, FR-127, FR-156 and FR-157, the changes to the
+Terms, FR-34, TD-30 and TD-31 in the functional and technical specs, T-SEC-12, and the change to
+TR-22.
+
+## The order
+
+Phases 1, 2 and 3 need nothing else, and can be built at the same time. Phases 4 and 5 each need
+phases 1 and 2: the roles' result schemas come from phase 1, and their tools include the issue tool
+from phase 2. They don't need each other. Phase 6 needs phases 4 and 5. Phase 7 needs phases 3 and
+6.
+
+```mermaid
+flowchart LR
+    P1[1. Plan results and the plan comment] --> P4[4. The planner role]
+    P2[2. The issue tool reads PRs] --> P4
+    P1 --> P5[5. The plan reviewer role]
+    P2 --> P5
+    P4 --> P6[6. The planning loop]
+    P5 --> P6
+    P3[3. Admission checks a plan and its tests] --> P7[7. The planning phase in a run]
+    P6 --> P7
+```
+
+Nothing changes what a run does until phase 7. Phases 1 to 6 add code that only tests call.
+
+## Phase 1. Plan results and the plan comment
+
+The shapes the two roles hand back, and the plan comment, as code with no role behind it yet.
+
+- **The planner's result schema.** A `ResultModel` whose fields are all required (CS-8). It holds
+  either questions for the owner (FR-132, FR-133) or a plan: the approach, each decision on an open
+  point with the text it's about and what was unclear, and the names of the acceptance test files
+  it added (FR-134). Following CS-8's examples, questions and the plan are separate fields, one of
+  them empty, with a `status` that says which. Its answer to the plan reviewer adds, for each
+  concern, whether it took or declined it, and its reason (FR-144).
+- **The plan reviewer's result schema.** A list of concerns, each with its reasons, any approach
+  it suggests, and whether it's a minor point (FR-142). For its second review, a verdict too:
+  `passed`, or `to_owner` with the reason (FR-146).
+- **The plan comment.** A function that writes the plan comment from a plan, its plan state, and
+  the concerns the planner declined, with its reasons (FR-151). An unsettled plan's comment says
+  why (FR-152). The first line holds the plan state as text a person reads, and a marker the
+  workflow reads (TD-65). A function that reads an issue's comments and hands back its plan state:
+  no plan comment, settled or unsettled. A plan comment longer than GitHub allows for a comment is
+  an error the run ends on (FR-153).
+- **The Planning status.** `planning` goes in `[statuses]` in `src/software_factory/factory.toml`,
+  between Ready and In development, with a description that says the factory is writing and
+  checking the issue's plan. The code TD-30 names sets it on the board.
+- **Turn caps.** `planner` and `plan_reviewer` go in `[settings.turn_caps]` in `factory.toml` and in
+  `TurnCaps` in `src/software_factory/config.py`, so a project's settings file can set them (FR-6).
+  The issue for this phase gives their defaults.
+
+Done when these are in the code with tests, the board has the Planning status, and
+`bash tools/check-code.sh` passes.
+
+## Phase 2. The issue tool reads PRs
+
+The issue tool, `src/software_factory/roles/issue_tool.py`, reads the project's issues for the fact
+checker (TD-60). The planner and the plan reviewer also read PRs and their comments (TD-66).
+
+- Add the reading of a PR, with its description and its comments, as its own tool, since an issue
+  and a PR are read with different queries (CS-8). It answers a PR the repo doesn't have as the
+  issue tool answers an issue the repo doesn't have.
+- In a role run, it answers from the eval case's files, as the issue tool does (TD-61).
+- The fact checker doesn't get the new tool, since TR-50 keeps it from the project's PRs.
+
+Done when the tool is in the code with tests, and `bash tools/check-code.sh` passes.
+
+## Phase 3. Admission checks a plan and its tests
+
+Two new refusals, and the end of a list that the first one makes empty.
+
+- **FR-126.** After FR-66's check, run each acceptance test file on the default branch, as the run
+  already does before the implementer starts. A file that passes refuses the run, and the reason
+  names the files, up to the set number other refusals name.
+- **FR-127.** Read the issue's plan state through phase 1's function. An unsettled plan refuses the
+  run, and the reason gives the plan comment's link.
+- **FR-72.** Delete FR-72 from the functional spec, and the list it calls for from the PR comment,
+  with the tests and code comments that cite it. No run gets past admission with such a file.
+
+Done when both refusals are in the code with tests, FR-72 is gone, and
+`bash tools/check-code.sh` passes.
+
+## Phase 4. The planner role
+
+The planner, as a role the workflow can start (AD-2), with its view file (CS-6).
+
+- **Its prompt** says how to check the issue (FR-130, FR-131), when to hand back questions
+  (FR-132), and what the plan holds (FR-134). It says that only the docs, the factory standards and
+  an issue's owner's decisions settle a choice, and that other text on GitHub is context (FR-135).
+  It says to use upcoming issues to fit in with the work they'll do, not to do that work early. It
+  says how to write acceptance tests, by the test standards, only in new files, leaving the files
+  on the acceptance branch as they are (FR-136). It says how to take or decline a concern, and that
+  a minor point needs no reason when it declines one (FR-144).
+- **Its tools** (TR-55, TR-36): reading and searching its copy, git commands that read history,
+  running the project's tests, writing new test files, the issue tool and phase 2's PR tool, and web
+  search and web fetch. Each one has a comment that says what part of its task needs it (CS-11).
+- **Its copy.** The planner works in a copy of the default branch of its own, as its own Linux user
+  (TD-32), with the acceptance branch's files added and the environment the project setup builds. A
+  failed setup there aborts its job (TR-57). It gets the full history, unlike a review copy (TD-28),
+  since it reads commit messages (TR-55).
+
+Done when the role and its view file are in the code with tests, and
+`bash tools/check-code.sh` passes.
+
+## Phase 5. The plan reviewer role
+
+The plan reviewer, as a role, with its view file.
+
+- **Its prompt** holds its guide to reviewing a plan (TD-64), not the review rubric. It reviews the
+  plan and its tests against the issue, the docs and the factory standards (FR-141), and checks
+  each acceptance criterion that can be tested from outside has a test that checks what it says
+  (FR-143). It raises each concern with its reasons and any approach it suggests in its place, and
+  marks the minor points (FR-142). It counts a choice as settled only as FR-135 says. In its second
+  review, it passes the plan unless one of FR-146's two reasons holds. A choice the planner made
+  with a reason isn't one only the owner can make just because the plan reviewer would choose
+  otherwise. It's the owner's only when nothing settles it and the issue gives no basis for picking.
+- **Its tools** (TR-56): reading and searching its copy, git commands that read history, the issue
+  tool and phase 2's PR tool, and web search and web fetch. It doesn't run the project's code, so
+  its copy needs no environment.
+
+Done when the role and its view file are in the code with tests, and
+`bash tools/check-code.sh` passes.
+
+## Phase 6. The planning loop
+
+A function that runs the planning phase's jobs in order and hands back how it ended, with fake roles
+in its tests. Nothing in a run calls it yet.
+
+1. Start the planner (TD-67). If it hands back questions, the loop ends with them.
+2. Check each acceptance test file it added (FR-137): in a file the default branch doesn't have, and
+   failing on the default branch. A file that fails goes back to the planner with what the check
+   found (FR-138). If one still fails after that answer, the planner's job aborts (FR-139).
+3. Start the plan reviewer on the plan and its tests.
+4. Give the planner the concerns. It answers each one (FR-144). Check its test files again, as in
+   step 2.
+5. Resume the plan reviewer for its second review, with the planner's answers (FR-145, TD-68). If it
+   doesn't pass the plan, the loop ends with its reason (FR-147).
+6. If its second review raises concerns, the planner answers them, with no third review. Check its
+   test files again, as in step 2. The plan is then settled (FR-148).
+
+It hands back one of: the planner's questions, a settled plan with its test files, or an unsettled
+plan with the plan reviewer's reason. An aborted job raises, as in the implementation phase.
+
+Done when the function is in the code with tests for each way it ends, and
+`bash tools/check-code.sh` passes.
+
+## Phase 7. The planning phase in a run
+
+The run calls phase 6's loop, and acts on how it ends.
+
+- **Starting it.** After admission, a run on an issue with no plan comment moves the issue to
+  Planning (FR-156) and runs the loop (FR-128). A run on an issue whose plan is settled skips it
+  (FR-129). Either way, the parent issue moves to In development if it's in Backlog or Ready
+  (FR-157).
+- **Ending it.** Questions end the run, with the questions as the reason in FR-14's comment
+  (FR-132, FR-133). An unsettled plan posts the plan comment and ends the run (FR-147, FR-150). A
+  plan too long for a comment ends the run (FR-153). The run branch is made when the implementation
+  phase starts (FR-87), so a run that ends here pushes none (FR-34).
+- **A settled plan.** Push the planner's test files to the acceptance branch, through the
+  workflow's access to GitHub (FR-149, AD-7). Post the plan comment (FR-150). Then start the
+  implementation phase (FR-129).
+- **The implementer.** Its prompt gets the plan comment (TR-22), and says to follow the plan
+  (FR-154).
+- **The run folder.** The run folder's list of reviews, or a list of its own, gets an entry for
+  each time the planner or the plan reviewer hands back a result (FR-155).
+- **The GitHub standards.** `plugin/skills/standards/github.md` gets a section on an issue's plan:
+  what the plan comment is, its two plan states, and how a session settles a plan. A session edits
+  the plan comment's first line to settled once the owner agrees to the plan, and deletes the plan
+  comment when the owner wants a new plan. An issue with the `factory` label leaves Ready while its
+  plan comment is changed, as "Updating an issue" says for its body. "An issue's acceptance tests"
+  says a run's planner can add test files to the branch, and leaves the owner's files as they are.
+
+Done when a run with fake roles goes from admission through planning to a PR, each way the planning
+phase ends has a test, and `bash tools/check-code.sh` passes. Then a real run on a small issue in
+the factory's own repo goes through the planning phase, and its plan comment is checked by hand.
