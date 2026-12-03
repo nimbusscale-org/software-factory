@@ -268,15 +268,28 @@ branch, not on one an earlier run made.
 *Why:* a run then never has to delete or overwrite an earlier run's branch, which might still be
 needed.
 
-**FR-104.** While no review in a run has reported a finding to check and none of the run's
-acceptance test files fails, when the run opens its PR, the factory shall show on the board that the
-run's PR is ready for the owner.
+**FR-104.** While none of FR-29, FR-105, FR-119 and FR-120 applies to a run, when the run opens its
+PR, the factory shall show on the board that the run's PR is ready for the owner.
 
 **FR-29.** While a review in a run has reported a finding to check, when the run opens its PR, the
 factory shall show on the board that the issue needs the owner before work on it can go on.
 
 **FR-105.** While one of a run's acceptance test files fails, when the run opens its PR, the factory
 shall show on the board that the issue needs the owner before work on it can go on.
+
+**FR-119.** While the implementer has changed one of a run's acceptance test files, when the run
+opens its PR, the factory shall show on the board that the issue needs the owner before work on it
+can go on.
+
+*Why:* only the owner can fix an acceptance test (FR-71). The owner doesn't read every PR, so the
+list in the PR's comment (FR-73) alone is easy to miss.
+
+**FR-120.** While the implementer thinks one of a run's acceptance tests is wrong (FR-69), when the
+run opens its PR, the factory shall show on the board that the issue needs the owner before work on
+it can go on.
+
+*Why:* only the owner can fix an acceptance test (FR-71). The owner doesn't read every PR, so the
+list in the PR's description (FR-74) alone is easy to miss.
 
 **FR-76.** While a review in a run has reported a finding to check, when the run opens its PR, the
 factory shall post a comment on the issue that says the run's PR waits on the owner because of the

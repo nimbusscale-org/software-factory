@@ -1607,15 +1607,6 @@ the PR. Each one is weighed against this when its part of the factory is designe
 - Decided in: an interactive session on 2026-12-02 that followed PR #313.
 - Likely home: a decision (`AD`).
 
-**When the implementer changes an acceptance test file (FR-73), or thinks an acceptance test is
-wrong (FR-74), the issue goes to Needs attention when the run opens its PR. FR-68 still puts a
-changed file back.**
-- Why: by the entry above, a list in the PR isn't enough. Only the owner can fix an acceptance
-  test (FR-71). Joe: "So FR73 and FR74, yeah, so I think this ideally goes to needs attention
-  instead."
-- Decided in: an interactive session on 2026-12-02 that followed PR #313.
-- Likely home: `FR`.
-
 **An acceptance test that still fails when the run opens its PR sends the issue to Needs
 attention. FR-105 already does this, and FR-75 lists the failing test files in the PR comment
 besides.**

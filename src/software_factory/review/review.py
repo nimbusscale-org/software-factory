@@ -6,8 +6,9 @@ from typing import TYPE_CHECKING
 from software_factory.git.command import GitError
 from software_factory.git.pull_request_clone import pull_request_clone
 from software_factory.github.api import GitHubError
+from software_factory.github.finding_lists import findings_comment
 from software_factory.github.issue import post_comment
-from software_factory.github.pull_request import findings_comment, transcripts_line
+from software_factory.github.pull_request import transcripts_line
 from software_factory.loop.contract import ContractError
 from software_factory.loop.fact_check import (
     CheckedFindings,

@@ -2,10 +2,10 @@ import asyncio
 from dataclasses import replace
 
 from software_factory.github.fake_github import REPO, FakeGitHub, FakeIssue
+from software_factory.github.finding_lists import findings_comment
 from software_factory.github.issue import read_issue
 from software_factory.github.pull_request import (
     RunRecord,
-    findings_comment,
     open_pull_request,
     review_comment,
 )
