@@ -45,6 +45,12 @@ List each item on its own, not a whole section by its section ID, so each one ca
 item is. The text also shows what the item said when the issue was written. If the spec changed
 before the work starts, the two differ, and the spec wins.
 
+A spec item the issue adds gets an ID made from the issue's number, such as `FR-346-1`, as "The
+fact is written down once" in `changing-items.md` says. The number is known only once the issue
+exists. So either create the issue first and write its new items into it after, or write them with
+a placeholder in place of the number, such as `FR-NNN-1`, and fill in the number once the issue
+is created.
+
 ## A bug issue
 
 A bug issue is a task issue for something that doesn't work as it should. Its issue type is Bug,

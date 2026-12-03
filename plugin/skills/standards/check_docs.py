@@ -52,7 +52,8 @@ from pathlib import Path
 SETTINGS_FILE = "software-factory.toml"
 TEMPLATES = Path(__file__).resolve().parent / "templates"
 
-IDS = r"(?:FR|TR|AD|TD|CS)-[0-9]+"
+# An item ID has a plain form, such as FR-42, and an issue form, such as FR-346-1.
+IDS = r"(?:FR|TR|AD|TD|CS)-[0-9]+(?:-[0-9]+)?"
 SEC_IDS = r"[FT]-SEC-[0-9]+"
 CITE = re.compile(rf"\b(?:{IDS}|{SEC_IDS})\b")
 SHALL = re.compile(r"(?:^|[^A-Za-z])shall(?:[^A-Za-z]|$)")
@@ -81,7 +82,11 @@ COMMENT_HISTORY = re.compile(
     r"|\b(?:settled|decided|now|yet|so far|no longer|used to|previously|the new)\b",
     re.IGNORECASE,
 )
-RANGE = re.compile(rf"\b{IDS}(?: (?:to|through) | ?[-–—] ?)(?:{IDS}|[0-9]+)\b")
+# The lookahead takes the whole first ID, and Python never backtracks into a lookahead,
+# so FR-346-1 can't be read as a range that starts at FR-346.
+RANGE = re.compile(
+    rf"\b(?=({IDS}))\1(?: (?:to|through) | ?[-–—] ?)(?:{IDS}|[0-9]+)\b"
+)
 SRC_FILE = re.compile(r"\.(?:ts|tsx|js|mjs|cjs|py|sh|md|txt)$")
 RUN_LENGTH = 8
 MAX_TOKENS = 20000

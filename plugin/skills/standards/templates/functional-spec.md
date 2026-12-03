@@ -13,4 +13,4 @@ One section per area a user would recognize, such as checking out. A limit goes 
 for the feature it shapes, in the form "The <subject> shall <do X> only <scope>, not <what it
 rules out>."
 
-**FR-1.** <Where ...> <While ...> <When ...> The <subject> shall <behavior>.
+**FR-<issue number>-1.** <Where ...> <While ...> <When ...> The <subject> shall <behavior>.
