@@ -230,8 +230,11 @@ async def review_clone(
     # Meets FR-99.
     settings = project_settings(await settings_file_at(clone.path, clone.diff.start))
     work = ReviewedWork(pull_request.issue_body())
-    # Meets TR-26: no earlier findings, as in a run's first round.
-    message = reviewer_message(work, [], EarlierOutcomes((), (), ()))
+    # Meets TR-26: no earlier findings, as in a run's first round, and no check step
+    # passed, since the review command runs none.
+    message = reviewer_message(
+        work, [], EarlierOutcomes((), (), ()), checks_passed=False
+    )
     review_context = ReviewContext(
         services.runner,
         clone.path,

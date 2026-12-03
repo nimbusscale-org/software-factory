@@ -258,9 +258,10 @@ async def review(
     work = reviewed_work(context)
 
     def message(reviewer: str) -> str:
-        # Meets TR-21: only the reviewer's own findings from earlier rounds.
+        # Meets TR-21: only the reviewer's own findings from earlier rounds. The check
+        # step passed on the work before the round started (FR-162, FR-164).
         own = [n for n in kept.findings if n.finding.reviewer == reviewer]
-        return reviewer_message(work, own, outcomes)
+        return reviewer_message(work, own, outcomes, checks_passed=True)
 
     async with reading_repo(context.working_copy) as repo:
         review_context = ReviewContext(

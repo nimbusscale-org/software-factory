@@ -257,7 +257,8 @@ finding to be fixed, and may reject a fix that works but isn't the one it had in
 **TR-21.** The reviewers shall each have access only to the body of the run's issue, the docs and
 code as they stand when the round starts, the changes the implementer made to them before the
 round's review diff, the round's review diff, its own findings from the run's earlier rounds, the
-names of the run's acceptance test files, and the factory standards.
+names of the run's acceptance test files, which checks of the check step passed on the reviewed
+work, and the factory standards.
 
 *Why:* the author's reasons sway a review, such as in commit messages, the PR's description or the
 implementer's account of its work. A reviewer that reads them may accept a choice because it's
@@ -266,7 +267,8 @@ bugs the author missed. A reviewer gets only its own earlier findings, since ano
 findings are about what it doesn't check. A reviewer sees the implementer's changes from before the
 round's review diff, since FR-82 counts a problem in them as caused by the reviewed work, as much as
 one in the review diff. Without them, it would take such a problem for one that was there before
-the run.
+the run. A reviewer learns which checks passed, since otherwise it spends turns checking by hand
+what they already settle, such as whether a spec ID exists.
 
 **TR-23.** When the quality reviewer's review starts, its review copy shall hold the environment the
 project setup builds.

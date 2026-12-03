@@ -84,10 +84,15 @@ def reviewer_message(
     work: ReviewedWork,
     earlier: Sequence[NumberedFinding],
     outcomes: EarlierOutcomes,
+    *,
+    checks_passed: bool,
 ) -> str:
     """The message that starts a reviewer (TR-21, TR-26).
 
     `earlier` holds the reviewer's own findings from the run's earlier rounds.
+    `checks_passed` says whether the check step passed on the work the reviewer
+    reviews (FR-162, FR-164). When it's True, the message says which checks passed
+    (TR-21).
     """
     earlier_text = (
         "\n\n".join(
@@ -96,10 +101,38 @@ def reviewer_message(
         if earlier
         else "None."
     )
+    checks = f"{checks_text(work)}\n\n" if checks_passed else ""
     return (
         f"{work_text(work)}\n\n"
+        f"{checks}"
         "The findings from earlier rounds:\n\n"
         f"<earlier_findings>\n{earlier_text}\n</earlier_findings>\n"
+    )
+
+
+def checks_text(work: ReviewedWork) -> str:
+    """The part of a reviewer's message that says the check step passed on the work
+    (TR-21)."""
+    acceptance = ""
+    if work.acceptance_files:
+        acceptance = (
+            " Each acceptance test file listed above passed on its own, run with"
+            " `make test FILE=<path>`."
+        )
+    return (
+        "The workflow's checks passed on the work you review. `make check` passed. It"
+        " runs the project's checks, such as its tests and its linter. The"
+        f" `Makefile` says which ones.{acceptance} The doc check passed: the"
+        " factory's `check_docs.py`, run against the branch the work merges into,"
+        " printed no `RULE` line. So each rule it checks holds, such as that each"
+        " spec ID the docs and code cite exists.\n\n"
+        "Don't raise a candidate these checks settle, and don't spend turns checking"
+        " one, such as a test that fails or a spec ID that doesn't exist. A type"
+        " error is settled when `make check` runs a type checker. An import that"
+        " fails is settled when `make check` runs a test that imports the code. The"
+        " checks settle only what they"
+        " run. A case no test covers isn't settled, and neither is a `SIGNAL` line"
+        " of the doc check, which is only worth a look."
     )
 
 
