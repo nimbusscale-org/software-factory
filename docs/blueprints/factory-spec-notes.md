@@ -1634,6 +1634,20 @@ for the owner to read on each PR. FR-84's Why changes to say so.**
 - Decided in: an interactive session on 2026-12-02 that followed PR #313.
 - Likely home: `FR`, as FR-84's Why.
 
+**The fact checker's calls, each finding it marked or made a dropped candidate with what it ran
+or read, aren't listed in a run's PR comment or in the review command's comment. They're kept in
+the run folder only, as the reviewers' dropped candidates are. FR-115 and FR-118, which list them
+in those comments, go.**
+- Why: nothing anyone acts on is lost. An important finding reaches the implementer, or is printed
+  by the review command, with the fact checker's evidence (FR-114). A pre-existing finding or a
+  nit is still listed by FR-25. The PR's author acts on what the review command prints, not on its
+  comment. Joe: "it doesn't go in the comments. It doesn't go in GitHub. It just gets stored in the
+  run. Directory, so that that can be used when we're doing reviews of how the agent runs are going
+  and collecting data to figure out how the factory is behaving. But it doesn't need to go into the
+  GitHub comment because no one's really going to look for it there."
+- Decided in: an interactive session on 2026-12-02 that followed PR #313.
+- Likely home: `FR`, by deleting FR-115 and FR-118.
+
 **The implementer's decisions on open points stay in the PR's description (FR-20), and don't send
 the issue to Needs attention.**
 - Why unknown. Joe: "For FR20, I think that that continues to go to the PR description."
