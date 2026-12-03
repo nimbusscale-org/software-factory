@@ -14,6 +14,9 @@ eval case in `cases/` builds a small repo, and has skill runs, role runs or both
 - **A role run** runs one role on the eval case's repo, the way a run runs it (TR-38), with the
   inputs its eval case sets (TR-47).
 
+Neither kind of run has web search or web fetch, even when the role's definition gives them to
+it (TR-53, TD-62). A role's view file still shows them, since it shows the role as a run gives it.
+
 Then judges, or code for the graders TD-53 names, decide whether each of the eval case's graders
 holds.
 

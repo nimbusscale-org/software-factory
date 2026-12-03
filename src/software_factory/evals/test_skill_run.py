@@ -202,6 +202,8 @@ def test_session_starts_with_the_factory_plugin_in_the_cases_repo(
     assert options.system_prompt == {"type": "preset", "preset": "claude_code"}
     assert options.tools == {"type": "preset", "preset": "claude_code"}
     assert options.permission_mode == "bypassPermissions"
+    # TR-53, TD-62: Claude Code's own tools, but for web search and web fetch.
+    assert {"WebSearch", "WebFetch"} <= set(options.disallowed_tools)
     # AD-7.
     assert (options.env["GH_TOKEN"], options.env["GITHUB_TOKEN"]) == ("", "")
 

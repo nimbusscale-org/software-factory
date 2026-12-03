@@ -23,6 +23,7 @@ from software_factory.evals.skill_grading import (
     grade_skill_run,
 )
 from software_factory.evals.summary import SkillRunRecord
+from software_factory.evals.web_tools import without_web_tools
 from software_factory.role_users import remove_as, run_as, share_folder
 from software_factory.roles.definition import FACTORY_PLUGIN, ROLE_ENVIRONMENT
 from software_factory.roles.run import (
@@ -164,8 +165,8 @@ def skill_run_options(
     skill: SkillRuns, repo: Path, *, ablation: bool
 ) -> ClaudeAgentOptions:
     """The options a skill run's session starts with, as a person's session in the eval
-    case's repo starts."""
-    return ClaudeAgentOptions(
+    case's repo starts, with no web tool."""
+    options = ClaudeAgentOptions(
         model=skill.model,
         max_turns=skill.max_turns,
         system_prompt={"type": "preset", "preset": "claude_code"},
@@ -180,6 +181,7 @@ def skill_run_options(
         env=SKILL_RUN_ENVIRONMENT,
         cwd=repo,
     )
+    return without_web_tools(options)
 
 
 @dataclass
