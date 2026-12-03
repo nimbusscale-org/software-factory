@@ -1,4 +1,4 @@
-<!-- Restates FR-6, FR-80, FR-81 and TR-21 for projects, which can't read the factory's specs. -->
+<!-- Restates FR-6, FR-80, FR-81, FR-117 and TR-21 for projects, which can't read the factory's specs. -->
 
 # GitHub work
 

@@ -23,8 +23,8 @@ if TYPE_CHECKING:
 def findings_to_fact_check(
     findings: Sequence[NumberedFinding],
 ) -> list[NumberedFinding]:
-    """The findings to check that the fact checker checks. Meets FR-110, whose
-    finding label is V1 in the review rubric."""
+    """Meets FR-110. V1 is the review rubric's label for a finding that turns on a
+    fact outside the repo."""
     return [
         n for n in findings if n.finding.mark == "to_check" and n.finding.label == "V1"
     ]
