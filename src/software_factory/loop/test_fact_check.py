@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 from software_factory.github.review_findings import NumberedFinding, ReviewerFinding
 from software_factory.loop.fact_check import apply_fact_check
 from software_factory.loop.messages import (
+    EarlierOutcomes,
     ReviewedWork,
     reviewer_message,
     round_message,
@@ -84,7 +85,7 @@ def test_settled_finding_counts_with_the_fact_checkers_label_and_mark() -> None:
             settled("R1-3", "N2", "pre_existing"),
             open_ids=("R1-4",),
         ),
-    )
+    ).counted()
 
     marks = {n.finding_id: (n.finding.label, n.finding.mark) for n in checked}
     # FR-113.
@@ -98,8 +99,13 @@ def test_settled_finding_counts_with_the_fact_checkers_label_and_mark() -> None:
     assert open_finding == ROUND[3]
 
 
+def counted_after(settled_finding: SettledFinding) -> list[NumberedFinding]:
+    """The findings FR-113 counts, after the fact checker settles R1-1 alone."""
+    return apply_fact_check(ROUND[:1], result(settled_finding)).counted()
+
+
 def test_finding_the_fact_checker_marked_important_reaches_the_implementer() -> None:
-    checked = apply_fact_check(ROUND[:1], result(settled("R1-1", "F3", "important")))
+    checked = counted_after(settled("R1-1", "F3", "important"))
 
     given = findings_to_give(checked)
     # FR-113.
@@ -107,7 +113,7 @@ def test_finding_the_fact_checker_marked_important_reaches_the_implementer() -> 
 
 
 def test_finding_the_fact_checker_dropped_is_no_finding_to_check() -> None:
-    checked = apply_fact_check(ROUND[:1], result(settled("R1-1", "F7", "dropped")))
+    checked = counted_after(settled("R1-1", "F7", "dropped"))
 
     # FR-113.
     assert checked == []
@@ -117,7 +123,7 @@ def test_implementer_gets_the_evidence_with_a_finding_the_fact_checker_marked() 
     checked = apply_fact_check(
         ROUND[:2],
         result(settled("R1-1", "F3", "important"), open_ids=("R1-2",)),
-    )
+    ).counted()
 
     message = round_message(findings_to_give(checked), [])
 
@@ -133,11 +139,8 @@ def test_implementer_gets_the_evidence_with_a_finding_the_fact_checker_marked() 
 
 def test_evidence_that_quotes_a_heading_stays_inside_its_finding() -> None:
     evidence = "Read issue #12, whose body says:\n\n## Design\n\n- Deal 7 tiles."
-    checked = apply_fact_check(
-        ROUND[:1],
-        result(
-            settled("R1-1", "F3", "important").model_copy(update={"evidence": evidence})
-        ),
+    checked = counted_after(
+        settled("R1-1", "F3", "important").model_copy(update={"evidence": evidence})
     )
 
     message = round_message(findings_to_give(checked), [])
@@ -149,7 +152,7 @@ def test_evidence_that_quotes_a_heading_stays_inside_its_finding() -> None:
 
 
 def test_review_command_prints_the_evidence_with_a_marked_finding() -> None:
-    checked = apply_fact_check(ROUND[:1], result(settled("R1-1", "F3", "important")))
+    checked = counted_after(settled("R1-1", "F3", "important"))
     pull_request = PullRequestToReview.model_validate(
         {
             "id": "PR_5",
@@ -174,9 +177,11 @@ def test_review_command_prints_the_evidence_with_a_marked_finding() -> None:
 
 
 def test_reviewers_later_rounds_get_no_evidence() -> None:
-    checked = apply_fact_check(ROUND[:1], result(settled("R1-1", "F3", "important")))
+    checked = counted_after(settled("R1-1", "F3", "important"))
 
-    message = reviewer_message(ReviewedWork("Tiles."), checked, (), {"R1-1"})
+    message = reviewer_message(
+        ReviewedWork("Tiles."), checked, EarlierOutcomes({"R1-1"}, (), ())
+    )
 
     # TR-21: the evidence can quote a source a reviewer has no access to.
     assert "R1-1" in message

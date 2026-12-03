@@ -16,6 +16,7 @@ from software_factory.loop.fact_check import (
     run_fact_checker,
 )
 from software_factory.loop.messages import (
+    EarlierOutcomes,
     ReviewedWork,
     block_quote,
     finding_text,
@@ -230,7 +231,7 @@ async def review_clone(
     settings = project_settings(await settings_file_at(clone.path, clone.diff.start))
     work = ReviewedWork(pull_request.issue_body())
     # Meets TR-26: no earlier findings, as in a run's first round.
-    message = reviewer_message(work, [], (), ())
+    message = reviewer_message(work, [], EarlierOutcomes((), (), ()))
     review_context = ReviewContext(
         services.runner,
         clone.path,
@@ -255,7 +256,7 @@ async def review_clone(
     add_entry(services.review_list, check_entry(1, result, to_fact_check))
     open_checks = {o.finding_id: o for o in result.still_open}
     return ReviewedFindings(
-        apply_fact_check(findings, result),
+        apply_fact_check(findings, result).counted(),
         [
             OpenToCheck(n, open_checks[n.finding_id])
             for n in to_fact_check

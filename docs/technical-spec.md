@@ -359,11 +359,18 @@ that it was declined, with no reason.
 reason is left out, since the author's reasons sway a review (TR-21).
 
 **TR-20.** The findings from earlier rounds that a reviewer gets shall say of each finding the
-implementer didn't get that it wasn't given to the implementer.
+implementer didn't get, apart from one TR-54 covers, that it wasn't given to the implementer.
 
 *Why:* without that, the reviewer takes a finding nobody was asked to fix, such as a pre-existing
 finding, for one whose fix didn't work. It raises the finding again under a new ID, so the PR's
 comment lists the same problem twice.
+
+**TR-54.** The findings from earlier rounds that a reviewer gets shall say of each finding the fact
+checker dropped that the fact checker dropped it, with none of the fact checker's evidence.
+
+*Why:* without that, the reviewer raises a dropped finding again in each round, and the fact
+checker checks it again each time. The evidence is left out, since it can quote a source TR-21
+keeps from a reviewer, such as another issue or a web page.
 
 **TD-12.** The workflow gives each finding an ID made of its round and its place among the round's
 findings from every reviewer, such as `R2-3` for the third finding of round 2. This meets FR-18,
