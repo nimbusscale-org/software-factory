@@ -5,10 +5,12 @@ from typing import TYPE_CHECKING
 
 from software_factory.git.command import GitError
 from software_factory.loop.contract import ContractError
+from software_factory.loop.fact_check import run_fact_checker
 from software_factory.loop.messages import ReviewedWork, reviewer_message
 from software_factory.loop.reviewers import review_in_copy
 from software_factory.role_users import RoleCommandError
 from software_factory.roles.agent_list import AgentListEntry
+from software_factory.roles.fake_issue_tool import fake_issue_tool
 from software_factory.roles.run import RoleFailedError
 from software_factory.roles.transcripts import TranscriptError
 
@@ -19,6 +21,7 @@ if TYPE_CHECKING:
 
     from software_factory.evals.case import RoleRuns
     from software_factory.loop.reviewers import Review, ReviewContext
+    from software_factory.roles.definition import ResultModel
 
 # The errors that abort the role's job. The eval records each one and goes on to the
 # next time the role runs.
@@ -48,29 +51,38 @@ class RoleRun:
 async def run_role(
     role: RoleRuns, review_context: ReviewContext, agent_list: Path
 ) -> RoleRun:
-    """Runs the eval case's reviewer on the review diff, in a review copy of its own.
+    """Runs the eval case's role on the review diff, in a copy of its own, as a run
+    runs it.
 
     `agent_list` is the list of roles the review context's runner keeps.
     """
     # The eval case's prompt.md isn't part of a role run's input (TR-38).
-    earlier = role.earlier_findings
-    message = reviewer_message(
-        ReviewedWork(role.issue_body, role.acceptance_test_files),
-        [e.numbered for e in earlier],
-        {e.numbered.finding_id for e in earlier if e.status == "declined"},
-        {e.numbered.finding_id for e in earlier if e.status == "given"},
-    )
+    work = ReviewedWork(role.issue_body, role.acceptance_test_files)
     ended: dict[str, Review] = {}
+    handed_back: ResultModel | None = None
     error = None
     try:
-        await review_in_copy(review_context, role.reviewer, lambda _: message, ended)
+        if role.reviewer is None:
+            handed_back = await run_fact_checker(
+                review_context,
+                work,
+                role.findings_to_check,
+                # Meets TD-61.
+                fake_issue_tool(role.issues),
+            )
+        else:
+            message = reviewer_message_for(role, work)
+            await review_in_copy(
+                review_context, role.reviewer, lambda _: message, ended
+            )
     except ROLE_JOB_ERRORS as role_error:
         error = str(role_error)
     entry = last_entry(agent_list)
-    review = ended.get(role.reviewer.name)
+    if role.reviewer is not None and (review := ended.get(role.reviewer.name)):
+        handed_back = review.result
     result: JsonValue = None
-    if review is not None:
-        result = review.result.model_dump(mode="json")
+    if handed_back is not None:
+        result = handed_back.model_dump(mode="json")
     elif entry is not None:
         # The result of a role whose result aborts its job, such as one that stopped.
         result = entry.result
@@ -80,6 +92,16 @@ async def run_role(
         cost_usd=None if entry is None else entry.cost_usd,
         turns=None if entry is None else entry.turns,
         duration_ms=None if entry is None else entry.duration_ms,
+    )
+
+
+def reviewer_message_for(role: RoleRuns, work: ReviewedWork) -> str:
+    earlier = role.earlier_findings
+    return reviewer_message(
+        work,
+        [e.numbered for e in earlier],
+        {e.numbered.finding_id for e in earlier if e.status == "declined"},
+        {e.numbered.finding_id for e in earlier if e.status == "given"},
     )
 
 
