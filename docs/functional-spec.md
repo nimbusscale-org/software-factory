@@ -346,7 +346,7 @@ step.
 **FR-166.** When the doc check script runs in the check step, the factory shall count the check step
 as failing on each broken rule the script reports, and on nothing it reports as only worth a look.
 
-**FR-167.** When the test check script runs in the check step, the factory shall count the check
+**FR-169.** When the test check script runs in the check step, the factory shall count the check
 step as failing on each test the script flags.
 
 **FR-163.** When the check step fails on one of the implementer's results, the factory shall give

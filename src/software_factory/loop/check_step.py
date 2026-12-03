@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
 DOC_CHECK_SCRIPT = ("skills", "standards", "check_docs.py")
 TEST_CHECK_SCRIPT = ("skills", "standards", "check_tests.py")
-# The test check's exit code when it flags a test (FR-167). Any other exit code but 0
+# The test check's exit code when it flags a test (FR-169). Any other exit code but 0
 # fails the step on the script's stderr, with any tests it flagged.
 FLAGGED = 1
 # The start of each line the doc check prints for a broken rule. Only these lines fail
@@ -149,7 +149,7 @@ async def failed_test_check(
 ) -> str | None:
     """How the test check failed on the last commit, or None when it passed.
 
-    A test it flags fails it (FR-167), and so does a run of the script that fails.
+    A test it flags fails it (FR-169), and so does a run of the script that fails.
     """
     script = factory_plugin.joinpath(*TEST_CHECK_SCRIPT)
     ran = await run_script(("python3", str(script)), working_copy)
