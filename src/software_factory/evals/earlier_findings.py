@@ -1,5 +1,5 @@
-"""Turning the earlier findings an eval case's `case.yaml` sets into the findings a run
-gives a reviewer (TR-47)."""
+"""Turning the findings an eval case's `case.yaml` sets, earlier findings or findings to
+check, into the findings a run gives the role (TR-47)."""
 
 from typing import TYPE_CHECKING
 
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from software_factory.evals.case import RoleName
+    from software_factory.evals.role_inputs import ReviewerName
     from software_factory.github.review_findings import ReviewerFinding
     from software_factory.roles.definition import ResultModel
 
@@ -71,7 +71,9 @@ def doc_reviewer_finding(fields: dict[str, JsonValue]) -> ReviewerFinding:
 
 # Each raises ValidationError when the fields aren't a finding in that role's result
 # schema.
-REVIEWER_FINDING: dict[RoleName, Callable[[dict[str, JsonValue]], ReviewerFinding]] = {
+REVIEWER_FINDING: dict[
+    ReviewerName, Callable[[dict[str, JsonValue]], ReviewerFinding]
+] = {
     "quality-reviewer": quality_reviewer_finding,
     "doc-reviewer": doc_reviewer_finding,
 }

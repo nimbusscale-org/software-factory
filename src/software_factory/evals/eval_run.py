@@ -14,6 +14,8 @@ from software_factory.loop.command import AGENT_LIST
 from software_factory.loop.reviewers import ReviewContext
 from software_factory.role_users import SFE_ROLE_USERS, RoleUsers
 from software_factory.roles.doc_reviewer import doc_reviewer
+from software_factory.roles.fact_checker import fact_checker
+from software_factory.roles.fake_issue_tool import fake_issue_tool
 from software_factory.roles.quality_reviewer import (
     UNCOMMITTED_CHANGES,
     quality_reviewer,
@@ -79,8 +81,9 @@ def role_model(role: RoleRuns) -> str:
     definitions = (
         quality_reviewer(UNCOMMITTED_CHANGES),
         doc_reviewer(UNCOMMITTED_CHANGES),
+        fact_checker((), fake_issue_tool(())),
     )
-    [model] = [d.model for d in definitions if d.name == role.reviewer.name]
+    [model] = [d.model for d in definitions if d.name == role.name]
     return model
 
 

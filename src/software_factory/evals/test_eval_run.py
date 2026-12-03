@@ -140,7 +140,7 @@ def run_skips_case(
         asyncio.run(run_role_run(case, role, number, services))
         for number in range(1, role.runs + 1)
     ]
-    return role_case_record(case.name, role.reviewer.name, role.runs, role_runs)
+    return role_case_record(case.name, role.name, role.runs, role_runs)
 
 
 SKIPS_FINDING = finding("important", "The total skips the last price.")

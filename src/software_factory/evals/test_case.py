@@ -91,6 +91,7 @@ def test_case_with_skill_runs_and_role_runs_loads_each(tmp_path: Path) -> None:
     )
     assert case.skill.prompt == PROMPT
     assert (case.skill.model, case.skill.max_turns) == ("opus", 40)
+    assert case.role.reviewer is not None
     assert case.role.reviewer.name == QUALITY_REVIEWER
     assert case.role.issue_body == "## Why\n\nTotals.\n"
     # Each kind of run runs 3 times when its case.yaml doesn't say.
@@ -122,6 +123,7 @@ def test_case_with_only_role_runs_has_no_skill_runs(tmp_path: Path) -> None:
     assert case.role is not None
     # TD-50.
     assert case.skill is None
+    assert case.role.reviewer is not None
     assert case.role.reviewer.name == DOC_REVIEWER
     assert case.role.runs == 1
     assert case.role.issue_body is None

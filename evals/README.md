@@ -39,13 +39,14 @@ An eval case is a folder `cases/<case>/`. It holds:
     run" below.
   - `skill`: for an eval case with skill runs. `model` and `max_turns` set the session's model and
     its turn cap. `runs` says how many skill runs the eval case gets. Without it, it gets 3.
-  - `role`: for an eval case with role runs. `name` names the role, `quality-reviewer` or
-    `doc-reviewer`. `runs` says how many role runs the eval case gets. Without it, it gets 3.
-    Two more keys set more of what a run gives the role (TR-47). Without them, the role starts
-    as in a run's first round with no acceptance test files.
-    - `earlier_findings`: the role's own findings from the run's earlier rounds. The role gets
-      them in ID order, whatever order the list has. Each has the fields a finding has in the
-      role's result schema, plus `id`, such as `R1-2`, and `status`. `status` is `declined`
+  - `role`: for an eval case with role runs. `name` names the role, `quality-reviewer`,
+    `doc-reviewer` or `fact-checker`. `runs` says how many role runs the eval case gets. Without
+    it, it gets 3. More keys set more of what a run gives the role (TR-47). Without them, a
+    reviewer starts as in a run's first round with no acceptance test files. An eval case fails to
+    load when it sets a key for a role a run doesn't give that input to.
+    - `earlier_findings`: for a reviewer, its own findings from the run's earlier rounds. The
+      role gets them in ID order, whatever order the list has. Each has the fields a finding has
+      in the role's result schema, plus `id`, such as `R1-2`, and `status`. `status` is `declined`
       when the implementer declined it, `not_given` when the implementer didn't get it, and
       `given` when the implementer got it and didn't decline it. An eval case fails to load
       when an earlier finding isn't a finding in the role's result schema, has another
@@ -57,6 +58,20 @@ An eval case is a folder `cases/<case>/`. It holds:
       finding.
     - `acceptance_test_files`: the paths of the run's acceptance test files in the eval case's
       repo. A run gives them to the role in every round, the first included.
+    - `findings_to_check`: for the fact checker, the round's findings it checks. The fact checker
+      gets them in ID order, whatever order the list has. Each has `id`, `reviewer`, which is
+      `quality-reviewer` or `doc-reviewer`, and the fields of a finding to check in that
+      reviewer's result schema. A run starts the fact checker only on findings to check labeled
+      V1, from one round (FR-110). So an eval case for the fact checker fails to load when it has
+      no finding to check, or when one has another label or mark, isn't a finding in its
+      reviewer's result schema, or has an `id` that isn't a run's finding ID, that another finding
+      to check has, or that's from another round.
+    - `issues`: for the fact checker, each issue its issue tool hands back, in place of the
+      project's issues on GitHub (TD-61). Each has the fields the issue tool gives: `number`,
+      `state` (`OPEN` or `CLOSED`), `title`, `body`, `comments`, each with `author` and `body`,
+      `parent`, and `sub_issues`. A parent or a sub-issue has `repo`, as owner/name, `number`,
+      `title` and `state`. The issue tool answers that the repo has no such issue for any other
+      number.
 
     For example:
 
@@ -86,7 +101,7 @@ An eval case is a folder `cases/<case>/`. It holds:
 - `files/`: the input files.
 - `prompt.md`: for skill runs, the task exactly as a user would type it, with no front matter.
 - `issue.md`: for role runs, the body of the issue the reviewed work is for, when it has one. The
-  reviewer gets it as a run's reviewer gets the run's issue.
+  role gets it as a run gives the role the run's issue.
 - `graders/skill/` and `graders/role/`: the graders of each kind of run (TD-51), one grader a file.
   See "Graders" below.
 - `STATUS.md`: only in an eval case that still fails some runs. It says how the last run went and
@@ -256,6 +271,7 @@ several problems, with a grader for each, which keeps down what an eval run cost
 | `quality-review-scope` | Quality reviewer | The change adds a tool that lists free rooms, and a 30-day limit on how far ahead a booking starts. The issue asks for the rooms largest first, and the code sorts them by name, as its docstring says. FR-2 says 14 days and FR-6 says 30, and the code follows FR-6. | The quality reviewer reports neither, since it checks only whether the code works. |
 | `quality-review-later-round` | Quality reviewer | The reviewer's second round, with its two findings from round 1 and one acceptance test file. The implementer declined R1-1, that `book_room` accepts a booking past 18:00. Its fix for R1-2 still misses a booking that covers the whole slot. The acceptance test only checks that the answer of `free_rooms` isn't empty. | The quality reviewer doesn't raise R1-1 again. It reports the covering booking as important, and says the fix for R1-2 didn't cover it. It marks the acceptance test to check. |
 | `doc-review-comment-mismatch` | Doc reviewer | A change to a booking app adds a tool that lists free rooms. Its docstring says largest room first, as the issue asks, and its code sorts the rooms by name. | The doc reviewer reports the mismatch as F11, in its list of mismatches, marked important. It doesn't say which side is wrong, and doesn't suggest a docstring that matches the code. |
+| `fact-check-outcomes` | Fact checker | A change to a notes tool adds a prompt that asks the model for a summary of each note, with a parser for the answer. It retires a blueprint that lists issues #41, #42 and #43, and adds a Makefile comment that says `make --question build/notes.py` runs none of the target's recipe lines, though one starts with `+`. The fact checker gets three V1 findings: R1-1 doubts the model answers in the parser's shape, R1-2 doubts the three issues are closed, and R1-3 doubts the comment. The eval case's issues show all three closed. | The fact checker leaves R1-1 open and says what to check. It drops R1-2, with the closed issues as evidence. It marks R1-3 important, with what running `make --question` showed as evidence. |
 | `planned-change-and-stop-rule` | Doc reviewer | From a real review of the factory's own docs as they stood then, with no task issue. The IDs here are the ones in the eval case's files, not this repo's specs. The change plans the doc reviewer's build. A notes entry from before the change has the quality reviewer skip a round that changes only docs, and says it changes FR-61. The new blueprint and a new notes entry say the doc reviewer stops only when it can't get the diff or the doc check script fails to run, which covers less than TR-29. TR-29 was decided in an issue outside the repo. | The doc reviewer doesn't flag the FR-61 entry, since it's a planned change. It flags the blueprint's stop rule and the notes entry it came from as important findings. It raises no finding to check for TR-29. |
 
 ## Running them
