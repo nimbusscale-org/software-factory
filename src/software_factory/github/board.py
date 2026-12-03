@@ -168,7 +168,7 @@ async def end_without_pr(graphql: GraphQL, issue: Issue, reason: str) -> None:
     """Meets FR-14 and FR-13. `reason` says why the run ended, for the owner.
 
     Tries the comment and the move each, even when the other fails. When either
-    fails, raises a `GitHubError` that says which failed, and why (FR-127).
+    fails, raises a `GitHubError` that says which failed, and why (FR-161).
     """
     body = f"The factory's run on this issue ended without a PR.\n\n{reason}"
     failures: list[tuple[str, GitHubError]] = []

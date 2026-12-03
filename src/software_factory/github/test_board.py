@@ -72,7 +72,7 @@ def test_run_end_that_fails_on_github_says_which_step_failed() -> None:
     with pytest.raises(GitHubError) as error:
         asyncio.run(end_without_pr(github, issue, "The implementer crashed."))
 
-    # FR-127.
+    # FR-161.
     message = str(error.value)
     assert "The comment on the issue couldn't be posted: " in message
     assert "The issue couldn't be moved to Needs attention: " in message

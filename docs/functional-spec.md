@@ -109,12 +109,12 @@ default branch, the factory shall refuse the run.
 *Why:* the implementer can't change an acceptance test file. An acceptance test in a file the
 project already has would keep the implementer from changing that file's other tests.
 
-**FR-160.** When an acceptance test file on an issue's acceptance branch passes on the project's
+**FR-126.** When an acceptance test file on an issue's acceptance branch passes on the project's
 default branch, the factory shall refuse the run.
 
 *Why:* an acceptance test that passes before the work may not check it.
 
-**FR-161.** While an issue's plan is unsettled, when a run on the issue starts, the factory shall
+**FR-127.** While an issue's plan is unsettled, when a run on the issue starts, the factory shall
 refuse the run.
 
 *Why:* an unsettled plan waits on the owner, who settles it in a session before the issue goes back
@@ -191,7 +191,7 @@ test file on the issue's acceptance branch as it is.
 *Why:* only the owner can fix the owner's acceptance tests (FR-71).
 
 **FR-137.** When the planner hands back acceptance test files, the factory shall check each one as
-FR-66 and FR-160 check the files on an acceptance branch.
+FR-66 and FR-126 check the files on an acceptance branch.
 
 **FR-138.** When an acceptance test file the planner handed back fails the check that FR-137 calls
 for, the factory shall give the planner the file and what the check found.

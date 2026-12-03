@@ -280,6 +280,6 @@ async def end_run(services: Services, issue: Issue, reason: str) -> RunEndedErro
     try:
         await end_without_pr(services.graphql, issue, reason)
     except GitHubError as error:
-        # Meets FR-127.
+        # Meets FR-161.
         return RunEndedError(f"{reason}\n\n{error}")
     return RunEndedError(reason)

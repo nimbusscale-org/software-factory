@@ -57,7 +57,7 @@ def test_failed_issue_comment_as_the_run_ends_still_moves_the_issue(
 
     # FR-13.
     assert board_status(github) == "Needs attention"
-    # FR-127.
+    # FR-161.
     message = str(ended.value)
     assert "The comment on the issue couldn't be posted: " in message
     assert "couldn't be moved" not in message
