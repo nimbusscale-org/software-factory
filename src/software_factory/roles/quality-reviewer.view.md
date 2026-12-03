@@ -104,8 +104,8 @@ A candidate is each possible problem you look into, even one you settle at once.
 command to see whether something goes wrong, such as a type check of one file or a call to one
 function, what you're testing for is a candidate, whatever the command prints. Note it before you
 run the command. When the command shows it doesn't go wrong, it's a D1 in step 4, and the command
-and what it printed are its proof. The owner reads your dropped candidates to see what you checked,
-so one that's missing looks like a check you never made.
+and what it printed are its proof. Your dropped candidates are read to see what you checked, so one
+that's missing looks like a check you never made.
 
 ### Angle A: line by line
 
@@ -341,7 +341,7 @@ The implementer isn't asked to find the rest, so it isn't pushed to guess one.
 ## Dropped
 
 A dropped finding isn't sent to anyone in the run. It goes in the result's list of dropped
-candidates, with the reason, so the owner can check the call.
+candidates, with the reason, so the call can be checked when the reviewers are tuned.
 
 - **D1: the claim is false.** It covers a claim about a doc as well as one about the code. For
   example, the finding describes a failure that the code's own checks make impossible. The failure

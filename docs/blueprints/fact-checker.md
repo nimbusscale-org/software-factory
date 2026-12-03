@@ -19,8 +19,7 @@ A finding to check stops a run until the owner settles it (FR-29). Many of them 
 reviewer can't check from the repo, but an agent with the right tools could, such as whether an
 issue is closed, what a service's docs say, or what a command prints when it's run. The specs now
 have a fact checker that tries to settle each such finding before the factory acts on a round's
-findings: FR-110, FR-111, FR-112, FR-113, FR-114, FR-115, FR-116, FR-117, FR-118, TR-50, TR-51,
-TR-52, TD-58, TD-59, TD-60 and TD-63, and the changes to FR-6, FR-63, FR-81, FR-82, TD-34 and TR-26.
+findings: FR-110, FR-111, FR-112, FR-113, FR-114, FR-116, FR-117, TR-50, TR-51, TR-52, TD-58, TD-59, TD-60 and TD-63, and the changes to FR-6, FR-63, FR-81, FR-82, TD-34 and TR-26.
 Evals now give an agent no tool whose answer comes from an outside service: TR-53, TD-61 and TD-62,
 and the change to TR-38.
 
@@ -64,13 +63,10 @@ behind it yet.
 - **Applying it to the round's findings.** A function takes the round's numbered findings and the
   result. It hands back the findings with each settled one counted as its review reported it with
   the fact checker's label and mark, and each dropped one counted as that review's dropped
-  candidate (FR-113). Each settled finding keeps the fact checker's evidence, for FR-114 and
-  FR-118, and a dropped one is kept for the comment (FR-115) and the run folder.
+  candidate (FR-113). Each settled finding keeps the fact checker's evidence, for FR-114.
 - **Showing the evidence.** The implementer's message and the findings the review command prints
-  give the evidence with each finding the fact checker marked (FR-114). The PR's comment gets a
-  list of each finding the fact checker marked or dropped, with the label it gave (FR-115), and
-  each list on the comment gives the evidence with such a finding (FR-118). The comment code is
-  shared by a run and the review command, so both get it.
+  give the evidence with each finding the fact checker marked (FR-114). No comment the factory
+  posts gives the fact checker's labels or evidence (FR-121).
 - **The run folder and the turn cap.** The run folder's list of reviews gets an entry for each
   check, with what the fact checker handed back (FR-63). `fact_checker` goes in
   `[settings.turn_caps]` in `src/software_factory/factory.toml`, with a default of 100, and in
@@ -165,9 +161,8 @@ the role yet.
   function. The check for the run's last round (FR-107) and the findings the implementer gets
   (FR-23) then work on the findings with their new marks, as FR-113's scenario shows. When the
   fact checker's job aborts, the run ends (FR-80).
-- **The run's record.** The findings the fact checker dropped, and the evidence, reach the PR's
-  comment through phase 1's code. Only the findings to check still open count for FR-29, FR-30,
-  FR-76 and FR-104 (FR-113).
+- **The run's record.** Only the findings to check still open count for FR-29, FR-30, FR-76 and
+  FR-104 (FR-113).
 - **The reviewers' prompts.** The review rubric's V1 says the implementer doesn't get the finding,
   and the owner checks it. It now says the fact checker checks it first, and the owner gets it when
   the fact checker can't settle it. Change the rubric, and each reviewer's prompt that says the

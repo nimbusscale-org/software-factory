@@ -30,11 +30,9 @@ class ReviewerFinding:
     reviewer: str
     file: str
     line: int
-    # The label the fact checker gave, for a finding it settled, which includes one it
-    # made a dropped candidate (FR-113).
+    # The label the fact checker gave, for a finding it marked (FR-113).
     label: str
-    # The fact checker's mark, for a finding it marked. A finding it made a dropped
-    # candidate keeps the mark its review gave (FR-113).
+    # The fact checker's mark, for a finding it marked (FR-113).
     mark: Mark
     # What the PR's comment and its description give for the finding. For a finding
     # to check, it says what the owner checks (FR-30).

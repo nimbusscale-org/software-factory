@@ -11,7 +11,6 @@ from software_factory.loop.acceptance import (
     put_back,
 )
 from software_factory.loop.fact_check import (
-    CheckedFindings,
     apply_fact_check,
     findings_to_fact_check,
     run_fact_checker,
@@ -70,9 +69,6 @@ class Kept:
     """What a run keeps from its rounds, for the reviews after them and for its PR."""
 
     findings: list[NumberedFinding] = field(default_factory=list)
-    # Each finding the fact checker made a dropped candidate, which isn't in
-    # `findings` (FR-113).
-    fact_dropped: list[NumberedFinding] = field(default_factory=list)
     # From every one of the implementer's results (TD-5).
     declined: list[DeclinedFinding] = field(default_factory=list)
     # The IDs of the findings the workflow gave the implementer.
@@ -141,7 +137,6 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         last_result=outcome.result,
         declined=kept.declined,
         findings=kept.findings,
-        fact_dropped=kept.fact_dropped,
         given=frozenset(kept.given),
         reviewers=reviewer_names(),
         passed_before=passed_before,
@@ -242,9 +237,8 @@ async def review(
             lambda reviews: keep_reviews(context.review_list, round_number, reviews),
         )
         checked = await check_facts(context, round_number, review_context, findings)
-    kept.findings.extend(checked.findings)
-    kept.fact_dropped.extend(checked.dropped)
-    return checked.findings
+    kept.findings.extend(checked)
+    return checked
 
 
 async def check_facts(
@@ -252,7 +246,7 @@ async def check_facts(
     round_number: int,
     review_context: ReviewContext,
     findings: list[NumberedFinding],
-) -> CheckedFindings:
+) -> list[NumberedFinding]:
     """Runs the fact checker on the round's findings that FR-110 has it check, when
     the round has any, and applies its result to the round's findings (FR-113).
 
@@ -262,7 +256,7 @@ async def check_facts(
     """
     given = findings_to_fact_check(findings)
     if not given:
-        return CheckedFindings(findings=findings, dropped=[])
+        return findings
     result = await run_fact_checker(
         review_context, reviewed_work(context), given, context.issue_tool
     )

@@ -86,25 +86,22 @@ def test_settled_finding_counts_with_the_fact_checkers_label_and_mark() -> None:
         ),
     )
 
-    marks = {n.finding_id: (n.finding.label, n.finding.mark) for n in checked.findings}
+    marks = {n.finding_id: (n.finding.label, n.finding.mark) for n in checked}
     # FR-113.
     assert marks == {
         "R1-1": ("F3", "important"),
         "R1-3": ("N2", "pre_existing"),
         "R1-4": ("V1", "to_check"),
     }
-    assert [(n.finding_id, n.finding.label) for n in checked.dropped] == [
-        ("R1-2", "F7")
-    ]
     # FR-112: a finding the fact checker left open stays as its review reported it.
-    [open_finding] = [n for n in checked.findings if n.finding_id == "R1-4"]
+    [open_finding] = [n for n in checked if n.finding_id == "R1-4"]
     assert open_finding == ROUND[3]
 
 
 def test_finding_the_fact_checker_marked_important_reaches_the_implementer() -> None:
     checked = apply_fact_check(ROUND[:1], result(settled("R1-1", "F3", "important")))
 
-    given = findings_to_give(checked.findings)
+    given = findings_to_give(checked)
     # FR-113.
     assert [n.finding_id for n in given] == ["R1-1"]
 
@@ -113,8 +110,7 @@ def test_finding_the_fact_checker_dropped_is_no_finding_to_check() -> None:
     checked = apply_fact_check(ROUND[:1], result(settled("R1-1", "F7", "dropped")))
 
     # FR-113.
-    assert checked.findings == []
-    assert [n.finding_id for n in checked.dropped] == ["R1-1"]
+    assert checked == []
 
 
 def test_implementer_gets_the_evidence_with_a_finding_the_fact_checker_marked() -> None:
@@ -123,7 +119,7 @@ def test_implementer_gets_the_evidence_with_a_finding_the_fact_checker_marked() 
         result(settled("R1-1", "F3", "important"), open_ids=("R1-2",)),
     )
 
-    message = round_message(findings_to_give(checked.findings), [])
+    message = round_message(findings_to_give(checked), [])
 
     # FR-114.
     assert "### R1-1, an important finding" in message
@@ -144,7 +140,7 @@ def test_evidence_that_quotes_a_heading_stays_inside_its_finding() -> None:
         ),
     )
 
-    message = round_message(findings_to_give(checked.findings), [])
+    message = round_message(findings_to_give(checked), [])
 
     # Bug: evidence that quoted a Markdown heading split its finding in the
     # implementer's message.
@@ -165,7 +161,7 @@ def test_review_command_prints_the_evidence_with_a_marked_finding() -> None:
     )
     review = Review(
         pull_request=pull_request,
-        given=findings_to_give(checked.findings),
+        given=findings_to_give(checked),
         still_open=[],
         comment="The review's comment.",
     )
@@ -180,7 +176,7 @@ def test_review_command_prints_the_evidence_with_a_marked_finding() -> None:
 def test_reviewers_later_rounds_get_no_evidence() -> None:
     checked = apply_fact_check(ROUND[:1], result(settled("R1-1", "F3", "important")))
 
-    message = reviewer_message(ReviewedWork("Tiles."), checked.findings, (), {"R1-1"})
+    message = reviewer_message(ReviewedWork("Tiles."), checked, (), {"R1-1"})
 
     # TR-21: the evidence can quote a source a reviewer has no access to.
     assert "R1-1" in message

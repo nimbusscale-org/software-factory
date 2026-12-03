@@ -67,8 +67,8 @@ A candidate is each possible problem you look into, even one you settle at once.
 command to see whether something goes wrong, such as a type check of one file or a call to one
 function, what you're testing for is a candidate, whatever the command prints. Note it before you
 run the command. When the command shows it doesn't go wrong, it's a D1 in step 4, and the command
-and what it printed are its proof. The owner reads your dropped candidates to see what you checked,
-so one that's missing looks like a check you never made.
+and what it printed are its proof. Your dropped candidates are read to see what you checked, so one
+that's missing looks like a check you never made.
 
 ### Angle A: line by line
 

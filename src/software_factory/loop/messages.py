@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from software_factory.github.finding_lists import EVIDENCE_HEADING
 from software_factory.github.review_findings import MARK_NAMES, where, with_article
 
 if TYPE_CHECKING:
@@ -69,7 +68,8 @@ def fact_check_text(numbered: NumberedFinding) -> str:
         f" labeled it {numbered.finding.label}."
         "\n\n**Why the fact checker's label fits:**"
         f"\n\n{block_quote(check.label_reason)}"
-        f"\n\n**{EVIDENCE_HEADING}:**\n\n{block_quote(check.evidence)}"
+        "\n\n**What the fact checker ran or read, and what that showed:**"
+        f"\n\n{block_quote(check.evidence)}"
     )
 
 

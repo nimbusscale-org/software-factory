@@ -61,10 +61,6 @@ class RunRecord:
     declined: Sequence[DeclinedFinding]
     # From every round.
     findings: Sequence[NumberedFinding]
-    # Each finding to check the fact checker made a dropped candidate, from every
-    # round. None of them is in `findings`, since each counts as its review's dropped
-    # candidate (FR-113).
-    fact_dropped: Sequence[NumberedFinding]
     given: frozenset[str]
     # Every reviewer that reviewed the work, named in a sentence, such as "the quality
     # reviewer and the doc reviewer".
@@ -263,7 +259,7 @@ def review_comment(record: RunRecord) -> str:
     return (
         f"The factory's reviewers, {record.reviewers}, reviewed the run's work in each"
         " round.\n\n"
-        + findings_comment(record.findings, record.given, record.fact_dropped)
+        + findings_comment(record.findings, record.given)
         + acceptance_comment(record)
     )
 
@@ -291,7 +287,8 @@ def acceptance_comment(record: RunRecord) -> str:
 
 
 def waits_on_owner(record: RunRecord, pull_request: PullRequest) -> str:
-    """The comment on the issue whose PR has a finding to check."""
+    """The comment on the issue whose PR has a finding to check. Meets FR-76 and
+    FR-121."""
     return (
         f"The factory's run on this issue opened its PR, {pull_request.url}. The PR"
         " waits on the owner because of these findings to check.\n\n"

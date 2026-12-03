@@ -171,7 +171,9 @@ reviewer shall make it a dropped candidate, not a finding.
 **FR-84.** The reviewers shall each hand back each of their dropped candidates, with the reason it
 was dropped.
 
-*Why:* the owner can then check each call to drop a candidate.
+*Why:* each reviewer's calls to drop a candidate can then be checked when the reviewers are tuned,
+such as a real bug a reviewer dropped as a false claim. The dropped candidates aren't there for the
+owner to read on each PR.
 
 **FR-110.** When a review in a round reports a finding to check whose finding label names a
 possible problem that turns on a fact outside the project's repo, the factory shall have the fact
@@ -376,18 +378,6 @@ wrong, with the implementer's reason.
 **FR-25.** The comment on a run's PR (FR-89) shall list each nit and pre-existing finding the
 implementer didn't get.
 
-**FR-115.** The comment on a run's PR (FR-89), and the comment that FR-49 calls for, shall each
-list each finding the fact checker marked or made a dropped candidate, with the finding label the
-fact checker gave it.
-
-*Why:* the owner can then check each such call.
-
-**FR-118.** When a comment the factory posts lists a finding the fact checker marked or made a
-dropped candidate, the comment shall give with it what the fact checker ran or read to find out the
-fact, and what that showed.
-
-*Why:* the owner can then check the fact checker's call.
-
 **FR-30.** The comment on a run's PR (FR-89) shall list each finding to check from the run's
 reviews, with what to check.
 
@@ -412,6 +402,13 @@ reviewer it came from.
 
 *Why:* the owner tunes each reviewer from what it reports, and reads the reviews on the PR, often
 away from the machine that holds the run folder.
+
+**FR-121.** The factory shall give the finding labels the fact checker gives, and what the fact
+checker ran or read and what that showed, only in what it gives the implementer, in what the review
+command prints and in the run folder (FR-63), not in any comment it posts.
+
+*Why:* no one looks for them on GitHub. They're used from the run folder, to check how the agents
+behave.
 
 ## F-SEC-6. The run folder
 
