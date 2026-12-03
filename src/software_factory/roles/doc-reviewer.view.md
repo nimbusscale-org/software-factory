@@ -176,8 +176,9 @@ candidate:
 - **Marked as not given to the implementer:** drop it. Nobody was asked to fix it, and the owner
   already has it.
 - **Marked as dropped by the fact checker:** drop it. The fact checker checks a V1 finding against
-  the facts outside the repo. It already checked this one and found it doesn't hold. Accept that,
-  and don't raise it again.
+  the facts outside the repo. It already found out this one's fact, and dropped it, since the fact
+  showed its claim is false or that it's only a note about a problem older than the change. Accept
+  that, and don't raise it again.
 - **Not marked:** check whether the change since fixed it. If the problem is still there, keep it,
   and say in the finding that the earlier fix didn't cover it.
 

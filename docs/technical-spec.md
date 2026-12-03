@@ -359,7 +359,7 @@ that it was declined, with no reason.
 reason is left out, since the author's reasons sway a review (TR-21).
 
 **TR-20.** The findings from earlier rounds that a reviewer gets shall say of each finding the
-implementer didn't get that it wasn't given to the implementer.
+implementer didn't get, apart from one TR-54 covers, that it wasn't given to the implementer.
 
 *Why:* without that, the reviewer takes a finding nobody was asked to fix, such as a pre-existing
 finding, for one whose fix didn't work. It raises the finding again under a new ID, so the PR's

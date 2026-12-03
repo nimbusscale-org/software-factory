@@ -157,8 +157,8 @@ def work_text(work: ReviewedWork) -> str:
 
 def earlier_mark(finding_id: str, outcomes: EarlierOutcomes) -> str:
     """What the heading of an earlier finding adds after the finding's mark."""
-    # Checked before TR-20's case, since the implementer didn't get a dropped finding
-    # either. The fact checker's evidence stays out (TR-54).
+    # Checked before TR-20's case, which leaves a dropped finding out, since the
+    # implementer didn't get it either. The fact checker's evidence stays out (TR-54).
     if finding_id in outcomes.dropped_ids:
         return ", dropped by the fact checker"
     if finding_id in outcomes.declined_ids:
