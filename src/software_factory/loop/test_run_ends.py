@@ -187,7 +187,7 @@ def test_failed_git_command_ends_the_run(remote: Path, tmp_path: Path) -> None:
 def test_setup_that_fails_in_the_review_copy_ends_the_run(
     remote: Path, tmp_path: Path
 ) -> None:
-    broken_setup = "setup:\n\t@echo 'No package.json'; exit 1\n"
+    broken_setup = "setup:\n\t@echo 'No package.json'; exit 1\n\ncheck:\n\t@true\n"
     roles = ScriptedQuery(
         [
             implementer_turn({"Makefile": broken_setup}, "Break it"),

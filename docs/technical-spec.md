@@ -11,8 +11,6 @@ in the how-to doc for that setting.
 - **Ablation run.** A skill run without the factory plugin.
 - **Core eval case.** An eval case the owner has chosen for the smallest kind of eval run (TR-48).
 - **Check copy.** The copy of the reviewed work that the fact checker works in.
-- **Doc check script.** The factory's script that checks a project's docs for the problems in the
-  doc standards that code can find.
 - **Doc standards.** The rules a project's docs are written and checked by.
 - **Eval.** A set of eval cases that check how an agent does a task, and the code that runs them.
 - **Eval case.** One task an eval gives an agent: the repo the agent works in, and the graders for
@@ -242,7 +240,8 @@ summary, not the files it read, so a wrong summary could cost a reviewer a findi
 before that round.
 
 **TR-4.** While a run is in a round after its first, the review diff shall be the changes in the
-implementer's answer to the previous round's findings.
+implementer's answer to the previous round's findings, and in each try that FR-163 gives it after
+that answer.
 
 *Why:* the first round reviews all the work, so what it doesn't flag needs no more review.
 
@@ -394,15 +393,15 @@ which reviewer a finding came from, since the implementer has no need to know. I
 before the number, so it can't be taken for a finding label.
 
 **TR-22.** The implementer shall have access only to the body of the run's issue, the issue's plan
-comment, the working copy, the factory standards, the findings the workflow gives it, each failing acceptance test file with
-its output (FR-70), and the web through web search and web fetch.
+comment, the working copy, the factory standards, the findings the workflow gives it, what failed in
+the check step with its output (FR-163), and the web through web search and web fetch.
 
 *Why:* an agent in a run is short-lived and may work on any machine, so anything it needs has to be
 written where every agent can read it, not in Claude Code's memory.
 
-**TR-12.** When the implementer finishes the work the issue asks for, or its changes in answer to a
-round's findings, the implementer shall run the project's checks, and the checks the factory
-standards give for its change.
+**TR-12.** When the implementer finishes the work the issue asks for, its changes in answer to a
+round's findings, or a try that FR-163 gives it, the implementer shall run the project's checks,
+and the checks the factory standards give for its change.
 
 **TR-13.** When the checks TR-12 calls for find a problem the implementer's change caused, the
 implementer shall fix it before it hands back its result, unless the factory standards say the problem isn't the
@@ -577,7 +576,7 @@ read the GitHub token from the workflow's process.
 
 **TD-30.** The board's settings that GitHub's API can set, the organization's issue types and each
 linked repo's issue labels are set by the factory's own code, not by Terraform or Pulumi. This
-meets FR-11, FR-13, FR-29, FR-104, FR-105, FR-119, FR-120, FR-123, FR-156 and FR-157, which need the
+meets FR-11, FR-13, FR-29, FR-104, FR-119, FR-120, FR-123, FR-156 and FR-157, which need the
 statuses on the board, and FR-52.
 
 *Why:* neither the Terraform GitHub provider nor the Pulumi one built from it has resources for
@@ -586,8 +585,8 @@ its own state to keep.
 
 **TD-31.** The code TD-30 names sets them from a board file and the statuses, issue types and issue
 labels in the factory's config. It's safe to run again, and has a check mode that lists how GitHub
-differs without changing anything. This meets FR-11, FR-13, FR-29, FR-52, FR-104, FR-105,
-FR-119, FR-120, FR-123, FR-156 and FR-157.
+differs without changing anything. This meets FR-11, FR-13, FR-29, FR-52, FR-104, FR-119, FR-120,
+FR-123, FR-156 and FR-157.
 
 *Why:* the file is what's intended and committed, and the board is what's set up, so the check can
 tell the two apart.

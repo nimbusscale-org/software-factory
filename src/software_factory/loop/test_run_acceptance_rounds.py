@@ -11,7 +11,6 @@ from software_factory.loop.conftest import (
     board_status,
     doc_reviewer_turn,
     fake_github,
-    finding,
     implementer_turn,
     push_acceptance_branch,
     push_files,
@@ -32,9 +31,6 @@ if TYPE_CHECKING:
 
 TEST_FILE = "tests/needs_tiles.sh"
 NEEDS_TILES = "test -f TILES.md || { echo 'TILES.md is missing'; exit 1; }\n"
-# make's own exit code, which is 2 whenever a recipe fails.
-FAILED_IN_MAKE = "It failed with exit code 2."
-FAILING = "## Acceptance test files that fail"
 
 
 @pytest.fixture
@@ -44,14 +40,11 @@ def author(author: Path) -> Path:
     return author
 
 
-def test_failing_acceptance_test_goes_to_the_implementer_and_keeps_the_rounds_going(
+def test_reviewers_get_the_names_of_the_acceptance_test_files(
     remote: Path, tmp_path: Path
 ) -> None:
     roles = ScriptedQuery(
         [
-            implementer_turn({"NOTES.md": "Notes\n"}, "Add notes"),
-            quality_reviewer_turn([finding("nit", "A name could be clearer.")]),
-            doc_reviewer_turn(),
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
             quality_reviewer_turn([]),
             doc_reviewer_turn(),
@@ -59,62 +52,18 @@ def test_failing_acceptance_test_goes_to_the_implementer_and_keeps_the_rounds_go
     )
     github = fake_github()
 
-    start_run(services(github, roles, remote, tmp_path / "home"), rounds=3)
+    start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # FR-107: round 1 had no important finding, but its test file failed. Round 2
-    # had neither, so it was the last of the 3.
     assert not roles.turns
-    [_, answer_prompt] = roles.prompts_of(IMPLEMENTER.name)
-    # FR-70.
-    assert f"### `{TEST_FILE}`\n\n{FAILED_IN_MAKE}" in answer_prompt
-    assert "TILES.md is missing" in answer_prompt
-    # FR-106.
-    assert "A name could be clearer." not in answer_prompt
-    # TR-21: each reviewer gets the names of the acceptance test files.
+    # TR-21.
     for reviewer in (QUALITY_REVIEWER, DOC_REVIEWER):
         for prompt in roles.prompts_of(reviewer):
             assert (
                 f"<acceptance_test_files>\n- `{TEST_FILE}`\n</acceptance_test_files>"
                 in prompt
             )
-    [opened] = github.pull_requests
-    [comment] = github.comments[opened.id]
-    # FR-75.
-    assert f"{FAILING}\n\nNone.\n" in comment
     # FR-104.
     assert board_status(github) == "In review"
-
-
-def test_acceptance_test_that_still_fails_after_the_last_round_needs_the_owner(
-    remote: Path, tmp_path: Path
-) -> None:
-    roles = ScriptedQuery(
-        [
-            implementer_turn({"NOTES.md": "Notes\n"}, "Add notes"),
-            quality_reviewer_turn([]),
-            doc_reviewer_turn(),
-            implementer_turn({"NOTES.md": "More notes\n"}, "Add more notes"),
-            quality_reviewer_turn([]),
-            doc_reviewer_turn(),
-            implementer_turn({"NOTES.md": "Still more\n"}, "Add still more"),
-        ]
-    )
-    github = fake_github()
-
-    start_run(services(github, roles, remote, tmp_path / "home"), rounds=2)
-
-    # FR-107, FR-70: the file failed in both rounds, so each one gave it to the
-    # implementer.
-    assert not roles.turns
-    for answer_prompt in roles.prompts_of(IMPLEMENTER.name)[1:]:
-        assert "TILES.md is missing" in answer_prompt
-    [opened] = github.pull_requests
-    [comment] = github.comments[opened.id]
-    # FR-75.
-    assert f"{FAILING}\n\n- `{TEST_FILE}`: {FAILED_IN_MAKE}" in comment
-    assert "  TILES.md is missing\n" in comment
-    # FR-105.
-    assert board_status(github) == "Needs attention"
 
 
 def test_doc_finding_about_an_acceptance_test_is_a_finding_to_check(
@@ -158,7 +107,7 @@ def test_doc_finding_about_an_acceptance_test_is_a_finding_to_check(
         ("git init --quiet report.json", "report.json/"),
     ],
 )
-def test_acceptance_test_that_leaves_a_file_on_the_work_fails_and_the_rounds_go_on(
+def test_acceptance_test_that_leaves_a_file_on_the_work_fails_the_check_step(
     remote: Path, author: Path, tmp_path: Path, leaves_and_left: tuple[str, str]
 ) -> None:
     leaves, left = leaves_and_left
@@ -169,8 +118,6 @@ def test_acceptance_test_that_leaves_a_file_on_the_work_fails_and_the_rounds_go_
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            quality_reviewer_turn([]),
-            doc_reviewer_turn(),
             implementer_turn({"DONE.md": "Done\n"}, "Stop writing the report"),
             quality_reviewer_turn([]),
             doc_reviewer_turn(),
@@ -178,13 +125,14 @@ def test_acceptance_test_that_leaves_a_file_on_the_work_fails_and_the_rounds_go_
     )
     github = fake_github()
 
-    start_run(services(github, roles, remote, tmp_path / "home"), rounds=3)
+    start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # FR-108, FR-107, FR-70.
+    # FR-108, FR-163: the file's run failed the check step, so it went back to the
+    # implementer before any review.
     assert not roles.turns
-    [_, answer_prompt] = roles.prompts_of(IMPLEMENTER.name)
-    assert "Its tests passed. It added or changed files" in answer_prompt
-    assert f"`{left}`" in answer_prompt
+    [_, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
+    assert "It passed. It added or changed files" in retry_prompt
+    assert f"`{left}`" in retry_prompt
     # FR-109.
     branch_files = run_git("ls-tree", "-r", "--name-only", RUN_BRANCH, cwd=remote)
     assert not any(name.startswith("report.json") for name in branch_files.split())

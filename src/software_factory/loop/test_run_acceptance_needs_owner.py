@@ -1,4 +1,3 @@
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -14,6 +13,7 @@ from software_factory.loop.conftest import (
     quality_reviewer_turn,
     services,
     start_run,
+    thinks_wrong,
 )
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
 
@@ -22,7 +22,6 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from software_factory.roles.fake_agent_sdk import RawMessage, RoleTurn
 
 TEST_FILE = "tests/needs_tiles.sh"
 
@@ -32,20 +31,6 @@ def author(author: Path) -> Path:
     push_files(author, {"Makefile": MAKEFILE_WITH_TEST})
     push_acceptance_branch(author, {TEST_FILE: "test -f TILES.md\n"})
     return author
-
-
-def thinks_wrong(turn: RoleTurn, wrong: JsonValue) -> RoleTurn:
-    """The implementer's turn, with `wrong` as an acceptance test it thinks is wrong."""
-
-    def play(cwd: Path) -> list[RawMessage]:
-        messages = turn.play(cwd)
-        for message in messages:
-            result = message.get("structured_output")
-            if isinstance(result, dict):
-                result["wrong_acceptance_tests"] = [wrong]
-        return messages
-
-    return replace(turn, play=play)
 
 
 def test_run_whose_implementer_changed_an_acceptance_test_file_needs_the_owner(

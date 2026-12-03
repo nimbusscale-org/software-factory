@@ -6,10 +6,8 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from software_factory.git.command import CommitId, GitError
-from software_factory.git.working_copy import changed_files, commit, head, in_copy
-from software_factory.github.pull_request import FailingFile
+from software_factory.git.working_copy import commit, head, in_copy
 from software_factory.loop.contract import (
-    TIME_LIMIT_SECONDS,
     left_no_files,
     listed,
     run_target,
@@ -198,49 +196,3 @@ async def passing_before_work(
         if result.exit_code == 0:
             passing.append(file)
     return passing
-
-
-async def failing_on_work(
-    working_copy: WorkingCopy, tests: AcceptanceTests
-) -> list[FailingFile]:
-    """Each acceptance test file whose tests fail on the run's last commit, with how
-    its run ended. A file whose run leaves files git doesn't ignore counts as failing
-    (FR-108), and the run puts them back (FR-109).
-    """
-    failing = []
-    for file in tests.files:
-        result = await run_test_file(working_copy, file)
-        left = await changed_files(working_copy)
-        if left:
-            await remove_left_files(working_copy)
-        if result.exit_code != 0 or left:
-            failing.append(FailingFile(file, how_it_failed(result, left)))
-    return failing
-
-
-async def remove_left_files(working_copy: WorkingCopy) -> None:
-    """Puts the working copy back as its last commit has it, apart from the files git
-    ignores, such as what the project setup built.
-    """
-    await in_copy(
-        working_copy,
-        *("reset", "--hard", "--quiet", "--recurse-submodules", "HEAD"),
-    )
-    # A second --force, since git otherwise leaves a git repo the test made, and the
-    # next commit's `git add --all` would fail on it.
-    await in_copy(working_copy, "clean", "-d", "--force", "--force", "--quiet")
-
-
-def how_it_failed(result: TargetResult, left: Sequence[str]) -> str:
-    if result.exit_code is None:
-        ended = f"It ran past its time limit of {TIME_LIMIT_SECONDS / 60:g} minutes."
-    elif result.exit_code != 0:
-        ended = f"It failed with exit code {result.exit_code}."
-    else:
-        ended = "Its tests passed."
-    if left:
-        ended += (
-            f" It added or changed files that git doesn't ignore: {listed(left)}. The"
-            " run put them back, since it would otherwise commit them with the work."
-        )
-    return ended + result.output_end

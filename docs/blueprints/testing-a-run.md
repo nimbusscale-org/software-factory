@@ -127,11 +127,10 @@ flowchart TD
     R -- no --> D[Code: copy in the acceptance tests, commit them]
     D --> E[Code: run each file, list any that already pass]
     E --> F[Implementer: do the work]
-    F --> G[Code: put back any change to the tests, run them]
-    G --> H[Rounds, with failing tests given to the implementer]
-    H --> I{Any acceptance test failing at the end?}
-    I -- yes --> J[PR opens, issue to Needs attention]
-    I -- no --> K[PR opens as it does now]
+    F --> G[Code: put back any change to the tests, run them in the check step]
+    G --> I{Any acceptance test failing after the implementer's last try?}
+    I -- yes --> J[Run ends without a PR, issue to Needs attention]
+    I -- no --> K[Rounds, then the PR opens as it does now]
 ```
 
 ### The planning session
@@ -206,25 +205,24 @@ each project's `Makefile` would still need a change, so `check` knows what to do
    files the implementer changed.
 5. **A test the implementer thinks is wrong.** The implementer says so in a new field of its
    result, and leaves the test alone. The PR's description lists each one for the owner. Such a
-   test still counts when it fails, and keeps the rounds going. At the default of 2 rounds that
-   costs at most one round. Otherwise the implementer could flag any test it finds hard and end the
-   rounds. When it still fails after the last round, the issue goes to Needs attention, as step 8
-   says, with the flag in the PR for the owner.
+   test still counts when it fails the check step (FR-162). Otherwise the implementer could flag
+   any test it finds hard and get past the check step. When it still fails after the implementer's
+   last try, the run ends, as step 8 says.
 6. **The reviewers.** The message that starts each reviewer names the acceptance test files. Its
    prompt says so, and says the implementer can't change them. A problem it finds in one is a
    finding to check, which sends the issue to Needs attention under FR-29. As an important
    finding, it would cost a round that the implementer could only spend declining it.
-7. **During the rounds.** After each implementer result, the workflow runs the acceptance tests.
-   The failing files and their output go to the implementer (FR-70), with whatever findings FR-23
-   and FR-106 give it. A failing acceptance test keeps the rounds going, the same as an important
-   finding.
-8. **The end.** When an acceptance test still fails after the last round, the PR opens anyway. Its
-   comment lists the failing tests, and the issue moves to Needs attention.
+7. **The check step.** After each implementer result, the workflow runs the acceptance tests in the
+   check step (FR-162). The failing files and their output go back to the implementer before any
+   review, with no findings (FR-163).
+8. **The end.** When an acceptance test still fails after the implementer's last try, the run ends
+   without a PR (FR-164). The issue's comment gives the failing tests, and the issue moves to Needs
+   attention.
 
 ### The spec changes
 
-The functional spec holds the new items: FR-65, FR-66, FR-67, FR-68, FR-69, FR-70, FR-71, FR-72,
-FR-73, FR-74, FR-75, FR-103, FR-104, FR-105, FR-106, FR-107, FR-108 and FR-109. The tasks that build them also make these
+The functional spec holds the new items: FR-65, FR-66, FR-67, FR-68, FR-69, FR-71, FR-72, FR-73,
+FR-74, FR-103, FR-104, FR-107, FR-108 and FR-109. The tasks that build them also make these
 changes:
 
 - FR-102 has the init script say the new `Makefile`'s `test` target does nothing too.

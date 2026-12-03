@@ -14,7 +14,11 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   order for the run, before the run's other phases.
 - **Blueprint.** A plan for building a change to a project, written before the code.
 - **Board.** The factory's GitHub project board.
+- **Check step.** The checks that the factory runs on one of the implementer's results (FR-162).
 - **Declined finding.** A finding that the implementer chose not to fix.
+- **Doc check script.** The factory's script that checks a project's docs for the problems in the
+  factory standards that code can find, and reports each one as a broken rule or as only worth a
+  look.
 - **Doc reviewer.** The agent that checks the docs in the work it reviews.
 - **Docs.** A project's specs, blueprints and code comments.
 - **Dropped candidate.** A possible problem that a reviewer or the fact checker looked into and
@@ -94,8 +98,8 @@ failures it didn't cause.
 **FR-79.** When the project setup or the project checks that the factory runs go past the
 factory's time limit for them, the factory shall count them as failed.
 
-**FR-38.** When the project setup or the project checks add or change a file that the project's
-repo doesn't ignore, the factory shall refuse the run.
+**FR-38.** When the project setup or the project checks that run in the admission phase add or
+change a file that the project's repo doesn't ignore, the factory shall refuse the run.
 
 *Why:* a run commits every change in its copy of the repo, so such a file would be committed with
 the run's work.
@@ -322,8 +326,33 @@ turn caps.
 
 **FR-81.** When an agent the factory started reaches its turn cap, that agent's job shall abort.
 
-**FR-8.** When the implementer finishes the work the issue asks for, the factory shall start the
-run's first round.
+**FR-162.** When the implementer hands back a result, the factory shall run the check step on the
+result before any review of it and before the run's PR opens: the project checks, each acceptance
+test file on its own, and the doc check script against the branch the run's PR merges into.
+
+*Why:* otherwise work that fails a check costs a whole round of reviews before the implementer
+hears of the failure. After the last round, the step finds anything in the work that doesn't pass,
+and gives it back to the implementer to fix before the PR opens.
+
+**FR-165.** When an acceptance test file fails in the check step, the factory shall count the check
+step as failing, whether or not the implementer thinks a test in it is wrong (FR-69).
+
+*Why:* otherwise the implementer could call any test it finds hard wrong, and get past the check
+step.
+
+**FR-166.** When the doc check script runs in the check step, the factory shall count the check step
+as failing on each broken rule the script reports, and on nothing it reports as only worth a look.
+
+**FR-163.** When the check step fails on one of the implementer's results, the factory shall give
+the implementer what failed, with its output and none of a round's findings, as a try outside the
+run's rounds, up to 2 tries after its result for the work the issue asks for and after each answer
+to a round's findings.
+
+**FR-164.** When the check step still fails after the last try that FR-163 gives the implementer,
+the factory shall end the run, with what failed and its output as the reason.
+
+**FR-8.** When the implementer's result for the work the issue asks for, or a try that FR-163 gives
+it after that result, passes the check step, the factory shall start the run's first round.
 
 **FR-61.** The factory shall have each reviewer review the run's work in every round.
 
@@ -395,10 +424,6 @@ implementer only the round's important findings and nits, not its pre-existing f
 the change and gives the next round more code to find problems in, so the rounds go on fixing
 things the issue never asked for.
 
-**FR-106.** While no review in a round reports an important finding, when the factory gives the
-implementer the round's failing acceptance test files (FR-70), the factory shall give it none of the
-round's findings.
-
 **FR-9.** When the implementer gets findings from a round, the implementer shall fix each one or
 decline it with a reason.
 
@@ -411,15 +436,12 @@ back as the run's first commit has it.
 **FR-69.** When the implementer thinks an acceptance test is wrong, the implementer shall say which
 test and why.
 
-**FR-70.** While an acceptance test file fails, when a round's reviews end, the factory shall give
-the implementer each failing acceptance test file, with its output.
-
 **FR-108.** When an acceptance test file's run after one of the implementer's results adds or
 changes a file that the project's repo doesn't ignore, the factory shall count the acceptance test
 file as failing.
 
 *Why:* the implementer's work can be what makes the test leave the file, so the implementer gets a
-round to fix it (FR-70), where ending the run would give it none.
+try to fix it (FR-163), where ending the run would give it none.
 
 **FR-109.** When an acceptance test file's run after one of the implementer's results adds or
 changes a file that the project's repo doesn't ignore, the factory shall put back each such file as
@@ -428,11 +450,8 @@ the run's last commit has it.
 *Why:* a run commits every change in its copy of the repo, so the file would otherwise be committed
 with the run's work.
 
-**FR-107.** While no acceptance test file fails, whether or not the implementer thinks a test in it
-is wrong (FR-69), when no review in a round reports an important finding, the factory shall make
-that round the run's last.
-
-*Why:* otherwise the implementer could call any test it finds hard wrong, and end the rounds.
+**FR-107.** When no review in a round reports an important finding, the factory shall make that
+round the run's last.
 
 **FR-10.** While the run has rounds left, when a round ends, the factory shall start the next
 round.
@@ -458,15 +477,12 @@ branch, not on one an earlier run made.
 *Why:* a run then never has to delete or overwrite an earlier run's branch, which might still be
 needed.
 
-**FR-104.** While none of FR-29, FR-105, FR-119 and FR-120 applies to a run, when the run opens its
-PR, the factory shall show on the board that the run's PR is ready for the owner.
+**FR-104.** While none of FR-29, FR-119 and FR-120 applies to a run, when the run opens its PR, the
+factory shall show on the board that the run's PR is ready for the owner.
 
 **FR-29.** While a review in one of a run's rounds has reported a finding to check, when the run
 opens its PR, the
 factory shall show on the board that the issue needs the owner before work on it can go on.
-
-**FR-105.** While one of a run's acceptance test files fails, when the run opens its PR, the factory
-shall show on the board that the issue needs the owner before work on it can go on.
 
 **FR-119.** While the implementer has changed one of a run's acceptance test files, when the run
 opens its PR, the factory shall show on the board that the issue needs the owner before work on it
@@ -536,7 +552,8 @@ out of its status and back, and a branch deleted on that could still be needed.
 
 ## F-SEC-5. The PR
 
-**FR-15.** When a run's last round ends, the factory shall open a PR for the run's work.
+**FR-15.** When a run's last round has ended and the implementer's last result has passed the check
+step, the factory shall open a PR for the run's work.
 
 *Scenario:* Given a run with 2 rounds, where each review reports an important finding, when the
 implementation phase starts, then the implementer does the work, the reviewers review it, the
@@ -586,9 +603,6 @@ each acceptance test file that passed before the implementer started.
 
 **FR-73.** Where a run has acceptance test files, the comment on the run's PR (FR-89) shall list
 each acceptance test file the implementer changed.
-
-**FR-75.** Where a run has acceptance test files, the comment on the run's PR (FR-89) shall list
-each acceptance test file that fails, with its output.
 
 **FR-90.** The comments that the factory posts on a PR shall each name every reviewer that reviewed
 the work.

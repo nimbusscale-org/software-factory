@@ -1486,13 +1486,6 @@ the PR. Each one is weighed against this when its part of the factory is designe
 - Decided in: an interactive session on 2026-12-02 that followed PR #313.
 - Likely home: a decision (`AD`).
 
-**An acceptance test that still fails when the run opens its PR sends the issue to Needs
-attention. FR-105 already does this, and FR-75 lists the failing test files in the PR comment
-besides.**
-- Why: Joe: "Same for FR75, goes and needs attention."
-- Decided in: an interactive session on 2026-12-02 that followed PR #313.
-- Likely home: `FR`. FR-105 already holds it.
-
 **The implementer's decisions on open points stay in the PR's description (FR-20), and don't send
 the issue to Needs attention.**
 - Why unknown. Joe: "For FR20, I think that that continues to go to the PR description."

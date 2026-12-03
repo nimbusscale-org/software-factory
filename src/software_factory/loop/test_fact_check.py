@@ -6,8 +6,8 @@ from software_factory.loop.fact_check import apply_fact_check
 from software_factory.loop.messages import (
     EarlierOutcomes,
     ReviewedWork,
+    findings_message,
     reviewer_message,
-    round_message,
 )
 from software_factory.loop.review_list import add_entry, check_entry
 from software_factory.loop.rounds import findings_to_give
@@ -125,7 +125,7 @@ def test_implementer_gets_the_evidence_with_a_finding_the_fact_checker_marked() 
         result(settled("R1-1", "F3", "important"), open_ids=("R1-2",)),
     ).counted()
 
-    message = round_message(findings_to_give(checked), [])
+    message = findings_message(findings_to_give(checked))
 
     # FR-114.
     assert "### R1-1, an important finding" in message
@@ -143,7 +143,7 @@ def test_evidence_that_quotes_a_heading_stays_inside_its_finding() -> None:
         settled("R1-1", "F3", "important").model_copy(update={"evidence": evidence})
     )
 
-    message = round_message(findings_to_give(checked), [])
+    message = findings_message(findings_to_give(checked))
 
     # Bug: evidence that quoted a Markdown heading split its finding in the
     # implementer's message.

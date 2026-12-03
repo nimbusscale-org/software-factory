@@ -1,4 +1,3 @@
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -20,6 +19,7 @@ from software_factory.loop.conftest import (
     quality_reviewer_turn,
     services,
     start_run,
+    thinks_wrong,
 )
 from software_factory.loop.run import RunEndedError, RunRefusedError
 from software_factory.loop.test_run_refused import assert_refused_on_github
@@ -32,7 +32,6 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from software_factory.roles.fake_agent_sdk import RawMessage, RoleTurn
 
 PASSED_BEFORE = "## Acceptance test files that passed before the implementer started"
 CHANGED = (
@@ -44,20 +43,6 @@ CHANGED = (
 def author(author: Path) -> Path:
     push_files(author, {"Makefile": MAKEFILE_WITH_TEST})
     return author
-
-
-def thinks_wrong(turn: RoleTurn, wrong: JsonValue) -> RoleTurn:
-    """The implementer's turn, with `wrong` as an acceptance test it thinks is wrong."""
-
-    def play(cwd: Path) -> list[RawMessage]:
-        messages = turn.play(cwd)
-        for message in messages:
-            result = message.get("structured_output")
-            if isinstance(result, dict):
-                result["wrong_acceptance_tests"] = [wrong]
-        return messages
-
-    return replace(turn, play=play)
 
 
 def run_branch_commits(remote: Path) -> list[str]:
@@ -164,13 +149,13 @@ def test_implementers_changes_to_acceptance_test_files_are_put_back_and_listed(
     roles = ScriptedQuery(
         [
             implementer_turn(
-                {"TILES.md": "Tiles\n", "tests/needs_tiles.sh": "exit 0\n"},
+                {"TILES.md": "More tiles\n", "tests/needs_tiles.sh": "exit 0\n"},
                 "Add the tiles",
             ),
             quality_reviewer_turn([finding("important", "Too few tiles.")], seen),
             doc_reviewer_turn(),
             implementer_turn(
-                {"TILES.md": "More tiles\n", "tests/needs_more.sh": None},
+                {"TILES.md": "More tiles, and more\n", "tests/needs_more.sh": None},
                 "Add more tiles",
             ),
             quality_reviewer_turn([]),
@@ -261,7 +246,7 @@ def test_run_that_ends_without_a_pr_puts_back_the_acceptance_test_files(
     roles = ScriptedQuery(
         [
             implementer_turn(
-                {"TILES.md": "Tiles\n", "tests/needs_tiles.sh": "exit 0\n"},
+                {"TILES.md": "More tiles\n", "tests/needs_tiles.sh": "exit 0\n"},
                 "Add the tiles",
                 stopped="`make check` failed to run.",
             )

@@ -1,7 +1,8 @@
 import asyncio
 import shutil
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -26,7 +27,6 @@ from software_factory.roles.run import RoleRunner
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
-    from pathlib import Path
 
     from pydantic import JsonValue
 
@@ -40,6 +40,8 @@ RUN_BRANCH = "factory/issue-7-20261124-213000"
 IMPLEMENTER_SESSION = "implementer-session"
 FACTORY_VERSION = "0123456789ab"
 RUN_FOLDER = "20261124T213000Z-example-org-example-repo-7"
+# This repo's own factory plugin, so a run's doc check needs no SFE.
+FACTORY_PLUGIN = Path(__file__).parents[3] / "plugin"
 
 
 def fake_github() -> FakeGitHub:
@@ -85,6 +87,20 @@ def implementer_turn(
         ]
 
     return RoleTurn(IMPLEMENTER.name, turn)
+
+
+def thinks_wrong(turn: RoleTurn, wrong: JsonValue) -> RoleTurn:
+    """The implementer's turn, with `wrong` as an acceptance test it thinks is wrong."""
+
+    def play(cwd: Path) -> list[RawMessage]:
+        messages = turn.play(cwd)
+        for message in messages:
+            result = message.get("structured_output")
+            if isinstance(result, dict):
+                result["wrong_acceptance_tests"] = [wrong]
+        return messages
+
+    return replace(turn, play=play)
 
 
 def finding(mark: str, problem: str) -> JsonValue:
@@ -329,6 +345,7 @@ def services(
         factory_version=FACTORY_VERSION,
         run_folder_name=RUN_FOLDER,
         role_users=FAKE_ROLE_USERS,
+        factory_plugin=FACTORY_PLUGIN,
     )
 
 

@@ -109,7 +109,6 @@ def record(*findings: NumberedFinding) -> RunRecord:
         reviewers="the quality reviewer and the doc reviewer",
         passed_before=None,
         changed_acceptance_files=None,
-        failing=None,
     )
 
 
