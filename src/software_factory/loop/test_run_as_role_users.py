@@ -52,12 +52,12 @@ QUALITY_REVIEWER_USER = "quality-reviewer"
 DOC_REVIEWER_USER = "doc-reviewer"
 FACT_CHECKER_USER = "fact-checker"
 REVIEWER_USERS = {QUALITY_REVIEWER_USER, DOC_REVIEWER_USER}
-# The fact checker starts only when a reviewer reports a finding to check (FR-110),
-# which a reviewer on real Claude does in some runs and not others.
 ROLE_USERS = {
     IMPLEMENTER.prompt: IMPLEMENTER_USER,
     quality_reviewer(UNCOMMITTED_CHANGES).prompt: QUALITY_REVIEWER_USER,
     doc_reviewer(UNCOMMITTED_CHANGES).prompt: DOC_REVIEWER_USER,
+    # The fact checker starts only when a reviewer reports a finding to check
+    # (FR-110), which a reviewer on real Claude does in some runs and not others.
     fact_checker_prompt(): FACT_CHECKER_USER,
 }
 # The project setup writes the name of the user it ran as into this file.
