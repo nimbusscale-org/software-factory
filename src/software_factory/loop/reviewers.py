@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
     from software_factory.config import TurnCaps
     from software_factory.git.review_copy import ReviewDiff
-    from software_factory.github.pull_request import ReviewerFinding
+    from software_factory.github.review_findings import ReviewerFinding
     from software_factory.role_users import RoleUser, RoleUsers
     from software_factory.roles.definition import ResultModel
     from software_factory.roles.run import RoleRunner

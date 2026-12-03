@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from software_factory.evals.case import RoleName
-    from software_factory.github.pull_request import ReviewerFinding
+    from software_factory.github.review_findings import ReviewerFinding
     from software_factory.roles.definition import ResultModel
 
 

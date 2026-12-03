@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING
 
-from software_factory.github.pull_request import ReviewerFinding
+from software_factory.github.review_findings import ReviewerFinding
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 

@@ -3,7 +3,8 @@ from typing import TYPE_CHECKING
 
 from software_factory.git.review_copy import review_diff
 from software_factory.git.working_copy import commit, head, reading_repo
-from software_factory.github.pull_request import NumberedFinding, RunRecord
+from software_factory.github.pull_request import RunRecord
+from software_factory.github.review_findings import NumberedFinding
 from software_factory.loop.acceptance import (
     failing_on_work,
     passing_before_work,
@@ -14,7 +15,7 @@ from software_factory.loop.messages import (
     reviewer_message,
     round_message,
 )
-from software_factory.loop.review_list import add_review, review_entry
+from software_factory.loop.review_list import add_entry, review_entry
 from software_factory.loop.reviewers import ReviewContext, reviewer_names, run_reviewers
 from software_factory.roles.implementer import implementer
 
@@ -27,7 +28,8 @@ if TYPE_CHECKING:
     from software_factory.git.review_copy import ReviewDiff
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.github.issue import Issue
-    from software_factory.github.pull_request import FailingFile, Mark
+    from software_factory.github.pull_request import FailingFile
+    from software_factory.github.review_findings import Mark
     from software_factory.loop.acceptance import TakenTests
     from software_factory.loop.reviewers import Review
     from software_factory.role_users import RoleUsers
@@ -59,6 +61,9 @@ class Kept:
     """What a run keeps from its rounds, for the reviews after them and for its PR."""
 
     findings: list[NumberedFinding] = field(default_factory=list)
+    # Each finding the fact checker made a dropped candidate, which isn't in
+    # `findings` (FR-113).
+    fact_dropped: list[NumberedFinding] = field(default_factory=list)
     # From every one of the implementer's results (TD-5).
     declined: list[DeclinedFinding] = field(default_factory=list)
     # The IDs of the findings the workflow gave the implementer.
@@ -127,6 +132,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         last_result=outcome.result,
         declined=kept.declined,
         findings=kept.findings,
+        fact_dropped=kept.fact_dropped,
         given=frozenset(kept.given),
         reviewers=reviewer_names(),
         passed_before=passed_before,
@@ -189,7 +195,7 @@ def keep_reviews(
     findings = numbered(round_number, reviews)
     for review in reviews:
         own = [n for n in findings if n.finding.reviewer == review.reviewer]
-        add_review(
+        add_entry(
             review_list, review_entry(round_number, review.reviewer, review.result, own)
         )
     return findings

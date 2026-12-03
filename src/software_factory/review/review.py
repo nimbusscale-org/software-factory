@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from software_factory.git.pull_request_clone import PullRequestClone
     from software_factory.git.working_copy import Remote
     from software_factory.github.api import GraphQL, Repo
-    from software_factory.github.pull_request import NumberedFinding
+    from software_factory.github.review_findings import NumberedFinding
     from software_factory.review.pull_request import PullRequestToReview
     from software_factory.roles.run import RoleRunner
 
@@ -137,6 +137,7 @@ async def review_pull_request(
         + findings_comment(
             findings,
             {n.finding_id for n in given},
+            fact_dropped=(),
             author="the PR's author",
         )
         + f"\nReviewed by factory version `{services.factory_version}`."
