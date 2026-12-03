@@ -347,6 +347,9 @@ for shall say that the run branch isn't on GitHub, and why.
 *Why:* without the run branch on GitHub, the run's work may be lost, for the reason FR-34 gives.
 The owner needs to know that, rather than look for the branch.
 
+**FR-126.** When a run ends after the admission phase, the factory shall give whoever started the
+run the link to the run's PR, if the run opened one, and the reason, if a problem ended the run.
+
 **FR-88.** When an issue is closed, the factory shall delete each run branch of the issue's runs on
 GitHub.
 

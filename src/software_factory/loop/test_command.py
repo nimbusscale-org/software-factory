@@ -109,6 +109,7 @@ def test_command_says_why_a_run_ended(
     with pytest.raises(SystemExit) as exited:
         command.main()
 
+    # FR-122, FR-126.
     assert exited.value.code == message
 
 
@@ -120,6 +121,7 @@ def test_command_prints_the_pr(
 
     command.main()
 
+    # FR-126.
     assert capsys.readouterr().out == (
         "The run opened its PR: https://github.com/example-org/example-repo/pull/100\n"
     )
