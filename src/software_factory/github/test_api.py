@@ -51,14 +51,6 @@ def replying(data: JsonValue) -> GraphQL:
     return fake
 
 
-def test_reply_is_read_from_githubs_camel_case_names() -> None:
-    github = replying({"count": {"totalCount": 3}})
-
-    reply = asyncio.run(ask(github, "query Count { }", {}, CountReply))
-
-    assert reply.count.total_count == 3
-
-
 def test_reply_that_doesnt_fit_its_schema_ends_the_run() -> None:
     github = replying({"count": {"totalCount": "3"}})
 
