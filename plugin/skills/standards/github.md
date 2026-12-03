@@ -126,16 +126,24 @@ Interactive issue type and an interactive issue's two sections. Its Goal says wh
 work delivers, and can hold the plan and what's left out of it. Its Acceptance criteria say when
 the whole piece is done. No label marks a parent, since GitHub shows its sub-issues.
 
+A sub-issue is one piece of a larger change that was split up, such as one phase of a blueprint.
 An issue becomes a sub-issue when the owner asks for it. In a session, the agent can also suggest
-one, such as a task that hands a part of the session's work to the factory. It raises the idea
-with the owner, and makes the sub-issue once the owner agrees. When the issue that would be the
-parent isn't interactive, its issue type changes to Interactive.
+one, when it splits up work. It raises the idea with the owner, and makes the sub-issue once the
+owner agrees. When the issue that would be the parent isn't interactive, its issue type changes to
+Interactive.
+
+*Why:* breaking work down is done in a session with the owner.
 
 A sub-issue can be any kind of issue. Its body doesn't name its parent, such as with "Part of
 #123", since GitHub shows the parent.
 
-*Why:* breaking work down, and handing parts of it to the factory, are done in a session with the
-owner.
+A task issue that does the whole change an interactive issue settled isn't a sub-issue of it. Its
+Why ends with a sentence that names the interactive issue, such as "The decisions behind it were
+settled in #123." GitHub then shows the link on both issues.
+
+*Why:* a run's reviewers leave out work a sub-issue doesn't ask for, since other sub-issues may do
+it. A task that does the whole change gets the full check, since the factory's review is the check
+the owner relies on.
 
 ## An issue's size
 
