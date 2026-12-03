@@ -55,7 +55,7 @@ REVIEWER_USERS = {QUALITY_REVIEWER_USER, DOC_REVIEWER_USER}
 ROLE_USERS = {
     IMPLEMENTER.prompt: IMPLEMENTER_USER,
     quality_reviewer(UNCOMMITTED_CHANGES).prompt: QUALITY_REVIEWER_USER,
-    doc_reviewer(UNCOMMITTED_CHANGES).prompt: DOC_REVIEWER_USER,
+    doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False).prompt: DOC_REVIEWER_USER,
     # The fact checker starts only when a reviewer reports a finding to check
     # (FR-110), which a reviewer on real Claude does in some runs and not others.
     fact_checker_prompt(): FACT_CHECKER_USER,

@@ -47,6 +47,8 @@ class ReviewContext:
     diff: ReviewDiff
     turn_caps: TurnCaps
     role_users: RoleUsers
+    # Whether the issue of the reviewed work has a parent issue (TD-69).
+    has_parent_issue: bool
 
 
 @dataclass(frozen=True)
@@ -57,6 +59,7 @@ class ReviewerStart:
     path: Path
     user: RoleUser
     turn_caps: TurnCaps
+    has_parent_issue: bool
 
 
 @dataclass(frozen=True)
@@ -86,7 +89,8 @@ async def quality_review(start: ReviewerStart) -> Review:
 async def doc_review(start: ReviewerStart) -> Review:
     # No project setup in its review copy, since it runs none of the project's code.
     definition = replace(
-        doc_reviewer(UNCOMMITTED_CHANGES), turn_cap=start.turn_caps.doc_reviewer
+        doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=start.has_parent_issue),
+        turn_cap=start.turn_caps.doc_reviewer,
     )
     outcome = await start.runner.start(
         definition, start.message, start.path, start.user
@@ -168,5 +172,6 @@ async def review_in_copy(
                 path,
                 user,
                 review_context.turn_caps,
+                review_context.has_parent_issue,
             )
         )

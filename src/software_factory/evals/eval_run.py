@@ -80,7 +80,7 @@ def role_model(role: RoleRuns) -> str:
     """The model of the role that does the eval case's role runs."""
     definitions = (
         quality_reviewer(UNCOMMITTED_CHANGES),
-        doc_reviewer(UNCOMMITTED_CHANGES),
+        doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False),
         fact_checker((), fake_issue_tool(())),
     )
     [model] = [d.model for d in definitions if d.name == role.name]
@@ -104,6 +104,9 @@ async def run_role_run(
             repo.diff,
             factory_config().settings.turn_caps,
             services.role_users,
+            # An eval case's issue is given by its body alone, as a run's issue with
+            # no parent issue.
+            has_parent_issue=False,
         )
         role_run = await run_role(role, review_context, agent_list)
     judged = []

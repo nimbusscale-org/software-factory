@@ -124,6 +124,7 @@ def check(
         diff,
         factory_config().settings.turn_caps,
         FAKE_ROLE_USERS,
+        has_parent_issue=False,
     )
     return asyncio.run(
         run_fact_checker(
