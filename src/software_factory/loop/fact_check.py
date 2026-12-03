@@ -20,15 +20,13 @@ if TYPE_CHECKING:
     from software_factory.roles.workflow_tool import WorkflowTool
 
 
-OUTSIDE_FACT_LABEL = "V1"
-
-
-def to_fact_check(findings: Sequence[NumberedFinding]) -> list[NumberedFinding]:
-    """The findings to check that FR-110 has the fact checker check."""
+def findings_to_fact_check(
+    findings: Sequence[NumberedFinding],
+) -> list[NumberedFinding]:
+    """Meets FR-110. V1 is the review rubric's label for a finding that turns on a
+    fact outside the repo."""
     return [
-        n
-        for n in findings
-        if n.finding.label == OUTSIDE_FACT_LABEL and n.finding.mark == "to_check"
+        n for n in findings if n.finding.mark == "to_check" and n.finding.label == "V1"
     ]
 
 

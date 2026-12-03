@@ -13,8 +13,8 @@ from software_factory.loop.acceptance import (
 from software_factory.loop.fact_check import (
     CheckedFindings,
     apply_fact_check,
+    findings_to_fact_check,
     run_fact_checker,
-    to_fact_check,
 )
 from software_factory.loop.messages import (
     ReviewedWork,
@@ -260,7 +260,7 @@ async def check_facts(
     an earlier round. A fact it couldn't find out needs the owner, and a later round
     wouldn't change that.
     """
-    given = to_fact_check(findings)
+    given = findings_to_fact_check(findings)
     if not given:
         return CheckedFindings(findings=findings, dropped=[])
     result = await run_fact_checker(
