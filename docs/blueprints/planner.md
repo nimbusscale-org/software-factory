@@ -1,7 +1,7 @@
 ---
 status: active
 retired:
-issues: [337, 338, 339, 340, 341, 342, 343, 344]
+issues: [337, 338, 339, 340, 341, 342, 343, 344, 346, 347]
 ---
 
 # The planner and the plan reviewer
@@ -28,8 +28,9 @@ TD-30 and TD-31 in the functional and technical specs, T-SEC-12, and the change 
 
 Phases 1, 2 and 3 need nothing else, and can be built at the same time. Phases 4 and 5 each need
 phases 1 and 2: the roles' result schemas come from phase 1, and their tools include the issue tool
-from phase 2. They don't need each other. Phase 6 needs phases 4 and 5. Phase 7 needs phases 3 and
-6. Phase 8 needs phases 4 and 5, and can be built at the same time as phases 6 and 7.
+from phase 2. They don't need each other. Phase 6 needs phases 4 and 5. Phase 7 needs phases 1 and
+3, and can be built at the same time as phases 4, 5 and 6. Phase 8 needs phases 4 and 5. Phase 9
+needs phases 6 and 7. Phase 10 needs phase 7.
 
 ```mermaid
 flowchart LR
@@ -39,13 +40,17 @@ flowchart LR
     P2 --> P5
     P4 --> P6[6. The planning loop]
     P5 --> P6
-    P3[3. Admission checks a plan and its tests] --> P7[7. The planning phase in a run]
-    P6 --> P7
+    P1 --> P7[7. Building from a settled plan]
+    P3[3. Admission checks a plan and its tests] --> P7
     P4 --> P8[8. The core eval cases]
     P5 --> P8
+    P6 --> P9[9. The planning phase in a run]
+    P7 --> P9
+    P7 --> P10[10. The GitHub standards on an issue's plan]
 ```
 
-Nothing changes what a run does until phase 7. Phases 1 to 6 add code that only tests call.
+A run plans only once phase 9 is built. Until then, phase 7 lets a run build to a plan a session
+settled, and a run on an issue with no plan comment goes on as it does without a planning phase.
 
 ## Phase 1. Plan results and the plan comment
 
@@ -191,38 +196,19 @@ plan with the plan reviewer's reason. An aborted job raises, as in the implement
 Done when the function is in the code with tests for each way it ends, and
 `bash tools/check-code.sh` passes.
 
-## Phase 7. The planning phase in a run
+## Phase 7. Building from a settled plan
 
-The run calls phase 6's loop, and acts on how it ends.
+A run on an issue whose plan is settled skips the planning phase and builds to the plan.
 
-- **Starting it.** After admission, a run on an issue with no plan comment moves the issue to
-  Planning (FR-156) and runs the loop (FR-128). A run on an issue whose plan is settled skips it
-  (FR-129). Either way, the parent issue moves to In development if it's in Backlog or Ready
-  (FR-157).
-- **Ending it.** Questions end the run, with the questions as the reason in FR-14's comment
-  (FR-132, FR-133). An unsettled plan posts the plan comment and ends the run (FR-147, FR-150). A
-  plan too long for a comment ends the run (FR-153). The run branch is made when the implementation
-  phase starts (FR-87), so a run that ends here pushes none (FR-34).
-- **A settled plan.** Push the planner's test files to the acceptance branch, through the
-  workflow's access to GitHub (FR-149, AD-7). Post the plan comment (FR-150). Then start the
-  implementation phase (FR-129).
+- **Skipping planning.** After admission, a run on an issue whose plan is settled starts the
+  implementation phase (FR-129). A run on an issue with no plan comment goes on as it does now,
+  until phase 9.
 - **The implementer.** Its prompt gets the plan comment (TR-22), and says to follow the plan
   (FR-154). That includes making the plan's edits to the specs first, carried over to the specs as
   they stand, since main may have changed since the plan was settled.
-- **Findings to check from planning.** A finding to check from the doc reviewer's review of a plan
-  goes to the planner, and doesn't count for FR-29, FR-30 or FR-76, which are about the rounds.
-- **The run folder.** The run folder's list of reviews, or a list of its own, gets an entry for
-  each time the planner or the plan reviewer hands back a result (FR-155).
-- **The GitHub standards.** `plugin/skills/standards/github.md` gets a section on an issue's plan:
-  what the plan comment is, its two plan states, and how a session settles a plan. A session edits
-  the plan comment's first line to settled once the owner agrees to the plan, and deletes the plan
-  comment when the owner wants a new plan. An issue with the `factory` label leaves Ready while its
-  plan comment is changed, as "Updating an issue" says for its body. "An issue's acceptance tests"
-  says a run's planner can add test files to the branch, and leaves the owner's files as they are.
 
-Done when a run with fake roles goes from admission through planning to a PR, each way the planning
-phase ends has a test, and `bash tools/check-code.sh` passes. Then a real run on a small issue in
-the factory's own repo goes through the planning phase, and its plan comment is checked by hand.
+Done when a run with fake roles on an issue with a settled plan builds to it, and
+`bash tools/check-code.sh` passes.
 
 ## Phase 8. The core eval cases
 
@@ -260,3 +246,37 @@ grader for each. A new role gets such a case, so both are core. Their `issue` is
 
 Done when both eval cases load and `bash tools/check-code.sh` passes. A run can't make a real eval
 run, so the first real role run of each comes after this phase merges, once the owner approves it.
+
+## Phase 9. The planning phase in a run
+
+The run calls phase 6's loop on an issue with no plan comment, and acts on how it ends.
+
+- **Starting it.** After admission, a run on an issue with no plan comment moves the issue to
+  Planning (FR-156) and runs the loop (FR-128). Whether or not the run plans, the parent issue moves
+  to In development if it's in Backlog or Ready (FR-157).
+- **Ending it.** Questions end the run, with the questions as the reason in FR-14's comment
+  (FR-132, FR-133). An unsettled plan posts the plan comment and ends the run (FR-147, FR-150). A
+  plan too long for a comment ends the run (FR-153). The run branch is made when the implementation
+  phase starts (FR-87), so a run that ends here pushes none (FR-34).
+- **A settled plan.** Push the planner's test files to the acceptance branch, through the
+  workflow's access to GitHub (FR-149, AD-7). Post the plan comment (FR-150). Then start the
+  implementation phase, as phase 7 does for a plan settled before the run (FR-129).
+- **Findings to check from planning.** A finding to check from the doc reviewer's review of a plan
+  goes to the planner, and doesn't count for FR-29, FR-30 or FR-76, which are about the rounds.
+- **The run folder.** The run folder's list of reviews, or a list of its own, gets an entry for
+  each time the planner or the plan reviewer hands back a result (FR-155).
+
+Done when a run with fake roles goes from admission through planning to a PR, each way the planning
+phase ends has a test, and `bash tools/check-code.sh` passes. Then a real run on a small issue in
+the factory's own repo goes through the planning phase, and its plan comment is checked by hand.
+
+## Phase 10. The GitHub standards on an issue's plan
+
+`plugin/skills/standards/github.md` gets a section on an issue's plan: what the plan comment is,
+its two plan states, and how a session settles a plan. A session edits the plan comment's first
+line to settled once the owner agrees to the plan, and deletes the plan comment when the owner
+wants a new plan. An issue with the `factory` label leaves Ready while its plan comment is changed,
+as "Updating an issue" says for its body. "An issue's acceptance tests" says a run's planner can
+add test files to the branch, and leaves the owner's files as they are.
+
+Done when `github.md` says these, and the doc check script finds nothing from the change.
