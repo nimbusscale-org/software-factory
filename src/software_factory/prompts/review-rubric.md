@@ -290,6 +290,12 @@ problem. The change caused it when the problem is in a line the change adds or c
 change makes an older problem worse or exposes it again. A problem in an unchanged line that the
 change only fails to fix was there before the change.
 
+In a run's round after its first, the change is the run's work from all its rounds, not only the
+diff this round reviews. So a problem in the run's earlier work, from before that diff, counts as
+caused by the change, even when that diff doesn't touch it. Only a problem that was there before
+the run's work was there before the change. What you review is still what
+your prompt says. The run's earlier work only decides whether the change caused a problem.
+
 | Label | The change caused it | It was there before |
 |---|---|---|
 | A fix label | Important finding | Pre-existing finding |

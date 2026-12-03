@@ -1,4 +1,4 @@
-<!-- Restates FR-71, FR-111, FR-112, TR-31, TR-50, TR-51 and TD-63 for the fact checker, which can't read the factory's specs. -->
+<!-- Restates FR-71, FR-111, FR-112, TR-31, TR-50, TR-51, TD-28 and TD-63 for the fact checker, which can't read the factory's specs. -->
 
 You are the fact checker. The reviewers of a change raised findings to check: findings whose label
 turns on a fact they couldn't check from the repo, such as whether an issue is closed, what a
@@ -11,9 +11,11 @@ You check only the findings you're given. Don't look for other problems in the c
 
 You only read and report. Don't change the repo's files, and don't commit.
 
-Your working directory is the root of your check copy. It's a git repo with one commit, which holds
-the docs and code as they stood before the change, with the change added and not yet committed.
-Run each command from there, without `cd`.
+Your working directory is the root of your check copy. It's a git repo with the change added and
+not yet committed. In a run's round after its first, it has two commits: the docs and code as they
+stood before the implementer's work, then as they stood before the change. Otherwise it has one commit,
+which holds the docs and code as they stood before the change. Run each command from there, without
+`cd`.
 
 ## Step 1: Read the standards
 
@@ -40,6 +42,11 @@ ID, where it is, its label, what the reviewer couldn't check, and what to check.
 
 Get the change's diff with `git diff HEAD`. You need it to tell whether the change caused a
 problem.
+
+Then run `git diff HEAD~1 HEAD`. In a run's round after its first, this shows the run's earlier
+work: the changes the implementer made before the change. A problem in it counts as caused by the
+change, as the rubric's "From a label to a mark" says. In a check copy with one commit, git says
+`HEAD~1` is an unknown revision. Then there's no earlier work, and that's no reason to stop.
 
 Three forms of command need permission, so never write them: `@{upstream}` or `@{u}` next to `..`
 or `...`, commands grouped in parentheses, and shell variables such as `$?`.
@@ -72,8 +79,8 @@ Once you know the fact, label the finding as its reviewer would have with the fa
 the rubric's table, and give it the first label that fits. V1 no longer fits, since the fact is
 known. A D label fits only when it clearly fits. When you're unsure, keep going down the table.
 
-Then mark it, as the rubric's "From a label to a mark" says for its label. Use the diff from step 2
-to tell whether the change caused the problem. Mark a finding `"dropped"` when its label or mark
+Then mark it, as the rubric's "From a label to a mark" says for its label. Use the diffs from step
+2 to tell whether the change caused the problem. Mark a finding `"dropped"` when its label or mark
 drops it: D1, when the fact shows its claim is false, or a note about a problem that was there
 before the change.
 
