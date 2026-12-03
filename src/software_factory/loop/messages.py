@@ -128,8 +128,9 @@ def checks_text(work: ReviewedWork) -> str:
         " spec ID the docs and code cite exists.\n\n"
         "Don't raise a candidate these checks settle, and don't spend turns checking"
         " one, such as a test that fails or a spec ID that doesn't exist. A type"
-        " error or an import that fails is settled when `make check` runs a type"
-        " checker, or a test that imports the code. The checks settle only what they"
+        " error is settled when `make check` runs a type checker. An import that"
+        " fails is settled when `make check` runs a test that imports the code. The"
+        " checks settle only what they"
         " run. A case no test covers isn't settled, and neither is a `SIGNAL` line"
         " of the doc check, which is only worth a look."
     )
