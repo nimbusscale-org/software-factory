@@ -339,8 +339,8 @@ step as failing, whether or not the implementer thinks a test in it is wrong (FR
 *Why:* otherwise the implementer could call any test it finds hard wrong, and get past the check
 step.
 
-**FR-164.** When the doc check script runs in the check step, the factory shall count each broken
-rule it reports as a failure, and not a thing it reports as only worth a look.
+**FR-164.** When the doc check script runs in the check step, the factory shall count the check step
+as failing on each broken rule the script reports, and on nothing it reports as only worth a look.
 
 **FR-161.** When the check step fails on one of the implementer's results, the factory shall give
 the implementer what failed, with its output and none of a round's findings, as a try outside the
@@ -350,8 +350,8 @@ to a round's findings.
 **FR-162.** When the check step still fails after the last try that FR-161 gives the implementer,
 the factory shall end the run, with what failed and its output as the reason.
 
-**FR-8.** When the implementer's result for the work the issue asks for passes the check step, the
-factory shall start the run's first round.
+**FR-8.** When the implementer's result for the work the issue asks for, or a try that FR-161 gives
+it after that result, passes the check step, the factory shall start the run's first round.
 
 **FR-61.** The factory shall have each reviewer review the run's work in every round.
 
@@ -543,8 +543,8 @@ out of its status and back, and a branch deleted on that could still be needed.
 
 ## F-SEC-5. The PR
 
-**FR-15.** While the implementer's last result passes the check step, when a run's last round ends,
-the factory shall open a PR for the run's work.
+**FR-15.** When a run's last round has ended and the implementer's last result has passed the check
+step, the factory shall open a PR for the run's work.
 
 *Scenario:* Given a run with 2 rounds, where each review reports an important finding, when the
 implementation phase starts, then the implementer does the work, the reviewers review it, the

@@ -10,8 +10,8 @@ from software_factory.loop.conftest import (
     quality_reviewer_turn,
     services,
     start_run,
+    thinks_wrong,
 )
-from software_factory.loop.test_run_acceptance_needs_owner import thinks_wrong
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
 from software_factory.roles.implementer import IMPLEMENTER
 

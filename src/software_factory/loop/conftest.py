@@ -1,6 +1,6 @@
 import asyncio
 import shutil
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -87,6 +87,20 @@ def implementer_turn(
         ]
 
     return RoleTurn(IMPLEMENTER.name, turn)
+
+
+def thinks_wrong(turn: RoleTurn, wrong: JsonValue) -> RoleTurn:
+    """The implementer's turn, with `wrong` as an acceptance test it thinks is wrong."""
+
+    def play(cwd: Path) -> list[RawMessage]:
+        messages = turn.play(cwd)
+        for message in messages:
+            result = message.get("structured_output")
+            if isinstance(result, dict):
+                result["wrong_acceptance_tests"] = [wrong]
+        return messages
+
+    return replace(turn, play=play)
 
 
 def finding(mark: str, problem: str) -> JsonValue:
