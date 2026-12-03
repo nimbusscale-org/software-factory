@@ -1,5 +1,5 @@
 """The check step that FR-162 calls for, and what it tells the implementer and the
-owner when it fails."""
+owner when it fails. Also the doc check the admission phase runs."""
 
 import tempfile
 from dataclasses import dataclass
@@ -7,8 +7,10 @@ from typing import TYPE_CHECKING
 
 from software_factory.git.working_copy import changed_files, in_copy
 from software_factory.loop.contract import (
+    LISTED_FILES,
     OUTPUT_LINES,
     TIME_LIMIT_SECONDS,
+    ContractError,
     TargetResult,
     end_of,
     listed,
@@ -128,20 +130,67 @@ async def doc_check_failure(
 ) -> str | None:
     """How the doc check failed on the last commit, or None when it passed.
 
-    It runs against the commit the run branch started from, which is on the branch
-    the run's PR merges into. A RULE line fails it, and so does a run of the script
-    that fails.
+    A RULE line fails it, and so does a run of the script that fails.
     """
-    script = factory_plugin.joinpath(*DOC_CHECK_SCRIPT)
-    command = ("python3", str(script), "docs", working_copy.start)
-    ran = await run_script(command, working_copy)
+    ran = await run_doc_check(working_copy, factory_plugin)
     if ran.exit_code != 0:
-        return how_it_failed(TargetResult(ran.exit_code, ran.errors_end), [])
-    rules = [line for line in ran.lines if line.startswith(RULE)]
+        return script_failure(ran)
+    rules = rule_lines(ran)
     if not rules:
         return None
+    return broken_rules(rules, OUTPUT_LINES)
+
+
+async def check_default_branch_docs(
+    working_copy: WorkingCopy, factory_plugin: Path
+) -> None:
+    """Meets FR-360-1. Call it before the run changes the working copy, since it
+    checks the docs in the copy as they stand.
+
+    Raises ContractError when the doc check fails on the commit the run starts from.
+    """
+    ran = await run_doc_check(working_copy, factory_plugin)
+    if ran.exit_code != 0:
+        # The project's docs may be fine, so the reason doesn't ask the owner to fix
+        # them.
+        message = (
+            "The doc check script failed on the project's default branch, so the"
+            " factory couldn't check its docs, and refuses the run."
+            f" {script_failure(ran)}"
+        )
+        raise ContractError(message)
+    rules = rule_lines(ran)
+    if not rules:
+        return
+    message = (
+        "The doc check failed on the project's default branch, so the factory refuses"
+        " runs on the project until it's fixed there. Fix the default branch, then"
+        # Meets FR-360-2.
+        f" start the run again. {broken_rules(rules, LISTED_FILES)}"
+    )
+    raise ContractError(message)
+
+
+async def run_doc_check(working_copy: WorkingCopy, factory_plugin: Path) -> ScriptRun:
+    """Runs the doc check script against the commit the run branch started from, which
+    is on the branch the run's PR merges into."""
+    script = factory_plugin.joinpath(*DOC_CHECK_SCRIPT)
+    command = ("python3", str(script), "docs", working_copy.start)
+    return await run_script(command, working_copy)
+
+
+def script_failure(ran: ScriptRun) -> str:
+    return how_it_failed(TargetResult(ran.exit_code, ran.errors_end), [])
+
+
+def rule_lines(ran: ScriptRun) -> list[str]:
+    return [line for line in ran.lines if line.startswith(RULE)]
+
+
+def broken_rules(rules: Sequence[str], most_lines: int) -> str:
+    """The RULE lines as a reason's text, showing at most `most_lines` of them."""
     intro = "It printed these RULE lines, each a broken rule:"
-    return intro + fenced(rules, "RULE lines")
+    return intro + fenced(rules, "RULE lines", most_lines)
 
 
 async def failed_test_check(
@@ -191,11 +240,11 @@ async def run_script(command: Sequence[str], working_copy: WorkingCopy) -> Scrip
         return ScriptRun(code, lines, end_of(errors))
 
 
-def fenced(lines: Sequence[str], what: str) -> str:
-    """The first lines of a script's output, as a code block that follows a reason.
-    `what` names the lines, for the count of the ones left out."""
-    shown = "\n".join(lines[:OUTPUT_LINES])
-    more = len(lines) - OUTPUT_LINES
+def fenced(lines: Sequence[str], what: str, most_lines: int = OUTPUT_LINES) -> str:
+    """The first `most_lines` lines of a script's output, as a code block that follows
+    a reason. `what` names the lines, for the count of the ones left out."""
+    shown = "\n".join(lines[:most_lines])
+    more = len(lines) - most_lines
     if more > 0:
         shown += f"\n... and {more} more {what}"
     # A fence longer than any run of backticks in the lines, so none of them ends the
