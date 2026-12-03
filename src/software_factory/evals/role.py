@@ -106,7 +106,10 @@ def reviewer_message_for(role: RoleRuns, work: ReviewedWork) -> str:
         declined_ids={e.numbered.finding_id for e in earlier if e.status == "declined"},
         dropped_ids=(),
     )
-    return reviewer_message(work, [e.numbered for e in earlier], outcomes)
+    # An eval runs no check step on its case's repo.
+    return reviewer_message(
+        work, [e.numbered for e in earlier], outcomes, checks_passed=False
+    )
 
 
 def last_entry(agent_list: Path) -> AgentListEntry | None:

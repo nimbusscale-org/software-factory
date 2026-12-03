@@ -180,7 +180,10 @@ def test_reviewers_later_rounds_get_no_evidence() -> None:
     checked = counted_after(settled("R1-1", "F3", "important"))
 
     message = reviewer_message(
-        ReviewedWork("Tiles."), checked, EarlierOutcomes({"R1-1"}, (), ())
+        ReviewedWork("Tiles."),
+        checked,
+        EarlierOutcomes({"R1-1"}, (), ()),
+        checks_passed=True,
     )
 
     # TR-21: the evidence can quote a source a reviewer has no access to.
