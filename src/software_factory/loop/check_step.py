@@ -27,6 +27,10 @@ if TYPE_CHECKING:
     from software_factory.loop.acceptance import TakenTests
 
 DOC_CHECK_SCRIPT = ("skills", "standards", "check_docs.py")
+TEST_CHECK_SCRIPT = ("skills", "standards", "check_tests.py")
+# The exit code of the test check when it flags a test. Any other exit code but 0 means
+# the script itself failed to run.
+FLAGGED = 1
 # The start of each line the doc check prints for a broken rule. Only these lines fail
 # the check step (FR-166).
 RULE = "RULE "
@@ -66,6 +70,9 @@ async def check_step(
     how = await doc_check_failure(working_copy, factory_plugin)
     if how is not None:
         failures.append(CheckFailure("The doc check", how))
+    how = await failed_test_check(working_copy, factory_plugin)
+    if how is not None:
+        failures.append(CheckFailure("The test check", how))
     return failures
 
 
@@ -127,29 +134,70 @@ async def doc_check_failure(
     """
     script = factory_plugin.joinpath(*DOC_CHECK_SCRIPT)
     command = ("python3", str(script), "docs", working_copy.start)
+    ran = await run_script(command, working_copy)
+    if ran.exit_code != 0:
+        return how_it_failed(TargetResult(ran.exit_code, ran.errors_end), [])
+    rules = [line for line in ran.lines if line.startswith(RULE)]
+    if not rules:
+        return None
+    intro = "It printed these RULE lines, each a broken rule:"
+    return intro + fenced(rules, "RULE lines")
+
+
+async def failed_test_check(
+    working_copy: WorkingCopy, factory_plugin: Path
+) -> str | None:
+    """How the test check failed on the last commit, or None when it passed.
+
+    A test it flags fails it (FR-167), and so does a run of the script that fails.
+    """
+    script = factory_plugin.joinpath(*TEST_CHECK_SCRIPT)
+    ran = await run_script(("python3", str(script)), working_copy)
+    if ran.exit_code == 0:
+        return None
+    if ran.exit_code != FLAGGED or not ran.lines:
+        return how_it_failed(TargetResult(ran.exit_code, ran.errors_end), [])
+    intro = (
+        "It printed these tests, each with its file and line. None of them has a"
+        " comment in its body that names the rule it checks, a spec ID or a bug,"
+        " as `tests.md` in the factory standards says:"
+    )
+    return intro + fenced(ran.lines, "tests")
+
+
+@dataclass(frozen=True)
+class ScriptRun:
+    # None when it ran past its time limit.
+    exit_code: int | None
+    lines: list[str]
+    # The end of what it wrote to stderr, as a code block that follows a reason.
+    errors_end: str
+
+
+async def run_script(command: Sequence[str], working_copy: WorkingCopy) -> ScriptRun:
+    """Runs one of the factory plugin's scripts in the working copy, as its user."""
     folder = working_copy_folder(working_copy)
     with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
         process = await start_in_folder(
             command, folder, (output, errors), TIME_LIMIT_SECONDS
         )
         code = await wait_for(process, TIME_LIMIT_SECONDS)
-        if code != 0:
-            return how_it_failed(TargetResult(code, end_of(errors)), [])
         output.seek(0)
         lines = output.read().decode(errors="replace").splitlines()
-    rules = [line for line in lines if line.startswith(RULE)]
-    if not rules:
-        return None
-    shown = "\n".join(rules[:OUTPUT_LINES])
-    more = len(rules) - OUTPUT_LINES
+        return ScriptRun(code, lines, end_of(errors))
+
+
+def fenced(lines: Sequence[str], what: str) -> str:
+    """The first lines of a script's output, as a code block that follows a reason.
+    `what` names the lines, for the count of the ones left out."""
+    shown = "\n".join(lines[:OUTPUT_LINES])
+    more = len(lines) - OUTPUT_LINES
     if more > 0:
-        shown += f"\n... and {more} more RULE lines"
+        shown += f"\n... and {more} more {what}"
     # A fence longer than any run of backticks in the lines, so none of them ends the
     # block.
     fence = "`" * max(3, longest_run(shown, "`") + 1)
-    return (
-        f"It printed these RULE lines, each a broken rule:\n\n{fence}\n{shown}\n{fence}"
-    )
+    return f"\n\n{fence}\n{shown}\n{fence}"
 
 
 def failures_text(failures: Sequence[CheckFailure]) -> str:

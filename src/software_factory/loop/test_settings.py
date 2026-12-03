@@ -1,4 +1,4 @@
-from software_factory.config import CheckDocs, Settings, TurnCaps
+from software_factory.config import CheckDocs, CheckTests, Settings, TurnCaps
 from software_factory.loop.settings import run_settings
 
 DEFAULTS = Settings(
@@ -7,6 +7,7 @@ DEFAULTS = Settings(
         implementer=100, quality_reviewer=100, doc_reviewer=100, fact_checker=100
     ),
     check_docs=CheckDocs(ignore=[]),
+    check_tests=CheckTests(ignore=[]),
 )
 
 
@@ -25,6 +26,7 @@ def test_setting_the_project_leaves_out_keeps_its_default() -> None:
             implementer=40, quality_reviewer=100, doc_reviewer=100, fact_checker=100
         ),
         check_docs=CheckDocs(ignore=[]),
+        check_tests=CheckTests(ignore=[]),
     )
 
 

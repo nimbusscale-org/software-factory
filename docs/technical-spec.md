@@ -193,6 +193,10 @@ test without running it. When pytest is given one file and a marker leaves out e
 pytest finds no test to run and fails. So an acceptance test file of such tests would fail for the
 whole run.
 
+**CS-13.** The factory's own `[check_tests] ignore` setting matches only the eval cases' files.
+
+*Why:* otherwise someone could set the list to skip the factory's own tests.
+
 ## T-SEC-4. A run's rounds and roles
 
 **TR-1.** The workflow shall act on a role's result only after checking it against that role's
@@ -810,3 +814,16 @@ was worded, whether it held, and each judge's verdict and reason. This meets TR-
 
 *Why:* with what the judges read kept, a new or reworded grader can be tried on earlier records by
 running only the judges. The grader's wording keeps the summary readable after a grader changes.
+
+## T-SEC-13. The factory plugin's scripts
+
+**TR-62.** The test check script shall flag each test whose body has no rule comment, in each file
+that the project's `[check_tests] ignore` setting doesn't match. A test is a function named
+`test_...` in a Python file named `test_*.py` or `*_test.py`, or an `it(...)` or `test(...)` call
+in a TypeScript file named `*.test.ts`, `*.test.tsx`, `*.spec.ts` or `*.spec.tsx`. A rule comment
+is a comment, starting with `#` in Python or `//` in TypeScript, that names the ID of a spec item
+or a spec section, or starts with `Bug:`.
+
+*Accepted gap:* the script doesn't check where a rule comment sits in the test, or whether the rule
+it names is the one the asserts check. Only a reader of the test can judge those, so the reviewers
+check them.

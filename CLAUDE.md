@@ -10,6 +10,7 @@
 | Blueprints | `docs/blueprints/` |
 | Factory overview, as built (rebuild with `/factory-overview`) | `docs/factory-overview.html` |
 | Doc check script | `plugin/skills/standards/check_docs.py` |
+| Test check script | `plugin/skills/standards/check_tests.py` |
 | Code check script | `tools/check-code.sh` |
 | GitHub standards | `plugin/skills/standards/github.md` |
 | Review rubric | `src/software_factory/prompts/review-rubric.md` |

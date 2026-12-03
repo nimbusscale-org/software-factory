@@ -73,6 +73,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Run folder.** The folder that holds what the factory keeps from one run, or from one use of the
   review command.
 - **Session.** One agent's conversation, with the context it has built up.
+- **Test check script.** The factory's script that finds each of a project's tests that doesn't
+  name the rule it checks, as the factory standards ask.
 - **Transcript.** The record of what an agent was told, each step it took with what came back, and
   what it wrote.
 - **Turn cap.** The most turns an agent may take.
@@ -328,7 +330,8 @@ turn caps.
 
 **FR-162.** When the implementer hands back a result, the factory shall run the check step on the
 result before any review of it and before the run's PR opens: the project checks, each acceptance
-test file on its own, and the doc check script against the branch the run's PR merges into.
+test file on its own, the doc check script against the branch the run's PR merges into, and the
+test check script.
 
 *Why:* otherwise work that fails a check costs a whole round of reviews before the implementer
 hears of the failure. After the last round, the step finds anything in the work that doesn't pass,
@@ -342,6 +345,9 @@ step.
 
 **FR-166.** When the doc check script runs in the check step, the factory shall count the check step
 as failing on each broken rule the script reports, and on nothing it reports as only worth a look.
+
+**FR-167.** When the test check script runs in the check step, the factory shall count the check
+step as failing on each test the script flags.
 
 **FR-163.** When the check step fails on one of the implementer's results, the factory shall give
 the implementer what failed, with its output and none of a round's findings, as a try outside the

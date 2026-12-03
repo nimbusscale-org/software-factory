@@ -848,8 +848,8 @@ def copies(repo: Repo) -> list[str]:
 # --- Running it ---------------------------------------------------------------------
 
 
-def ignore_list() -> list[str]:
-    """The patterns in `[check_docs] ignore` in the project's settings file."""
+def ignore_list(table_name: str) -> list[str]:
+    """The patterns in `[<table_name>] ignore` in the project's settings file."""
     if not os.path.isfile(SETTINGS_FILE):
         return []
     # Imported here, since Python 3.10 has no tomllib, and a project with no settings
@@ -868,10 +868,10 @@ def ignore_list() -> list[str]:
     except tomllib.TOMLDecodeError as error:
         message = f"{SETTINGS_FILE} isn't valid TOML: {error}"
         raise CheckError(message) from error
-    table = settings.get("check_docs", {})
+    table = settings.get(table_name, {})
     patterns = table.get("ignore", []) if isinstance(table, dict) else None
     if not isinstance(patterns, list) or not all(isinstance(p, str) for p in patterns):
-        message = f"[check_docs] ignore in {SETTINGS_FILE} isn't a list of strings"
+        message = f"[{table_name}] ignore in {SETTINGS_FILE} isn't a list of strings"
         raise CheckError(message)
     return [p for p in patterns if p]
 
@@ -881,7 +881,7 @@ def check(docs_dir: str, base_branch: str, *, all_uncited: bool) -> list[str]:
     if realpath(top) != realpath(os.getcwd()):
         message = "check_docs.py runs from the repo root"
         raise CheckError(message)
-    repo = Repo(docs_dir.rstrip("/") or "/", base_branch, ignore_list())
+    repo = Repo(docs_dir.rstrip("/") or "/", base_branch, ignore_list("check_docs"))
     out = history(repo)
     out += comment_history(repo)
     out += references(repo, all_uncited=all_uncited)

@@ -86,3 +86,7 @@ fact_checker = 100
 # The paths the doc check script leaves out, written like a .gitignore.
 [settings.check_docs]
 ignore = []
+
+# The paths the test check script leaves out, written like a .gitignore.
+[settings.check_tests]
+ignore = []

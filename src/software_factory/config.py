@@ -57,6 +57,10 @@ class CheckDocs(ConfigModel):
     ignore: list[str]
 
 
+class CheckTests(ConfigModel):
+    ignore: list[str]
+
+
 class Settings(ConfigModel):
     """The settings a run and the review command use. A project can set each one in its
     settings file."""
@@ -64,10 +68,11 @@ class Settings(ConfigModel):
     # Meets FR-26 and FR-94.
     rounds: int = Field(ge=1)
     turn_caps: TurnCaps
-    # The doc check script reads it from the settings file itself. It's here so the
-    # factory checks it, and doesn't treat it as a setting that isn't valid (TR-14,
-    # FR-26, FR-94).
+    # The doc check script and the test check script read these from the settings file
+    # themselves. They're here so the factory checks them, and doesn't treat them as
+    # settings that aren't valid (TR-14, FR-26, FR-94).
     check_docs: CheckDocs
+    check_tests: CheckTests
 
 
 class FactoryConfig(ConfigModel):
