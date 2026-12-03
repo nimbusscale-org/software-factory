@@ -51,8 +51,8 @@ def run_settings(settings_file: str | None, command_rounds: int | None) -> Setti
 
     `settings_file` is the text of the project's settings file, or None when the
     project has none. `command_rounds` is the number of rounds the command sets, or
-    None when it sets none (FR-32). The caller checks it with check_command_settings
-    first.
+    None when it sets none (FR-32). This doesn't check `command_rounds`, so check it
+    with check_command_settings first.
     """
     settings = project_settings(settings_file)
     if command_rounds is None:
