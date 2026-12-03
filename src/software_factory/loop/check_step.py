@@ -149,18 +149,18 @@ async def doc_check_failure(
 async def check_default_branch_docs(
     working_copy: WorkingCopy, factory_plugin: Path
 ) -> None:
-    """Meets FR-360-1, before the run makes any change.
+    """Meets FR-360-1. Call it before the run changes the working copy, since it
+    checks the docs in the copy as they stand.
 
     Raises ContractError when the doc check fails on the commit the run starts from.
     """
-    # Each RULE line names a file, so the reason shows as many RULE lines as it may
-    # name files (FR-122).
+    # Meets FR-360-2.
     how = await doc_check_failure(working_copy, factory_plugin, LISTED_FILES)
     if how is None:
         return
     message = (
-        "The doc check failed on the project's default branch, so it would fail on"
-        " every result of the run, whatever its work. Fix the default branch, then"
+        "The doc check failed on the project's default branch, so the factory refuses"
+        " runs on the project until it's fixed there. Fix the default branch, then"
         f" start the run again. {how}"
     )
     raise ContractError(message)

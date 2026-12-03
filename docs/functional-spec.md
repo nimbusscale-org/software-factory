@@ -103,7 +103,12 @@ nothing it reports as only worth a look.
 
 *Why:* the check step runs the doc check script against the same branch, and fails on each broken
 rule it reports and on nothing else (FR-162, FR-166). So a broken rule already there would fail
-every result of the run, and the run would end without a PR after doing all its work.
+each result of the run that doesn't fix it, and such a run would end without a PR after doing all
+its work.
+
+**FR-360-2.** When the factory refuses a run under FR-360-1, the reason that FR-122 calls for shall
+give each broken rule the doc check script reported, up to the set number of files that FR-122
+names, with how many more there are.
 
 **FR-79.** When the project setup or the project checks that the factory runs go past the
 factory's time limit for them, the factory shall count them as failed.

@@ -56,7 +56,7 @@ def test_refusal_for_broken_rules_gives_10_of_them_and_how_many_more(
     with pytest.raises(RunRefusedError) as refused:
         start_run(services(fake_github(), ScriptedQuery([]), remote, tmp_path / "home"))
 
-    # FR-360-1, FR-122.
+    # FR-360-2.
     reason = str(refused.value)
     assert reason.count("\nRULE ") == 10
     assert "... and 2 more RULE lines" in reason
