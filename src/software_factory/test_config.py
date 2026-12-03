@@ -6,7 +6,12 @@ from software_factory.config import FactoryConfig, StatusKey
 STATUS = {"name": "In review", "color": "BLUE", "description": "Ready."}
 SETTINGS = {
     "rounds": 3,
-    "turn_caps": {"implementer": 100, "quality_reviewer": 100, "doc_reviewer": 100},
+    "turn_caps": {
+        "implementer": 100,
+        "quality_reviewer": 100,
+        "doc_reviewer": 100,
+        "fact_checker": 100,
+    },
     "check_docs": {"ignore": []},
 }
 

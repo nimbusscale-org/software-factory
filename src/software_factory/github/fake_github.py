@@ -18,6 +18,10 @@ if TYPE_CHECKING:
 
 REPO = Repo(owner="example-org", name="example-repo")
 
+COMMENT_AUTHOR = "example-owner"
+
+COMMENT_PAGE_SIZE = 100
+
 type Handler = Callable[[Mapping[str, JsonValue]], JsonValue]
 
 
@@ -26,6 +30,9 @@ class FakeIssue:
     number: int
     title: str
     body: str
+    state: str = "OPEN"
+    # The number of its parent issue, or None when it has none.
+    parent: int | None = None
 
     @property
     def id(self) -> str:
@@ -102,6 +109,8 @@ class FakeGitHub:
             return {"data": {"unexpected": True}}
         handlers: dict[str, Handler] = {
             "ReadIssue": self.read_issue,
+            "ReadIssueDetails": self.read_issue_details,
+            "ReadIssueComments": self.read_issue_comments,
             "AddComment": self.add_comment,
             "ReadBoard": self.read_board,
             "AddItem": self.add_item,
@@ -130,6 +139,45 @@ class FakeGitHub:
             "body": issue.body,
         }
         return {"repository": {"issue": node}}
+
+    def read_issue_details(self, variables: Mapping[str, JsonValue]) -> JsonValue:
+        issue = self.issue_or_error(integer(variables, "number"))
+        parent = None if issue.parent is None else self.issue(issue.parent)
+        sub_issues = [i for i in self.issues if i.parent == issue.number]
+        node: dict[str, JsonValue] = {
+            "number": issue.number,
+            "title": issue.title,
+            "body": issue.body,
+            "state": issue.state,
+            "comments": self.comment_page(issue, start=0),
+            "parent": None if parent is None else issue_link(parent),
+            "subIssues": {"nodes": [issue_link(i) for i in sub_issues]},
+        }
+        return {"repository": {"issue": node}}
+
+    def read_issue_comments(self, variables: Mapping[str, JsonValue]) -> JsonValue:
+        issue = self.issue_or_error(integer(variables, "number"))
+        page = self.comment_page(issue, start=int(text(variables, "after")))
+        return {"repository": {"issue": {"comments": page}}}
+
+    def issue_or_error(self, number: int) -> FakeIssue:
+        issue = next((i for i in self.issues if i.number == number), None)
+        if issue is None:
+            raise no_such_issue(number)
+        return issue
+
+    def comment_page(self, issue: FakeIssue, start: int) -> JsonValue:
+        bodies = self.comments.get(issue.id, [])
+        end = start + COMMENT_PAGE_SIZE
+        comments: list[JsonValue] = [
+            {"author": {"login": COMMENT_AUTHOR}, "body": body}
+            for body in bodies[start:end]
+        ]
+        page_info: dict[str, JsonValue] = {
+            "hasNextPage": end < len(bodies),
+            "endCursor": str(end) if comments else None,
+        }
+        return {"pageInfo": page_info, "nodes": comments}
 
     def add_comment(self, variables: Mapping[str, JsonValue]) -> JsonValue:
         subject_comments = self.comments.setdefault(text(variables, "subjectId"), [])
@@ -206,6 +254,27 @@ class FakeGitHub:
             "closingIssuesReferences": {"totalCount": len(closing), "nodes": nodes},
         }
         return {"repository": {"pullRequest": node}}
+
+
+def no_such_issue(number: int) -> GitHubError:
+    """The error `gh_graphql` raises when the repo has no issue `number`, with GitHub's
+    reply."""
+    error = f"Could not resolve to an Issue with the number of {number}."
+    errors: list[JsonValue] = [
+        {"type": "NOT_FOUND", "path": ["repository", "issue"], "message": error}
+    ]
+    reply: JsonValue = {"data": {"repository": {"issue": None}}, "errors": errors}
+    message = f"A request to GitHub failed: gh: {error}"
+    return GitHubError(message, reply)
+
+
+def issue_link(issue: FakeIssue) -> JsonValue:
+    return {
+        "number": issue.number,
+        "title": issue.title,
+        "state": issue.state,
+        "repository": {"nameWithOwner": str(REPO)},
+    }
 
 
 def json_options(board: FakeBoard) -> list[JsonValue]:

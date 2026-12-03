@@ -1,15 +1,20 @@
-"""The run folder's list of each review, and the ID of each finding in it (FR-63)."""
+"""The run folder's list of each review and each fact check, and the ID of each
+finding in it (FR-63).
+"""
 
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, JsonValue
 
+from software_factory.roles.fact_checker import FACT_CHECKER
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
-    from software_factory.github.pull_request import NumberedFinding
+    from software_factory.github.review_findings import NumberedFinding
     from software_factory.roles.definition import ResultModel
+    from software_factory.roles.fact_checker import FactCheckerResult
 
 
 class ReviewListEntry(BaseModel):
@@ -40,9 +45,40 @@ def review_entry(
     )
 
 
-def add_review(review_list: Path | None, entry: ReviewListEntry) -> None:
+class CheckListEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    round_number: int
+    # The agent that checked, which tells the entry from a review's, since a review's
+    # entry has `reviewer` in its place.
+    checker: str
+    # What the fact checker handed back, as its result schema holds it. It gives each
+    # finding by its ID.
+    result: JsonValue
+    # The ID of each finding the fact checker was given, with the reviewer it came
+    # from.
+    reviewers: dict[str, str]
+
+
+def check_entry(
+    round_number: int,
+    result: FactCheckerResult,
+    checked: Sequence[NumberedFinding],
+) -> CheckListEntry:
+    """The entry for one fact check. `checked` holds the findings it was given."""
+    return CheckListEntry(
+        round_number=round_number,
+        checker=FACT_CHECKER,
+        result=result.model_dump(mode="json"),
+        reviewers={n.finding_id: n.finding.reviewer for n in checked},
+    )
+
+
+def add_entry(
+    review_list: Path | None, entry: ReviewListEntry | CheckListEntry
+) -> None:
     """Adds the entry to the end of the list, one JSON object a line, so a run that
-    stops partway keeps the reviews of its earlier rounds.
+    stops partway keeps the reviews and checks of its earlier rounds.
 
     Does nothing when `review_list` is None, which keeps no list.
     """
