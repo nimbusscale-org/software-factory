@@ -12,7 +12,12 @@ from software_factory.git.working_copy import (
     working_copy,
 )
 from software_factory.github.api import GitHubError
-from software_factory.github.board import Moment, end_without_pr, move_issue
+from software_factory.github.board import (
+    Moment,
+    end_without_pr,
+    move_issue,
+    refuse_on_github,
+)
 from software_factory.github.issue import Issue, read_issue
 from software_factory.github.pull_request import (
     OpenedPullRequestError,
@@ -35,7 +40,9 @@ from software_factory.loop.rounds import (
     work_and_rounds,
 )
 from software_factory.loop.settings import (
+    CommandSettingsError,
     SettingsError,
+    check_command_settings,
     run_settings,
     settings_file_at,
 )
@@ -67,7 +74,23 @@ RUN_ENDING_ERRORS = (
 
 
 class RunRefusedError(Exception):
-    """The run is refused. The message says why, in words for the owner."""
+    """The run is refused. The message says why, in words for the owner (FR-122).
+
+    When GitHub fails as the run is refused, the message says that too (FR-125).
+    """
+
+
+class WorkingCopyLeftError(Exception):
+    """The run is over, and then the removal of its working copy failed.
+
+    `outcome` is how the run ended: its PR, or the error it ended with.
+    """
+
+    def __init__(
+        self, outcome: PullRequest | BaseException | None, error: Exception
+    ) -> None:
+        super().__init__(f"The run's working copy wasn't removed: {error}")
+        self.outcome = outcome
 
 
 class RunEndedError(Exception):
@@ -110,8 +133,23 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
     """Meets FR-1. Hands back the run's PR.
 
     Raises RunRefusedError when the run doesn't start, RunEndedError when it ends
-    without a PR, and OpenedPullRequestError when it ends after opening one.
+    without a PR, OpenedPullRequestError when it ends after opening one, and
+    WorkingCopyLeftError when its working copy isn't removed after any of these.
     """
+    try:
+        check_command_settings(request.rounds)
+    except CommandSettingsError as error:
+        # The issue stays as it is (FR-123).
+        raise RunRefusedError(str(error)) from error
+    try:
+        issue = await read_issue(services.graphql, request.repo, request.issue_number)
+    except GitHubError as error:
+        status = factory_config().statuses["needs_attention"].name
+        message = (
+            f"{error}\n\nThe issue couldn't be read, so it has no comment that says"
+            f" why, and isn't moved to {status}."
+        )
+        raise RunRefusedError(message) from error
     repo = request.repo
     branch = run_branch_name(request.issue_number, request.started_at)
     path = (services.home / "working-copies" / repo.owner / repo.name) / branch.replace(
@@ -119,28 +157,38 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
     )
     remote = services.remote(repo)
     implementer = services.role_users.implementer
+    made = False
+    pull_request = None
     try:
         async with working_copy(remote, branch, path, implementer) as copy:
-            return await run_in(request, services, copy)
+            made = True
+            pull_request = await run_in(request, services, issue, copy)
     except (GitError, RoleCommandError) as error:
-        # The clone, the read of the settings file, the check of the acceptance branch,
-        # the checks of the project contract and the removal of the working copy raise
-        # them here. The run ends on any such error between the checks and the removal.
-        raise RunRefusedError(str(error)) from error
+        if not made:
+            # Meets FR-78 for the clone.
+            raise await refuse(services, issue, str(error)) from error
+        # Only the removal of the working copy raises them here. The run's outcome is
+        # already on GitHub by then, so it stands, and the issue stays as it is.
+        raise WorkingCopyLeftError(pull_request or error.__context__, error) from error
+    return pull_request
 
 
 async def run_in(
-    request: RunRequest, services: Services, copy: WorkingCopy
+    request: RunRequest, services: Services, issue: Issue, copy: WorkingCopy
 ) -> PullRequest:
-    """Runs in the working copy. Refuses the run before anything changes on GitHub."""
     try:
         settings = run_settings(await read_settings_file(copy), request.rounds)
-        issue = await read_issue(services.graphql, request.repo, request.issue_number)
         acceptance = await acceptance_tests(copy, request.issue_number)
         await check_contract(copy)
-    # Meets FR-77 and FR-78.
-    except (SettingsError, GitHubError, AcceptanceBranchError, ContractError) as error:
-        raise RunRefusedError(str(error)) from error
+    # Meets FR-78.
+    except (
+        SettingsError,
+        AcceptanceBranchError,
+        ContractError,
+        GitError,
+        RoleCommandError,
+    ) as error:
+        raise await refuse(services, issue, str(error)) from error
     taken = None
     try:
         await move_issue(services.graphql, issue, Moment.RUN_STARTED)
@@ -210,6 +258,19 @@ async def with_work_on_github(
         f"{reason}{put_back_text(taken)}\n\nThe run's work is on the branch"
         f" `{copy.run_branch}`."
     )
+
+
+async def refuse(services: Services, issue: Issue, reason: str) -> RunRefusedError:
+    """Moves the issue to Needs attention and posts why, and hands back the error."""
+    try:
+        await refuse_on_github(services.graphql, issue, reason)
+    except GitHubError as error:
+        status = factory_config().statuses["needs_attention"].name
+        return RunRefusedError(
+            f"{reason}\n\nGitHub failed, so the issue may have no comment that says"
+            f" why, or not be in {status}: {error}"
+        )
+    return RunRefusedError(reason)
 
 
 async def end_run(services: Services, issue: Issue, reason: str) -> RunEndedError:

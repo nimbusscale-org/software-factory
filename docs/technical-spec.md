@@ -491,8 +491,8 @@ read the GitHub token from the workflow's process.
 
 **TD-30.** The board's settings that GitHub's API can set, the organization's issue types and each
 linked repo's issue labels are set by the factory's own code, not by Terraform or Pulumi. This
-meets FR-11, FR-13, FR-29, FR-85, FR-104, FR-105, FR-119 and FR-120, which need the statuses on
-the board, and FR-52.
+meets FR-11, FR-13, FR-29, FR-85, FR-104, FR-105, FR-119, FR-120 and FR-123, which need the
+statuses on the board, and FR-52.
 
 *Why:* neither the Terraform GitHub provider nor the Pulumi one built from it has resources for
 this kind of board, so a tool like Pulumi would need custom code making the same API calls, plus
@@ -501,7 +501,7 @@ its own state to keep.
 **TD-31.** The code TD-30 names sets them from a board file and the statuses, issue types and issue
 labels in the factory's config. It's safe to run again, and has a check mode that lists how GitHub
 differs without changing anything. This meets FR-11, FR-13, FR-29, FR-52, FR-85, FR-104, FR-105,
-FR-119 and FR-120.
+FR-119, FR-120 and FR-123.
 
 *Why:* the file is what's intended and committed, and the board is what's set up, so the check can
 tell the two apart.

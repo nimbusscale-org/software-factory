@@ -1724,19 +1724,26 @@ when it still has the `factory` label. Or the issue isn't a task or a bug. Or a 
 missing one of its sections.**
 - Why: this check is why `plugin/skills/standards/github.md` leaves the `factory` label on an
   issue that gets a sub-issue. Taking the label off could drop the owner's choice with nothing to
-  show it. Why the reason goes in a comment on the issue wasn't given. It changes FR-77, which
-  says a refused run changes nothing on the issue.
+  show it. The comment fits FR-124, which posts the reason on the issue for a refused run.
 - Decided in: #138, from the proposal in #8.
-- Likely home: `FR`, in F-SEC-2, with FR-77 changed to fit.
+- Likely home: `FR`, in F-SEC-2.
 
-**What the board shows for a run the poller refuses isn't decided yet.**
-- Why it matters: a refused issue left in Ready would be picked up again at the next check. Today
-  a refusal doesn't touch the board (FR-77). The proposal in #8: moving every refusal to Needs
-  attention would wipe out a real status. For example, an issue in In review started again by
-  mistake would lose In review. So a refusal because the issue isn't in Ready leaves its status
-  alone. Other refusals likely go to Needs attention.
+**What the board shows for a run the poller refuses because the issue isn't in Ready isn't decided
+yet.**
+- Why it matters: a refused issue left in Ready would be picked up again at the next check. A
+  refused run moves its issue to Needs attention (FR-123), unless a setting the run was started
+  with isn't valid. The proposal in #8: moving every refusal to Needs attention would wipe out a
+  real status. For example, an issue in In review started again by mistake would lose In review.
+  So a refusal because the issue isn't in Ready likely leaves its status alone.
 - Raised in: #8, which left it to #10.
 - Likely home: `FR`, in F-SEC-2.
+
+**An issue blocked by another issue waits in Ready. That isn't a refusal, so it doesn't go to
+Needs attention.**
+- Why: Joe: "if an issue has a blocker on another issue, that's not refusing it, right? That's
+  just waiting to do it until it comes."
+- Decided in: #331.
+- Likely home: `FR`, once the poller starts runs.
 
 **How a run that's already going gets stopped, once the poller starts runs, isn't decided yet.**
 - Why it matters: when an issue in Ready has to change, the owner moves it back to Backlog, stops

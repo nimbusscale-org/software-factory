@@ -64,7 +64,7 @@ PROBE = ".software-factory-probe"
 # How much of the end of a target's output a reason holds.
 OUTPUT_LINES = 30
 OUTPUT_BYTES = 64 * 1024
-# The most files a reason names. Meets FR-77.
+# The most files a reason names. Meets FR-122.
 LISTED_FILES = 10
 
 
@@ -110,7 +110,7 @@ async def left_no_files(target: str, working_copy: WorkingCopy) -> None:
 
 
 def listed(files: Sequence[str]) -> str:
-    """The names of `files` for a reason, up to the most a reason names (FR-77)."""
+    """The names of `files` for a reason, up to the most a reason names (FR-122)."""
     names = ", ".join(f"`{name}`" for name in files[:LISTED_FILES])
     more = len(files) - LISTED_FILES
     if more > 0:

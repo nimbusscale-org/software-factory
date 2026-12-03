@@ -102,9 +102,26 @@ project already has would keep the implementer from changing that file's other t
 
 **FR-78.** When a job in the admission phase aborts, the factory shall refuse the run.
 
-**FR-77.** When the factory refuses a run, the factory shall give whoever started the run the
-reason, naming the files the reason is about up to a set number, with how many more there are,
-and change nothing on the issue or the board.
+**FR-122.** When the factory refuses a run, the factory shall give whoever started the run the
+reason, naming the files the reason is about up to a set number, with how many more there are.
+
+**FR-123.** When the factory refuses a run for any reason but a setting the run was started with
+that isn't valid, the factory shall show on the board that the issue needs the owner before work on
+it can go on.
+
+*Why:* the owner doesn't watch every run start, such as runs a session starts while the owner is
+away, so a reason given only to whoever started the run is easy to miss. A setting the run was
+started with that isn't valid is a mistake by whoever started the run, not a problem with the
+issue.
+
+**FR-124.** When the factory refuses a run for any reason but a setting the run was started with
+that isn't valid, the factory shall post a comment on the issue that gives the reason FR-122 calls
+for.
+
+**FR-125.** When the factory can't post the comment that FR-124 calls for, or can't show on the
+board what FR-123 calls for, the reason that FR-122 calls for shall say so, and why.
+
+*Why:* whoever started the run would otherwise look for a comment or a status that isn't there.
 
 ## F-SEC-3. How a run goes
 
@@ -302,8 +319,8 @@ says.
 on the board that the issue needs the owner before work on it can go on.
 
 *Accepted gap:* when the factory itself stops partway, such as when its machine shuts down, the
-board still shows the issue as being worked on. This is accepted because the owner starts each run
-by hand, so they see when one stops.
+board still shows the issue as being worked on. This is accepted because whoever started the run
+sees when it stops.
 
 **FR-14.** When a run ends after the admission phase without opening a PR, the factory shall post a
 comment on the issue that gives the reason.

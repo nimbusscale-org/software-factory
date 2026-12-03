@@ -14,12 +14,13 @@ from typing import TYPE_CHECKING
 from claude_agent_sdk import query
 
 from software_factory.github.api import Repo, gh_graphql
-from software_factory.github.pull_request import OpenedPullRequestError
+from software_factory.github.pull_request import OpenedPullRequestError, PullRequest
 from software_factory.loop.run import (
     RunEndedError,
     RunRefusedError,
     RunRequest,
     Services,
+    WorkingCopyLeftError,
     github_remote,
     run,
 )
@@ -91,10 +92,26 @@ def main() -> None:
     )
     try:
         pull_request = asyncio.run(run(request, services))
-    except RunRefusedError as error:
-        sys.exit(f"The run didn't start. {error}")
-    except RunEndedError as error:
-        sys.exit(f"The run ended without a PR. {error}")
-    except OpenedPullRequestError as error:
-        sys.exit(str(error))
-    sys.stdout.write(f"The run opened its PR: {pull_request.url}\n")
+    except (RunRefusedError, RunEndedError, OpenedPullRequestError) as error:
+        sys.exit(outcome_message(error))
+    except WorkingCopyLeftError as error:
+        if not isinstance(error.outcome, PullRequest):
+            sys.exit(f"{outcome_message(error.outcome)}\n\n{error}")
+        sys.stderr.write(f"{error}\n")
+        pull_request = error.outcome
+    sys.stdout.write(f"{outcome_message(pull_request)}\n")
+
+
+def outcome_message(outcome: PullRequest | BaseException | None) -> str:
+    """What the command says about how the run ended."""
+    match outcome:
+        case PullRequest():
+            return f"The run opened its PR: {outcome.url}"
+        case RunRefusedError():
+            return f"The run didn't start. {outcome}"
+        case RunEndedError():
+            return f"The run ended without a PR. {outcome}"
+        case OpenedPullRequestError():
+            return str(outcome)
+        case _:
+            return f"The workflow failed with an error it doesn't handle: {outcome!r}"
