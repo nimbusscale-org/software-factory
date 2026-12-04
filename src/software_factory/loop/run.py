@@ -202,7 +202,7 @@ async def run_in(
             # count as one their run left.
             taken = await take(copy, acceptance)
             await check_failing_before_work(copy, taken)
-    # Meets FR-78.
+    # Each refusal in the admission phase (FR-78, FR-126, FR-127).
     except (
         UnsettledPlanError,
         SettingsError,

@@ -311,8 +311,8 @@ def test_acceptance_test_that_leaves_a_file_refuses_the_run(
     with pytest.raises(RunRefusedError) as refused:
         start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
 
-    # FR-38: the admission phase's `make test` follows the project contract's rule
-    # on files.
+    # FR-78: an acceptance test file's run in the admission phase that leaves a file
+    # git doesn't ignore aborts its job, so the run is refused.
     assert (
         "`make test FILE=tests/tiles.sh` added or changed files that git doesn't"
         " ignore: `left.txt`."

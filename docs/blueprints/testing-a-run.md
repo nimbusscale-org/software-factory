@@ -125,8 +125,9 @@ flowchart TD
     C --> R{Does the acceptance branch touch a file the default branch has?}
     R -- yes --> X[Run refused, issue to Needs attention with the reason]
     R -- no --> D[Code: copy in the acceptance tests, commit them]
-    D --> E[Code: run each file, list any that already pass]
-    E --> F[Implementer: do the work]
+    D --> E{Code: run each file. Does any file already pass?}
+    E -- yes --> Y[Run refused, issue to Needs attention with the reason]
+    E -- no --> F[Implementer: do the work]
     F --> G[Code: put back any change to the tests, run them in the check step]
     G --> I{Any acceptance test failing after the implementer's last try?}
     I -- yes --> J[Run ends without a PR, issue to Needs attention]
@@ -190,13 +191,15 @@ each project's `Makefile` would still need a change, so `check` knows what to do
    attention with the reason (FR-123, FR-124). The run checks that the tests are only new files, rather than trusting the
    planning session.
 2. **Taking the tests.** The workflow starts the run branch from the default branch, as it does
-   now. When the implementation phase starts and the acceptance branch exists, it copies in each
-   file that branch adds since it left the default branch. It commits them as the run's first
-   commit. Copying the files, not starting from the acceptance branch, keeps the run on the latest
-   default branch when the acceptance branch is older.
-3. **Before the work.** The workflow runs `make test FILE=<path>` once for each acceptance test
-   file. An exit code of 0 means the file passes, and anything else means it fails. A file that
-   already passes refuses the run, as FR-126 says. It goes by file and exit code since test tools don't share an output format, so no one
+   now. In the admission phase, after its other checks, when the acceptance branch exists, it
+   copies in each file that branch adds since it left the default branch. It commits them as the
+   run's first commit, before step 3 runs them. Copying the files, not starting from the
+   acceptance branch, keeps the run on the latest default branch when the acceptance branch is
+   older.
+3. **Before the work.** In the admission phase, after FR-66's check, the workflow runs
+   `make test FILE=<path>` once for each acceptance test file. An exit code of 0 means the file
+   passes, and anything else means it fails. A file that already passes refuses the run, as FR-126
+   says. It goes by file and exit code since test tools don't share an output format, so no one
    reader could tell which single test failed in every project. A file with one passing test among
    failing ones isn't flagged. The planning session's own run of the tests covers that.
 4. **Keeping them fixed.** An edit guard refuses the implementer's edits to the acceptance test
