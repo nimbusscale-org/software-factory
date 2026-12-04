@@ -1,12 +1,22 @@
-"""An issue's acceptance tests in a run: the check of its acceptance branch, taking its
-acceptance test files into the run branch, putting back the implementer's changes to
-them, and running them one file at a time."""
+"""An issue's acceptance tests in a run: the check of its acceptance branch, putting
+the planner's acceptance test files on it, taking its acceptance test files into the
+run branch, putting back the implementer's changes to them, and running them one file
+at a time."""
 
+import asyncio
+import tempfile
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from software_factory.git.command import CommitId, GitError, git
-from software_factory.git.working_copy import commit, head, in_copy
+from software_factory.git.working_copy import (
+    bundle_from,
+    commit,
+    head,
+    in_copy,
+    reading_repo,
+)
 from software_factory.loop.contract import (
     left_no_files,
     listed,
@@ -15,8 +25,7 @@ from software_factory.loop.contract import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-    from pathlib import Path
+    from collections.abc import Mapping, Sequence
 
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.loop.contract import TargetResult
@@ -132,6 +141,70 @@ def clashes_with(path: str, on_default: dict[str, str]) -> bool:
     parts = path.split("/")
     folders = ("/".join(parts[:end]) for end in range(1, len(parts)))
     return any(on_default.get(folder, "tree") != "tree" for folder in folders)
+
+
+PLANNER_TESTS_MESSAGE = "Add the planner's acceptance tests"
+
+
+async def add_planner_tests(
+    working_copy: WorkingCopy,
+    issue_number: int,
+    tests: AcceptanceTests | None,
+    texts: Mapping[str, str],
+) -> AcceptanceTests | None:
+    """Meets FR-149. Hands back the issue's acceptance tests with the planner's files
+    added.
+
+    `tests` is the issue's acceptance tests as the admission phase read them, or None
+    when it has none. `texts` holds each of the planner's files' text by its path from
+    the repo's root. The files go in a commit on the acceptance branch's tip, or on the
+    commit the run branch started from when the issue has no acceptance branch. The
+    working copy gets the commit too, so the run can take the files (FR-67).
+    """
+    if not texts:
+        return tests
+    branch = acceptance_branch_name(issue_number)
+    ref = f"refs/heads/{branch}"
+    parent = working_copy.start if tests is None else tests.tip
+    # In a repo of the workflow's own, since the push needs the GitHub token (AD-7).
+    async with reading_repo(working_copy) as repo:
+        tip = await commit_files(repo, parent, texts)
+        await git("update-ref", ref, tip, cwd=repo)
+        # Not forced, so when someone changed the acceptance branch on GitHub after the
+        # run read it, GitHub refuses the push, and their change stays.
+        await git(
+            *("push", "--quiet", "--", working_copy.remote.url, ref),
+            cwd=repo,
+            token=working_copy.remote.token,
+        )
+        async with bundle_from(repo, working_copy.user, (ref, f"^{parent}")) as bundle:
+            tracking = f"+{ref}:refs/remotes/origin/{branch}"
+            await in_copy(working_copy, "fetch", "--quiet", str(bundle), tracking)
+    owners = () if tests is None else tests.files
+    return AcceptanceTests(branch=branch, tip=tip, files=(*owners, *texts))
+
+
+async def commit_files(
+    repo: Path, parent: CommitId, texts: Mapping[str, str]
+) -> CommitId:
+    """A commit in `repo`, a repo of the workflow's own, that adds the files in `texts`
+    to `parent`'s, and changes nothing else. `texts` holds each file's text by its
+    path from the repo's root."""
+    await git("read-tree", parent, cwd=repo)
+    with tempfile.TemporaryDirectory(prefix="planner-tests-") as folder:
+        for number, (file, text) in enumerate(texts.items()):
+            staged = Path(folder) / str(number)
+            await asyncio.to_thread(staged.write_text, text, encoding="utf-8")
+            blob = await git("hash-object", "-w", "--no-filters", str(staged), cwd=repo)
+            entry = f"100644,{blob},{file}"
+            await git("update-index", "--add", "--cacheinfo", entry, cwd=repo)
+    tree = await git("write-tree", cwd=repo)
+    tip = await git(
+        *("commit-tree", "--no-gpg-sign", tree, "-p", parent),
+        *("-m", PLANNER_TESTS_MESSAGE),
+        cwd=repo,
+    )
+    return CommitId(tip)
 
 
 async def take(working_copy: WorkingCopy, tests: AcceptanceTests) -> TakenTests:

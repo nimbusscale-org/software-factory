@@ -24,8 +24,9 @@ from software_factory.loop.plan_review_copy import (
 )
 from software_factory.loop.planner_copy import planner_copy
 from software_factory.loop.planner_test_files import check_test_files, spec_diff
+from software_factory.loop.planning_list import add_planning_entry
 from software_factory.roles.plan_reviewer import PLAN_REVIEWER, plan_reviewer
-from software_factory.roles.planner import planner
+from software_factory.roles.planner import PLANNER, planner
 from software_factory.roles.run import RoleFailedError
 
 if TYPE_CHECKING:
@@ -58,6 +59,8 @@ class PlanningContext:
     pull_request_tool: WorkflowTool
     # A folder the planner's copy goes in, in a folder of its own.
     home: Path
+    # The run folder's list of the planner's and the plan reviewer's results.
+    planning_list: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -121,7 +124,9 @@ async def plan_issue(context: PlanningContext) -> PlanningOutcome:
     async with planner_copy(
         context.remote, path, users.planner, context.acceptance
     ) as copy:
-        session = PlannerSession(context.runner, planner_role, copy)
+        session = PlannerSession(
+            context.runner, planner_role, copy, context.planning_list
+        )
         planned = await session.planned(
             planner_message(context.issue.body, acceptance_files)
         )
@@ -233,6 +238,7 @@ class PlannerSession:
     runner: RoleRunner
     role: RoleDefinition[PlannerResult]
     copy: PlannerCopy
+    planning_list: Path | None
     outcome: RoleOutcome[PlannerResult] | None = None
 
     async def planned(self, message: str) -> Planned | PlannerQuestions:
@@ -272,7 +278,10 @@ class PlannerSession:
             self.outcome = await self.runner.resume(
                 self.outcome, self.role, message, copy.path
             )
-        return self.outcome.result
+        result = self.outcome.result
+        # Meets FR-155.
+        add_planning_entry(self.planning_list, PLANNER, result, {})
+        return result
 
 
 def questions(result: PlannerResult) -> PlannerQuestions:
@@ -301,7 +310,7 @@ class PlanReviewer:
         self.outcome = await context.runner.start(
             self.role(), message, self.path, context.role_users.plan_reviewer
         )
-        return self.outcome.result
+        return self.kept(1, self.outcome.result)
 
     async def second_review(
         self, answered: Planned, diff: str, points: ReviewPoints
@@ -316,7 +325,19 @@ class PlanReviewer:
         self.outcome = await self.context.runner.resume(
             self.outcome, self.role(), message, self.path
         )
-        return self.outcome.result
+        return self.kept(2, self.outcome.result)
+
+    def kept(self, review: int, result: PlanReviewerResult) -> PlanReviewerResult:
+        """Hands back `result`, the plan reviewer's result from its `review`th review,
+        once the run folder keeps it (FR-155)."""
+        concern_ids = {
+            concern.concern_id: f"/concerns/{place}"
+            for place, concern in enumerate(numbered(review, result.concerns))
+        }
+        add_planning_entry(
+            self.context.planning_list, PLAN_REVIEWER, result, concern_ids
+        )
+        return result
 
     def role(self) -> RoleDefinition[PlanReviewerResult]:
         context = self.context
