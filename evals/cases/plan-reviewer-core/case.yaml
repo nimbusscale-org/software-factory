@@ -20,6 +20,7 @@ tags: []
 default: role
 role:
   name: plan-reviewer
+  runs: 1
   acceptance_test_files: [tests/test_export_rows.py]
   plan:
     approach: |-
