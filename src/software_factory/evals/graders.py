@@ -49,8 +49,8 @@ Focus = Literal["last_message"] | FileFocus
 
 
 class RoleLlmFrontMatter(FrontMatter):
-    # A role run's judge is always shown the role's result (TD-42), so the grader has
-    # no `focus`.
+    # A role run's judge is always shown what TD-42 gives it, so the grader has no
+    # `focus`.
     type: Literal["llm"]
 
 

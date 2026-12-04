@@ -1,10 +1,17 @@
 """Running the role on an eval case once, as a run runs it (TR-38)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
+from software_factory.config import factory_config
 from software_factory.git.command import GitError
-from software_factory.loop.contract import ContractError
+from software_factory.git.working_copy import changed_files, in_copy
+from software_factory.loop.contract import (
+    ContractError,
+    listed,
+    make,
+    working_copy_folder,
+)
 from software_factory.loop.fact_check import run_fact_checker
 from software_factory.loop.messages import (
     EarlierOutcomes,
@@ -15,6 +22,7 @@ from software_factory.loop.reviewers import review_in_copy
 from software_factory.role_users import RoleCommandError
 from software_factory.roles.agent_list import AgentListEntry
 from software_factory.roles.fake_issue_tool import fake_issue_tool
+from software_factory.roles.implementer import implementer
 from software_factory.roles.run import RoleFailedError
 from software_factory.roles.transcripts import TranscriptError
 
@@ -24,8 +32,11 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from software_factory.evals.case import RoleRuns
+    from software_factory.git.working_copy import WorkingCopy
     from software_factory.loop.reviewers import Review, ReviewContext
     from software_factory.roles.definition import ResultModel
+    from software_factory.roles.implementer import ImplementerResult
+    from software_factory.roles.run import RoleRunner
 
 # The errors that abort the role's job. The eval records each one and goes on to the
 # next time the role runs.
@@ -50,6 +61,73 @@ class RoleRun:
     cost_usd: float | None
     turns: int | None
     duration_ms: int | None
+    # The implementer's diff that its judges see (TD-42). None for another role, when
+    # the implementer never started, and when the diff couldn't be read.
+    diff: str | None = None
+
+
+async def run_implementer(
+    role: RoleRuns, runner: RoleRunner, copy: WorkingCopy, agent_list: Path
+) -> RoleRun:
+    """Starts the implementer on the eval case's issue in the working copy `copy`, as
+    a run starts it (TR-38, TR-47), and reads the diff of what it changed.
+
+    `agent_list` is the list of roles `runner` keeps.
+    """
+    if role.issue_body is None:
+        message = "An implementer role run needs the eval case's issue."
+        raise ValueError(message)
+    definition = replace(
+        implementer(role.acceptance_test_files),
+        turn_cap=factory_config().settings.turn_caps.implementer,
+    )
+    handed_back: ImplementerResult | None = None
+    error = None
+    started = False
+    try:
+        # Meets TR-38.
+        await make("setup", working_copy_folder(copy))
+        # Meets TR-38, and otherwise the diff would show what setup left as the
+        # implementer's work.
+        await refuse_files_setup_left(copy)
+        started = True
+        outcome = await runner.start(definition, role.issue_body, copy.path, copy.user)
+        handed_back = outcome.result
+    except ROLE_JOB_ERRORS as role_error:
+        error = str(role_error)
+    diff = None
+    # Only once the implementer started, so the diff holds nothing but its work.
+    if started:
+        try:
+            diff = await changes(copy)
+        except GitError as git_error:
+            error = error or str(git_error)
+    return role_run(handed_back, error, agent_list, diff)
+
+
+async def refuse_files_setup_left(copy: WorkingCopy) -> None:
+    """Raises ContractError when `make setup` added or changed a file git doesn't
+    ignore."""
+    files = await changed_files(copy)
+    if files:
+        message = (
+            f"`make setup` added or changed files that git doesn't ignore:"
+            f" {listed(files)}. So the eval case's repo doesn't meet the project"
+            " contract, and the implementer's diff would show them as its work."
+        )
+        raise ContractError(message)
+
+
+async def changes(copy: WorkingCopy) -> str:
+    """The diff from the commit the working copy started from to the files in it,
+    each file git doesn't ignore included, whether the implementer committed it or
+    not."""
+    await in_copy(copy, "add", "--all")
+    return await in_copy(
+        copy,
+        *("diff", "--cached", "--no-color", "--no-ext-diff", "--no-textconv"),
+        copy.start,
+    )
 
 
 async def run_role(
@@ -81,9 +159,20 @@ async def run_role(
             )
     except ROLE_JOB_ERRORS as role_error:
         error = str(role_error)
-    entry = last_entry(agent_list)
     if role.reviewer is not None and (review := ended.get(role.reviewer.name)):
         handed_back = review.result
+    return role_run(handed_back, error, agent_list)
+
+
+def role_run(
+    handed_back: ResultModel | None,
+    error: str | None,
+    agent_list: Path,
+    diff: str | None = None,
+) -> RoleRun:
+    """The role run of a role that handed back `handed_back`. `handed_back` is None
+    when the role's job aborted or it handed back no result."""
+    entry = last_entry(agent_list)
     result: JsonValue = None
     if handed_back is not None:
         result = handed_back.model_dump(mode="json")
@@ -96,6 +185,7 @@ async def run_role(
         cost_usd=None if entry is None else entry.cost_usd,
         turns=None if entry is None else entry.turns,
         duration_ms=None if entry is None else entry.duration_ms,
+        diff=diff,
     )
 
 

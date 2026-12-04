@@ -49,8 +49,9 @@ CORE: Final = "core"
 # The tag of an eval case that passed as often in its ablation runs (TR-45).
 REGRESSION = "regression"
 # A role's name as an eval case's `case.yaml` writes it.
-RoleName = Literal[ReviewerName, "fact-checker"]
+RoleName = Literal[ReviewerName, "fact-checker", "implementer"]
 FACT_CHECKER_NAME: Final = "fact-checker"
+IMPLEMENTER_NAME: Final = "implementer"
 
 
 class CaseFileModel(BaseModel):
@@ -103,21 +104,23 @@ class SkillRuns:
 
 @dataclass(frozen=True)
 class RoleRuns:
-    # None when the role is the fact checker.
+    # None when the role isn't a reviewer.
     reviewer: Reviewer | None
     role_name: RoleName
     runs: int
-    # The body of the issue the reviewed work is for, or None when it has none.
+    # The body of the run's issue, or None when it has none. Never None for the
+    # implementer.
     issue_body: str | None
     graders: tuple[RoleGrader, ...]
-    # The reviewer's own findings from the run's earlier rounds. Empty for the fact
-    # checker.
+    # The reviewer's own findings from the run's earlier rounds. Empty for a role that
+    # isn't a reviewer.
     earlier_findings: tuple[EarlierFinding, ...]
     # Paths in the eval case's repo.
     acceptance_test_files: tuple[str, ...]
-    # The round's findings the fact checker checks. Empty for a reviewer.
+    # The round's findings the fact checker checks. Empty for another role.
     findings_to_check: tuple[NumberedFinding, ...]
-    # The issues the fact checker's issue tool hands back (TD-61). Empty for a reviewer.
+    # The issues the fact checker's issue tool hands back (TD-61). Empty for another
+    # role.
     issues: tuple[IssueDetails, ...]
 
     @property
@@ -252,18 +255,28 @@ def role_runs(folder: Path, settings: RoleSettings | None) -> RoleRuns | None:
         return None
     case_file = folder / CASE_FILE
     name = settings.name
-    if name == FACT_CHECKER_NAME:
+    reviewer = None
+    earlier: tuple[EarlierFinding, ...] = ()
+    to_check: tuple[NumberedFinding, ...] = ()
+    issues: tuple[IssueDetails, ...] = ()
+    if name == IMPLEMENTER_NAME:
+        # An implementer role run is the implementer's first start in a run, which
+        # has the run's issue and no earlier findings (TR-47).
+        refuse_keys_not_for(folder, settings, (*REVIEWER_KEYS, *FACT_CHECKER_KEYS))
+        if not issue.is_file():
+            message = (
+                f"{case_file} has the role {name}, and the eval case has no"
+                f" {ISSUE_FILE}. A run starts the {name} with the run's issue."
+            )
+            raise EvalCaseError(message)
+    elif name == FACT_CHECKER_NAME:
         refuse_keys_not_for(folder, settings, REVIEWER_KEYS)
-        reviewer = None
-        earlier: tuple[EarlierFinding, ...] = ()
         to_check = findings_to_check(case_file, settings.findings_to_check)
         issues = case_issues(case_file, settings.issues)
     else:
         refuse_keys_not_for(folder, settings, FACT_CHECKER_KEYS)
         reviewer = reviewer_named(name)
         earlier = earlier_findings(case_file, name, reviewer, settings.earlier_findings)
-        to_check = ()
-        issues = ()
     return RoleRuns(
         reviewer=reviewer,
         role_name=name,
