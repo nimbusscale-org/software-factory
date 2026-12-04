@@ -175,8 +175,9 @@ def role_name(options: ClaudeAgentOptions) -> str:
         (QUALITY_REVIEWER, quality_reviewer(UNCOMMITTED_CHANGES).prompt),
         (
             DOC_REVIEWER,
-            # The doc reviewer's sub-issue section (TD-69) goes in the middle of its
-            # prompt, so neither version is a start of the other.
+            # The text both versions share, so the doc reviewer is found with or
+            # without the sub-issue section (TD-69), wherever in the prompt that
+            # section goes.
             shared_start(
                 doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False).prompt,
                 doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=True).prompt,
