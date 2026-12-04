@@ -88,7 +88,8 @@ class RoleDefinition[ResultT: ResultModel]:
     # guard refuses the role's edits to.
     acceptance_test_files: tuple[str, ...] = ()
     # What the edit guard's refusal tells the role to do about an acceptance test it
-    # thinks is wrong, since each role's result reports one in its own way.
+    # thinks is wrong, since each role's result reports one in its own way. A role with
+    # acceptance test files needs it.
     wrong_test_advice: str = ""
     # The tools the workflow defines for the role. The role may call each one with no
     # rule for it in `allowed_rules`.

@@ -267,7 +267,7 @@ writes its test as part of the work.
 
 Leave each file on the issue's acceptance branch as it is, even one you think is wrong. Only the
 owner can change those. The workflow refuses your edits to them. When one is wrong, say so in the
-approach, and why.
+approach, and why. When you hand back questions, ask about it in a question instead.
 
 ## Answering a review
 

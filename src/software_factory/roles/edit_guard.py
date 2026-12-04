@@ -1,7 +1,7 @@
 """Refuses a role's edits to the run's acceptance test files.
 
-It doesn't look at the shell, which can still write to them. FR-68 puts back such a
-change to the implementer's.
+It doesn't look at the shell, which can still write to them. For the implementer, the
+factory puts back such a change (FR-68).
 """
 
 from typing import TYPE_CHECKING
@@ -31,6 +31,9 @@ def edit_guard_hooks(
     """
     if not acceptance_test_files:
         return None
+    if not wrong_test_advice:
+        message = "A role with acceptance test files needs advice on a wrong test."
+        raise ValueError(message)
     locked = {resolved(cwd, file): file for file in acceptance_test_files}
 
     async def refuse_acceptance_test_edits(
