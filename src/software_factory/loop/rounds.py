@@ -22,6 +22,7 @@ from software_factory.loop.messages import (
     EarlierOutcomes,
     ReviewedWork,
     findings_message,
+    implementer_message,
     reviewer_message,
 )
 from software_factory.loop.review_list import add_entry, check_entry, review_entry
@@ -74,6 +75,8 @@ class RunContext:
     # The acceptance test files, once the run has committed them, or None when the
     # issue has none.
     taken: TakenTests | None
+    # The body of the issue's plan comment, or None when the issue has none.
+    plan_comment: str | None
     # Given to the fact checker.
     issue_tool: WorkflowTool
     # The folder of the factory plugin, which holds the doc check script.
@@ -99,14 +102,18 @@ class Kept:
 
 
 async def work_and_rounds(context: RunContext) -> RunRecord:
-    """Runs the implementer on the issue (FR-2), then the rounds.
+    """Runs the implementer on the issue (FR-2), and its plan when it has one
+    (FR-154), then the rounds.
 
     Commits each of the implementer's results (TD-8), and runs the check step on each
     commit (FR-162).
     """
     taken = context.taken
     implementer_role = replace(
-        implementer(() if taken is None else taken.tests.files),
+        implementer(
+            () if taken is None else taken.tests.files,
+            has_plan=context.plan_comment is not None,
+        ),
         turn_cap=context.settings.turn_caps.implementer,
     )
     copy = context.working_copy
@@ -115,7 +122,10 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     work_start = await head(copy)
     diff_start = work_start
     outcome = await context.runner.start(
-        implementer_role, context.issue.body, copy.path, copy.user
+        implementer_role,
+        implementer_message(context.issue.body, context.plan_comment),
+        copy.path,
+        copy.user,
     )
     kept = Kept()
     # Meets TR-35.

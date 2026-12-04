@@ -14,6 +14,20 @@ FINDINGS_INTRO = (
 )
 
 
+def implementer_message(issue_body: str, plan_comment: str | None) -> str:
+    """The message that starts the implementer (TR-22).
+
+    With a plan comment, the issue's body and the plan comment are each in tags, not
+    under a heading, since both have headings of their own.
+    """
+    if plan_comment is None:
+        return issue_body
+    return (
+        f"<issue>\n{issue_body.strip()}\n</issue>\n\n"
+        f"<plan_comment>\n{plan_comment.strip()}\n</plan_comment>\n"
+    )
+
+
 def findings_message(
     given: Sequence[NumberedFinding], intro: str = FINDINGS_INTRO
 ) -> str:

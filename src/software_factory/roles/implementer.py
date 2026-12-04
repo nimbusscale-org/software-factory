@@ -162,19 +162,24 @@ IMPLEMENTER = RoleDefinition(
 
 
 def implementer(
-    acceptance_test_files: Sequence[str],
+    acceptance_test_files: Sequence[str], *, has_plan: bool = False
 ) -> RoleDefinition[ImplementerResult]:
     """The implementer of a run with these acceptance test files, which may be none.
 
-    Each file is a path from the root of the repo.
+    Each file is a path from the root of the repo. `has_plan` says whether the issue
+    has a settled plan, which the implementer gets in its first message.
     """
-    if not acceptance_test_files:
+    sections = []
+    if has_plan:
+        # Meets FR-154.
+        sections.append(read_prompt("implementer-plan.md"))
+    if acceptance_test_files:
+        sections.append(acceptance_tests_section(acceptance_test_files))
+    if not sections:
         return IMPLEMENTER
     return replace(
         IMPLEMENTER,
-        prompt=IMPLEMENTER.prompt
-        + "\n"
-        + acceptance_tests_section(acceptance_test_files),
+        prompt="\n".join([IMPLEMENTER.prompt, *sections]),
         acceptance_test_files=tuple(acceptance_test_files),
     )
 
