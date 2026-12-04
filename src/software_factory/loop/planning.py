@@ -135,8 +135,8 @@ async def reviewed(
     session: PlannerSession, reviewer: PlanReviewer, planned: Planned
 ) -> PlanningOutcome:
     """Has the plan reviewer review the plan, and the planner answer each review
-    that raises concerns. A first review with no concern ends the reviews, else a
-    second review follows."""
+    that raises concerns. A second review follows only when the planner answers the
+    first review's concerns with a plan."""
     diff = await spec_diff(session.copy)
     first = await reviewer.first_review(planned, diff)
     concerns = numbered(1, first.concerns)
@@ -155,14 +155,7 @@ async def reviewed(
         message = f"The {PLAN_REVIEWER} gave no verdict in its second review."
         raise RoleFailedError(message)
     if second.verdict == "to_owner":
-        reason = (second.to_owner_reason or "").strip()
-        # The plan comment says why the plan is unsettled (FR-152), so it needs one.
-        if not reason:
-            message = (
-                f"The {PLAN_REVIEWER} sent the plan to the owner, and gave no reason"
-                " for it."
-            )
-            raise RoleFailedError(message)
+        reason = second.to_owner_reason or ""
         # Meets FR-147.
         return UnsettledPlan(answered.plan, answered.test_files, diff, declined, reason)
     # The planner answers the second review's concerns, with no third review (FR-148).
@@ -248,14 +241,7 @@ class PlannerSession:
 
 
 def questions(result: PlannerResult) -> PlannerQuestions:
-    """The questions of a result with no plan.
-
-    Raises RoleFailedError when it has none, since the run would then end with no
-    questions for the owner (FR-133).
-    """
-    if not result.questions:
-        message = "The planner handed back neither a plan nor questions."
-        raise RoleFailedError(message)
+    """The questions of a result with no plan."""
     return PlannerQuestions(list(result.questions))
 
 
