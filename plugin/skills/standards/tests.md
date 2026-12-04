@@ -18,7 +18,7 @@ wrong in the same way, and the test passes.
 
 The rule is the ID of a spec item, such as an `FR`, `TR`, `TD` or `CS`, or the bug the test guards
 against. For example, FR-5 says the loop refuses a run with fewer than 1 round. A test that passes
-0 and checks for the refusal names FR-5. An item counts only when its own text holds what the
+0 and checks for the refusal names FR-5. An item counts only when its own text holds the rule the
 asserts check, so FR-5 isn't the rule of a test that checks the loop refuses 1,000 rounds, though
 it's about rounds too.
 
@@ -43,6 +43,9 @@ assert logins == [f"Basic {login}"]
 
 *Why:* whoever changes or deletes an item then finds every test it could affect, and the detail
 says how each one relates to it.
+
+A detail says only how the code meets the item's own rule. It can't add a rule the item doesn't
+hold, so `# FR-5: the loop refuses 1,000 rounds.` names no rule.
 
 A test that guards against a bug names it with `Bug:` and a sentence that says what went wrong,
 such as `# Bug: a settings file saved in Latin-1 was refused as invalid TOML.` The marker sets the

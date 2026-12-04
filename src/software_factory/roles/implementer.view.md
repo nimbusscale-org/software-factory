@@ -141,9 +141,10 @@ wrong. Check the issue and the specs, and fix whichever one they show is wrong, 
 
 ## Before you hand back a result
 
-Before you hand back any result, check each comment your work since your last result added,
-changed or left wrong. That covers your first result, the result after each round's findings and
-the result after the workflow's checks failed. The fixes in your last result go into the PR with no
+Before you hand back a result with `status` set to `"done"`, check each comment your work since
+your last result added, changed or left wrong. That covers your first result, the result after each
+round's findings and the result after the workflow's checks failed. A stopped result goes back at
+once, as "When to stop" says. The fixes in your last result go into the PR with no
 review after them, so check them as closely as your first change. Check three things:
 
 1. **Each comment or docstring you added or changed,** in the code and in the tests. Cut what "What
