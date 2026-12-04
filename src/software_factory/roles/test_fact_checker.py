@@ -15,6 +15,8 @@ from software_factory.roles.fact_checker import (
 )
 from software_factory.roles.fake_agent_sdk import FakeQuery, result_message
 from software_factory.roles.fake_issue_tool import fake_issue_tool
+from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
+from software_factory.roles.issue_tool import ISSUE_TOOL
 from software_factory.roles.run import RoleFailedError, RoleRunner
 
 if TYPE_CHECKING:
@@ -131,6 +133,17 @@ def test_web_fetch_is_refused_on_each_host_that_serves_prs_and_commits() -> None
     assert (
         "WebFetch(domain:patch-diff.githubusercontent.com)" in options.disallowed_tools
     )
+
+
+def test_fact_checker_has_no_tool_that_reads_prs() -> None:
+    definition = fact_checker(["R1-1"], fake_issue_tool(()))
+
+    options = role_options(definition, Path("/work/check"), session_id=None)
+
+    # TR-50: the fact checker gets the issue tool's reading of issues, and not its
+    # reading of PRs.
+    assert [t.name for t in definition.workflow_tools] == [ISSUE_TOOL]
+    assert fake_pull_request_tool(()).permission_rule not in options.allowed_tools
 
 
 @pytest.mark.parametrize("field", ["settled", "still_open"])
