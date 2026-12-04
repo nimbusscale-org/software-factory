@@ -9,6 +9,11 @@
       "name": "software-factory",
       "source": "./plugin",
       "description": "The software factory's standards for a project's docs, code comments, tests and GitHub work, with the doc check script."
+    },
+    {
+      "name": "software-factory-operations",
+      "source": "./plugins/operations",
+      "description": "Runs the software factory from a person's session: the issue orchestrator, which sees issues through the factory to merge, and the run supervisor it starts for each issue."
     }
   ]
 }

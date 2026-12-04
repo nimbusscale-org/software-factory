@@ -72,8 +72,8 @@ checks only that the code does what it does today, so it pays back none of that 
 
 ## How an acceptance test is written
 
-An acceptance test checks one of an issue's acceptance criteria. It's written before the work, in
-the planning session where the owner agrees on the issue, from the issue's acceptance criteria. It
+An acceptance test checks one of an issue's acceptance criteria. It's written from them before the
+work, just before the issue's run, as "An issue's acceptance tests" in `github.md` says. It
 tests from the outside, through the project's commands, its API or its files, never its internals.
 It names the `FR` or `TR` it checks, as above. It fails before the work is done.
 

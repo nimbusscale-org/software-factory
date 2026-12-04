@@ -1,0 +1,74 @@
+---
+name: issue-orchestrator
+description: See a list of GitHub issues through the factory to merge, starting a run supervisor for each. Use when the owner asks a session to run one issue, several issues, or a parent issue's sub-issues through the factory.
+---
+
+# The issue orchestrator
+
+The issue orchestrator is a session the owner starts and gives a list of issues: one issue,
+several issues, or a parent issue's sub-issues. It sees each one through the factory to merge. It
+doesn't do an issue's work itself. For each issue, it starts a run supervisor, an agent that does
+everything one issue's run needs: it writes the issue's acceptance tests, starts the run, settles
+the run's PR and merges it, and hands back a short summary.
+
+*Why:* an issue's work, such as its tests, its run and its PR, fills a context fast. A session that
+did every issue's work itself would re-read all of it on each model call. A run supervisor's
+context ends with its issue, and only its summary reaches the issue orchestrator.
+
+The run supervisor is this plugin's `run-supervisor` agent. Start it with the Agent tool,
+in the background, even for a list of one issue.
+
+Copy this checklist into your task list, and tick off each one once it holds:
+
+```
+- [ ] The list and the factory's checkout are known
+- [ ] Each issue starts once the issues blocking it have merged
+- [ ] Each run supervisor's summary is acted on
+- [ ] The owner has the final report
+```
+
+## The list and the factory's checkout are known
+
+Read each issue on the list. For a parent issue, the list is its open sub-issues, and the parent
+is read too. Note each blocked-by link between them.
+
+Runs start from a checkout of the factory's repo. If the session isn't in one, ask the owner for
+its path.
+
+## Each issue starts once the issues blocking it have merged
+
+Start a run supervisor for an issue once every issue that blocks it has merged. Start the ones that
+don't block each other at the same time. Each run supervisor waits for room to start its run, so
+start them all as soon as they're unblocked.
+
+Give each run supervisor, in its prompt:
+
+- the repo, as `<owner/name>`, and the issue's number
+- the parent issue's number, if the issue has one, and the other issues on the list
+- the path of the factory's checkout
+- what any merged issue's summary said changes this issue
+
+Don't edit an issue while its run supervisor is working on it. The run supervisor may edit it.
+
+## Each run supervisor's summary is acted on
+
+A summary's first line is its outcome: merged, split, or needs the owner. A notice that a run
+supervisor is waiting on its own background work, such as its run, isn't its summary. Wait for the
+summary.
+
+- **Merged:** start the issues it unblocks. Pass on what the summary says changes them.
+- **Split:** add the new issues to the list, with their blocked-by links, and start the ones that
+  are unblocked.
+- **Needs the owner:** bring the question or the report to the owner, with its evidence. Hold every
+  issue that the waiting issue blocks. The other issues go on.
+
+When a summary doesn't say enough to act on, read that run supervisor's transcript.
+
+## The owner has the final report
+
+When no issue on the list can go on, report to the owner:
+
+- each issue that merged, with its PR
+- each issue that waits on the owner, and why
+- each issue that the waiting ones hold
+- follow-up work the run supervisors found that no issue covers
