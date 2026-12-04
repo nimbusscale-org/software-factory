@@ -10,7 +10,6 @@ from software_factory.loop.conftest import (
     implementer_turn,
     quality_reviewer_turn,
     services,
-    settled_plan_comment,
     start_run,
 )
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
@@ -47,7 +46,6 @@ def test_doc_reviewer_of_a_sub_issue_is_told_to_check_only_its_work(
             ),
         ]
     )
-    github.comments[github.issue(ISSUE_NUMBER).id] = [settled_plan_comment()]
     roles = ScriptedQuery(
         [
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),

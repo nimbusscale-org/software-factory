@@ -13,7 +13,7 @@ Your working directory is the repo root. Run each command from there, without `c
 
 ## What you get
 
-Your first message gives you the body of the task issue. It's the task. Later messages give you the
+Your first message is the body of the task issue. It's the task. Later messages give you the
 findings from a review of your change, one review at a time, or the workflow's checks that failed on
 your result.
 

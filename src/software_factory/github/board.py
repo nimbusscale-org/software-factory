@@ -72,7 +72,6 @@ query ReadParentStatus($owner: String!, $name: String!, $number: Int!) {
 
 
 class Moment(Enum):
-    PLANNING_STARTED = auto()
     # A sub-issue's run is past the admission phase, which moves the parent issue.
     SUB_ISSUE_ADMITTED = auto()
     RUN_STARTED = auto()
@@ -85,7 +84,6 @@ class Moment(Enum):
 
 
 STATUS_AT: Mapping[Moment, StatusKey] = {
-    Moment.PLANNING_STARTED: "planning",  # FR-156
     Moment.SUB_ISSUE_ADMITTED: "in_development",  # FR-157
     Moment.RUN_STARTED: "in_development",  # FR-11
     Moment.PR_OPENED: "in_review",  # FR-104

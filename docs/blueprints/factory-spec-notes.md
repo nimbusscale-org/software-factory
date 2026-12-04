@@ -1399,6 +1399,10 @@ other checks.**
   purpose. Joe asked whether, with a planner, the purpose reviewer only checks drift from the plan,
   and whether its name still fits. Claude proposed the four checks and the name, and Joe: "Yes, I
   agree with keeping the purpose reviewer and the 4 checks in its name."
+- Not decided yet: the check that the work follows the plan, since an issue has no plan of its own
+  (see "Planning"). A blueprint covers many issues, so it may not tell the reviewer of one issue's
+  work what that work should do. Joe: "It could be none. It could be that everything has to be
+  part of the issue, and it's just making sure that it's following the issue". #141 holds it.
 - Decided in: an interactive session on 2026-12-02 that followed PR #313.
 - Likely home: `FR`, with the purpose reviewer (#141).
 
@@ -1408,6 +1412,8 @@ checked. The implementer lists it in the PR's description (FR-20), as today.**
 - Why: Joe: "They're probably smaller decisions, so maybe it's not even worth having a check." It
   matches the entry under "Decision reviewer" that waits for real runs before adding a check of
   decisions.
+- Not decided yet: what "the plan" is here, since an issue has no plan of its own. #141 holds it,
+  with the entry above.
 - Decided in: an interactive session on 2026-12-02 that followed PR #313.
 - Likely home: `FR`, with the purpose reviewer (#141).
 
@@ -1594,25 +1600,31 @@ no plan comment.**
   take the details from the interactive session and then based on that write the blueprint." On
   the plan comment: "the planning comment probably goes away because it would be done just with
   the blueprint. And then the issue would reference the blueprint."
-- Not decided yet: how the implementer is told to read the blueprint, such as a part of its prompt
-  that's there only when the issue has one, or only the issue's Design pointing to it. Joe: "I'm
-  not sure how that works out". Whether the planner also writes the acceptance tests for the
-  blueprint's issues isn't decided either. Joe leaned toward the supervisor writing them just
-  before each run, as the first entry under "The supervisor" says.
+- Not decided yet: whether the planner also writes the acceptance tests for the blueprint's
+  issues. Joe leaned toward the supervisor writing them just before each run, as the first entry
+  under "The supervisor" says. Also not decided: which of the rules the planning phase gave the
+  planner and the plan reviewer hold when they plan a blueprint. Those rules were in F-SEC-9 of
+  the functional spec until PR #412, with their reasons, such as that a choice counts as settled
+  only where the docs, the factory standards or the owner's decisions settle it, and that the
+  plan reviewer passes a plan unless it breaks something settled or holds a choice only the owner
+  can make.
 - Decided in: an interactive session on 2026-12-04, after the first runs with a planning phase, on
   #390 and #400.
-- Likely home: `FR`, replacing the planning phase in a run (F-SEC-9) and the plan comment (FR-150).
+- Likely home: `FR`, in a section for the plan command, below.
 
-**A run builds an issue that has no plan. The implementer follows the blueprint the issue points
-to, or works out the approach itself when the issue has none.**
-- Why: runs built issues this way before the planning phase, and did well. Joe: "I look at all of
-  the work that we've done so far without the planner, and generally it seems to have been pretty
-  okay. So, the implementer seems to have made, reasonable choices." And: "the implementer needs to
-  be able to either follow the blueprint, which so far we think they have, or work it out on their
-  own, which so far they have."
+**The owner starts the planner with a plan command, as the review command is started:
+`tools/run-sfe.sh --plan <owner/name> <PR number>`. The PR holds the draft blueprint, and changes
+only that one blueprint, so the planner knows which blueprint to finish. The planner finishes it
+on the PR's branch, the plan reviewer and the doc reviewer check it, and the command posts on the
+PR what the planner settled and its questions for the owner.**
+- Why: Joe: "right now we have like run SFE -- review. We probably have run SFE -- plan or
+  something like that." On one
+  blueprint per PR: "There would just have to be a rule that PR could not have more than one
+  blueprint change, because then the agent would need to know what blueprint to update". What the
+  planner and its reviewers do with the draft is Claude's proposal, which Joe agreed to: "Good with
+  that".
 - Decided in: an interactive session on 2026-12-04.
-- Likely home: `FR`, replacing FR-128, which starts the planning phase when an issue has no plan
-  comment.
+- Likely home: `FR`, in a section of its own, like the review command's.
 
 ## The supervisor
 

@@ -16,10 +16,7 @@ from software_factory.roles.doc_reviewer import doc_reviewer
 from software_factory.roles.edit_guard import EDIT_TOOLS
 from software_factory.roles.fact_checker import fact_checker
 from software_factory.roles.fake_issue_tool import fake_issue_tool
-from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
 from software_factory.roles.implementer import implementer
-from software_factory.roles.plan_reviewer import plan_reviewer
-from software_factory.roles.planner import planner
 from software_factory.roles.quality_reviewer import (
     UNCOMMITTED_CHANGES,
     quality_reviewer,
@@ -39,20 +36,16 @@ VIEWS_FOLDER = Path(__file__).parent
 # time.
 ROLE_FOLDER = Path("/role-folder")
 
-# Stands for a run's acceptance test files, so each view shows what a role gets in a
-# run that has them, such as the implementer's prompt section on them and the hook
-# that refuses edits to them.
+# Stands for a run's acceptance test files, so the implementer's view shows what it
+# gets in a run that has them, such as the prompt's section on them and the hook that
+# refuses edits to them.
 ACCEPTANCE_TEST_FILES = ("<each acceptance test file>",)
 
 
 def role_views() -> dict[str, str]:
     """Each view file's name, and the text it should hold."""
     return {
-        # With the section for an issue with a settled plan, since a prompt without it
-        # is the same prompt with less.
-        "implementer.view.md": role_view(
-            implementer(ACCEPTANCE_TEST_FILES, has_plan=True)
-        ),
+        "implementer.view.md": role_view(implementer(ACCEPTANCE_TEST_FILES)),
         "quality-reviewer.view.md": role_view(quality_reviewer(UNCOMMITTED_CHANGES)),
         # With the section for an issue with a parent issue, since a prompt without it
         # is the same prompt with less.
@@ -60,14 +53,6 @@ def role_views() -> dict[str, str]:
             doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=True)
         ),
         "fact-checker.view.md": role_view(fact_checker((), fake_issue_tool(()))),
-        "planner.view.md": role_view(
-            planner(
-                fake_issue_tool(()), fake_pull_request_tool(()), ACCEPTANCE_TEST_FILES
-            )
-        ),
-        "plan-reviewer.view.md": role_view(
-            plan_reviewer(fake_issue_tool(()), fake_pull_request_tool(()))
-        ),
     }
 
 

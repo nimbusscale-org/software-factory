@@ -25,7 +25,6 @@ from software_factory.loop.conftest import (
     RUN_FOLDER,
     STARTED,
     push_files,
-    settled_plan_comment,
 )
 from software_factory.loop.run import RunRequest, Services, run
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
@@ -51,8 +50,6 @@ QUALITY_REVIEWER_USER = "quality-reviewer"
 DOC_REVIEWER_USER = "doc-reviewer"
 FACT_CHECKER_USER = "fact-checker"
 REVIEWER_USERS = {QUALITY_REVIEWER_USER, DOC_REVIEWER_USER}
-# The planning roles aren't here, since the issue has a settled plan, so they don't
-# start (FR-129).
 ROLE_USERS = {
     IMPLEMENTER.name: IMPLEMENTER_USER,
     QUALITY_REVIEWER: QUALITY_REVIEWER_USER,
@@ -217,11 +214,7 @@ def test_each_role_reaches_only_its_own_copy(
         },
     )
     issue = FakeIssue(number=7, title="Say how many players", body=ISSUE_BODY)
-    # A settled plan, so the run goes to the implementation phase (FR-129).
-    github = FakeGitHub(
-        issues=[issue],
-        comments={issue.id: [settled_plan_comment("Add the line to README.md.")]},
-    )
+    github = FakeGitHub(issues=[issue])
     watching = WatchingQuery(model=os.environ.get("FACTORY_TEST_MODEL") or None)
     services = Services(
         graphql=github,

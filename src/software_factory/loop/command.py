@@ -33,7 +33,6 @@ if TYPE_CHECKING:
 RUN_FOLDER = Path("/home/sfe/run")
 AGENT_LIST = "agents.jsonl"
 REVIEW_LIST = "reviews.jsonl"
-PLANNING_LIST = "planning.jsonl"
 
 
 def factory_home() -> Path:
@@ -90,7 +89,6 @@ def main() -> None:
         factory_version=from_environment("FACTORY_VERSION"),
         run_folder_name=from_environment("FACTORY_RUN_FOLDER"),
         review_list=RUN_FOLDER / REVIEW_LIST,
-        planning_list=RUN_FOLDER / PLANNING_LIST,
     )
     try:
         pull_request = asyncio.run(run(request, services))

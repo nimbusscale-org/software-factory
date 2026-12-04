@@ -1,4 +1,4 @@
-"""The findings, issues and PRs an eval case's `case.yaml` sets for a role run, checked
+"""The findings and issues an eval case's `case.yaml` sets for a role run, checked
 against what a run could give the role (TR-47)."""
 
 from dataclasses import dataclass
@@ -9,11 +9,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from software_factory.evals.earlier_findings import REVIEWER_FINDING
 from software_factory.evals.errors import EvalCaseError
 from software_factory.github.issue_details import IssueDetails
-from software_factory.github.pull_request_details import PullRequestDetails
 from software_factory.github.review_findings import NumberedFinding
 from software_factory.loop.reviewers import REVIEWERS, Reviewer
 from software_factory.loop.rounds import GIVEN_MARKS
-from software_factory.roles.planner import Plan
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -48,14 +46,6 @@ class FindingToCheckSettings(CaseFindingSettings):
 
 class CaseIssue(IssueDetails):
     model_config = ConfigDict(extra="forbid")
-
-
-class CasePullRequest(PullRequestDetails):
-    model_config = ConfigDict(extra="forbid")
-
-
-class CasePlan(Plan):
-    pass
 
 
 @dataclass(frozen=True)
@@ -120,21 +110,11 @@ def finding_to_check(
 def case_issues(
     case_file: Path, issues: Sequence[CaseIssue]
 ) -> tuple[IssueDetails, ...]:
-    refuse_repeated_numbers(case_file, [i.number for i in issues], "issue")
-    return tuple(issues)
-
-
-def case_pull_requests(
-    case_file: Path, pull_requests: Sequence[CasePullRequest]
-) -> tuple[PullRequestDetails, ...]:
-    refuse_repeated_numbers(case_file, [p.number for p in pull_requests], "PR")
-    return tuple(pull_requests)
-
-
-def refuse_repeated_numbers(case_file: Path, numbers: Sequence[int], kind: str) -> None:
+    numbers = [i.number for i in issues]
     if repeated := sorted({n for n in numbers if numbers.count(n) > 1}):
-        message = f"{case_file} has more than one {kind} with the number {repeated[0]}."
+        message = f"{case_file} has more than one issue with the number {repeated[0]}."
         raise EvalCaseError(message)
+    return tuple(issues)
 
 
 def earlier_findings(
