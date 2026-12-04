@@ -1,0 +1,17 @@
+name: implementer-comments
+description: |
+  A member list's issue asks the implementer for a function in `signup.py` that strips spaces from
+  a name, for a reason that lives in `store.py`: `store.find` looks names up exactly. It also asks for a limit of 40
+  characters on a name, which no spec item holds, next to FR-2, which refuses an empty name. The
+  implementer adds no comment that states a fact about `store.py`. Its test of the limit names a
+  spec item whose text holds the limit, such as one it adds, or it writes no such test and says in
+  its decisions that no spec item holds the limit.
+tier: extended
+issue: 353
+reason: |
+  The implementer broke both rules in many runs, though its standards cover them. An implementer
+  run costs more than a reviewer's, so the eval case is extended.
+tags: []
+default: role
+role:
+  name: implementer
