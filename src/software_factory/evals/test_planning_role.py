@@ -150,10 +150,33 @@ def test_planning_case_whose_file_isnt_on_main_fails_before_the_role_starts(
     assert case.role is not None
     roles = ScriptedQuery([])
 
-    # TR-47: the role gets each file as on the eval case's default branch.
+    # TR-47: a role run doesn't start the role when `main` lacks a file the eval case
+    # gives it.
     with pytest.raises(EvalCaseError, match=r"left no tests/missing\.sh on main"):
         asyncio.run(run_role_run(case, case.role, 1, services(roles, tmp_path)))
     assert roles.calls == []
+
+
+def test_planning_case_whose_file_name_git_quotes_starts_the_role(
+    tmp_path: Path,
+) -> None:
+    quoted = "tests/café.sh"
+    case = case_with(
+        tmp_path,
+        {"name": "planner", "runs": 1, "acceptance_test_files": [quoted]},
+    )
+    (case.folder / "place-files.sh").write_text(
+        PLACE_FILES + f"echo 'exit 1' > {quoted}\ngit add -A\ngit commit -q -m Cafe\n"
+    )
+    assert case.role is not None
+    roles = ScriptedQuery([planner_turn({}, [])])
+
+    record = asyncio.run(run_role_run(case, case.role, 1, services(roles, tmp_path)))
+
+    # Bug: git quoted a non-ASCII path in its list of files on `main`, so a file that
+    # was there counted as missing.
+    assert record.role_error is None
+    assert len(roles.calls) == 1
 
 
 def test_planners_listed_test_file_it_didnt_write_has_no_text(tmp_path: Path) -> None:

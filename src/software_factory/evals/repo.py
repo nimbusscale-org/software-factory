@@ -57,7 +57,8 @@ async def default_branch_repo(
     """The eval case's repo, with `main` checked out as its default branch, in a new
     folder that's removed when the block ends.
 
-    Raises EvalCaseError when `main` lacks one of `files`, paths from the repo's root.
+    Raises EvalCaseError when the eval case's script leaves another branch checked
+    out, or when `main` lacks one of `files`, paths from the repo's root.
     """
     async with built_repo(case) as path:
         # A clone of the repo starts on the branch that's checked out.
@@ -69,9 +70,10 @@ async def default_branch_repo(
                 f" script leaves {MAIN} checked out."
             )
             raise EvalCaseError(message)
-        on_main = set(
-            (await git("ls-tree", "-r", "--name-only", MAIN, cwd=path)).split("\n")
-        )
+        # Split on NUL, since git otherwise quotes a path with a byte such as a
+        # non-ASCII letter.
+        listed = await git("ls-tree", "-r", "-z", "--name-only", MAIN, cwd=path)
+        on_main = set(listed.split("\0"))
         if missing := [f for f in files if f not in on_main]:
             message = (
                 f"{case.place_files} left no {missing[0]} on {MAIN}, and the eval case"

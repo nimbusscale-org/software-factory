@@ -109,9 +109,9 @@ An eval case is a folder `cases/<case>/`. It holds:
   leaves `main` with the work before the change, and the change committed on a branch that's
   checked out. The review diff is from `main` to that branch's last commit. For a role run of the
   planner or the plan reviewer, the script leaves `main` checked out, as the default branch, with
-  the acceptance test files and any test files of the plan committed on it. A role run fails
-  before the role starts when `main` lacks one of them. Its repo has a
-  Makefile with a `setup` target, which the planner's copy runs, as a run's does. An eval case with
+  the acceptance test files and any test files of the plan committed on it, and the role run fails
+  before the role starts when `main` lacks one of them. That repo has a Makefile with a `setup`
+  target, which the planner's copy runs, as a run's does. An eval case with
   skill runs sources `../../add-claude-md.sh` before its first commit, with the script's
   arguments, which adds `project-claude.md` as the repo's CLAUDE.md. An ablation run's script
   gets `--ablation`, and its repo gets no CLAUDE.md (TD-57).
