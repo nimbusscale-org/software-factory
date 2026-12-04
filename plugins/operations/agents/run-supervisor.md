@@ -46,7 +46,8 @@ Copy this checklist into your task list, and tick off each one once it holds:
 
 Read your issue, its parent issue, and each of the parent's sub-issues, or the other issues on the
 list when there's no parent. Read the blueprint your issue's Design points to, if any. Then read
-`${CLAUDE_PLUGIN_ROOT}/skills/standards/github.md` and `${CLAUDE_PLUGIN_ROOT}/skills/standards/tests.md`.
+the factory standards' `github.md` and `tests.md`, where this session gets the factory standards
+from: the paths the repo's CLAUDE.md gives, else the factory's standards plugin.
 
 *Why:* you work on your piece knowing the whole, as part of the issue orchestrator. The run itself
 works on your issue alone.

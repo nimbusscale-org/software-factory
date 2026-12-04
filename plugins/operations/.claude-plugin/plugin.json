@@ -1,0 +1,6 @@
+{
+  "name": "software-factory-operations",
+  "description": "Runs the software factory from a person's session: the issue orchestrator, which sees issues through the factory to merge, and the run supervisor it starts for each issue.",
+  "repository": "https://github.com/nimbusscale-org/software-factory",
+  "license": "MIT"
+}

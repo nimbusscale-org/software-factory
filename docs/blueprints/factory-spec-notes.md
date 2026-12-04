@@ -1584,7 +1584,7 @@ decided yet.**
 
 **No poller starts runs. The issue orchestrator, a session the owner starts and gives a list of
 issues, sees each one through to merge. The list is one issue, several issues, or a parent issue's
-sub-issues. For each issue, it starts a run supervisor, an agent in the factory plugin. The run
+sub-issues. For each issue, it starts a run supervisor, an agent. The run
 supervisor writes the issue's acceptance tests just before the run, starts the run, settles the
 run's PR and merges it, and hands back a short summary.**
 - Why: a poller assumes a backlog of issues waiting to run, and the owner doesn't have one. Issues
@@ -1611,8 +1611,27 @@ run's PR and merges it, and hands back a short summary.**
 - Replaces: the poller as the way runs start, decided in #10 as the direction and never built.
 - Decided in: #409.
 - Carried out in: the issue orchestrator's instructions and the run supervisor's agent file, in
-  the factory plugin. The rest of the decisions in #409 about how they work are there too.
+  the factory's operations plugin. The rest of the decisions in #409 about how they work are there
+  too.
 - Likely home: `FR`, next to FR-1, for how runs start.
+
+**The factory has two plugins. The standards plugin holds the factory standards, and is loaded in
+the SFE and in a project's sessions. The operations plugin holds what a person's session uses to
+operate the factory in a repo, such as agents, hooks and MCP servers, and is never loaded in the
+SFE.**
+- Why: in the factory's own repo, CLAUDE.md points to the standards' files, so a session there
+  doesn't load the factory plugin, or its agents would get the standards twice. So what operates
+  the factory can't be in the plugin that holds the standards. Joe: "We purposely didn't include
+  loading the factory plugin because Claude.md points to the documents. [...] So if we load the
+  plugin, then agents effectively get them twice." And: "operations can include things outside of
+  the standards. Basically, like how agents, hooks, MCP servers, anything else that would be
+  related to operating the software factory within a repo. then the software factory operations
+  plugin would never be made available inside the SFE itself."
+- Decided in: #409.
+- Not done yet: renaming the factory plugin, which holds the standards, to
+  `software-factory-standards`. The operations plugin is `software-factory-operations`.
+- Likely home: an `AD` next to AD-14, which loads the factory plugin in the SFE and in a project's
+  sessions.
 
 **When the factory refuses a run, it gives whoever started the run every reason at once. A refused
 run doesn't move its issue to Needs attention or post a comment on it.**

@@ -15,7 +15,7 @@ the run's PR and merges it, and hands back a short summary.
 did every issue's work itself would re-read all of it on each model call. A run supervisor's
 context ends with its issue, and only its summary reaches the issue orchestrator.
 
-The run supervisor is the factory plugin's `run-supervisor` agent. Start it with the Agent tool,
+The run supervisor is this plugin's `run-supervisor` agent. Start it with the Agent tool,
 in the background, even for a list of one issue.
 
 Copy this checklist into your task list, and tick off each one once it holds:
