@@ -166,8 +166,9 @@ def implementer(
 ) -> RoleDefinition[ImplementerResult]:
     """The implementer of a run with these acceptance test files, which may be none.
 
-    Each file is a path from the root of the repo. `has_plan` says whether the issue
-    has a settled plan, which the implementer gets in its first message.
+    Each file is a path from the root of the repo. With `has_plan`, the prompt gets the
+    section on the issue's settled plan. That section tells the implementer its first
+    message holds the plan comment, so pass it only when the first message does.
     """
     sections = []
     if has_plan:
