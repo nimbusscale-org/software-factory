@@ -10,6 +10,7 @@ from software_factory.github.issue import read_issue
 from software_factory.loop.conftest import (
     ISSUE_NUMBER,
     MAKEFILE_WITH_TEST,
+    doc_reviewer_turn,
     fake_github,
     push_files,
 )
@@ -166,8 +167,10 @@ def test_plan_the_second_review_passes_is_settled(remote: Path, tmp_path: Path) 
                 ["tests/needs_tiles.sh"],
             ),
             reviewer_turn([CONCERN]),
+            doc_reviewer_turn(),
             planner_turn({}, ["tests/needs_tiles.sh"], [declines("C1-1")]),
             reviewer_turn([], verdict="passed"),
+            doc_reviewer_turn(),
         ]
     )
 

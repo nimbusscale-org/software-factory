@@ -6,13 +6,15 @@ Each one holds what the role's prompt says that message holds.
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from software_factory.github.review_findings import where
 from software_factory.loop.contract import listed
-from software_factory.loop.messages import ReviewedWork, work_text
+from software_factory.loop.messages import ReviewedWork, finding_text, work_text
 from software_factory.loop.plan_comment import decisions_text, fenced_diff
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from software_factory.github.review_findings import NumberedFinding
     from software_factory.loop.planner_test_files import FailedTestFile
     from software_factory.roles.plan_reviewer import Concern
     from software_factory.roles.planner import Plan, PlanAnswer
@@ -62,15 +64,59 @@ def failures_text(failures: Sequence[FailedTestFile]) -> str:
     return "\n".join(f"- `{failure.file}` {failure.found}" for failure in failures)
 
 
-def concerns_message(concerns: Sequence[NumberedConcern]) -> str:
-    """The message that gives the planner a review's concerns (FR-144)."""
-    concerns_text = "\n\n".join(concern_text(concern) for concern in concerns)
-    return (
-        "The plan reviewer reviewed your plan. Here are its concerns. Take or decline"
-        " each one, and give a reason for each one you decline, other than a minor"
-        " point. Then hand back your whole plan as it stands.\n\n"
-        f"<concerns>\n{concerns_text}\n</concerns>\n"
+@dataclass(frozen=True)
+class Point:
+    """A concern or a finding the planner got."""
+
+    point_id: str
+    # What kind of point it is, as a line of a message names it, such as `Concern`.
+    kind: str
+    text: str
+
+
+@dataclass(frozen=True)
+class ReviewPoints:
+    """A review's concerns, and the findings the planner gets from the doc reviewer's
+    review next to it (FR-159)."""
+
+    concerns: list[NumberedConcern]
+    findings: list[NumberedFinding]
+
+    def points(self) -> list[Point]:
+        return [
+            *(Point(c.concern_id, "Concern", c.concern.concern) for c in self.concerns),
+            *(
+                Point(
+                    n.finding_id,
+                    "The doc reviewer's finding",
+                    f"{where(n.finding)}: {n.finding.problem}",
+                )
+                for n in self.findings
+            ),
+        ]
+
+
+def review_points_message(points: ReviewPoints) -> str:
+    """The message that gives the planner a review's concerns and the doc reviewer's
+    findings (FR-144, FR-159)."""
+    parts = []
+    if points.concerns:
+        concerns_text = "\n\n".join(concern_text(c) for c in points.concerns)
+        parts.append(
+            "The plan reviewer reviewed your plan. Here are its concerns.\n\n"
+            f"<concerns>\n{concerns_text}\n</concerns>"
+        )
+    if points.findings:
+        findings_text = "\n\n".join(finding_text(n, mark="") for n in points.findings)
+        parts.append(
+            "The doc reviewer reviewed your edits to the specs. Here are its"
+            f" findings.\n\n<findings>\n{findings_text}\n</findings>"
+        )
+    parts.append(
+        "Take or decline each one, and give a reason for each one you decline, other"
+        " than a minor point or a nit. Then hand back your whole plan as it stands."
     )
+    return "\n\n".join(parts) + "\n"
 
 
 def concern_text(numbered: NumberedConcern) -> str:
@@ -105,30 +151,39 @@ def first_review_message(
 def second_review_message(
     plan: Plan,
     spec_diff: str,
-    concerns: Sequence[NumberedConcern],
+    points: ReviewPoints,
     answers: Mapping[str, PlanAnswer],
 ) -> str:
     """The message that resumes the plan reviewer for its second review (FR-145).
 
-    `answers` holds the planner's answer to each concern, by the concern's ID.
+    `answers` holds the planner's answer to each of the first review's `points`, by
+    the point's ID.
     """
+    answered = " and ".join(
+        part
+        for part, given in (
+            ("your concerns", points.concerns),
+            ("the doc reviewer's findings", points.findings),
+        )
+        if given
+    )
     answers_text = "\n\n".join(
-        answer_text(concern, answers[concern.concern_id]) for concern in concerns
+        answer_text(point, answers[point.point_id]) for point in points.points()
     )
     return (
-        "The planner answered your concerns. Here is the plan as it stands after its"
-        " answers, and its answer to each concern. Review the plan a second time, and"
+        f"The planner answered {answered}. Here is the plan as it stands after its"
+        " answers, and its answer to each one. Review the plan a second time, and"
         " give your verdict.\n\n"
         f"<plan>\n{plan_text(plan, spec_diff)}\n</plan>\n\n"
         f"<answers>\n{answers_text}\n</answers>\n"
     )
 
 
-def answer_text(numbered: NumberedConcern, answer: PlanAnswer) -> str:
+def answer_text(point: Point, answer: PlanAnswer) -> str:
     taken = "taken" if answer.taken else "declined"
     parts = [
-        f"### {numbered.concern_id}, {taken} by the planner",
-        f"**Concern:** {numbered.concern.concern}",
+        f"### {point.point_id}, {taken} by the planner",
+        f"**{point.kind}:** {point.text}",
     ]
     if answer.reason.strip():
         parts.append(f"**The planner's reason:** {answer.reason}")

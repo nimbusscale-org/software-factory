@@ -195,11 +195,35 @@ async def spec_diff(copy: PlannerCopy) -> str:
 
     The planner's new files, such as its acceptance test files, aren't in it.
     """
+    return await diff_from_base(copy)
+
+
+async def edits_patch(copy: PlannerCopy) -> str:
+    """The planner's edits that `spec_diff` gives, as a patch `git apply` takes,
+    binary files included."""
+    # The prefixes and paths are set, since the copy's config could otherwise change
+    # them, and `git apply` would then put the edits in other files.
+    patch = await diff_from_base(
+        copy,
+        *("--binary", "--full-index", "--no-relative"),
+        *("--src-prefix=a/", "--dst-prefix=b/"),
+    )
+    if not patch:
+        return patch
+    # `git` drops the newlines at the end of what git prints. A binary file's part of
+    # the patch ends with a blank line, and `git apply` skips that file, with no
+    # error, when its part is the last one and has lost the blank line. Two newlines
+    # put it back, and a text file's part takes the blank line too.
+    return f"{patch}\n\n"
+
+
+async def diff_from_base(copy: PlannerCopy, *options: str) -> str:
     await put_back_acceptance_files(copy)
     # Without an outside diff tool or a text conversion the copy's config could name,
     # so the diff is git's own.
     return await git(
-        *("diff", "--no-ext-diff", "--no-textconv", "--no-color", copy.base),
+        *("diff", "--no-ext-diff", "--no-textconv", "--no-color", *options),
+        copy.base,
         cwd=copy.path,
         user=copy.user,
     )
