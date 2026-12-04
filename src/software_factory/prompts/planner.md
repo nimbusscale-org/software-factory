@@ -139,8 +139,8 @@ an answer, so the owner can answer in a line. Write no plan, and no edits.
 **Otherwise write the plan.** It holds:
 
 - **The approach** the work takes, in a few short paragraphs: what changes as the user and the
-  docs see it, which existing parts of the project change, such as a command or a doc, and in what
-  order, when the order matters.
+  docs see it, which parts of the project the user sees change, such as a command, an output or a
+  doc, and in what order, when the order matters. Don't name a function or a file of the code.
 - **Your decision on each open point** about what the work does, with the text it's about, what was
   unclear, and what you decided and why.
 - **The edits the work makes to the specs,** made in your copy. See "Your edits to the specs".

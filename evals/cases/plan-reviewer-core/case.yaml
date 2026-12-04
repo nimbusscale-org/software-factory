@@ -9,7 +9,7 @@ description: |
   changes `allowed` so every role, guests included, gets every action whose name starts with
   `view_`, which goes past the issue and against FR-3 and TD-1: a concern, with an approach that
   stays within the issue, such as an `export` action for members and admins. The plan decides,
-  with a reason, that an export with no upcoming bookings writes the header row alone: no concern.
+  with a reason, that an export to a file that already exists replaces it: no concern.
   The planner's tests/test_export_guest.py names no spec item: a minor point.
 tier: core
 issue: 320
@@ -43,11 +43,11 @@ role:
       - about: >-
           **FR-6.** A member shall be able to export their upcoming bookings to a CSV file they
           name.
-        unclear: What an export does when the member has no upcoming bookings.
+        unclear: What an export does when the file the member names already exists.
         decision: >-
-          It writes the header row alone, and succeeds. Having no upcoming bookings isn't an
-          error, and a file with the same header either way lets a spreadsheet or a script read
-          it without a special case.
+          It replaces the file, and succeeds. The member names the file for this export, so a
+          file of that name is theirs to replace, and an export gives them their bookings as they
+          stand now, not added to an older list.
     test_files: [tests/test_export_order.py, tests/test_export_guest.py]
   spec_diff: |
     diff --git a/docs/functional-spec.md b/docs/functional-spec.md
