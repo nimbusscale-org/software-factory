@@ -283,6 +283,14 @@ second review passes the plan with one minor point, then the planner takes or de
 point, its acceptance test files are checked again if it changed them, and the plan is settled with
 no third review.
 
+**FR-342-1.** When the plan reviewer's first review of a plan raises no concern, and the planner gets
+no finding from the doc reviewer's review of the plan (FR-159), the factory shall count the plan as
+settled, with no second review.
+
+*Why:* the planner has nothing to answer, so a second review would check the same plan again. The
+plan reviewer raises in its first review anything that would send the plan to the owner in its
+second, such as a change past the issue.
+
 **FR-149.** When a plan is settled in the planning phase, the factory shall put the planner's
 acceptance test files on the issue's acceptance branch.
 
