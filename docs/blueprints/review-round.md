@@ -529,8 +529,9 @@ run, so its first real role run comes after this phase merges, once the owner ap
 
 ## Phase 7. The comment check
 
-The comment check as code, with nothing calling it yet. It isn't a role. It's one model call for
-each code comment, made by the workflow's code.
+The comment check as code, with nothing calling it yet. It isn't a role. It's 3 model calls on
+each code comment, made by the workflow's code, which flag the comment when at least 2 of them
+flag it (TD-P8-3).
 
 - **The comments it checks.** Each code comment the implementer added or changed in its work on
   the issue, from the diff between the run's first commit and the implementer's result:
@@ -548,9 +549,10 @@ each code comment, made by the workflow's code.
   - For a comment in any other language, a window of lines above and below it, since Python has
     no parser for those languages built in.
   - The text of each spec item is found the way the doc check script finds an item.
-- **The call.** Sonnet, with no tools, as the eval's judges make a model call. It answers in a
-  shape the code checks against a schema (TR-14), which says for each rule whether the comment
-  breaks it, with the words that break it.
+- **The calls.** Sonnet, with no tools, as the eval's judges make a model call. Each call answers
+  in a shape the code checks against a schema (TR-14), which says for each rule whether the
+  comment breaks it, with the words that break it. A comment is flagged when at least 2 of its 3
+  calls flag it, and what breaks the rule comes from one of the calls that flagged it.
 - **Its prompt,** `src/software_factory/prompts/comment-check.md`. It restates the two rules from
   "What a comment holds" in `code-comments.md`, in a short form for one comment at a time, since
   the call has no tools and can't read the file. A comment at its top names what it restates, so
@@ -645,8 +647,8 @@ Add to F-SEC-6, after FR-P4-2:
 
 In T-SEC-4, add after TD-P2-2:
 
-> **TD-P8-1.** The comment check is a job the workflow's code does, with one model call for each
-> code comment, not a role. This meets FR-P8-1.
+> **TD-P8-1.** The comment check is a job the workflow's code does, with model calls on each code
+> comment, not a role. This meets FR-P8-1.
 >
 > *Why:* a role is an agent, which makes its own calls on what to read and what to run. A call
 > that gets everything it needs in its message needs no session, tools, turn cap or user of its
@@ -665,6 +667,12 @@ In T-SEC-4, add after TD-P2-2:
 >
 > *Why:* the call is cheap because it sees one comment at a time. The file's path tells a test
 > from other code, which the rules treat differently.
+>
+> **TD-P8-3.** The comment check calls the model 3 times on each code comment, and flags the
+> comment when at least 2 of the calls flag it. This meets FR-P8-2 and FR-P8-3.
+>
+> *Why:* the test that chose Sonnet (TD-P8-2) counted a comment as flagged this way, so its
+> numbers hold for this way only.
 
 Change TR-22 and TR-12 in place. TR-22 adds "the code comments the comment check flagged," after
 "the findings the workflow gives it, with the fix validator's reason for each one FR-P3-4 gives
