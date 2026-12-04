@@ -108,7 +108,9 @@ async def run_role_run(
     )
     turn_caps = factory_config().settings.turn_caps
     if role.role_name in (PLANNER_NAME, PLAN_REVIEWER_NAME):
-        async with default_branch_repo(case) as path:
+        plan_files = () if role.plan is None else role.plan.test_files
+        files = [*role.acceptance_test_files, *plan_files]
+        async with default_branch_repo(case, files) as path:
             context = PlanningRoleContext(runner, path, turn_caps, services.role_users)
             role_run = await run_planning_role(role, context, agent_list)
     else:

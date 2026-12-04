@@ -54,8 +54,6 @@ class CasePullRequest(PullRequestDetails):
     model_config = ConfigDict(extra="forbid")
 
 
-# A class of this module, so case.py imports it with the names it uses at run time.
-# pydantic needs it at run time to build the model of `case.yaml`.
 class CasePlan(Plan):
     pass
 

@@ -14,7 +14,7 @@ from software_factory.git.command import REPO_ENV_VARS, CommitId, git
 from software_factory.git.review_copy import ReviewDiff
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Sequence
 
     from software_factory.evals.case import EvalCase
     from software_factory.role_users import RoleUser
@@ -51,9 +51,14 @@ async def case_repo(case: EvalCase) -> AsyncIterator[CaseRepo]:
 
 
 @asynccontextmanager
-async def default_branch_repo(case: EvalCase) -> AsyncIterator[Path]:
+async def default_branch_repo(
+    case: EvalCase, files: Sequence[str]
+) -> AsyncIterator[Path]:
     """The eval case's repo, with `main` checked out as its default branch, in a new
-    folder that's removed when the block ends."""
+    folder that's removed when the block ends.
+
+    Raises EvalCaseError when `main` lacks one of `files`, paths from the repo's root.
+    """
     async with built_repo(case) as path:
         # A clone of the repo starts on the branch that's checked out.
         branch = await git("rev-parse", "--abbrev-ref", "HEAD", cwd=path)
@@ -62,6 +67,15 @@ async def default_branch_repo(case: EvalCase) -> AsyncIterator[Path]:
                 f"{case.place_files} left {branch} checked out. A role run of the"
                 " planner or the plan reviewer starts from the default branch, so the"
                 f" script leaves {MAIN} checked out."
+            )
+            raise EvalCaseError(message)
+        on_main = set(
+            (await git("ls-tree", "-r", "--name-only", MAIN, cwd=path)).split("\n")
+        )
+        if missing := [f for f in files if f not in on_main]:
+            message = (
+                f"{case.place_files} left no {missing[0]} on {MAIN}, and the eval case"
+                " gives the role that file."
             )
             raise EvalCaseError(message)
         yield path

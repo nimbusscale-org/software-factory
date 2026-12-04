@@ -77,6 +77,8 @@ class RoleSettings(CaseFileModel):
     findings_to_check: list[FindingToCheckSettings] = []
     issues: list[CaseIssue] = []
     pull_requests: list[CasePullRequest] = []
+    # CasePlan, not Plan, since pydantic needs the field's class at run time to build
+    # this model, and Plan is imported here only for type checking.
     plan: CasePlan | None = None
     spec_diff: str = ""
 

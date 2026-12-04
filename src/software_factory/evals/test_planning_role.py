@@ -1,5 +1,4 @@
-"""Tests of loading and running an eval case of the planner or the plan reviewer, past
-what `test_planning_cases.py` covers."""
+"""Tests of loading and running an eval case of the planner or the plan reviewer."""
 
 import asyncio
 from typing import TYPE_CHECKING
@@ -46,6 +45,11 @@ ISSUE: JsonValue = {
     "comments": [],
     "parent": None,
     "sub_issues": [],
+}
+PLAN_FIELDS: dict[str, JsonValue] = {
+    "approach": "Write the tiles to TILES.md, in the list's order.",
+    "decisions": [],
+    "test_files": [PLANNERS_TEST],
 }
 # A PR with a field `PullRequestDetails` doesn't have.
 DRAFT_PULL_REQUEST: JsonValue = {
@@ -127,6 +131,31 @@ def test_planner_case_whose_script_leaves_another_branch_checked_out_fails(
     assert roles.calls == []
 
 
+@pytest.mark.parametrize(
+    "role",
+    [
+        {"name": "planner", "runs": 1, "acceptance_test_files": ["tests/missing.sh"]},
+        {
+            "name": "plan-reviewer",
+            "runs": 1,
+            "plan": {**PLAN_FIELDS, "test_files": ["tests/missing.sh"]},
+        },
+    ],
+    ids=["acceptance test file", "plan's test file"],
+)
+def test_planning_case_whose_file_isnt_on_main_fails_before_the_role_starts(
+    tmp_path: Path, role: JsonValue
+) -> None:
+    case = case_with(tmp_path, role)
+    assert case.role is not None
+    roles = ScriptedQuery([])
+
+    # TR-47: the role gets each file as on the eval case's default branch.
+    with pytest.raises(EvalCaseError, match=r"left no tests/missing\.sh on main"):
+        asyncio.run(run_role_run(case, case.role, 1, services(roles, tmp_path)))
+    assert roles.calls == []
+
+
 def test_planners_listed_test_file_it_didnt_write_has_no_text(tmp_path: Path) -> None:
     case = case_with(tmp_path, {"name": "planner", "runs": 1})
     assert case.role is not None
@@ -141,8 +170,8 @@ def test_planners_listed_test_file_it_didnt_write_has_no_text(tmp_path: Path) ->
 
     record = asyncio.run(run_role_run(case, case.role, 1, services(roles, tmp_path)))
 
-    # TR-38: the judges see each file the plan lists, and which ones the planner
-    # didn't write.
+    # TD-42: the judges see the planner's result with each file the plan lists, and
+    # None for each one the planner didn't write.
     assert record.role_error is None
     result = record.role_result
     assert isinstance(result, dict)

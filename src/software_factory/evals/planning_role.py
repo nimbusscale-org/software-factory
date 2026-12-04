@@ -113,7 +113,6 @@ async def written_test_files(
     texts: dict[str, JsonValue] = {}
     for file in dict.fromkeys(result.plan.test_files):
         texts[file] = None
-        # A path such as `../x` could otherwise reach outside the planner's copy.
         if is_repo_path(file):
             with suppress(RoleCommandError):
                 texts[file] = await read_file(copy, file)
@@ -136,8 +135,9 @@ async def run_plan_reviewer(
         turn_cap=context.turn_caps.plan_reviewer,
     )
     user = context.role_users.plan_reviewer
-    # The plan's test files are on the eval case's default branch, since its script
-    # makes them, where a run writes the planner's into the copy.
+    # The acceptance test files and the plan's test files are on the eval case's
+    # default branch, since its script makes them, where a run adds the acceptance
+    # branch's files and writes the planner's into the copy.
     async with plan_review_copy(Remote(str(context.repo)), None, user) as path:
         message = first_review_message(
             issue_body,
