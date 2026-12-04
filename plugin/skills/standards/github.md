@@ -1,6 +1,5 @@
-<!-- Restates FR-6, FR-48, FR-49, FR-80, FR-81, FR-117, FR-127, FR-128, FR-129, FR-134, FR-136,
-FR-149, FR-150, FR-151, FR-152, FR-154, TR-21 and TD-65 for projects, which can't read the factory's
-specs. -->
+<!-- Restates FR-6, FR-48, FR-49, FR-80, FR-81, FR-117 and TR-21 for projects, which can't read
+the factory's specs. -->
 
 # GitHub work
 
@@ -9,8 +8,8 @@ issue holds, where an issue holds the owner's decisions, how an issue that follo
 recorded, what a parent issue is, how big an issue can be and how to split one, how an issue's
 title is written, how issues are linked, which issue type and labels an issue has, what the
 board's statuses mean, who moves an issue's status, how an issue is updated and closed, how a branch
-is named, how an issue's acceptance tests are pushed, what an issue's plan comment is and how a
-session settles a plan, and how a PR's title and description are written.
+is named, how an issue's acceptance tests are pushed, and how a PR's title and description are
+written.
 
 ## A task issue
 
@@ -302,66 +301,12 @@ In the planning session, once the owner agrees on the issue and its tests:
 To fix a test before a run starts, push another commit to the branch. A run that has already taken
 the tests doesn't see the fix, so it needs a new run.
 
-A run's planner can add test files to the branch too. When a run settles the issue's plan, the
-factory puts the planner's test files on the branch. The planner adds its tests only in new files,
-and leaves each file already on the branch as it is, such as the owner's.
-
-*Why:* only the owner can fix the owner's acceptance tests, since a run can't change them.
-
 After the issue's PR merges, delete the branch.
 
 *Why:* a run copies in each file the branch adds, and nothing else, so the branch holds only the
 tests. A second run on the issue needs the branch, so it stays until the PR merges.
 The name is like a run branch's, such as `factory/issue-123-20261129-140000`: what the branch is
 for, then the issue. It has no time, since an issue has one acceptance branch.
-
-## An issue's plan
-
-An issue's plan comment is the comment a run posts on the issue with the plan for its work. It
-holds the approach the work takes, the planner's decisions on open points, the acceptance test
-files the planner added, the planner's edits to the specs, and each concern from the plan reviewer
-and each finding from the doc reviewer that the planner declined, with its reason. A run posts it
-when the run settles the plan, and when the plan reviewer doesn't pass the plan.
-
-The plan comment's first line holds the issue's plan state: a marker the factory reads, then the
-same state in words for a person. It's always one of these two lines:
-
-```markdown
-<!-- software-factory plan: settled --> **Plan state: settled.**
-<!-- software-factory plan: unsettled --> **Plan state: unsettled.**
-```
-
-- **Settled:** the plan is agreed. A run on the issue skips planning, and builds the work to the
-  plan.
-- **Unsettled:** the plan reviewer didn't pass the plan, so the plan waits on the owner. The line
-  after the first, starting with `**Why the plan is unsettled:**`, says why. The factory refuses
-  each run on the issue while its plan is unsettled.
-
-An issue with no plan comment goes through the planning phase on its next run.
-
-### Settling a plan
-
-An unsettled plan is settled in a session with the owner. Go through the plan and the reason it's
-unsettled with the owner. Then do one of these:
-
-- **The owner agrees to the plan:** edit the plan comment's first line to the settled line above,
-  and delete the line that says why the plan is unsettled. The planner's test files aren't on the
-  acceptance branch, since only a plan settled in a run puts them there. Write the tests the plan
-  needs on the branch, as "An issue's acceptance tests" says.
-- **The owner wants a new plan:** delete each comment on the issue whose first line starts with
-  `<!-- software-factory plan:`. Otherwise an older one becomes the plan comment.
-
-The factory reads a plan comment only when its own GitHub account posted it, and when there's more
-than one, it reads the newest. So edit or delete the comments the runs posted, and don't post a new
-one.
-
-Settling a plan isn't taking the issue back to work on it, so the `factory` label stays on. An
-issue with the `factory` label leaves Ready while its plan comment changes, as "Updating an issue"
-says for its body. Move the issue to Backlog from whatever status it's in, stop any run on it,
-change the plan comment, and move the issue to Ready.
-
-*Why:* a run reads the plan comment when it starts, and nothing can tell it about a change after
-that.
 
 ## A PR's title and description
 
