@@ -1,5 +1,5 @@
 """The run folder's list of each review and each fact check, and the ID of each
-finding in it (FR-63).
+finding in it (FR-63). It holds each fix validator's check too.
 """
 
 from typing import TYPE_CHECKING
@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel, ConfigDict, JsonValue
 
 from software_factory.roles.fact_checker import FACT_CHECKER
+from software_factory.roles.fix_validator import FIX_VALIDATOR
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -15,6 +16,7 @@ if TYPE_CHECKING:
     from software_factory.github.review_findings import NumberedFinding
     from software_factory.roles.definition import ResultModel
     from software_factory.roles.fact_checker import FactCheckerResult
+    from software_factory.roles.fix_validator import FixValidatorResult
 
 
 class ReviewListEntry(BaseModel):
@@ -52,11 +54,10 @@ class CheckListEntry(BaseModel):
     # The agent that checked, which tells the entry from a review's, since a review's
     # entry has `reviewer` in its place.
     checker: str
-    # What the fact checker handed back, as its result schema holds it. It gives each
+    # What the checker handed back, as its result schema holds it. It gives each
     # finding by its ID.
     result: JsonValue
-    # The ID of each finding the fact checker was given, with the reviewer it came
-    # from.
+    # The ID of each finding the checker was given, with the reviewer it came from.
     reviewers: dict[str, str]
 
 
@@ -69,6 +70,21 @@ def check_entry(
     return CheckListEntry(
         round_number=round_number,
         checker=FACT_CHECKER,
+        result=result.model_dump(mode="json"),
+        reviewers={n.finding_id: n.finding.reviewer for n in checked},
+    )
+
+
+def fix_check_entry(
+    round_number: int,
+    result: FixValidatorResult,
+    checked: Sequence[NumberedFinding],
+) -> CheckListEntry:
+    """The entry for one fix validator's check. `checked` holds the findings it was
+    given."""
+    return CheckListEntry(
+        round_number=round_number,
+        checker=FIX_VALIDATOR,
         result=result.model_dump(mode="json"),
         reviewers={n.finding_id: n.finding.reviewer for n in checked},
     )
