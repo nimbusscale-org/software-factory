@@ -48,6 +48,7 @@ class FakePullRequest:
     body: str
     # The numbers of the issues the PR closes.
     closes: list[int] = field(default_factory=list)
+    state: str = "OPEN"
 
     @property
     def id(self) -> str:
@@ -118,6 +119,8 @@ class FakeGitHub:
             "ReadRepo": self.read_repo,
             "CreatePullRequest": self.create_pull_request,
             "ReadPullRequest": self.read_pull_request,
+            "ReadPullRequestDetails": self.read_pull_request_details,
+            "ReadPullRequestComments": self.read_pull_request_comments,
         }
         return {"data": handlers[operation](variables)}
 
@@ -153,7 +156,7 @@ class FakeGitHub:
             "title": issue.title,
             "body": issue.body,
             "state": issue.state,
-            "comments": self.comment_page(issue, start=0),
+            "comments": self.comment_page(issue.id, start=0),
             "parent": None if parent is None else issue_link(parent),
             "subIssues": {"nodes": [issue_link(i) for i in sub_issues]},
         }
@@ -161,7 +164,7 @@ class FakeGitHub:
 
     def read_issue_comments(self, variables: Mapping[str, JsonValue]) -> JsonValue:
         issue = self.issue_or_error(integer(variables, "number"))
-        page = self.comment_page(issue, start=int(text(variables, "after")))
+        page = self.comment_page(issue.id, start=int(text(variables, "after")))
         return {"repository": {"issue": {"comments": page}}}
 
     def issue_or_error(self, number: int) -> FakeIssue:
@@ -170,8 +173,8 @@ class FakeGitHub:
             raise no_such_issue(number)
         return issue
 
-    def comment_page(self, issue: FakeIssue, start: int) -> JsonValue:
-        bodies = self.comments.get(issue.id, [])
+    def comment_page(self, node_id: str, start: int) -> JsonValue:
+        bodies = self.comments.get(node_id, [])
         end = start + COMMENT_PAGE_SIZE
         comments: list[JsonValue] = [
             {"author": {"login": COMMENT_AUTHOR}, "body": body}
@@ -262,6 +265,32 @@ class FakeGitHub:
         }
         return {"repository": {"pullRequest": node}}
 
+    def read_pull_request_details(
+        self, variables: Mapping[str, JsonValue]
+    ) -> JsonValue:
+        pull_request = self.pull_request_or_error(integer(variables, "number"))
+        node: dict[str, JsonValue] = {
+            "number": pull_request.number,
+            "title": pull_request.title,
+            "body": pull_request.body,
+            "state": pull_request.state,
+            "comments": self.comment_page(pull_request.id, start=0),
+        }
+        return {"repository": {"pullRequest": node}}
+
+    def read_pull_request_comments(
+        self, variables: Mapping[str, JsonValue]
+    ) -> JsonValue:
+        pull_request = self.pull_request_or_error(integer(variables, "number"))
+        page = self.comment_page(pull_request.id, start=int(text(variables, "after")))
+        return {"repository": {"pullRequest": {"comments": page}}}
+
+    def pull_request_or_error(self, number: int) -> FakePullRequest:
+        pull_request = next((p for p in self.pull_requests if p.number == number), None)
+        if pull_request is None:
+            raise no_such_pull_request(number)
+        return pull_request
+
 
 def no_such_issue(number: int) -> GitHubError:
     """The error `gh_graphql` raises when the repo has no issue `number`, with GitHub's
@@ -271,6 +300,18 @@ def no_such_issue(number: int) -> GitHubError:
         {"type": "NOT_FOUND", "path": ["repository", "issue"], "message": error}
     ]
     reply: JsonValue = {"data": {"repository": {"issue": None}}, "errors": errors}
+    message = f"A request to GitHub failed: gh: {error}"
+    return GitHubError(message, reply)
+
+
+def no_such_pull_request(number: int) -> GitHubError:
+    """The error `gh_graphql` raises when the repo has no PR `number`, with GitHub's
+    reply."""
+    error = f"Could not resolve to a PullRequest with the number of {number}."
+    errors: list[JsonValue] = [
+        {"type": "NOT_FOUND", "path": ["repository", "pullRequest"], "message": error}
+    ]
+    reply: JsonValue = {"data": {"repository": {"pullRequest": None}}, "errors": errors}
     message = f"A request to GitHub failed: gh: {error}"
     return GitHubError(message, reply)
 

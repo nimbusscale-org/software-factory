@@ -71,7 +71,8 @@ def fact_checker(
         result_model=FactCheckerResult,
         aborts_job=aborts_job_for(given_ids),
         # Reads the project's issues, such as the one whose comments hold a decision a
-        # finding turns on (TD-60).
+        # finding turns on (TD-60). Not the issue tool's reading of PRs, since TR-50
+        # keeps the project's PRs from the fact checker.
         workflow_tools=(issue_tool,),
         denied_rules=FACT_CHECKER_DENIED_RULES,
     )
