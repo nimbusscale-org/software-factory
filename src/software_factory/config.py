@@ -9,7 +9,6 @@ type StatusKey = Literal[
     "backlog",
     "ready",
     "needs_attention",
-    "planning",
     "in_development",
     "in_review",
     "done",
@@ -52,8 +51,6 @@ class TurnCaps(ConfigModel):
     quality_reviewer: int = Field(ge=1)
     doc_reviewer: int = Field(ge=1)
     fact_checker: int = Field(ge=1)
-    planner: int = Field(ge=1)
-    plan_reviewer: int = Field(ge=1)
 
 
 class CheckDocs(ConfigModel):

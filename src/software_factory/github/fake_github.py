@@ -21,7 +21,6 @@ from software_factory.github.fake_requests import (
     expect,
     integer,
     no_such_issue,
-    no_such_pull_request,
     text,
 )
 
@@ -33,7 +32,6 @@ if TYPE_CHECKING:
 REPO = Repo(owner="example-org", name="example-repo")
 
 COMMENT_AUTHOR = "example-owner"
-OTHER_COMMENT_AUTHOR = "example-stranger"
 
 COMMENT_PAGE_SIZE = 100
 
@@ -63,7 +61,6 @@ class FakePullRequest:
     body: str
     # The numbers of the issues the PR closes.
     closes: list[int] = field(default_factory=list)
-    state: str = "OPEN"
 
     @property
     def id(self) -> str:
@@ -79,14 +76,7 @@ class FakeOption:
 
 
 def starting_options() -> list[FakeOption]:
-    names = [
-        "Todo",
-        "Planning",
-        "In development",
-        "In review",
-        "Needs attention",
-        "Done",
-    ]
+    names = ["Todo", "In development", "In review", "Needs attention", "Done"]
     return [FakeOption(id=f"opt-{i}", name=name) for i, name in enumerate(names)]
 
 
@@ -114,9 +104,6 @@ class FakeGitHub:
     pull_requests: list[FakePullRequest] = field(default_factory=list)
     # The comments on each issue or PR, by its node ID.
     comments: dict[str, list[str]] = field(default_factory=dict)
-    # The bodies of the comments OTHER_COMMENT_AUTHOR wrote. The workflow's own GitHub
-    # account, COMMENT_AUTHOR, wrote every other comment.
-    others_comments: set[str] = field(default_factory=set)
     # The operations whose replies don't fit their schemas, such as `ReadIssue`.
     broken: set[str] = field(default_factory=set)
     # The name of each operation asked for, in order.
@@ -137,7 +124,6 @@ class FakeGitHub:
             "ReadIssue": self.read_issue,
             "ReadIssueDetails": self.read_issue_details,
             "ReadIssueComments": self.read_issue_comments,
-            "ReadPlanComments": self.read_plan_comments,
             "AddComment": self.add_comment,
             "ReadBoard": lambda v: read_board(self.boards, v),
             "ReadParentStatus": self.read_parent_status,
@@ -146,8 +132,6 @@ class FakeGitHub:
             "ReadRepo": self.read_repo,
             "CreatePullRequest": self.create_pull_request,
             "ReadPullRequest": self.read_pull_request,
-            "ReadPullRequestDetails": self.read_pull_request_details,
-            "ReadPullRequestComments": self.read_pull_request_comments,
         }
         return {"data": handlers[operation](variables)}
 
@@ -183,7 +167,7 @@ class FakeGitHub:
             "title": issue.title,
             "body": issue.body,
             "state": issue.state,
-            "comments": self.comment_page(issue.id, start=0),
+            "comments": self.comment_page(issue, start=0),
             "parent": None if parent is None else issue_link(parent),
             "subIssues": {"nodes": [issue_link(i) for i in sub_issues]},
         }
@@ -191,19 +175,7 @@ class FakeGitHub:
 
     def read_issue_comments(self, variables: Mapping[str, JsonValue]) -> JsonValue:
         issue = self.issue_or_error(integer(variables, "number"))
-        page = self.comment_page(issue.id, start=int(text(variables, "after")))
-        return {"repository": {"issue": {"comments": page}}}
-
-    def comment_author(self, body: str) -> str:
-        if body in self.others_comments:
-            return OTHER_COMMENT_AUTHOR
-        return COMMENT_AUTHOR
-
-    def read_plan_comments(self, variables: Mapping[str, JsonValue]) -> JsonValue:
-        issue = self.issue_or_error(integer(variables, "number"))
-        after = variables["after"]
-        start = 0 if after is None else int(text(variables, "after"))
-        page = self.comment_page(issue.id, start=start)
+        page = self.comment_page(issue, start=int(text(variables, "after")))
         return {"repository": {"issue": {"comments": page}}}
 
     def issue_or_error(self, number: int) -> FakeIssue:
@@ -212,17 +184,12 @@ class FakeGitHub:
             raise no_such_issue(number)
         return issue
 
-    def comment_page(self, node_id: str, start: int) -> JsonValue:
-        bodies = self.comments.get(node_id, [])
+    def comment_page(self, issue: FakeIssue, start: int) -> JsonValue:
+        bodies = self.comments.get(issue.id, [])
         end = start + COMMENT_PAGE_SIZE
         comments: list[JsonValue] = [
-            {
-                "author": {"login": self.comment_author(body)},
-                "body": body,
-                "url": comment_url(node_id, index),
-                "viewerDidAuthor": self.comment_author(body) == COMMENT_AUTHOR,
-            }
-            for index, body in enumerate(bodies[start:end], start=start)
+            {"author": {"login": COMMENT_AUTHOR}, "body": body}
+            for body in bodies[start:end]
         ]
         page_info: dict[str, JsonValue] = {
             "hasNextPage": end < len(bodies),
@@ -279,40 +246,6 @@ class FakeGitHub:
             "closingIssuesReferences": {"totalCount": len(closing), "nodes": nodes},
         }
         return {"repository": {"pullRequest": node}}
-
-    def read_pull_request_details(
-        self, variables: Mapping[str, JsonValue]
-    ) -> JsonValue:
-        pull_request = self.pull_request_or_error(integer(variables, "number"))
-        node: dict[str, JsonValue] = {
-            "number": pull_request.number,
-            "title": pull_request.title,
-            "body": pull_request.body,
-            "state": pull_request.state,
-            "comments": self.comment_page(pull_request.id, start=0),
-        }
-        return {"repository": {"pullRequest": node}}
-
-    def read_pull_request_comments(
-        self, variables: Mapping[str, JsonValue]
-    ) -> JsonValue:
-        pull_request = self.pull_request_or_error(integer(variables, "number"))
-        page = self.comment_page(pull_request.id, start=int(text(variables, "after")))
-        return {"repository": {"pullRequest": {"comments": page}}}
-
-    def pull_request_or_error(self, number: int) -> FakePullRequest:
-        pull_request = next((p for p in self.pull_requests if p.number == number), None)
-        if pull_request is None:
-            raise no_such_pull_request(number)
-        return pull_request
-
-
-def comment_url(node_id: str, index: int) -> str:
-    """The link of the comment at `index` in the list of comments of the issue or PR
-    whose node ID is `node_id`."""
-    kind, number = node_id.split("_")
-    page = "pull" if kind == "PR" else "issues"
-    return f"https://github.com/{REPO}/{page}/{number}#issuecomment-{index + 1}"
 
 
 def issue_link(issue: FakeIssue) -> JsonValue:

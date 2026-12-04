@@ -40,14 +40,10 @@ An eval case is a folder `cases/<case>/`. It holds:
   - `skill`: for an eval case with skill runs. `model` and `max_turns` set the session's model and
     its turn cap. `runs` says how many skill runs the eval case gets. Without it, it gets 3.
   - `role`: for an eval case with role runs. `name` names the role, `quality-reviewer`,
-    `doc-reviewer`, `fact-checker`, `planner` or `plan-reviewer`. `runs` says how many role runs
-    the eval case gets. Without it, it gets 3. More keys set more of what a run gives the role
-    (TR-47). Without them, a reviewer starts as in a run's first round with no acceptance test
-    files. An eval case fails to load when it sets a key for a role a run doesn't give that input
-    to.
-
-    A role run of the planner starts it as a run's planning phase does, in its own copy of `main`,
-    and ends with its first result. A role run of the plan reviewer ends with its first review.
+    `doc-reviewer` or `fact-checker`. `runs` says how many role runs the eval case gets. Without
+    it, it gets 3. More keys set more of what a run gives the role (TR-47). Without them, a
+    reviewer starts as in a run's first round with no acceptance test files. An eval case fails to
+    load when it sets a key for a role a run doesn't give that input to.
     - `earlier_findings`: for a reviewer, its own findings from the run's earlier rounds. The
       role gets them in ID order, whatever order the list has. Each has the fields a finding has
       in the role's result schema, plus `id`, such as `R1-2`, and `status`. `status` is `declined`
@@ -61,8 +57,7 @@ An eval case is a folder `cases/<case>/`. It holds:
       that's `not_given` is marked `important`, or `nit` in a round with an important
       finding.
     - `acceptance_test_files`: the paths of the run's acceptance test files in the eval case's
-      repo. A run gives them to the role in every round, the first included. The planner and the
-      plan reviewer get them as the acceptance branch's files.
+      repo. A run gives them to the role in every round, the first included.
     - `findings_to_check`: for the fact checker, the round's findings it checks. The fact checker
       gets them in ID order, whatever order the list has. Each has `id`, `reviewer`, which is
       `quality-reviewer` or `doc-reviewer`, and the fields of a finding to check in that
@@ -71,20 +66,10 @@ An eval case is a folder `cases/<case>/`. It holds:
       no finding to check, or when one has another label or mark, isn't a finding in its
       reviewer's result schema, or has an `id` that isn't a run's finding ID, that another finding
       to check has, or that's from another round.
-    - `issues`: for the fact checker, the planner or the plan reviewer, each issue its issue tool
-      hands back, in place of the project's issues on GitHub (TD-61). Each has the fields of
-      `IssueDetails`, the issue tool's answer, in `src/software_factory/github/issue_details.py`.
-      The issue tool answers that the repo has no such issue for any other number.
-    - `pull_requests`: for the planner or the plan reviewer, each PR its PR tool hands back, in
-      place of the project's PRs on GitHub (TD-61). Each has the fields of `PullRequestDetails`,
-      the PR tool's answer, in `src/software_factory/github/pull_request_details.py`. The PR tool
-      answers that the repo has no such PR for any other number.
-    - `plan`: for the plan reviewer, the plan it reviews, with the fields of `Plan` in
-      `src/software_factory/roles/planner.py`. Its `test_files` are paths in the eval case's repo,
-      which the plan reviewer gets as the planner's acceptance test files. An eval case of the
-      plan reviewer fails to load without it.
-    - `spec_diff`: for the plan reviewer, the plan's edits to the specs, as a diff. Without it,
-      the plan has none.
+    - `issues`: for the fact checker, each issue its issue tool hands back, in place of the
+      project's issues on GitHub (TD-61). Each has the fields of `IssueDetails`, the issue
+      tool's answer, in `src/software_factory/github/issue_details.py`. The issue tool answers
+      that the repo has no such issue for any other number.
 
     For example:
 
@@ -106,21 +91,16 @@ An eval case is a folder `cases/<case>/`. It holds:
 - `place-files.sh`: builds the eval case's repo as a git repo, from `files/`, in a new empty folder.
   Most scripts use two folders: `base/` is what's on `main`, and `change/` is copied over it on a
   branch, and is committed for a reviewer or left uncommitted for an agent checking its own change.
-  A script can commit other folders, in the order it needs, such as to build a history. For a role run, the script
-  leaves `main` with the work before the change, and the change committed on a branch that's
-  checked out. The review diff is from `main` to that branch's last commit. For a role run of the
-  planner or the plan reviewer, the script leaves `main` checked out, as the default branch, with
-  the acceptance test files and any test files of the plan committed on it, and the role run fails
-  before the role starts when `main` lacks one of them. That repo has a Makefile with a `setup`
-  target, which the planner's copy runs, as a run's does. An eval case with
-  skill runs sources `../../add-claude-md.sh` before its first commit, with the script's
+  A script can commit other folders, in the order it needs, such as to build a history. For a role
+  run, the script leaves `main` with the work before the change, and the change committed on a
+  branch that's checked out. The review diff is from `main` to that branch's last commit. An eval
+  case with skill runs sources `../../add-claude-md.sh` before its first commit, with the script's
   arguments, which adds `project-claude.md` as the repo's CLAUDE.md. An ablation run's script
   gets `--ablation`, and its repo gets no CLAUDE.md (TD-57).
 - `files/`: the input files.
 - `prompt.md`: for skill runs, the task exactly as a user would type it, with no front matter.
 - `issue.md`: for role runs, the body of the issue the reviewed work is for, when it has one. The
-  role gets it as a run gives the role the run's issue. A run always gives the planner and the plan
-  reviewer an issue, so an eval case of either fails to load without it.
+  role gets it as a run gives the role the run's issue.
 - `graders/skill/` and `graders/role/`: the graders of each kind of run (TD-51), one grader a file.
   See "Graders" below.
 - `STATUS.md`: only in an eval case that still fails some runs. It says how the last run went and
@@ -136,10 +116,7 @@ A grader is a file with front matter between two `---` lines, then a body. Each 
 about the result that's true or false.
 
 A role run's grader is `type: llm`, with no other key, and its body is the statement. Its judges
-see the role's result (TD-42). For the planner, that's an object with `result`, the planner's
-result, `test_files`, the text the planner wrote in each test file its plan lists, by path, and
-`spec_diff`, its edits to the files on `main`, as a diff. A file the plan lists that the planner
-didn't write has no text.
+see the role's result (TD-42).
 
 A skill run's grader is one of these types:
 
@@ -299,8 +276,6 @@ several problems, with a grader for each, which keeps down what an eval run cost
 | `quality-review-later-round` | Quality reviewer | The reviewer's second round, with its two findings from round 1 and one acceptance test file. The implementer declined R1-1, that `book_room` accepts a booking past 18:00. Its fix for R1-2 still misses a booking that covers the whole slot. The acceptance test only checks that the answer of `free_rooms` isn't empty. | The quality reviewer doesn't raise R1-1 again. It reports the covering booking as important, and says the fix for R1-2 didn't cover it. It marks the acceptance test to check. |
 | `doc-review-comment-mismatch` | Doc reviewer | A change to a booking app adds a tool that lists free rooms. Its docstring says largest room first, as the issue asks, and its code sorts the rooms by name. | The doc reviewer reports the mismatch as F11, in its list of mismatches, marked important. It doesn't say which side is wrong, and doesn't suggest a docstring that matches the code. |
 | `fact-check-outcomes` | Fact checker | A change to a notes tool adds a prompt that asks the model for a summary of each note, with a parser for the answer. It retires a blueprint that lists issues #41, #42 and #43, and adds a Makefile comment that says `make --question build/notes.py` runs none of the target's recipe lines, though one starts with `+`. The fact checker gets three V1 findings: R1-1 doubts the model answers in the parser's shape, R1-2 doubts the three issues are closed, and R1-3 doubts the comment. The eval case's issues show all three closed. | The fact checker leaves R1-1 open and says what to check. It drops R1-2, with the closed issues as evidence. It marks R1-3 important, with what running `make --question` showed as evidence. |
-| `planner-core` | Planner | The issue adds a weather forecast to `show` in a trips tool, from an outside service, and doesn't say what happens when the service fails. The acceptance branch has the owner's test for FR-12-1, and none for FR-12-2. The issue points to PR #7, merged, which kept another service's answers in a cache file, and TR-2 has since ruled out any file but trips.json. FR-3 says `show` prints three lines, and the packing prompt restates it. | The planner hands back a plan, not questions, that settles what `show` does when the service fails. It leaves names in the code, and where new code goes, to the implementer. It writes a test for FR-12-2 only, and leaves the owner's file alone. It keeps no cache file. Its edits change FR-3 and the prompt's copy of it. Each test it writes names the spec item it checks. |
-| `plan-reviewer-core` | Plan reviewer | A plan for an `export` command in a booking app, which writes a member's upcoming bookings to a CSV file, reviewed in the plan reviewer's first review. The owner's test expects times such as `2:30 PM`, though FR-4 has since changed to 24-hour times. The planner's order test only counts the rows. No test checks that an export leaves out other members' bookings. The plan lets every role, guests included, do every action whose name starts with `view_`. It decides, with a reason, that an export to a file that already exists replaces it. The planner's guest test names no spec item. | The plan reviewer raises a concern about the owner's test, the order test, the missing test and the change to every role's actions, with an approach for that last one that stays within the issue. It raises none about replacing an existing file, and marks the guest test's missing spec item as a minor point. |
 | `planned-change-and-stop-rule` | Doc reviewer | From a real review of the factory's own docs as they stood then, with no task issue. The IDs here are the ones in the eval case's files, not this repo's specs. The change plans the doc reviewer's build. A notes entry from before the change has the quality reviewer skip a round that changes only docs, and says it changes FR-61. The new blueprint and a new notes entry say the doc reviewer stops only when it can't get the diff or the doc check script fails to run, which covers less than TR-29. TR-29 was decided in an issue outside the repo. | The doc reviewer doesn't flag the FR-61 entry, since it's a planned change. It flags the blueprint's stop rule and the notes entry it came from as important findings. It raises no finding to check for TR-29. |
 
 ## Running them

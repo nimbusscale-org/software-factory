@@ -16,27 +16,23 @@ from software_factory.evals.graders import (
 )
 from software_factory.evals.role_inputs import (
     CaseIssue,
-    CasePlan,
-    CasePullRequest,
     EarlierFinding,
     EarlierFindingSettings,
     FindingToCheckSettings,
     ReviewerName,
     case_issues,
-    case_pull_requests,
     earlier_findings,
     findings_to_check,
     reviewer_named,
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
     from software_factory.github.issue_details import IssueDetails
-    from software_factory.github.pull_request_details import PullRequestDetails
     from software_factory.github.review_findings import NumberedFinding
     from software_factory.loop.reviewers import Reviewer
-    from software_factory.roles.planner import Plan
 
 CASE_FILE = "case.yaml"
 PLACE_FILES = "place-files.sh"
@@ -53,10 +49,8 @@ CORE: Final = "core"
 # The tag of an eval case that passed as often in its ablation runs (TR-45).
 REGRESSION = "regression"
 # A role's name as an eval case's `case.yaml` writes it.
-RoleName = Literal[ReviewerName, "fact-checker", "planner", "plan-reviewer"]
+RoleName = Literal[ReviewerName, "fact-checker"]
 FACT_CHECKER_NAME: Final = "fact-checker"
-PLANNER_NAME: Final = "planner"
-PLAN_REVIEWER_NAME: Final = "plan-reviewer"
 
 
 class CaseFileModel(BaseModel):
@@ -76,25 +70,12 @@ class RoleSettings(CaseFileModel):
     acceptance_test_files: list[str] = []
     findings_to_check: list[FindingToCheckSettings] = []
     issues: list[CaseIssue] = []
-    pull_requests: list[CasePullRequest] = []
-    # CasePlan, not Plan, since pydantic needs the field's class at run time to build
-    # this model, and Plan is imported here only for type checking.
-    plan: CasePlan | None = None
-    spec_diff: str = ""
 
 
-# The keys of `role` that set an input a run gives the role, for each role (TR-47).
-REVIEWER_INPUTS = ("earlier_findings", "acceptance_test_files")
-PLANNING_INPUTS = ("acceptance_test_files", "issues", "pull_requests")
-ROLE_INPUTS: dict[RoleName, tuple[str, ...]] = {
-    "quality-reviewer": REVIEWER_INPUTS,
-    "doc-reviewer": REVIEWER_INPUTS,
-    "fact-checker": ("acceptance_test_files", "findings_to_check", "issues"),
-    "planner": PLANNING_INPUTS,
-    "plan-reviewer": (*PLANNING_INPUTS, "plan", "spec_diff"),
-}
-# The keys of `role` that aren't an input.
-ROLE_RUN_KEYS = ("name", "runs")
+# The keys of `role` that set an input a run gives only the fact checker, or only a
+# reviewer.
+FACT_CHECKER_KEYS = ("findings_to_check", "issues")
+REVIEWER_KEYS = ("earlier_findings",)
 
 
 class CaseFile(CaseFileModel):
@@ -122,27 +103,22 @@ class SkillRuns:
 
 @dataclass(frozen=True)
 class RoleRuns:
-    # None when the role isn't a reviewer.
+    # None when the role is the fact checker.
     reviewer: Reviewer | None
     role_name: RoleName
     runs: int
-    # The body of the issue the work is for, or None when it has none.
+    # The body of the issue the reviewed work is for, or None when it has none.
     issue_body: str | None
     graders: tuple[RoleGrader, ...]
-    # The reviewer's own findings from the run's earlier rounds. Empty for any other
-    # role.
+    # The reviewer's own findings from the run's earlier rounds. Empty for the fact
+    # checker.
     earlier_findings: tuple[EarlierFinding, ...]
     # Paths in the eval case's repo.
     acceptance_test_files: tuple[str, ...]
-    # The round's findings the fact checker checks. Empty for any other role.
+    # The round's findings the fact checker checks, and the issues its issue tool
+    # hands back (TD-61). Both are empty for a reviewer.
     findings_to_check: tuple[NumberedFinding, ...]
-    # What the issue tool and the PR tool hand back (TD-61).
     issues: tuple[IssueDetails, ...]
-    pull_requests: tuple[PullRequestDetails, ...]
-    # The plan the plan reviewer reviews, and the planner's edits to the specs as a
-    # diff. None and empty for any other role.
-    plan: Plan | None
-    spec_diff: str
 
     @property
     def name(self) -> str:
@@ -276,66 +252,40 @@ def role_runs(folder: Path, settings: RoleSettings | None) -> RoleRuns | None:
         return None
     case_file = folder / CASE_FILE
     name = settings.name
-    refuse_keys_not_for(folder, settings)
-    issue_body = issue.read_text(encoding="utf-8") if issue.is_file() else None
-    refuse_planning_role_without_its_start(folder, settings, issue_body)
-    reviewer = None
-    earlier: tuple[EarlierFinding, ...] = ()
-    to_check: tuple[NumberedFinding, ...] = ()
-    match name:
-        case "quality-reviewer" | "doc-reviewer":
-            reviewer = reviewer_named(name)
-            earlier = earlier_findings(
-                case_file, name, reviewer, settings.earlier_findings
-            )
-        case "fact-checker":
-            to_check = findings_to_check(case_file, settings.findings_to_check)
+    if name == FACT_CHECKER_NAME:
+        refuse_keys_not_for(folder, settings, REVIEWER_KEYS)
+        reviewer = None
+        earlier: tuple[EarlierFinding, ...] = ()
+        to_check = findings_to_check(case_file, settings.findings_to_check)
+        issues = case_issues(case_file, settings.issues)
+    else:
+        refuse_keys_not_for(folder, settings, FACT_CHECKER_KEYS)
+        reviewer = reviewer_named(name)
+        earlier = earlier_findings(case_file, name, reviewer, settings.earlier_findings)
+        to_check = ()
+        issues = ()
     return RoleRuns(
         reviewer=reviewer,
         role_name=name,
         runs=settings.runs,
-        issue_body=issue_body,
+        issue_body=issue.read_text(encoding="utf-8") if issue.is_file() else None,
         graders=read_role_graders(graders),
         earlier_findings=earlier,
         acceptance_test_files=tuple(settings.acceptance_test_files),
         findings_to_check=to_check,
-        issues=case_issues(case_file, settings.issues),
-        pull_requests=case_pull_requests(case_file, settings.pull_requests),
-        plan=settings.plan,
-        spec_diff=settings.spec_diff,
+        issues=issues,
     )
 
 
-def refuse_keys_not_for(folder: Path, settings: RoleSettings) -> None:
-    """Refuses each key the eval case's `role` sets for an input a run doesn't give
-    the role (TR-47)."""
-    taken = (*ROLE_RUN_KEYS, *ROLE_INPUTS[settings.name])
-    set_keys = settings.model_fields_set
-    if given := [k for k in RoleSettings.model_fields if k in set_keys - set(taken)]:
+def refuse_keys_not_for(
+    folder: Path, settings: RoleSettings, keys: Sequence[str]
+) -> None:
+    """Refuses each of `keys` the eval case's `role` sets, since a run doesn't give
+    that input to the role (TR-47)."""
+    if given := [k for k in keys if k in settings.model_fields_set]:
         message = (
             f"{folder / CASE_FILE} has {given[0]} for the role {settings.name}, and a"
             " run doesn't give that role that input."
-        )
-        raise EvalCaseError(message)
-
-
-def refuse_planning_role_without_its_start(
-    folder: Path, settings: RoleSettings, issue_body: str | None
-) -> None:
-    """Refuses an eval case of the planner or the plan reviewer that lacks an input a
-    run always starts the role with (TR-47)."""
-    if settings.name not in (PLANNER_NAME, PLAN_REVIEWER_NAME):
-        return
-    if issue_body is None:
-        message = (
-            f"{folder} has no {ISSUE_FILE}, and a run starts the {settings.name} with"
-            " its issue's body."
-        )
-        raise EvalCaseError(message)
-    if settings.name == PLAN_REVIEWER_NAME and settings.plan is None:
-        message = (
-            f"{folder / CASE_FILE} has no plan for the role {settings.name}, and a run"
-            " starts that role on a plan."
         )
         raise EvalCaseError(message)
 

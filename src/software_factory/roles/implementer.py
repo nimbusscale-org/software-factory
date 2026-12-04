@@ -158,33 +158,23 @@ IMPLEMENTER = RoleDefinition(
     turn_cap=factory_config().settings.turn_caps.implementer,
     result_model=ImplementerResult,
     aborts_job=stopped_reason,
-    wrong_test_advice=(
-        "When you think a test in it is wrong, list the test in"
-        " `wrong_acceptance_tests` in your result, with your reason."
-    ),
 )
 
 
 def implementer(
-    acceptance_test_files: Sequence[str], *, has_plan: bool = False
+    acceptance_test_files: Sequence[str],
 ) -> RoleDefinition[ImplementerResult]:
     """The implementer of a run with these acceptance test files, which may be none.
 
-    Each file is a path from the root of the repo. With `has_plan`, the prompt gets the
-    section on the issue's settled plan. That section tells the implementer its first
-    message holds the plan comment, so pass it only when the first message does.
+    Each file is a path from the root of the repo.
     """
-    sections = []
-    if has_plan:
-        # Meets FR-154.
-        sections.append(read_prompt("implementer-plan.md"))
-    if acceptance_test_files:
-        sections.append(acceptance_tests_section(acceptance_test_files))
-    if not sections:
+    if not acceptance_test_files:
         return IMPLEMENTER
     return replace(
         IMPLEMENTER,
-        prompt="\n".join([IMPLEMENTER.prompt, *sections]),
+        prompt=IMPLEMENTER.prompt
+        + "\n"
+        + acceptance_tests_section(acceptance_test_files),
         acceptance_test_files=tuple(acceptance_test_files),
     )
 

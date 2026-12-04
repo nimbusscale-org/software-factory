@@ -83,18 +83,6 @@ def test_issue_that_cant_be_read_refuses_the_run(remote: Path, tmp_path: Path) -
     assert github.operations == ["ReadIssue"]
 
 
-def test_plan_that_cant_be_read_refuses_the_run(remote: Path, tmp_path: Path) -> None:
-    github = fake_github()
-    github.broken.add("ReadPlanComments")
-
-    with pytest.raises(RunRefusedError) as refused:
-        start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
-
-    # FR-78, FR-122: the issue's plan state is read in the admission phase.
-    assert "doesn't fit its schema" in str(refused.value)
-    assert_refused_on_github(github, str(refused.value))
-
-
 def test_github_failing_as_the_run_is_refused_still_gives_the_reason(
     remote: Path, author: Path, tmp_path: Path
 ) -> None:

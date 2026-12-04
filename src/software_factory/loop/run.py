@@ -33,18 +33,6 @@ from software_factory.loop.acceptance import (
 )
 from software_factory.loop.check_step import CheckStepError, check_default_branch_docs
 from software_factory.loop.contract import ContractError, check_contract
-from software_factory.loop.plan_comment import (
-    PlanComment,
-    PlanCommentTooLongError,
-    UnsettledPlanError,
-    settled_plan,
-)
-from software_factory.loop.planning import PlanningContext
-from software_factory.loop.planning_phase import (
-    PlanToBuild,
-    planning_home,
-    planning_phase,
-)
 from software_factory.loop.rounds import (
     NothingToReviewError,
     RunContext,
@@ -61,7 +49,6 @@ from software_factory.loop.work_on_github import with_work_on_github
 from software_factory.role_users import SFE_ROLE_USERS, RoleCommandError, RoleUsers
 from software_factory.roles.definition import FACTORY_PLUGIN
 from software_factory.roles.issue_tool import github_issue_tool
-from software_factory.roles.pull_request_tool import github_pull_request_tool
 from software_factory.roles.run import RoleFailedError, RoleRunner
 from software_factory.roles.transcripts import TranscriptError
 
@@ -75,8 +62,7 @@ if TYPE_CHECKING:
     from software_factory.loop.acceptance import AcceptanceTests
 
 # The errors that end a run with a reason for the owner. Each one means a job aborted
-# (FR-80), the check step still failed after its last try (FR-164), or a plan is too
-# long for a comment (FR-153).
+# (FR-80), or the check step still failed after its last try (FR-164).
 RUN_ENDING_ERRORS = (
     RoleFailedError,
     GitError,
@@ -86,7 +72,6 @@ RUN_ENDING_ERRORS = (
     ContractError,
     RoleCommandError,
     TranscriptError,
-    PlanCommentTooLongError,
 )
 
 
@@ -138,9 +123,6 @@ class Services:
     run_folder_name: str
     # The run folder's list of reviews (FR-63), or None to keep no list.
     review_list: Path | None = None
-    # The run folder's list of the planner's and the plan reviewer's results
-    # (FR-155), or None to keep no list.
-    planning_list: Path | None = None
     # The users the roles run as (TD-32).
     role_users: RoleUsers = SFE_ROLE_USERS
     # The folder of the factory plugin, which holds the doc check script.
@@ -199,10 +181,6 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
 class AdmittedRun:
     """A run the admission phase didn't refuse, with what the admission phase read."""
 
-    issue: Issue
-    copy: WorkingCopy
-    # The issue's settled plan, or None when the issue has no plan comment.
-    plan: PlanComment | None
     settings: Settings
     acceptance: AcceptanceTests | None
 
@@ -212,18 +190,9 @@ async def run_in(
 ) -> PullRequest:
     admitted = await admission(request, services, issue, copy)
     settings, acceptance = admitted.settings, admitted.acceptance
-    plan_body = None if admitted.plan is None else admitted.plan.body
-    reason = None
     try:
-        # Meets FR-157, whether or not the run plans.
+        # Meets FR-157.
         await move_parent_issue(services.graphql, request.repo, issue)
-        if plan_body is None:
-            # Meets FR-128.
-            planning = await planned(request, services, admitted)
-            if isinstance(planning, PlanToBuild):
-                plan_body, acceptance = planning.comment, planning.acceptance
-            else:
-                reason = planning
     # The run branch holds no work before the implementation phase, so a run that ends
     # here doesn't put it on GitHub (FR-34).
     except RUN_ENDING_ERRORS as error:
@@ -231,10 +200,7 @@ async def run_in(
     except Exception as error:
         await end_run(services, issue, unhandled_reason(error))
         raise
-    if reason is not None:
-        raise await end_run(services, issue, reason)
     taken = None
-    # Meets FR-129.
     try:
         await move_issue(services.graphql, issue, Moment.RUN_STARTED)
         if acceptance is not None:
@@ -249,7 +215,6 @@ async def run_in(
                 services.run_folder_name,
                 services.review_list,
                 taken,
-                plan_body,
                 github_issue_tool(services.graphql, request.repo),
                 services.factory_plugin,
             )
@@ -278,55 +243,26 @@ async def admission(
     Raises RunRefusedError when one refuses the run.
     """
     try:
-        # First, since it needs no project setup, which can take minutes.
-        plan = await settled_plan(services.graphql, request.repo, request.issue_number)
         settings = run_settings(await read_settings_file(copy), request.rounds)
         acceptance = await acceptance_tests(copy, request.issue_number)
         await check_contract(copy)
         await check_default_branch_docs(copy, services.factory_plugin)
         if acceptance is not None:
             await check_failing_before_work(copy, acceptance)
-    # Meets FR-78, FR-126 and FR-127 for the checks above.
+    # Meets FR-78 and FR-126 for the checks above.
     except (
-        UnsettledPlanError,
         SettingsError,
         AcceptanceBranchError,
         ContractError,
         GitError,
-        GitHubError,
         RoleCommandError,
     ) as error:
         raise await refuse(services, issue, str(error)) from error
-    return AdmittedRun(issue, copy, plan, settings, acceptance)
+    return AdmittedRun(settings, acceptance)
 
 
 def unhandled_reason(error: Exception) -> str:
     return f"The workflow failed with an error it doesn't handle: {error!r}"
-
-
-async def planned(
-    request: RunRequest, services: Services, admitted: AdmittedRun
-) -> PlanToBuild | str:
-    """Runs the planning phase. Hands back the plan it settled, or why the run ends
-    after it."""
-    repo = request.repo
-    home = (services.home / "planner-copies" / repo.owner / repo.name) / (
-        admitted.copy.run_branch.replace("/", "-")
-    )
-    async with planning_home(home):
-        context = PlanningContext(
-            issue=admitted.issue,
-            remote=admitted.copy.remote,
-            acceptance=admitted.acceptance,
-            settings=admitted.settings,
-            runner=services.runner,
-            role_users=services.role_users,
-            issue_tool=github_issue_tool(services.graphql, repo),
-            pull_request_tool=github_pull_request_tool(services.graphql, repo),
-            home=home,
-            planning_list=services.planning_list,
-        )
-        return await planning_phase(services.graphql, context, admitted.copy)
 
 
 async def read_settings_file(copy: WorkingCopy) -> str | None:

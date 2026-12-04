@@ -19,7 +19,7 @@ from software_factory.git.command import CommitId, GitError, git
 from software_factory.role_users import remove_as, run_as, share_folder
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Sequence
+    from collections.abc import AsyncIterator
     from datetime import datetime
 
     from software_factory.role_users import RoleUser
@@ -66,7 +66,12 @@ async def working_copy(
         # The role's user makes the working copy in this folder, and other users
         # can't reach it.
         await asyncio.to_thread(share_folder, path.parent, user, 0o770)
-        await clone_as(remote, path, user)
+        await run_as(user, "mkdir", "--mode=750", "--", str(path))
+        async with bundle_of(remote, user) as bundle:
+            await git(
+                "clone", "--quiet", "--", str(bundle), str(path), cwd=path, user=user
+            )
+        await git("remote", "set-url", "origin", remote.url, cwd=path, user=user)
         start = CommitId(await git("rev-parse", "HEAD^{commit}", cwd=path, user=user))
         await git("switch", "--quiet", "--create", run_branch, cwd=path, user=user)
         yield WorkingCopy(
@@ -77,60 +82,27 @@ async def working_copy(
         await remove_as(user, path)
 
 
-async def clone_as(remote: Remote, path: Path, user: RoleUser) -> None:
-    """Clones every branch of the remote at `path`, on its default branch, as `user`.
-
-    `user` makes the folder at `path`, so `user` and its group own the clone, and
-    other users have no access. `user` needs write access to the folder `path` is in.
-    """
-    await run_as(user, "mkdir", "--mode=750", "--", str(path))
-    async with bundle_of(remote, user) as bundle:
-        await git("clone", "--quiet", "--", str(bundle), str(path), cwd=path, user=user)
-    await git("remote", "set-url", "origin", remote.url, cwd=path, user=user)
-
-
 @asynccontextmanager
 async def bundle_of(remote: Remote, user: RoleUser) -> AsyncIterator[Path]:
-    """A bundle of every branch of the remote, which the role's user can read."""
-    async with (
-        bare_clone(remote) as clone,
-        bundle_from(clone, user, ("--all",)) as bundle,
-    ):
-        yield bundle
+    """A bundle of every branch of the remote, which the role's user can read.
 
-
-@asynccontextmanager
-async def bare_clone(remote: Remote) -> AsyncIterator[Path]:
-    """A bare clone of every branch of the remote, in a folder of the workflow's own.
-
-    The workflow clones the remote, since the clone needs the GitHub token (AD-7). Git
-    refuses to clone a repo another user owns, so a role's user clones a bundle of it
-    instead.
+    The workflow clones the remote into a folder of its own, since the clone needs the
+    GitHub token (AD-7). Git refuses to clone a repo another user owns, so the role's
+    user clones the bundle instead.
     """
-    with tempfile.TemporaryDirectory(prefix="clone-") as clone_folder:
+    with (
+        tempfile.TemporaryDirectory(prefix="clone-") as clone_folder,
+        tempfile.TemporaryDirectory(prefix="bundle-") as bundle_folder,
+    ):
         clone = Path(clone_folder) / "repo.git"
-        # A full clone, with every branch and the whole history, so the run sees the
-        # issue's acceptance branch (FR-67), and the planner sees the default branch's
-        # history and the acceptance branch (TR-55).
+        # A full clone, so the run sees the issue's acceptance branch (FR-67).
         await git(
             *("clone", "--quiet", "--bare", "--", remote.url, str(clone)),
             cwd=Path(clone_folder),
             token=remote.token,
         )
-        yield clone
-
-
-@asynccontextmanager
-async def bundle_from(
-    clone: Path, user: RoleUser, refs: Sequence[str]
-) -> AsyncIterator[Path]:
-    """A bundle of `refs` in the bare clone at `clone`, which the role's user can read.
-
-    `refs` are as `git bundle create` takes them, such as `--all`.
-    """
-    with tempfile.TemporaryDirectory(prefix="bundle-") as bundle_folder:
         bundle = Path(bundle_folder) / "repo.bundle"
-        await git("bundle", "create", "--quiet", str(bundle), *refs, cwd=clone)
+        await git("bundle", "create", "--quiet", str(bundle), "--all", cwd=clone)
         await asyncio.to_thread(share_folder, Path(bundle_folder), user, 0o750)
         await asyncio.to_thread(share_folder, bundle, user, 0o640)
         yield bundle

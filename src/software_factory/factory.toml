@@ -9,7 +9,7 @@ number = 2
 # from these, in this order, and agents in a project read them from the board. So each
 # description says what the status means. For a status a run moves an issue to, it says
 # what the requirement that moves it calls for the board to show (FR-11, FR-29, FR-13,
-# FR-104, FR-119, FR-120, FR-156).
+# FR-104, FR-119, FR-120).
 
 [statuses.backlog]
 name = "Backlog"
@@ -25,11 +25,6 @@ description = "The issue is ready to start. The factory takes it only if it has 
 name = "Needs attention"
 color = "RED"
 description = "The issue waits on the owner before work on it can go on."
-
-[statuses.planning]
-name = "Planning"
-color = "YELLOW"
-description = "The factory is writing and checking the issue's plan."
 
 [statuses.in_development]
 name = "In development"
@@ -87,8 +82,6 @@ implementer = 100
 quality_reviewer = 100
 doc_reviewer = 100
 fact_checker = 100
-planner = 100
-plan_reviewer = 100
 
 # The paths the doc check script leaves out, written like a .gitignore.
 [settings.check_docs]

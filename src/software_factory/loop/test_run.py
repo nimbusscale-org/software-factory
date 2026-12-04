@@ -111,7 +111,7 @@ def test_run_with_an_important_finding_each_round(remote: Path, tmp_path: Path) 
         ]
     implementer_prompts = roles.prompts_of(IMPLEMENTER.name)
     reviewer_prompts = roles.prompts_of(QUALITY_REVIEWER)
-    assert f"<issue>\n{ISSUE_BODY.strip()}\n</issue>" in implementer_prompts[0]
+    assert implementer_prompts[0] == ISSUE_BODY
     # FR-23.
     assert "R1-1" in implementer_prompts[1]
     assert "R1-2" in implementer_prompts[1]

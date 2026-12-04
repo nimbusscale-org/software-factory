@@ -97,12 +97,6 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   `round_number`, `checker`, the `result` the fact checker handed back, which names each finding
   by its ID, and `reviewers`, which maps the ID of each finding it was given to the reviewer the
   finding came from. It has no `reviewer` and no `finding_ids`.
-- `planning.jsonl`, for a run that plans, with a line for each result the planner or the plan
-  reviewer handed back. A line has the `role`, which is `planner` or `plan reviewer`, the `result`
-  the role handed back, and `concern_ids`. For the plan reviewer, `concern_ids` maps the ID the
-  workflow gave each of its concerns, such as `C1-2`, to where the concern is in the result, as a
-  JSON Pointer such as `/concerns/1`. The planner's answers name each concern by that ID. For the
-  planner, `concern_ids` is empty.
 - `run.json`, with the factory version, the image, the arguments and the time the run started.
 - `factory-changes.diff`, for a run with `--factory`, with the checkout's changes not committed,
   new files included. A PR's commits stay on GitHub under `refs/pull/<number>/head` after a squash

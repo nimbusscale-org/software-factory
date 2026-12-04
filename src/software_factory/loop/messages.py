@@ -14,20 +14,6 @@ FINDINGS_INTRO = (
 )
 
 
-def implementer_message(issue_body: str, plan_comment: str | None) -> str:
-    """The message that starts the implementer (TR-22).
-
-    With a plan comment, the issue's body and the plan comment are each in tags, not
-    under a heading, since both have headings of their own.
-    """
-    if plan_comment is None:
-        return issue_body
-    return (
-        f"<issue>\n{issue_body.strip()}\n</issue>\n\n"
-        f"<plan_comment>\n{plan_comment.strip()}\n</plan_comment>\n"
-    )
-
-
 def findings_message(
     given: Sequence[NumberedFinding], intro: str = FINDINGS_INTRO
 ) -> str:
@@ -87,18 +73,14 @@ class ReviewedWork:
 
 @dataclass(frozen=True)
 class EarlierOutcomes:
-    """What became of the findings from earlier reviews, by finding ID: a run's earlier
-    rounds, or the first review of a plan's edits."""
+    """What became of the findings from a run's earlier rounds, by finding ID."""
 
-    # The ones the workflow gave the author.
+    # The ones the workflow gave the implementer.
     given_ids: Collection[str]
-    # The ones the author declined.
+    # The ones the implementer declined.
     declined_ids: Collection[str]
     # The ones the fact checker made dropped candidates.
     dropped_ids: Collection[str]
-    # The role the findings were given to, which the marks name: the implementer, or
-    # the planner for a plan's edits.
-    author: str = "implementer"
 
 
 def reviewer_message(
@@ -108,11 +90,9 @@ def reviewer_message(
     *,
     checks_passed: bool,
 ) -> str:
-    """The message that starts a reviewer (TR-21, TR-26), or the doc reviewer on a
-    plan's edits (TR-58).
+    """The message that starts a reviewer (TR-21, TR-26).
 
-    `earlier` holds the reviewer's own findings from the run's earlier rounds, or from
-    its first review of the plan.
+    `earlier` holds the reviewer's own findings from the run's earlier rounds.
     `checks_passed` says whether the check step passed on the work the reviewer
     reviews (FR-162, FR-164). When it's True, the message says which checks passed
     (TR-21).
@@ -201,12 +181,11 @@ def earlier_mark(finding_id: str, outcomes: EarlierOutcomes) -> str:
     if finding_id in outcomes.dropped_ids:
         return ", dropped by the fact checker"
     if finding_id in outcomes.declined_ids:
-        # The author's reason stays out (TR-10, TR-58).
-        return f", declined by the {outcomes.author}"
+        # The implementer's reason stays out (TR-10).
+        return ", declined by the implementer"
     if finding_id not in outcomes.given_ids:
-        # Meets TR-20. A review of a plan's edits marks its findings the same way
-        # (FR-158).
-        return f", not given to the {outcomes.author}"
+        # Meets TR-20.
+        return ", not given to the implementer"
     return ""
 
 

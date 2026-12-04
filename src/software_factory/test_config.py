@@ -11,8 +11,6 @@ SETTINGS = {
         "quality_reviewer": 100,
         "doc_reviewer": 100,
         "fact_checker": 100,
-        "planner": 100,
-        "plan_reviewer": 100,
     },
     "check_docs": {"ignore": []},
     "check_tests": {"ignore": []},

@@ -146,8 +146,8 @@ You may be given your findings from earlier rounds. When one of them makes the s
 candidate:
 
 - **Marked as declined:** drop it.
-- **Marked as not given to the implementer, or not given to the planner:** drop it. Nobody was
-  asked to fix it. In a run's round, the owner already has it too.
+- **Marked as not given to the implementer:** drop it. Nobody was asked to fix it, and the owner
+  already has it.
 - **Marked as dropped by the fact checker:** drop it. The fact checker checks a V1 finding against
   the facts outside the repo. It already found out this one's fact, and dropped it, since the fact
   showed its claim is false or that it's only a note about a problem older than the change. Accept

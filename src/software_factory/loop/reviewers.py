@@ -100,12 +100,10 @@ async def doc_review(start: ReviewerStart) -> Review:
     return Review(DOC_REVIEWER, outcome.result, doc_reviewer_findings(outcome.result))
 
 
-DOC_REVIEW = Reviewer(DOC_REVIEWER, doc_review, lambda users: users.doc_reviewer)
-
 # Meets FR-61 and FR-47. This order is the order of a round's finding IDs.
 REVIEWERS = (
     Reviewer(QUALITY_REVIEWER, quality_review, lambda users: users.quality_reviewer),
-    DOC_REVIEW,
+    Reviewer(DOC_REVIEWER, doc_review, lambda users: users.doc_reviewer),
 )
 
 
@@ -126,8 +124,8 @@ async def run_reviewers[KeptT](
     """Runs the reviewers on the review diff, each in a review copy of its own (TD-23).
 
     `message` gives the message that starts the reviewer it's given the name of. Each
-    reviewer starts in a new session (TR-6, TR-59). Hands each review that ended to
-    `keep`, in the order of `reviewers`, and hands back what `keep` hands back.
+    reviewer starts in a new session (TR-6). Hands each review that ended to `keep`,
+    in the order of `reviewers`, and hands back what `keep` hands back.
     """
     ended: dict[str, Review] = {}
     # The reviewers run at the same time (TD-22). When one reviewer's job aborts, which
