@@ -28,9 +28,9 @@ files the planner wrote and the checks on them, and the Planning status on the b
 
 ## The order
 
-Phase 1 needs nothing else. Phases 2 and 3 each need phase 1, and don't need each other. Phase 4
-needs phases 2 and 3. Phase 5 needs phase 4. Phase 6 needs phases 2 and 3, and can be built at the
-same time as phases 4 and 5.
+Phase 1 needs nothing else. Phases 2 and 3 each need phase 1, and the work that gives each role
+the life of its prompt cache. They don't need each other. Phase 4 needs phases 2 and 3. Phase 5
+needs phase 4. Phase 6 needs phases 2 and 3, and can be built at the same time as phases 4 and 5.
 
 ```mermaid
 flowchart LR
@@ -69,14 +69,16 @@ them from planning an issue to finishing a blueprint.
   blueprint the PR changes. Its copy is the PR's head branch (TR-406-1).
 - **Its result schema.** Following CS-8, a `status` that says which of two fields is filled:
   questions for the owner (FR-406-6), or the blueprint as finished, with each decision on an open
-  point, the text it's about and what was unclear (FR-406-4, FR-406-19). Its edits are in its copy,
+  point, the text it's about and what was unclear (FR-406-4, FR-406-33). Its edits are in its copy,
   not in the result. Its answer to a review adds, for each finding, whether it took or declined it,
   and its reason (FR-406-12).
 - **Its prompt.** It finishes the one blueprint and changes only that blueprint and the specs
-  (FR-406-3, FR-406-4). It counts a choice as settled only where FR-406-5 says. It writes no
-  acceptance tests, and no code. The old prompt's parts on acceptance tests, the plan comment and
-  an issue's quoted spec items go.
+  (FR-406-3, FR-406-4, FR-406-28, FR-406-29). It counts a choice as settled only where FR-406-5
+  says. It writes no acceptance tests, and no code. The old prompt's parts on acceptance tests,
+  the plan comment and an issue's quoted spec items go.
 - **Its tools.** The issue tool and the PR tool (TD-406-2), web search and web fetch.
+- **Its prompt cache.** The 1-hour cache, since the workflow resumes it for each answer
+  (TD-406-3).
 
 Done when the role runs in a test with its fake tools, its view file is current, and
 `bash tools/check-code.sh` passes.
@@ -91,18 +93,20 @@ then change them from reviewing an issue's plan to reviewing a blueprint.
   and the PR's changes as a diff (TR-406-2). Its copy is the PR's head branch with the planner's
   changes.
 - **Its result schema.** A list of findings, each with its reasons, any approach it suggests, and
-  a mark: `important` or `nit` (FR-406-10). For its second review, a verdict too: `passed`, or
+  a mark: `important` or `nit` (FR-406-10, FR-406-30). For its second review, a verdict too: `passed`, or
   `to_owner` with the reason (FR-406-14).
 - **Its prompt.** Its own guide to reviewing a plan, not the review rubric (TD-406-1). The old
   prompt's "minor point" becomes a nit. Its checks on acceptance tests go.
 - **Its tools.** The issue tool and the PR tool (TD-406-2), web search and web fetch.
+- **Its prompt cache.** The 1-hour cache, since the workflow resumes it for its second review
+  (TD-406-4).
 
 Done when the role runs in a test with its fake tools, its view file is current, and
 `bash tools/check-code.sh` passes.
 
 ## Phase 4. The planning loop
 
-The jobs from the planner's first start to a settled blueprint, or to the reason it isn't settled.
+The jobs from the planner's first start to a ready blueprint, or to the reason it isn't ready.
 Bring back `src/software_factory/loop/planning.py` with the modules it uses for copies, messages
 and the doc reviewer's reviews, without the planner's test files.
 
@@ -110,12 +114,12 @@ and the doc reviewer's reviews, without the planner's test files.
   ends (FR-406-6). Otherwise the plan reviewer and the doc reviewer review the PR's changes
   (FR-406-8, FR-406-9), and FR-406-11 decides whether the planner gets their findings. FR-406-13,
   FR-406-14, FR-406-15, FR-406-16 and FR-406-17 decide the second review and when the blueprint
-  is settled.
+  is ready.
 - **Sessions.** The planner keeps one session (TD-406-3). The plan reviewer resumes its session
   for its second review (TD-406-4). The doc reviewer starts a new one each time (TR-406-4).
 - **The doc reviewer's review diff** is the PR's changes since its head branch branched off its
   base branch, with the planner's changes (TR-406-3).
-- **What it hands back.** Settled, or the reason it ends: the planner's questions, or the plan
+- **What it hands back.** Ready, or the reason it ends: the planner's questions, or the plan
   reviewer's reasons. Either way, with the planner's decisions, each finding it declined with its
   reason, and each finding it didn't get, for the comment.
 - **The run folder.** A line for each result the planner, the plan reviewer and the doc reviewer
@@ -132,11 +136,11 @@ The command the owner, or a session, starts, built like the review command in
 - **Starting it.** `bash tools/run-sfe.sh --plan <owner/name> <PR number>`, as `--review` starts
   the review command. It has a run folder (FR-406-26).
 - **The PR.** It reads the PR, and ends without planning when the PR changes no blueprint or more
-  than one (FR-406-2). The issue is the one the description's first line names, after `Closes` or
-  `Part of`. With no such line, the planner gets no issue's body.
+  than one (FR-406-2), or when a setting the project sets isn't valid (FR-406-31). It finds the
+  PR's issue as TD-406-5 says.
 - **The end.** The workflow commits the planner's changes and pushes them to the PR's head branch
-  (FR-406-18, AD-7). It posts the comment that FR-406-19, FR-406-20, FR-406-21 and FR-406-22
-  describe, or prints it when it can't (FR-406-23), and says how it ended (FR-406-25). A job that
+  (FR-406-32, AD-7). It posts the comment that FR-406-18 calls for, which FR-406-19, FR-406-20,
+  FR-406-21, FR-406-22, FR-406-33 and FR-406-34 describe, or prints it when it can't (FR-406-23), and says how it ended (FR-406-25). A job that
   aborts ends it (FR-406-24).
 - **The GitHub standards.** A section in `plugin/skills/standards/github.md`, next to the one on
   the review command, that says how a session starts the plan command on a draft blueprint's PR,
