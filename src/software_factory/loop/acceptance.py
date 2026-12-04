@@ -1,12 +1,22 @@
-"""An issue's acceptance tests in a run: the check of its acceptance branch, taking its
-acceptance test files into the run branch, putting back the implementer's changes to
-them, and running them one file at a time."""
+"""An issue's acceptance tests in a run: the check of its acceptance branch, putting
+the planner's acceptance test files on it, taking its acceptance test files into the
+run branch, putting back the implementer's changes to them, and running them one file
+at a time."""
 
+import asyncio
+import tempfile
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from software_factory.git.command import CommitId, GitError, git
-from software_factory.git.working_copy import commit, head, in_copy
+from software_factory.git.working_copy import (
+    bundle_from,
+    commit,
+    head,
+    in_copy,
+    reading_repo,
+)
 from software_factory.loop.contract import (
     left_no_files,
     listed,
@@ -15,8 +25,7 @@ from software_factory.loop.contract import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-    from pathlib import Path
+    from collections.abc import Mapping, Sequence
 
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.loop.contract import TargetResult
@@ -68,11 +77,8 @@ async def acceptance_tests(
     the default branch (FR-66), or shares no commit with it.
     """
     branch = acceptance_branch_name(issue_number)
-    tip = await in_copy(
-        working_copy,
-        *("for-each-ref", "--format=%(objectname)", f"refs/remotes/origin/{branch}"),
-    )
-    if not tip:
+    tip = await branch_tip(working_copy, branch)
+    if tip is None:
         return None
     try:
         fork = await in_copy(working_copy, "merge-base", working_copy.start, tip)
@@ -106,7 +112,17 @@ async def acceptance_tests(
         raise AcceptanceBranchError(message)
     if not added:
         return None
-    return AcceptanceTests(branch=branch, tip=CommitId(tip), files=tuple(added))
+    return AcceptanceTests(branch=branch, tip=tip, files=tuple(added))
+
+
+async def branch_tip(working_copy: WorkingCopy, branch: str) -> CommitId | None:
+    """The last commit of the remote's `branch` as the working copy has it, or None
+    when the working copy has no such branch of the remote."""
+    tip = await in_copy(
+        working_copy,
+        *("for-each-ref", "--format=%(objectname)", f"refs/remotes/origin/{branch}"),
+    )
+    return CommitId(tip) if tip else None
 
 
 async def paths_at(repo: Path, user: RoleUser, commit_id: CommitId) -> dict[str, str]:
@@ -132,6 +148,119 @@ def clashes_with(path: str, on_default: dict[str, str]) -> bool:
     parts = path.split("/")
     folders = ("/".join(parts[:end]) for end in range(1, len(parts)))
     return any(on_default.get(folder, "tree") != "tree" for folder in folders)
+
+
+PLANNER_TESTS_MESSAGE = "Add the planner's acceptance tests"
+
+
+@dataclass(frozen=True)
+class PlannerTestFiles:
+    """The acceptance test files of a plan settled in the planning phase."""
+
+    # Each file's text, by its path from the repo's root.
+    texts: Mapping[str, str]
+    # Each of `texts` whose owner can run it in the planner's copy.
+    executable: frozenset[str]
+
+
+async def add_planner_tests(
+    working_copy: WorkingCopy,
+    issue_number: int,
+    tests: AcceptanceTests | None,
+    files: PlannerTestFiles,
+) -> AcceptanceTests | None:
+    """Meets FR-149. Hands back the issue's acceptance tests with the planner's files
+    added.
+
+    `tests` is the issue's acceptance tests as the admission phase read them, or None
+    when it has none. The files go in a commit on the acceptance branch's tip as the
+    working copy has it, or on the commit the run branch started from when the working
+    copy has no acceptance branch. The working copy gets the commit too, so the run can
+    take the files (FR-67).
+    """
+    if not files.texts:
+        return tests
+    branch = acceptance_branch_name(issue_number)
+    ref = f"refs/heads/{branch}"
+    start = working_copy.start
+    # A branch that adds no file has no acceptance tests, and still has a tip.
+    tip = await branch_tip(working_copy, branch)
+    if tip is None:
+        parents = [start]
+    elif await in_copy(working_copy, "merge-base", start, tip) == start:
+        parents = [tip]
+    else:
+        # The branch left the default branch before the start commit. With the start
+        # commit as a parent too, the branch then leaves the default branch at it, so
+        # the default branch's changes since aren't counted as the branch's (FR-66).
+        parents = [tip, start]
+    # In a repo of the workflow's own, since the push needs the GitHub token (AD-7).
+    async with reading_repo(working_copy) as repo:
+        new_tip = await commit_files(repo, CommitParts(start, parents, tests, files))
+        await git("update-ref", ref, new_tip, cwd=repo)
+        # Not forced, so when someone changed the acceptance branch on GitHub after the
+        # run read it, GitHub refuses the push, and their change stays.
+        await git(
+            *("push", "--quiet", "--", working_copy.remote.url, ref),
+            cwd=repo,
+            token=working_copy.remote.token,
+        )
+        known = (f"^{parent}" for parent in parents)
+        async with bundle_from(repo, working_copy.user, (ref, *known)) as bundle:
+            tracking = f"+{ref}:refs/remotes/origin/{branch}"
+            await in_copy(working_copy, "fetch", "--quiet", str(bundle), tracking)
+    owners = () if tests is None else tests.files
+    return AcceptanceTests(branch=branch, tip=new_tip, files=(*owners, *files.texts))
+
+
+@dataclass(frozen=True)
+class CommitParts:
+    """What the commit of the planner's acceptance test files is made from."""
+
+    # The commit the run branch started from.
+    start: CommitId
+    parents: list[CommitId]
+    # The owner's acceptance tests, or None when there are none.
+    owners: AcceptanceTests | None
+    planners: PlannerTestFiles
+
+
+async def commit_files(repo: Path, parts: CommitParts) -> CommitId:
+    """A commit in `repo`, a repo of the workflow's own, whose files are the start
+    commit's, the owner's acceptance test files and the planner's."""
+    await git("read-tree", parts.start, cwd=repo)
+    owners = parts.owners
+    if owners is not None:
+        listing = await git(
+            *("ls-tree", "-r", "-z", "--full-tree", owners.tip, "--", *owners.files),
+            cwd=repo,
+        )
+        for line in filter(None, listing.split("\0")):
+            # Each line is the mode, the type and the object, then a tab and the path.
+            details, file = line.split("\t", 1)
+            mode, _, blob = details.split()
+            await add_to_index(repo, mode, blob, file)
+    planners = parts.planners
+    with tempfile.TemporaryDirectory(prefix="planner-tests-") as folder:
+        for number, (file, text) in enumerate(planners.texts.items()):
+            staged = Path(folder) / str(number)
+            await asyncio.to_thread(staged.write_text, text, encoding="utf-8")
+            blob = await git("hash-object", "-w", "--no-filters", str(staged), cwd=repo)
+            # Git keeps only whether a file can run, as one of these two modes.
+            mode = "100755" if file in planners.executable else "100644"
+            await add_to_index(repo, mode, blob, file)
+    tree = await git("write-tree", cwd=repo)
+    parent_options = [option for p in parts.parents for option in ("-p", p)]
+    tip = await git(
+        *("commit-tree", "--no-gpg-sign", tree, *parent_options),
+        *("-m", PLANNER_TESTS_MESSAGE),
+        cwd=repo,
+    )
+    return CommitId(tip)
+
+
+async def add_to_index(repo: Path, mode: str, blob: str, file: str) -> None:
+    await git("update-index", "--add", "--cacheinfo", f"{mode},{blob},{file}", cwd=repo)
 
 
 async def take(working_copy: WorkingCopy, tests: AcceptanceTests) -> TakenTests:

@@ -40,7 +40,11 @@ from software_factory.loop.plan_comment import (
     settled_plan,
 )
 from software_factory.loop.planning import PlanningContext
-from software_factory.loop.planning_phase import planning_home, planning_phase
+from software_factory.loop.planning_phase import (
+    PlanToBuild,
+    planning_home,
+    planning_phase,
+)
 from software_factory.loop.rounds import (
     NothingToReviewError,
     RunContext,
@@ -134,6 +138,9 @@ class Services:
     run_folder_name: str
     # The run folder's list of reviews (FR-63), or None to keep no list.
     review_list: Path | None = None
+    # The run folder's list of the planner's and the plan reviewer's results
+    # (FR-155), or None to keep no list.
+    planning_list: Path | None = None
     # The users the roles run as (TD-32).
     role_users: RoleUsers = SFE_ROLE_USERS
     # The folder of the factory plugin, which holds the doc check script.
@@ -204,14 +211,19 @@ async def run_in(
     request: RunRequest, services: Services, issue: Issue, copy: WorkingCopy
 ) -> PullRequest:
     admitted = await admission(request, services, issue, copy)
-    plan, settings, acceptance = admitted.plan, admitted.settings, admitted.acceptance
+    settings, acceptance = admitted.settings, admitted.acceptance
+    plan_body = None if admitted.plan is None else admitted.plan.body
     reason = None
     try:
         # Meets FR-157, whether or not the run plans.
         await move_parent_issue(services.graphql, request.repo, issue)
-        if plan is None:
+        if plan_body is None:
             # Meets FR-128.
-            reason = await planned(request, services, admitted)
+            planning = await planned(request, services, admitted)
+            if isinstance(planning, PlanToBuild):
+                plan_body, acceptance = planning.comment, planning.acceptance
+            else:
+                reason = planning
     # The run branch holds no work before the implementation phase, so a run that ends
     # here doesn't put it on GitHub (FR-34).
     except RUN_ENDING_ERRORS as error:
@@ -222,7 +234,7 @@ async def run_in(
     if reason is not None:
         raise await end_run(services, issue, reason)
     taken = None
-    # Meets FR-129 for a plan settled before the run.
+    # Meets FR-129.
     try:
         await move_issue(services.graphql, issue, Moment.RUN_STARTED)
         if acceptance is not None:
@@ -237,7 +249,7 @@ async def run_in(
                 services.run_folder_name,
                 services.review_list,
                 taken,
-                None if plan is None else plan.body,
+                plan_body,
                 github_issue_tool(services.graphql, request.repo),
                 services.factory_plugin,
             )
@@ -294,8 +306,9 @@ def unhandled_reason(error: Exception) -> str:
 
 async def planned(
     request: RunRequest, services: Services, admitted: AdmittedRun
-) -> str:
-    """Runs the planning phase, and hands back why the run ends after it."""
+) -> PlanToBuild | str:
+    """Runs the planning phase. Hands back the plan it settled, or why the run ends
+    after it."""
     repo = request.repo
     home = (services.home / "planner-copies" / repo.owner / repo.name) / (
         admitted.copy.run_branch.replace("/", "-")
@@ -311,8 +324,9 @@ async def planned(
             issue_tool=github_issue_tool(services.graphql, repo),
             pull_request_tool=github_pull_request_tool(services.graphql, repo),
             home=home,
+            planning_list=services.planning_list,
         )
-        return await planning_phase(services.graphql, context)
+        return await planning_phase(services.graphql, context, admitted.copy)
 
 
 async def read_settings_file(copy: WorkingCopy) -> str | None:
