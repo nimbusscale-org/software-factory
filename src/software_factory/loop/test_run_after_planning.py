@@ -173,3 +173,61 @@ def test_acceptance_branch_changed_while_the_run_plans_keeps_its_change(
     # FR-149, FR-150: the plan comment never names a file the branch doesn't have.
     assert asyncio.run(read_plan(github, REPO, ISSUE_NUMBER)) is None
     assert board_status(github) == "Needs attention"
+
+
+def settling_roles(first: RoleTurn) -> ScriptedQuery:
+    """The planner's `first` turn, then a plan the second review passes, and a round
+    with no finding."""
+    return ScriptedQuery(
+        [
+            first,
+            reviewer_turn([CONCERN]),
+            planner_turn({}, [TEST_FILE], [declines("C1-1")]),
+            reviewer_turn([], verdict="passed"),
+            implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
+            quality_reviewer_turn([]),
+            doc_reviewer_turn(),
+        ]
+    )
+
+
+def test_planners_test_file_that_can_run_still_can_on_the_acceptance_branch(
+    remote: Path, tmp_path: Path
+) -> None:
+    first = planner_turn({TEST_FILE: NEEDS_TILES}, [TEST_FILE])
+
+    def writes_a_file_that_can_run(cwd: Path) -> list[RawMessage]:
+        messages = first.play(cwd)
+        (cwd / TEST_FILE).chmod(0o755)
+        return messages
+
+    roles = settling_roles(RoleTurn(PLANNER, writes_a_file_that_can_run))
+
+    start_run(services(unplanned_github(), roles, remote, tmp_path / "home"))
+
+    # FR-149: the file keeps the mode that lets a project's test target run it.
+    entry = run_git("ls-tree", ACCEPTANCE_BRANCH, "--", TEST_FILE, cwd=remote)
+    assert entry.startswith("100755 ")
+
+
+def test_planners_tests_go_on_an_acceptance_branch_that_adds_no_file(
+    remote: Path, author: Path, tmp_path: Path
+) -> None:
+    owners_test = "tests/owner.sh"
+    push_acceptance_branch(author, {owners_test: NEEDS_TILES})
+    run_git("switch", "--quiet", ACCEPTANCE_BRANCH, cwd=author)
+    run_git("rm", "--quiet", owners_test, cwd=author)
+    run_git("commit", "--quiet", "--message", "Drop the test", cwd=author)
+    run_git("push", "--quiet", "origin", ACCEPTANCE_BRANCH, cwd=author)
+    run_git("switch", "--quiet", "main", cwd=author)
+    github = unplanned_github()
+    roles = settling_roles(planner_turn({TEST_FILE: NEEDS_TILES}, [TEST_FILE]))
+
+    start_run(services(github, roles, remote, tmp_path / "home"))
+
+    # FR-149: the planner's file goes on the branch's tip, which keeps its history.
+    files = run_git("ls-tree", "-r", "--name-only", ACCEPTANCE_BRANCH, cwd=remote)
+    assert TEST_FILE in files.split("\n")
+    log = run_git("log", "--format=%s", ACCEPTANCE_BRANCH, cwd=remote)
+    assert "Drop the test" in log.split("\n")
+    assert len(github.pull_requests) == 1

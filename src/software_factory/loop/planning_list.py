@@ -18,8 +18,7 @@ class PlanningListEntry(BaseModel):
     # What the role handed back, as its result schema holds it.
     result: JsonValue
     # The ID of each concern the plan reviewer raised, with where the concern is in
-    # `result` as a JSON Pointer, such as `/concerns/0`. The planner's answers name
-    # each concern by this ID.
+    # `result` as a JSON Pointer, such as `/concerns/0`.
     concern_ids: dict[str, str]
 
 

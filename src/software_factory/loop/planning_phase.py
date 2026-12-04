@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from software_factory.github.board import Moment, move_issue
 from software_factory.github.issue import post_comment
-from software_factory.loop.acceptance import add_planner_tests
+from software_factory.loop.acceptance import PlannerTestFiles, add_planner_tests
 from software_factory.loop.plan_comment import plan_comment
 from software_factory.loop.planning import (
     PlannerQuestions,
@@ -67,9 +67,8 @@ async def planning_phase(
     # no test file on the acceptance branch.
     comment = plan_comment(outcome.plan, outcome.spec_diff, outcome.declined, None)
     # Meets FR-149.
-    acceptance = await add_planner_tests(
-        copy, issue.number, context.acceptance, outcome.test_files
-    )
+    files = PlannerTestFiles(outcome.test_files, outcome.executable)
+    acceptance = await add_planner_tests(copy, issue.number, context.acceptance, files)
     # Meets FR-150 for a settled plan. After the push, so a settled plan comment never
     # names a test file the acceptance branch doesn't have.
     await post_comment(graphql, issue.id, comment)

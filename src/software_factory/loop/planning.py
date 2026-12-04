@@ -82,6 +82,8 @@ class SettledPlan:
     # diff.
     spec_diff: str
     declined: list[DeclinedPoint]
+    # Each of `test_files` whose owner can run it in the planner's copy.
+    executable: frozenset[str]
 
 
 @dataclass(frozen=True)
@@ -107,6 +109,8 @@ class Planned:
     test_files: dict[str, str]
     # The planner's answer to each point it was given, by the point's ID.
     answers: dict[str, PlanAnswer]
+    # Each of `test_files` whose owner can run it in the planner's copy.
+    executable: frozenset[str]
 
 
 async def plan_issue(context: PlanningContext) -> PlanningOutcome:
@@ -157,7 +161,9 @@ async def reviewed(
     points = ReviewPoints(numbered(1, first.concerns), findings)
     # Meets FR-342-1.
     if not points.points():
-        return SettledPlan(planned.plan, planned.test_files, diff, [])
+        return SettledPlan(
+            planned.plan, planned.test_files, diff, [], planned.executable
+        )
     answered = await session.planned(review_points_message(points))
     if isinstance(answered, PlannerQuestions):
         return answered
@@ -185,7 +191,9 @@ async def reviewed(
         declined += declined_points(later, answered.answers)
         diff = await spec_diff(session.copy)
     # Meets FR-148.
-    return SettledPlan(answered.plan, answered.test_files, diff, declined)
+    return SettledPlan(
+        answered.plan, answered.test_files, diff, declined, answered.executable
+    )
 
 
 async def together[FirstT, SecondT](
@@ -266,7 +274,7 @@ class PlannerSession:
             if checked.failures:
                 # Meets FR-139.
                 raise RoleFailedError(check_abort_reason(checked.failures))
-        return Planned(plan, checked.texts, answers)
+        return Planned(plan, checked.texts, answers, checked.executable)
 
     async def answer(self, message: str) -> PlannerResult:
         copy = self.copy
