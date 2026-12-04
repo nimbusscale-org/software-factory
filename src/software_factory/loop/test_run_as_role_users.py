@@ -28,13 +28,11 @@ from software_factory.loop.conftest import (
     settled_plan_comment,
 )
 from software_factory.loop.run import RunRequest, Services, run
-from software_factory.roles.doc_reviewer import doc_reviewer
-from software_factory.roles.fact_checker import fact_checker_prompt
-from software_factory.roles.implementer import IMPLEMENTER, implementer
-from software_factory.roles.quality_reviewer import (
-    UNCOMMITTED_CHANGES,
-    quality_reviewer,
-)
+from software_factory.roles.doc_reviewer import DOC_REVIEWER
+from software_factory.roles.fact_checker import FACT_CHECKER
+from software_factory.roles.fake_agent_sdk import role_name
+from software_factory.roles.implementer import IMPLEMENTER
+from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 from software_factory.roles.run import RoleRunner
 
 if TYPE_CHECKING:
@@ -53,16 +51,15 @@ QUALITY_REVIEWER_USER = "quality-reviewer"
 DOC_REVIEWER_USER = "doc-reviewer"
 FACT_CHECKER_USER = "fact-checker"
 REVIEWER_USERS = {QUALITY_REVIEWER_USER, DOC_REVIEWER_USER}
+# The planning roles aren't here, since the issue has a settled plan, so they don't
+# start (FR-129).
 ROLE_USERS = {
-    IMPLEMENTER.prompt: IMPLEMENTER_USER,
-    # The loop's fake issue has a settled plan (FR-129), so its prompt has the plan's
-    # section.
-    implementer((), has_plan=True).prompt: IMPLEMENTER_USER,
-    quality_reviewer(UNCOMMITTED_CHANGES).prompt: QUALITY_REVIEWER_USER,
-    doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False).prompt: DOC_REVIEWER_USER,
+    IMPLEMENTER.name: IMPLEMENTER_USER,
+    QUALITY_REVIEWER: QUALITY_REVIEWER_USER,
+    DOC_REVIEWER: DOC_REVIEWER_USER,
     # The fact checker starts only when a reviewer reports a finding to check
     # (FR-110), which a reviewer on real Claude does in some runs and not others.
-    fact_checker_prompt(): FACT_CHECKER_USER,
+    FACT_CHECKER: FACT_CHECKER_USER,
 }
 # The project setup writes the name of the user it ran as into this file.
 SETUP_USER = ".setup-user"
@@ -155,11 +152,11 @@ class WatchingQuery:
             yield message
 
     async def _check_copies(self, options: ClaudeAgentOptions) -> None:
-        system_prompt = options.system_prompt
-        append = (
-            system_prompt.get("append") if isinstance(system_prompt, dict) else None
-        )
-        role_user = ROLE_USERS[str(append)]
+        # The role comes from its prompt, never from the user the run gives it, so a
+        # role run as another role's user fails the checks below.
+        role = role_name(options)
+        assert role in ROLE_USERS, f"The {role} isn't meant to start in this run."
+        role_user = ROLE_USERS[role]
         assert options.cwd is not None
         copy = Path(options.cwd)
         if role_user == IMPLEMENTER_USER:

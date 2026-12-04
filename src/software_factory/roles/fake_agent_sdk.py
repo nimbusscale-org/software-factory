@@ -156,30 +156,51 @@ async def read_to_the_end(
         ended.set()
 
 
-def role_name(options: ClaudeAgentOptions) -> str:
-    """The name of the role whose prompt the options' system prompt starts with.
+def shared_start(first: str, second: str) -> str:
+    """The longest text that both `first` and `second` start with."""
+    pairs = zip(first, second, strict=False)
+    differ = (place for place, (a, b) in enumerate(pairs) if a != b)
+    return first[: next(differ, min(len(first), len(second)))]
 
-    Starts with, since a run with acceptance tests adds a section to the
-    implementer's prompt.
+
+def role_name(options: ClaudeAgentOptions) -> str:
+    """The name of the one role whose prompt's start the options' system prompt
+    starts with.
+
+    A role's start is the text that every version of its prompt a run builds starts
+    with, so a section a run adds doesn't hide the role.
     """
-    prompts = (
+    starts = (
         (IMPLEMENTER.name, IMPLEMENTER.prompt),
         (QUALITY_REVIEWER, quality_reviewer(UNCOMMITTED_CHANGES).prompt),
-        *(
-            (DOC_REVIEWER, doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=p).prompt)
-            for p in (False, True)
+        (
+            DOC_REVIEWER,
+            # The doc reviewer's sub-issue section (TD-69) goes in the middle of its
+            # prompt, so neither version is a start of the other.
+            shared_start(
+                doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False).prompt,
+                doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=True).prompt,
+            ),
         ),
         (FACT_CHECKER, fact_checker_prompt()),
         (PLANNER, planner_prompt()),
         (PLAN_REVIEWER, plan_reviewer_prompt()),
     )
     system_prompt = options.system_prompt
-    if isinstance(system_prompt, dict):
-        for name, prompt in prompts:
-            if str(system_prompt.get("append")).startswith(prompt):
-                return name
-    message = "The options hold no role's prompt."
-    raise ValueError(message)
+    append = system_prompt.get("append") if isinstance(system_prompt, dict) else None
+    names = [name for name, start in starts if str(append).startswith(start)]
+    if not names:
+        message = "The options' system prompt starts with no role's prompt."
+        raise ValueError(message)
+    # A first match would quietly pick the wrong role when one role's start is also
+    # the start of another role's prompt.
+    if len(names) > 1:
+        message = (
+            "The options' system prompt starts with the prompt of more than one role:"
+            f" {', '.join(names)}."
+        )
+        raise ValueError(message)
+    return names[0]
 
 
 @dataclass(frozen=True)
