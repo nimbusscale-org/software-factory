@@ -1,4 +1,4 @@
-"""The PR tool, which reads the project's PRs for a role (TD-66)."""
+"""The issue tool's reading of the project's PRs, as a tool of its own (TD-66)."""
 
 from typing import TYPE_CHECKING, Protocol
 
@@ -17,9 +17,10 @@ PULL_REQUEST_TOOL = "read_pull_request"
 
 PULL_REQUEST_TOOL_DESCRIPTION = (
     "Reads one PR in the project's repo, by its number. Hands back the PR's state"
-    " (OPEN, CLOSED or MERGED), title, description and all its comments. It doesn't"
-    " hand back the PR's diff or its review comments on lines of code. This tool"
-    " can't read a PR in another repo."
+    " (OPEN, CLOSED or MERGED), title, description and all the comments in its"
+    " conversation. It doesn't hand back the PR's diff, its reviews, such as an"
+    " approval or a request for changes with its summary, or the comments on lines"
+    " of code. This tool can't read a PR in another repo."
 )
 
 
@@ -47,7 +48,8 @@ def pull_request_tool(read: PullRequestReader) -> WorkflowTool:
 
 
 def github_pull_request_tool(graphql: GraphQL, repo: Repo) -> WorkflowTool:
-    """The PR tool, reading the PRs in `repo` through the workflow's GitHub client."""
+    """The issue tool's reading of PRs, reading the PRs in `repo` through the
+    workflow's GitHub client."""
 
     async def read(number: int) -> PullRequestDetails | None:
         return await read_pull_request_details(graphql, repo, number)

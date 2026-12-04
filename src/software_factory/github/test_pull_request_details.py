@@ -40,7 +40,7 @@ def test_repo_github_cant_find_is_an_error() -> None:
         message = f"A request to GitHub failed: gh: {error}"
         raise GitHubError(message, reply)
 
-    # TR-31: only a PR the repo doesn't have is an answer. Any other failure raises,
-    # so the tool keeps it and the role's job aborts.
+    # TR-31: only a PR the repo doesn't have is an answer, and any other failure
+    # raises.
     with pytest.raises(GitHubError, match="Could not resolve to a Repository"):
         asyncio.run(read_pull_request_details(no_repo, REPO, 3))

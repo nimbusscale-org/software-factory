@@ -1,4 +1,4 @@
-"""What the PR tool reads from GitHub about one of the project's PRs."""
+"""What the issue tool reads from GitHub about one of the project's PRs."""
 
 from typing import TYPE_CHECKING, Literal
 

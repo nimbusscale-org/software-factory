@@ -1,5 +1,5 @@
-"""What the issue tool reads from GitHub about one of the project's issues, and the
-reading of comments it shares with the PR tool."""
+"""What the issue tool reads from GitHub about one of the project's issues, and how
+all the comments on an issue or a PR are read."""
 
 from typing import TYPE_CHECKING, Literal
 

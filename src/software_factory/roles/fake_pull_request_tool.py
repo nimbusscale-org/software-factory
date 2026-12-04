@@ -10,7 +10,8 @@ if TYPE_CHECKING:
 
 
 def fake_pull_request_tool(pull_requests: Iterable[PullRequestDetails]) -> WorkflowTool:
-    """The PR tool, answering from `pull_requests` in place of GitHub."""
+    """The issue tool's reading of PRs, answering from `pull_requests` in place of
+    GitHub."""
     by_number = {pull_request.number: pull_request for pull_request in pull_requests}
 
     async def read(number: int) -> PullRequestDetails | None:

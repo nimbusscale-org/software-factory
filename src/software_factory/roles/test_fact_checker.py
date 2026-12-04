@@ -140,7 +140,8 @@ def test_fact_checker_has_no_tool_that_reads_prs() -> None:
 
     options = role_options(definition, Path("/work/check"), session_id=None)
 
-    # TR-50: the issue tool reads issues, and the PR tool isn't given.
+    # TR-50: the fact checker gets the issue tool's reading of issues, and not its
+    # reading of PRs.
     assert [t.name for t in definition.workflow_tools] == [ISSUE_TOOL]
     assert fake_pull_request_tool(()).permission_rule not in options.allowed_tools
 
