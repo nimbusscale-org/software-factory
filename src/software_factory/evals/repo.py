@@ -34,10 +34,9 @@ class CaseRepo:
 
 @asynccontextmanager
 async def case_repo(case: EvalCase) -> AsyncIterator[CaseRepo]:
-    """The eval case's repo, in a new folder that's removed when the block ends."""
-    path = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix="role-eval-"))
-    try:
-        await place_files(case, path)
+    """The eval case's repo, with the change to review, in a new folder that's removed
+    when the block ends."""
+    async with built_repo(case) as path:
         diff = ReviewDiff(
             start=CommitId(await git("rev-parse", MAIN, cwd=path)),
             end=CommitId(await git("rev-parse", "HEAD", cwd=path)),
@@ -49,6 +48,31 @@ async def case_repo(case: EvalCase) -> AsyncIterator[CaseRepo]:
             )
             raise EvalCaseError(message)
         yield CaseRepo(path, diff)
+
+
+@asynccontextmanager
+async def default_branch_repo(case: EvalCase) -> AsyncIterator[Path]:
+    """The eval case's repo, with `main` checked out as its default branch, in a new
+    folder that's removed when the block ends."""
+    async with built_repo(case) as path:
+        # A clone of the repo starts on the branch that's checked out.
+        branch = await git("rev-parse", "--abbrev-ref", "HEAD", cwd=path)
+        if branch != MAIN:
+            message = (
+                f"{case.place_files} left {branch} checked out. A role run of the"
+                " planner or the plan reviewer starts from the default branch, so the"
+                f" script leaves {MAIN} checked out."
+            )
+            raise EvalCaseError(message)
+        yield path
+
+
+@asynccontextmanager
+async def built_repo(case: EvalCase) -> AsyncIterator[Path]:
+    path = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix="role-eval-"))
+    try:
+        await place_files(case, path)
+        yield path
     finally:
         await asyncio.to_thread(shutil.rmtree, path, ignore_errors=True)
 
