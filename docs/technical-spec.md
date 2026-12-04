@@ -21,16 +21,18 @@ in the how-to doc for that setting.
 - **Issue tool.** The tool the workflow gives a role to read the project's issues, with their
   comments.
 - **Judge.** One model call that decides whether a grader holds.
+- **PR tool.** The tool the workflow gives a role to read the project's PRs, with their comments.
 - **Result schema.** The shape of a role's result.
 - **Review copy.** The copy of the reviewed work that a reviewer works in.
-- **Review diff.** The part of the reviewed work that the reviewers review (TR-3, TR-4, TR-25).
-- **Role.** An agent that the workflow starts to do one task in a run or in the review command, or
-  that an eval starts in a role run to do that task.
+- **Review diff.** The part of the reviewed work that the reviewers review (TR-3, TR-4, TR-25,
+  TR-406-3).
+- **Role.** An agent that the workflow starts to do one task in a run, in the review command or in
+  the plan command, or that an eval starts in a role run to do that task.
 - **Role run.** One time an eval has a role do an eval case's task.
-- **SFE.** The container a run or a use of the review command happens in.
+- **SFE.** The container a run, or a use of the review command or the plan command, happens in.
 - **Skill run.** One time an eval starts a Claude Code session on an eval case's prompt, in the
   eval case's repo.
-- **Workflow.** The code that carries out runs and the review command.
+- **Workflow.** The code that carries out runs, the review command and the plan command.
 - **Working copy.** The checkout of the project's repo that a run works in.
 
 ## T-SEC-2. Architecture decisions
@@ -42,9 +44,10 @@ way a shell pipeline grows into a real program. The owner uses Claude Code every
 subscription with a set price and a built-in limit. The Agent SDK runs Claude Code, so runs use
 that subscription, and the roles work the way the owner already knows.
 
-**AD-2.** The jobs of a run and of the review command, and the order they go in, are written in the
-workflow's code. Each job is done by a role or by the workflow's code. A role does its one task on
-its own and hands back its result, and the workflow's code picks the next job from that result.
+**AD-2.** The jobs of a run, of the review command and of the plan command, and the order they go
+in, are written in the workflow's code. Each job is done by a role or by the workflow's code. A
+role does its one task on its own and hands back its result, and the workflow's code picks the next
+job from that result.
 Passing one job's output to the next isn't a job of its own.
 
 *Why:* an agent may skip a job, do one out of order or stop early, and code can't. Keeping
@@ -87,8 +90,8 @@ the role has to follow.
 
 *Why:* the reason AD-8 gives for the roles holds for the agents they start.
 
-**AD-12.** Each run, and each use of the review command, happens in its own SFE, which is thrown
-away when it ends.
+**AD-12.** Each run, and each use of the review command or the plan command, happens in its own
+SFE, which is thrown away when it ends.
 
 *Why:* the factory in the SFE stays the same the whole time, so nothing in a project's repo can
 change how the factory works, even when the project is the factory's own repo. A project's setup
@@ -560,6 +563,73 @@ branch branched off its base branch.
 to what TR-21 and TR-50 let it have in a run's first round, with the body of the issue the PR
 closes in place of the body of the run's issue, or no issue's body when the PR closes no issue or
 more than one.
+
+## T-SEC-14. The plan command
+
+**TR-406-1.** The planner shall have access only to the body of the issue the PR closes or is part
+of, a copy of the PR's head branch with its git history, the findings the workflow gives it
+(FR-406-11), the factory standards, the project's issues and PRs on GitHub with their comments,
+without changing them, and the web through web search and web fetch.
+
+*Why:* the planner decides how the blueprint fits the whole project, so it reads the owner's
+decisions in the project's issues (FR-406-5), what was tried, such as a PR or a commit that tried
+an approach, and what's coming, such as an open issue that builds on this one.
+
+**TR-406-2.** The plan reviewer shall have access only to the body of the issue the PR closes or is
+part of, a copy of the PR's head branch with the planner's changes and its git history, the PR's
+changes since its head branch branched off its base branch, the planner's answers to its findings,
+the factory standards, the project's issues and PRs on GitHub with their comments, without changing
+them, and the web through web search and web fetch.
+
+*Why:* the plan reviewer decides which choices go to the owner, so it reads the owner's decisions in
+the project's issues (FR-406-5), and what was tried, such as a PR or a commit that tried an
+approach. It reads the web to suggest other approaches, such as a library function that already
+does what the blueprint would have built.
+
+**TR-406-3.** While the plan command runs, the doc reviewer shall have access only to the body of
+the issue the PR closes or is part of, the docs and code on the PR's head branch with the planner's
+changes, the PR's changes since its head branch branched off its base branch as its review diff,
+its own findings from its first review, and the factory standards.
+
+*Why:* the planner's answers hold its reasons, which sway a review as the implementer's do (TR-21).
+
+**TR-406-4.** The doc reviewer shall start each review in the plan command in a new session.
+
+*Why:* the reason TR-6 gives for a round holds for a review in the plan command.
+
+**TD-406-1.** The plan reviewer's prompt holds its own guide to reviewing a plan, not the review
+rubric. This meets FR-406-10 and FR-406-14.
+
+*Why:* the review rubric's finding labels let a check move from one reviewer to another (TD-27).
+The plan reviewer is a peer that advises the planner, not one of the reviewers, so it gains nothing
+from them. Labels for a plan would also make the rubric longer for every reviewer, which makes it
+easier for them to miss something.
+
+**TD-406-2.** The planner and the plan reviewer read the project's issues through the issue tool,
+and its PRs through the PR tool. This meets TR-406-1, TR-406-2 and AD-7.
+
+*Why:* the reason TD-60 gives for the fact checker holds for them.
+
+**TD-406-3.** The planner keeps one session for the whole plan command, and resumes it for each
+answer it gives. This meets FR-406-12.
+
+*Why:* answering a finding needs the planner's own reasons, such as why it made the choice the
+finding questions.
+
+**TD-406-5.** The issue the PR closes or is part of is the one that the first line of the PR's
+description names after `Closes` or `Part of`. With no such line, the planner, the plan reviewer
+and the doc reviewer get no issue's body. This meets TR-406-1, TR-406-2 and TR-406-3.
+
+*Why:* the GitHub standards have a PR's description name its issue on its first line, with
+`Closes` or `Part of`, and a draft blueprint's PR often does only part of its issue's work.
+
+**TD-406-4.** The plan reviewer resumes its session for its second review. This meets FR-406-13
+and FR-406-14.
+
+*Why:* the second review checks the planner's answers to the plan reviewer's own findings. A
+reviewer starts each round in a new session so it doesn't hold out for the fix it had in mind
+(TR-6), but the plan reviewer reads the planner's reasons, and the planner's choice stands where
+both are reasonable (FR-406-14).
 
 ## T-SEC-11. Evals
 
