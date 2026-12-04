@@ -9,7 +9,13 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from software_factory.config import factory_config
-from software_factory.github.api import GitHubError, Repo
+from software_factory.github.api import Repo
+from software_factory.github.fake_board_requests import (
+    add_item,
+    read_board,
+    read_issue_status,
+    set_item_status,
+)
 from software_factory.github.fake_requests import (
     BadRequestError,
     expect,
@@ -73,7 +79,14 @@ class FakeOption:
 
 
 def starting_options() -> list[FakeOption]:
-    names = ["Todo", "In development", "In review", "Needs attention", "Done"]
+    names = [
+        "Todo",
+        "Planning",
+        "In development",
+        "In review",
+        "Needs attention",
+        "Done",
+    ]
     return [FakeOption(id=f"opt-{i}", name=name) for i, name in enumerate(names)]
 
 
@@ -126,9 +139,10 @@ class FakeGitHub:
             "ReadIssueComments": self.read_issue_comments,
             "ReadPlanComments": self.read_plan_comments,
             "AddComment": self.add_comment,
-            "ReadBoard": self.read_board,
-            "AddItem": self.add_item,
-            "SetItemStatus": self.set_item_status,
+            "ReadBoard": lambda v: read_board(self.boards, v),
+            "ReadIssueStatus": self.read_issue_status,
+            "AddItem": lambda v: add_item(self.board, v),
+            "SetItemStatus": lambda v: set_item_status(self.board, v),
             "ReadRepo": self.read_repo,
             "CreatePullRequest": self.create_pull_request,
             "ReadPullRequest": self.read_pull_request,
@@ -222,39 +236,9 @@ class FakeGitHub:
         node_id = f"IC_{len(subject_comments)}"
         return {"addComment": {"commentEdge": {"node": {"id": node_id}}}}
 
-    def read_board(self, variables: Mapping[str, JsonValue]) -> JsonValue:
-        number = integer(variables, "number")
-        board = next((b for b in self.boards if b.number == number), None)
-        if board is None:
-            # The GitHub CLI fails on the error GitHub sends with the reply.
-            message = f"Could not resolve to a ProjectV2 with the number {number}."
-            raise GitHubError(message)
-        node: dict[str, JsonValue] = {
-            "id": board.id,
-            "title": board.title,
-            "field": (
-                {"id": board.field_id, "options": json_options(board)}
-                if board.has_status_field
-                else None
-            ),
-        }
-        return {"repositoryOwner": {"projectV2": node}}
-
-    def add_item(self, variables: Mapping[str, JsonValue]) -> JsonValue:
-        expect("the board's ID", holds=text(variables, "projectId") == self.board.id)
-        self.board.items.setdefault(text(variables, "contentId"), None)
-        item_id = f"PVTI_{text(variables, 'contentId')}"
-        return {"addProjectV2ItemById": {"item": {"id": item_id}}}
-
-    def set_item_status(self, variables: Mapping[str, JsonValue]) -> JsonValue:
-        expect(
-            "the field's ID", holds=text(variables, "fieldId") == self.board.field_id
-        )
-        item_id = text(variables, "itemId")
-        option_id = text(variables, "optionId")
-        expect("an option's ID", holds=option_id in {o.id for o in self.board.options})
-        self.board.items[item_id.removeprefix("PVTI_")] = option_id
-        return {"updateProjectV2ItemFieldValue": {"projectV2Item": {"id": item_id}}}
+    def read_issue_status(self, variables: Mapping[str, JsonValue]) -> JsonValue:
+        issue = self.issue_or_error(integer(variables, "number"))
+        return read_issue_status(self.boards, issue)
 
     def read_repo(self, _: Mapping[str, JsonValue]) -> JsonValue:
         branch: dict[str, JsonValue] = {"name": self.default_branch}
@@ -337,10 +321,3 @@ def issue_link(issue: FakeIssue) -> JsonValue:
         "state": issue.state,
         "repository": {"nameWithOwner": str(REPO)},
     }
-
-
-def json_options(board: FakeBoard) -> list[JsonValue]:
-    return [
-        {"id": o.id, "name": o.name, "color": o.color, "description": o.description}
-        for o in board.options
-    ]

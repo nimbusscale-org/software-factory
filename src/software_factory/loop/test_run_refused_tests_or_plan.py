@@ -13,6 +13,7 @@ from software_factory.loop.conftest import (
     doc_reviewer_turn,
     fake_github,
     implementer_turn,
+    issue_comments,
     push_acceptance_branch,
     push_files,
     quality_reviewer_turn,
@@ -56,7 +57,7 @@ def test_acceptance_test_that_passes_on_the_default_branch_refuses_the_run(
     # FR-123.
     assert board_status(github) == "Needs attention"
     # FR-124.
-    [comment] = github.comments[github.issue(ISSUE_NUMBER).id]
+    [comment] = issue_comments(github)
     assert reason in comment
     # FR-126: refused before any work, so the run pushes no run branch.
     assert run_git("branch", "--list", RUN_BRANCH, cwd=remote) == ""

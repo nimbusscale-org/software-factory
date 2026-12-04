@@ -5,13 +5,13 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from software_factory.loop.conftest import (
-    ISSUE_NUMBER,
     DocReview,
     board_status,
     doc_reviewer_turn,
     doc_to_check,
     fake_github,
     implementer_turn,
+    issue_comments,
     quality_reviewer_turn,
     services,
     start_run,
@@ -95,7 +95,7 @@ def test_run_keeps_the_fact_checkers_calls_in_the_run_folder_only(
     assert "R1-3" in pr_comment
     # FR-29.
     assert board_status(github) == "Needs attention"
-    [issue_comment] = github.comments[github.issue(ISSUE_NUMBER).id]
+    [issue_comment] = issue_comments(github)
     # FR-76.
     assert "R1-3" in issue_comment
     # FR-121.

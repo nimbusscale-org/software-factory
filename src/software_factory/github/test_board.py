@@ -83,6 +83,7 @@ def test_each_moment_has_a_status_in_the_config() -> None:
 
     # TD-31: the config has a status for each moment a run moves the issue at.
     assert {statuses[STATUS_AT[moment]].name for moment in Moment} == {
+        "Planning",
         "In development",
         "In review",
         "Needs attention",

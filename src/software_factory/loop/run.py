@@ -6,7 +6,6 @@ from software_factory.git.command import GitError
 from software_factory.git.working_copy import (
     Remote,
     WorkingCopy,
-    commit,
     push,
     run_branch_name,
     working_copy,
@@ -16,6 +15,7 @@ from software_factory.github.board import (
     Moment,
     end_without_pr,
     move_issue,
+    move_parent_issue,
     refuse_on_github,
 )
 from software_factory.github.issue import Issue, read_issue
@@ -27,20 +27,20 @@ from software_factory.github.pull_request import (
 )
 from software_factory.loop.acceptance import (
     AcceptanceBranchError,
-    TakenTests,
     acceptance_tests,
     check_failing_before_work,
-    put_back,
-    put_back_text,
     take,
 )
 from software_factory.loop.check_step import CheckStepError, check_default_branch_docs
 from software_factory.loop.contract import ContractError, check_contract
 from software_factory.loop.plan_comment import (
+    PlanComment,
     PlanCommentTooLongError,
     UnsettledPlanError,
     settled_plan,
 )
+from software_factory.loop.planning import PlanningContext
+from software_factory.loop.planning_phase import planning_home, planning_phase
 from software_factory.loop.rounds import (
     NothingToReviewError,
     RunContext,
@@ -53,9 +53,11 @@ from software_factory.loop.settings import (
     run_settings,
     settings_file_at,
 )
+from software_factory.loop.work_on_github import with_work_on_github
 from software_factory.role_users import SFE_ROLE_USERS, RoleCommandError, RoleUsers
 from software_factory.roles.definition import FACTORY_PLUGIN
 from software_factory.roles.issue_tool import github_issue_tool
+from software_factory.roles.pull_request_tool import github_pull_request_tool
 from software_factory.roles.run import RoleFailedError, RoleRunner
 from software_factory.roles.transcripts import TranscriptError
 
@@ -64,9 +66,9 @@ if TYPE_CHECKING:
     from datetime import datetime
     from pathlib import Path
 
+    from software_factory.config import Settings
     from software_factory.github.api import GraphQL, Repo
-
-LEFT_WHEN_THE_RUN_ENDED = "Changes not yet committed when the run ended"
+    from software_factory.loop.acceptance import AcceptanceTests
 
 # The errors that end a run with a reason for the owner. Each one means a job aborted
 # (FR-80), the check step still failed after its last try (FR-164), or a plan is too
@@ -186,29 +188,39 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
     return pull_request
 
 
+@dataclass(frozen=True)
+class AdmittedRun:
+    """A run the admission phase didn't refuse, with what the admission phase read."""
+
+    issue: Issue
+    copy: WorkingCopy
+    # The issue's settled plan, or None when the issue has no plan comment.
+    plan: PlanComment | None
+    settings: Settings
+    acceptance: AcceptanceTests | None
+
+
 async def run_in(
     request: RunRequest, services: Services, issue: Issue, copy: WorkingCopy
 ) -> PullRequest:
+    admitted = await admission(request, services, issue, copy)
+    plan, settings, acceptance = admitted.plan, admitted.settings, admitted.acceptance
+    reason = None
     try:
-        # First, since it needs no project setup, which can take minutes.
-        plan = await settled_plan(services.graphql, request.repo, request.issue_number)
-        settings = run_settings(await read_settings_file(copy), request.rounds)
-        acceptance = await acceptance_tests(copy, request.issue_number)
-        await check_contract(copy)
-        await check_default_branch_docs(copy, services.factory_plugin)
-        if acceptance is not None:
-            await check_failing_before_work(copy, acceptance)
-    # Meets FR-78, FR-126 and FR-127 for the checks above.
-    except (
-        UnsettledPlanError,
-        SettingsError,
-        AcceptanceBranchError,
-        ContractError,
-        GitError,
-        GitHubError,
-        RoleCommandError,
-    ) as error:
-        raise await refuse(services, issue, str(error)) from error
+        # Meets FR-157, whether or not the run plans.
+        await move_parent_issue(services.graphql, request.repo, issue)
+        if plan is None:
+            # Meets FR-128.
+            reason = await planned(request, services, admitted)
+    # The run branch holds no work before the implementation phase, so a run that ends
+    # here doesn't put it on GitHub (FR-34).
+    except RUN_ENDING_ERRORS as error:
+        raise await end_run(services, issue, str(error)) from error
+    except Exception as error:
+        await end_run(services, issue, unhandled_reason(error))
+        raise
+    if reason is not None:
+        raise await end_run(services, issue, reason)
     taken = None
     # Meets FR-129 for a plan settled before the run.
     try:
@@ -241,9 +253,66 @@ async def run_in(
         reason = await with_work_on_github(copy, str(error), taken)
         raise await end_run(services, issue, reason) from error
     except Exception as error:
-        reason = f"The workflow failed with an error it doesn't handle: {error!r}"
+        reason = unhandled_reason(error)
         await end_run(services, issue, await with_work_on_github(copy, reason, taken))
         raise
+
+
+async def admission(
+    request: RunRequest, services: Services, issue: Issue, copy: WorkingCopy
+) -> AdmittedRun:
+    """Runs the admission phase's checks.
+
+    Raises RunRefusedError when one refuses the run.
+    """
+    try:
+        # First, since it needs no project setup, which can take minutes.
+        plan = await settled_plan(services.graphql, request.repo, request.issue_number)
+        settings = run_settings(await read_settings_file(copy), request.rounds)
+        acceptance = await acceptance_tests(copy, request.issue_number)
+        await check_contract(copy)
+        await check_default_branch_docs(copy, services.factory_plugin)
+        if acceptance is not None:
+            await check_failing_before_work(copy, acceptance)
+    # Meets FR-78, FR-126 and FR-127 for the checks above.
+    except (
+        UnsettledPlanError,
+        SettingsError,
+        AcceptanceBranchError,
+        ContractError,
+        GitError,
+        GitHubError,
+        RoleCommandError,
+    ) as error:
+        raise await refuse(services, issue, str(error)) from error
+    return AdmittedRun(issue, copy, plan, settings, acceptance)
+
+
+def unhandled_reason(error: Exception) -> str:
+    return f"The workflow failed with an error it doesn't handle: {error!r}"
+
+
+async def planned(
+    request: RunRequest, services: Services, admitted: AdmittedRun
+) -> str:
+    """Runs the planning phase, and hands back why the run ends after it."""
+    repo = request.repo
+    home = (services.home / "planner-copies" / repo.owner / repo.name) / (
+        admitted.copy.run_branch.replace("/", "-")
+    )
+    async with planning_home(home):
+        context = PlanningContext(
+            issue=admitted.issue,
+            remote=admitted.copy.remote,
+            acceptance=admitted.acceptance,
+            settings=admitted.settings,
+            runner=services.runner,
+            role_users=services.role_users,
+            issue_tool=github_issue_tool(services.graphql, repo),
+            pull_request_tool=github_pull_request_tool(services.graphql, repo),
+            home=home,
+        )
+        return await planning_phase(services.graphql, context)
 
 
 async def read_settings_file(copy: WorkingCopy) -> str | None:
@@ -252,35 +321,6 @@ async def read_settings_file(copy: WorkingCopy) -> str | None:
     Meets FR-99.
     """
     return await settings_file_at(copy.path, copy.start, copy.user)
-
-
-async def with_work_on_github(
-    copy: WorkingCopy, reason: str, taken: TakenTests | None
-) -> str:
-    """Pushes the run branch of a run that ends without a PR (FR-34).
-
-    Hands back `reason`, with each acceptance test file the run put back, and where
-    the work is or why it isn't on GitHub.
-    """
-    try:
-        # Meets FR-68 for changes no result holds.
-        if taken is not None:
-            await put_back(copy, taken)
-        # A role that stops partway, such as at its turn cap, leaves its changes
-        # not yet committed. The SFE is thrown away, so they'd be lost.
-        await commit(copy, LEFT_WHEN_THE_RUN_ENDED)
-        await push(copy)
-    except GitError as error:
-        # Meets FR-100.
-        return (
-            f"{reason}{put_back_text(taken)}\n\nThe run branch couldn't be put on"
-            f" GitHub: {error}"
-        )
-    # Meets FR-86.
-    return (
-        f"{reason}{put_back_text(taken)}\n\nThe run's work is on the branch"
-        f" `{copy.run_branch}`."
-    )
 
 
 async def refuse(services: Services, issue: Issue, reason: str) -> RunRefusedError:
