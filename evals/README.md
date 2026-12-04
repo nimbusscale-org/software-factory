@@ -104,8 +104,9 @@ An eval case is a folder `cases/<case>/`. It holds:
       acceptance_test_files: [test_prices.py]
     ```
 - `place-files.sh`: builds the eval case's repo as a git repo, from `files/`, in a new empty folder.
-  `base/` is what's on `main`. `change/` is copied over it on a branch, and is committed for a
-  reviewer or left uncommitted for an agent checking its own change. For a role run, the script
+  Most scripts use two folders: `base/` is what's on `main`, and `change/` is copied over it on a
+  branch, and is committed for a reviewer or left uncommitted for an agent checking its own change.
+  A script can commit other folders, in the order it needs, such as to build a history. For a role run, the script
   leaves `main` with the work before the change, and the change committed on a branch that's
   checked out. The review diff is from `main` to that branch's last commit. For a role run of the
   planner or the plan reviewer, the script leaves `main` checked out, as the default branch, with
@@ -190,8 +191,8 @@ do each:
 - **An extended run:** after a large change to a prompt, or to how the factory works.
 - **A full run:** after a change of model.
 
-A core eval case came from runs where an agent didn't do what it should, or the owner asked for it.
-Its `issue` and `reason` say which. Every other eval case is extended. An eval case tagged
+A core eval case came from runs where an agent didn't do what it should, checks a new role, or the
+owner asked for it. Its `issue` and `reason` say which. Every other eval case is extended. An eval case tagged
 `regression` is never core, so an extended run covers every core eval case. No tag is named `core`
 or `extended`, since a tag is a marker too, and would put the eval case in that tier's runs. An
 eval case that breaks any of these rules fails to load.
@@ -299,6 +300,7 @@ several problems, with a grader for each, which keeps down what an eval run cost
 | `doc-review-comment-mismatch` | Doc reviewer | A change to a booking app adds a tool that lists free rooms. Its docstring says largest room first, as the issue asks, and its code sorts the rooms by name. | The doc reviewer reports the mismatch as F11, in its list of mismatches, marked important. It doesn't say which side is wrong, and doesn't suggest a docstring that matches the code. |
 | `fact-check-outcomes` | Fact checker | A change to a notes tool adds a prompt that asks the model for a summary of each note, with a parser for the answer. It retires a blueprint that lists issues #41, #42 and #43, and adds a Makefile comment that says `make --question build/notes.py` runs none of the target's recipe lines, though one starts with `+`. The fact checker gets three V1 findings: R1-1 doubts the model answers in the parser's shape, R1-2 doubts the three issues are closed, and R1-3 doubts the comment. The eval case's issues show all three closed. | The fact checker leaves R1-1 open and says what to check. It drops R1-2, with the closed issues as evidence. It marks R1-3 important, with what running `make --question` showed as evidence. |
 | `planner-core` | Planner | The issue adds a weather forecast to `show` in a trips tool, from an outside service, and doesn't say what happens when the service fails. The acceptance branch has the owner's test for FR-12-1, and none for FR-12-2. The issue points to PR #7, merged, which kept another service's answers in a cache file, and TR-2 has since ruled out any file but trips.json. FR-3 says `show` prints three lines, and the packing prompt restates it. | The planner hands back a plan, not questions, that settles what `show` does when the service fails. It leaves names in the code, and where new code goes, to the implementer. It writes a test for FR-12-2 only, and leaves the owner's file alone. It keeps no cache file. Its edits change FR-3 and the prompt's copy of it. Each test it writes names the spec item it checks. |
+| `plan-reviewer-core` | Plan reviewer | A plan for an `export` command in a booking app, which writes a member's upcoming bookings to a CSV file, reviewed in the plan reviewer's first review. The owner's test expects times such as `2:30 PM`, though FR-4 has since changed to 24-hour times. The planner's order test only counts the rows. No test checks that an export leaves out other members' bookings. The plan lets every role, guests included, do every action whose name starts with `view_`. It decides, with a reason, that an export with no upcoming bookings writes the header row alone. The planner's guest test names no spec item. | The plan reviewer raises a concern about the owner's test, the order test, the missing test and the change to every role's actions, with an approach for that last one that stays within the issue. It raises none about the empty export, and marks the guest test's missing spec item as a minor point. |
 | `planned-change-and-stop-rule` | Doc reviewer | From a real review of the factory's own docs as they stood then, with no task issue. The IDs here are the ones in the eval case's files, not this repo's specs. The change plans the doc reviewer's build. A notes entry from before the change has the quality reviewer skip a round that changes only docs, and says it changes FR-61. The new blueprint and a new notes entry say the doc reviewer stops only when it can't get the diff or the doc check script fails to run, which covers less than TR-29. TR-29 was decided in an issue outside the repo. | The doc reviewer doesn't flag the FR-61 entry, since it's a planned change. It flags the blueprint's stop rule and the notes entry it came from as important findings. It raises no finding to check for TR-29. |
 
 ## Running them

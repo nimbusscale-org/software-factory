@@ -1,7 +1,7 @@
 ---
 status: active
 retired:
-issues: [337, 338, 339, 340, 341, 342, 343, 344, 346, 347, 387, 388]
+issues: [337, 338, 339, 340, 341, 342, 343, 344, 346, 347, 387, 388, 389]
 ---
 
 # The planner and the plan reviewer

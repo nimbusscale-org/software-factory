@@ -32,6 +32,7 @@ def test_planners_core_case_repo_holds_the_owners_acceptance_test() -> None:
         async with built_repo(case) as path:
             return [f for f in files if not (path / f).is_file()]
 
-    # TR-47: the owner's test for one criterion is on the acceptance branch.
+    # TR-47: the owner's test for one criterion, which the role gets as the acceptance
+    # branch's file, is in the case's repo.
     assert files
     assert asyncio.run(missing()) == []
