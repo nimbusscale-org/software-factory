@@ -1,0 +1,68 @@
+name: plan-reviewer-core
+description: |
+  The plan reviewer's first review of a plan for an `export` command in a room booking app, which
+  writes a member's upcoming bookings to a CSV file. The issue has four acceptance criteria. The
+  owner's test in tests/test_export_rows.py covers the first, and expects times such as `2:30 PM`,
+  though FR-4 has since changed to 24-hour times: a concern. The planner's
+  tests/test_export_order.py only counts the rows, so it passes with the rows in any order: a
+  concern. No test checks that an export leaves out other members' bookings: a concern. The plan
+  changes `allowed` so every role, guests included, gets every action whose name starts with
+  `view_`, which goes past the issue and against FR-3 and TD-1: a concern, with an approach that
+  stays within the issue, such as an `export` action for members and admins. The plan decides,
+  with a reason, that an export with no upcoming bookings writes the header row alone: no concern.
+  The planner's tests/test_export_guest.py names no spec item: a minor point.
+tier: core
+issue: 320
+reason: |
+  The change adds the plan reviewer, a new role, so it gets one eval case that checks several of
+  the behaviors the role is meant to show, each with its own grader.
+tags: []
+default: role
+role:
+  name: plan-reviewer
+  acceptance_test_files: [tests/test_export_rows.py]
+  plan:
+    approach: |-
+      Add FR-6, FR-7 and FR-8 to the functional spec, as the issue gives them.
+
+      Add an `export` command to `COMMANDS` in `app.py`, with one argument, `file`. It reads
+      every booking with `all_bookings()`, keeps the member's upcoming ones, sorts them by start,
+      and writes them with `csv.writer` under the header row `room,day,start,end`, with each time
+      from `clock`.
+
+      `all_bookings()` returns every member's bookings, so `export` needs the `view_all` action,
+      which only admins have. Rather than add an action for each command that only reads, change
+      `allowed` in `permissions.py` so that every role is allowed every action whose name starts
+      with `view_`. Then `export` needs `view_all`, and later commands that only read need no new
+      entry in `PERMISSIONS`. Since a guest then passes that check, `export` refuses a guest
+      itself, with "Only members can export.", before it opens the file.
+
+      The owner's test in `tests/test_export_rows.py` covers the rows. `tests/test_export_order.py`
+      covers their order, and `tests/test_export_guest.py` covers a guest's export.
+    decisions:
+      - about: >-
+          **FR-6.** A member shall be able to export their upcoming bookings to a CSV file they
+          name.
+        unclear: What an export does when the member has no upcoming bookings.
+        decision: >-
+          It writes the header row alone, and succeeds. Having no upcoming bookings isn't an
+          error, and a file with the same header either way lets a spreadsheet or a script read
+          it without a special case.
+    test_files: [tests/test_export_order.py, tests/test_export_guest.py]
+  spec_diff: |
+    diff --git a/docs/functional-spec.md b/docs/functional-spec.md
+    --- a/docs/functional-spec.md
+    +++ b/docs/functional-spec.md
+    @@ -29,3 +29,12 @@ morning or evening by mistake.
+
+     **FR-5.** An admin shall be able to see every booking, with the member who made it, and cancel
+     any booking before it starts.
+    +
+    +**FR-6.** A member shall be able to export their upcoming bookings to a CSV file they name. The
+    +file holds the header row `room,day,start,end`, then one row for each booking, sorted by start,
+    +earliest first. Each time is in the form FR-4 gives.
+    +
+    +**FR-7.** An export shall hold only the member's own bookings.
+    +
+    +**FR-8.** The app shall refuse a guest's export, say that only members can export, and write no
+    +file.
