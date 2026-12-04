@@ -16,10 +16,12 @@ def add(member: Member) -> None:
 
 
 def find(name: str) -> Member | None:
+    """The member whose name is exactly `name`, or None when there's none."""
     return _members.get(name)
 
 
 def names() -> list[str]:
+    """Each member's name, in the order they signed up."""
     return list(_members)
 
 
