@@ -208,8 +208,13 @@ async def read_plan(
             raise GitHubError(message)
 
 
-async def check_plan_state(graphql: GraphQL, repo: Repo, issue_number: int) -> None:
-    """Raises UnsettledPlanError when the issue's plan is unsettled (FR-127)."""
+async def settled_plan(
+    graphql: GraphQL, repo: Repo, issue_number: int
+) -> PlanComment | None:
+    """The issue's plan comment when its plan is settled, or None when it has none.
+
+    Raises UnsettledPlanError when the issue's plan is unsettled (FR-127).
+    """
     plan = await read_plan(graphql, repo, issue_number)
     if plan is not None and plan.state is PlanState.UNSETTLED:
         message = (
@@ -217,6 +222,7 @@ async def check_plan_state(graphql: GraphQL, repo: Repo, issue_number: int) -> N
             f" plan comment says why: {plan.url}"
         )
         raise UnsettledPlanError(message)
+    return plan
 
 
 def plan_state(body: str) -> PlanState | None:

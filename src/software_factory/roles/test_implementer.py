@@ -100,6 +100,29 @@ def test_implementer_can_start_only_the_explore_agent_on_opus(tmp_path: Path) ->
     assert agents["explore"].model == OPUS
 
 
+def test_prompt_of_a_run_with_a_plan_says_to_follow_it() -> None:
+    prompt = implementer((), has_plan=True).prompt
+
+    # FR-154: the prompt says to follow the plan, and to carry its edits to the specs
+    # over to the specs as they stand.
+    assert prompt.startswith(IMPLEMENTER.prompt)
+    assert "## The issue's plan" in prompt
+    assert "Follow it." in prompt
+    assert "Make the plan's edits to the specs first" in prompt
+    assert "as they stand now" in prompt
+    # FR-68: a run with no acceptance tests has no edit guard, plan or not.
+    assert implementer((), has_plan=True).acceptance_test_files == ()
+
+
+def test_prompt_of_a_run_with_a_plan_and_acceptance_tests_has_both_sections() -> None:
+    prompt = implementer(ACCEPTANCE_TEST_FILES, has_plan=True).prompt
+
+    # FR-154, FR-69.
+    assert "## The issue's plan" in prompt
+    assert "## Acceptance tests" in prompt
+    assert "- `tests/test_deal.py`\n" in prompt
+
+
 def test_prompt_names_the_acceptance_test_files_and_how_to_run_them() -> None:
     prompt = implementer(ACCEPTANCE_TEST_FILES).prompt
 

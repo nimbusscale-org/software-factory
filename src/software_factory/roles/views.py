@@ -48,7 +48,11 @@ ACCEPTANCE_TEST_FILES = ("<each acceptance test file>",)
 def role_views() -> dict[str, str]:
     """Each view file's name, and the text it should hold."""
     return {
-        "implementer.view.md": role_view(implementer(ACCEPTANCE_TEST_FILES)),
+        # With the section for an issue with a settled plan, since a prompt without it
+        # is the same prompt with less.
+        "implementer.view.md": role_view(
+            implementer(ACCEPTANCE_TEST_FILES, has_plan=True)
+        ),
         "quality-reviewer.view.md": role_view(quality_reviewer(UNCOMMITTED_CHANGES)),
         # With the section for an issue with a parent issue, since a prompt without it
         # is the same prompt with less.

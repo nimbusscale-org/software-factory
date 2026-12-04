@@ -39,7 +39,7 @@ from software_factory.loop.contract import ContractError, check_contract
 from software_factory.loop.plan_comment import (
     PlanCommentTooLongError,
     UnsettledPlanError,
-    check_plan_state,
+    settled_plan,
 )
 from software_factory.loop.rounds import (
     NothingToReviewError,
@@ -191,7 +191,7 @@ async def run_in(
 ) -> PullRequest:
     try:
         # First, since it needs no project setup, which can take minutes.
-        await check_plan_state(services.graphql, request.repo, request.issue_number)
+        plan = await settled_plan(services.graphql, request.repo, request.issue_number)
         settings = run_settings(await read_settings_file(copy), request.rounds)
         acceptance = await acceptance_tests(copy, request.issue_number)
         await check_contract(copy)
@@ -210,6 +210,7 @@ async def run_in(
     ) as error:
         raise await refuse(services, issue, str(error)) from error
     taken = None
+    # Meets FR-129 for a plan settled before the run.
     try:
         await move_issue(services.graphql, issue, Moment.RUN_STARTED)
         if acceptance is not None:
@@ -224,6 +225,7 @@ async def run_in(
                 services.run_folder_name,
                 services.review_list,
                 taken,
+                None if plan is None else plan.body,
                 github_issue_tool(services.graphql, request.repo),
                 services.factory_plugin,
             )
