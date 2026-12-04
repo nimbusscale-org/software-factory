@@ -345,9 +345,11 @@ An unsettled plan is settled in a session with the owner. Go through the plan an
 unsettled with the owner. Then do one of these:
 
 - **The owner agrees to the plan:** edit the plan comment's first line to the settled line above,
-  and delete the line that says why the plan is unsettled.
-- **The owner wants a new plan:** delete each comment on the issue whose first line is one of the
-  two lines above. Otherwise an older one becomes the plan comment.
+  and delete the line that says why the plan is unsettled. The planner's test files aren't on the
+  acceptance branch, since only a plan settled in a run puts them there. Write the tests the plan
+  needs on the branch, as "An issue's acceptance tests" says.
+- **The owner wants a new plan:** delete each comment on the issue whose first line starts with
+  `<!-- software-factory plan:`. Otherwise an older one becomes the plan comment.
 
 The factory reads a plan comment only when its own GitHub account posted it, and when there's more
 than one, it reads the newest. So edit or delete the comments the runs posted, and don't post a new
