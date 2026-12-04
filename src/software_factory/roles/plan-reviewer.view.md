@@ -71,7 +71,7 @@ Input schema:
 - Permission mode: `dontAsk`.
 - Allowed: `Read`, `Glob`, `Grep`, `Bash(git log:*)`, `Bash(git show:*)`, `Bash(git blame:*)`, `WebSearch`, `WebFetch`, `Skill(software-factory:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`, `mcp__workflow__read_issue`, `mcp__workflow__read_pull_request`.
 - Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`.
-- Shell: a PreToolUse hook refuses every command but `git log`, `git show`, `git blame`; it also refuses a git command with `--output`, a backslash, or a brace or glob character outside quotes.
+- Shell: a PreToolUse hook refuses every command but `git log`, `git show`, `git blame`; it also refuses a git command with `--output`, or with a backslash, brace or glob character outside quotes.
 
 ## Settings
 

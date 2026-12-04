@@ -179,7 +179,7 @@ def shell_text[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> str
     allowed = code_list(commands) or "no command"
     return (
         f"a PreToolUse hook refuses every command but {allowed}; it also refuses a"
-        " git command with `--output`, a backslash, or a brace or glob character"
+        " git command with `--output`, or with a backslash, brace or glob character"
         " outside quotes"
     )
 

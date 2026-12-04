@@ -145,6 +145,9 @@ def shell_refuses(command: str) -> bool:
         'git blame -L 10,20 -- "src/tiles.py"',
         "git log --output-indicator-new=+ -p -1",
         "git log -- '*.py'",
+        'git log --grep="a\\.b \\"quoted\\""',
+        "git log --grep='a\\.b'",
+        "git show 'HEAD^{tree}'",
     ],
 )
 def test_plan_reviewers_shell_runs_git_commands_that_read_the_history(
@@ -167,9 +170,10 @@ def test_plan_reviewers_shell_runs_git_commands_that_read_the_history(
         "git log --outpu?=.git/config",
         "git log \\' --{output,x}=.git/config \\'",
         "git log 'unclosed",
+        "git log 'a\\' --{output,x}=.git/config 'b'",
     ],
 )
 def test_plan_reviewers_shell_refuses_what_could_write_a_file(command: str) -> None:
-    # TR-56, TR-36: git's --output could rewrite the copy's git config, and name a
-    # command for a later git command to run.
+    # TR-56, TR-36: the shell refuses each command no rule allows, and each git
+    # command that could get `--output`.
     assert shell_refuses(command)
