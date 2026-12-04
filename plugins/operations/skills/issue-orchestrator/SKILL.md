@@ -52,7 +52,9 @@ Don't edit an issue while its run supervisor is working on it. The run superviso
 
 ## Each run supervisor's summary is acted on
 
-A summary's first line is its outcome: merged, split, or needs the owner.
+A summary's first line is its outcome: merged, split, or needs the owner. A notice that a run
+supervisor is waiting on its own background work, such as its run, isn't its summary. Wait for the
+summary.
 
 - **Merged:** start the issues it unblocks. Pass on what the summary says changes them.
 - **Split:** add the new issues to the list, with their blocked-by links, and start the ones that
