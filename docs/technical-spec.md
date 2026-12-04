@@ -18,7 +18,8 @@ in the how-to doc for that setting.
 - **Eval run.** One use of an eval, on some or all of its eval cases.
 - **Extended eval case.** An eval case that isn't a core eval case.
 - **Grader.** A statement about what the agent did in an eval case, which is true or false.
-- **Issue tool.** The tool the workflow gives the fact checker to read the project's issues.
+- **Issue tool.** The tool the workflow gives a role to read the project's issues and PRs, with
+  their comments.
 - **Judge.** One model call that decides whether a grader holds.
 - **Result schema.** The shape of a role's result.
 - **Review copy.** The copy of the reviewed work that a reviewer works in.
