@@ -60,16 +60,3 @@ def test_implementer_of_a_run_on_a_settled_plan_is_told_to_follow_it(
     # the tags the prompt's section names.
     assert f"<issue>\n{ISSUE_BODY.strip()}\n</issue>" in first_prompt
     assert f"<plan_comment>\n{comment.strip()}\n</plan_comment>" in first_prompt
-
-
-def test_implementer_of_a_run_with_no_plan_comment_gets_no_plan(
-    remote: Path, tmp_path: Path
-) -> None:
-    github = fake_github()
-
-    roles = tiles_run(github, remote, tmp_path / "home")
-
-    # FR-2: with no plan comment, the implementer gets the issue's body alone, and
-    # no section on a plan.
-    assert system_prompt(roles) == IMPLEMENTER.prompt
-    assert roles.prompts_of(IMPLEMENTER.name) == [ISSUE_BODY]

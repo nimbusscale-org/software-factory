@@ -22,7 +22,12 @@ from software_factory.conftest import run_git
 from software_factory.git.working_copy import Remote
 from software_factory.github.fake_github import REPO, FakeGitHub, FakeIssue
 from software_factory.loop.command import RUN_FOLDER as RUN_FOLDER_PATH
-from software_factory.loop.conftest import FACTORY_VERSION, RUN_FOLDER, STARTED
+from software_factory.loop.conftest import (
+    FACTORY_VERSION,
+    RUN_FOLDER,
+    STARTED,
+    settled_plan_comment,
+)
 from software_factory.loop.run import RunRequest, Services, run
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.quality_reviewer import (
@@ -126,7 +131,11 @@ def commit_project(author: Path) -> None:
 def run_on_project(remote: Path, shared: Path) -> ReadingQuery:
     """Runs on the project, checks the run opened a PR, and hands back what it read."""
     issue = FakeIssue(number=7, title="Say how many players", body=ISSUE_BODY)
-    github = FakeGitHub(issues=[issue])
+    # A settled plan, so the run goes to the implementation phase (FR-129).
+    github = FakeGitHub(
+        issues=[issue],
+        comments={issue.id: [settled_plan_comment("Add the line to README.md.")]},
+    )
     reading = ReadingQuery(model=os.environ.get("FACTORY_TEST_MODEL") or None)
     services = Services(
         graphql=github,

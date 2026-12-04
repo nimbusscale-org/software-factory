@@ -25,11 +25,12 @@ from software_factory.loop.conftest import (
     RUN_FOLDER,
     STARTED,
     push_files,
+    settled_plan_comment,
 )
 from software_factory.loop.run import RunRequest, Services, run
 from software_factory.roles.doc_reviewer import doc_reviewer
 from software_factory.roles.fact_checker import fact_checker_prompt
-from software_factory.roles.implementer import IMPLEMENTER
+from software_factory.roles.implementer import IMPLEMENTER, implementer
 from software_factory.roles.quality_reviewer import (
     UNCOMMITTED_CHANGES,
     quality_reviewer,
@@ -54,6 +55,9 @@ FACT_CHECKER_USER = "fact-checker"
 REVIEWER_USERS = {QUALITY_REVIEWER_USER, DOC_REVIEWER_USER}
 ROLE_USERS = {
     IMPLEMENTER.prompt: IMPLEMENTER_USER,
+    # The loop's fake issue has a settled plan (FR-129), so its prompt has the plan's
+    # section.
+    implementer((), has_plan=True).prompt: IMPLEMENTER_USER,
     quality_reviewer(UNCOMMITTED_CHANGES).prompt: QUALITY_REVIEWER_USER,
     doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False).prompt: DOC_REVIEWER_USER,
     # The fact checker starts only when a reviewer reports a finding to check
@@ -216,7 +220,11 @@ def test_each_role_reaches_only_its_own_copy(
         },
     )
     issue = FakeIssue(number=7, title="Say how many players", body=ISSUE_BODY)
-    github = FakeGitHub(issues=[issue])
+    # A settled plan, so the run goes to the implementation phase (FR-129).
+    github = FakeGitHub(
+        issues=[issue],
+        comments={issue.id: [settled_plan_comment("Add the line to README.md.")]},
+    )
     watching = WatchingQuery(model=os.environ.get("FACTORY_TEST_MODEL") or None)
     services = Services(
         graphql=github,

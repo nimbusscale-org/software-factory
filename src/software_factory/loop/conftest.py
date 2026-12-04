@@ -11,6 +11,7 @@ from software_factory.conftest import commit_file, run_git
 from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.git.working_copy import Remote
 from software_factory.github.fake_github import REPO, FakeGitHub, FakeIssue
+from software_factory.loop.plan_comment import plan_comment, plan_state
 from software_factory.loop.run import RunRequest, Services, run
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fact_checker import FACT_CHECKER
@@ -22,6 +23,7 @@ from software_factory.roles.fake_agent_sdk import (
     result_message,
 )
 from software_factory.roles.implementer import IMPLEMENTER
+from software_factory.roles.planner import Plan
 from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 from software_factory.roles.run import RoleRunner
 
@@ -44,9 +46,16 @@ RUN_FOLDER = "20261124T213000Z-example-org-example-repo-7"
 FACTORY_PLUGIN = Path(__file__).parents[3] / "plugin"
 
 
+def settled_plan_comment(approach: str = "Write the tiles to TILES.md.") -> str:
+    plan = Plan(approach=approach, decisions=[], test_files=[])
+    return plan_comment(plan, spec_diff="", declined=[], unsettled_reason=None)
+
+
 def fake_github() -> FakeGitHub:
+    """A fake GitHub whose issue has a settled plan, so a run on it goes from admission
+    to the implementation phase (FR-129)."""
     issue = FakeIssue(number=ISSUE_NUMBER, title="Add the tiles", body=ISSUE_BODY)
-    return FakeGitHub(issues=[issue])
+    return FakeGitHub(issues=[issue], comments={issue.id: [settled_plan_comment()]})
 
 
 def implementer_turn(
@@ -354,6 +363,12 @@ def start_run(services: Services, rounds: int | None = None) -> PullRequest:
         repo=REPO, issue_number=ISSUE_NUMBER, rounds=rounds, started_at=STARTED
     )
     return asyncio.run(run(request, services))
+
+
+def issue_comments(github: FakeGitHub) -> list[str]:
+    """The issue's comments, other than each one that starts with a plan marker."""
+    comments = github.comments.get(github.issue(ISSUE_NUMBER).id, [])
+    return [comment for comment in comments if plan_state(comment) is None]
 
 
 def board_status(github: FakeGitHub) -> str | None:

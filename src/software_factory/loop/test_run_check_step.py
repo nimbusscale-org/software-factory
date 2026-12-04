@@ -5,12 +5,12 @@ from typing import TYPE_CHECKING
 import pytest
 
 from software_factory.loop.conftest import (
-    ISSUE_NUMBER,
     board_status,
     doc_reviewer_turn,
     fake_github,
     finding,
     implementer_turn,
+    issue_comments,
     push_acceptance_branch,
     push_files,
     quality_reviewer_turn,
@@ -58,10 +58,6 @@ def run_services(
 
 def roles_in_order(roles: ScriptedQuery) -> list[str]:
     return [call.role for call in roles.calls]
-
-
-def issue_comments(github: FakeGitHub) -> list[str]:
-    return github.comments.get(github.issue(ISSUE_NUMBER).id, [])
 
 
 def reviews_after_a_retry(first: RoleTurn, retry: RoleTurn) -> ScriptedQuery:

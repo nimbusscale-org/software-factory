@@ -6,9 +6,9 @@ import pytest
 
 from software_factory.conftest import run_git
 from software_factory.loop.conftest import (
-    ISSUE_NUMBER,
     board_status,
     fake_github,
+    issue_comments,
     push_settings,
     services,
     start_run,
@@ -24,7 +24,7 @@ def assert_refused_on_github(github: FakeGitHub, reason: str) -> None:
     # FR-123.
     assert board_status(github) == "Needs attention"
     # FR-124.
-    [comment] = github.comments.get(github.issue(ISSUE_NUMBER).id, [])
+    [comment] = issue_comments(github)
     assert reason in comment
 
 

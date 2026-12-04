@@ -4,7 +4,6 @@ import pytest
 
 from software_factory.conftest import run_git
 from software_factory.loop.conftest import (
-    ISSUE_NUMBER,
     MAKEFILE_WITH_TEST,
     RUN_BRANCH,
     SeenReviewCopies,
@@ -12,6 +11,7 @@ from software_factory.loop.conftest import (
     fake_github,
     finding,
     implementer_turn,
+    issue_comments,
     push_acceptance_branch,
     push_files,
     push_files_to,
@@ -251,7 +251,7 @@ def test_run_that_ends_without_a_pr_puts_back_the_acceptance_test_files(
     first, left = run_branch_commits(remote)
     # FR-68: the changes no result holds leave the file as the first commit has it.
     assert run_git("diff", "--name-only", first, left, cwd=remote) == "TILES.md"
-    [comment] = github.comments[github.issue(ISSUE_NUMBER).id]
+    [comment] = issue_comments(github)
     # FR-103.
     assert "the run put each one back as its first commit has it:" in comment
     assert "`tests/needs_tiles.sh`" in comment

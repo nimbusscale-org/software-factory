@@ -8,7 +8,6 @@ import pytest
 from software_factory.conftest import run_git
 from software_factory.git.working_copy import Remote
 from software_factory.loop.conftest import (
-    ISSUE_NUMBER,
     RUN_BRANCH,
     RUN_FOLDER,
     board_status,
@@ -16,6 +15,7 @@ from software_factory.loop.conftest import (
     fake_github,
     finding,
     implementer_turn,
+    issue_comments,
     quality_reviewer_turn,
     services,
     start_run,
@@ -37,10 +37,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from software_factory.github.fake_github import FakeGitHub
-
-
-def issue_comments(github: FakeGitHub) -> list[str]:
-    return github.comments.get(github.issue(ISSUE_NUMBER).id, [])
 
 
 def assert_ended_without_pr(github: FakeGitHub, reason: str) -> None:

@@ -2,7 +2,7 @@ from enum import Enum, auto
 from typing import TYPE_CHECKING
 
 from software_factory.config import StatusKey, factory_config
-from software_factory.github.api import GitHubError, GraphQL, Reply, ask
+from software_factory.github.api import GitHubError, GraphQL, Reply, Repo, ask
 from software_factory.github.issue import Issue, post_comment
 
 if TYPE_CHECKING:
@@ -48,7 +48,33 @@ mutation SetItemStatus(
 """
 
 
+# The parent is read through the issue, since it can be in another repo.
+READ_PARENT_STATUS = """
+query ReadParentStatus($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) {
+      parent {
+        id
+        projectItems(first: 100) {
+          pageInfo { hasNextPage }
+          nodes {
+            project { id }
+            fieldValueByName(name: "Status") {
+              ... on ProjectV2ItemFieldSingleSelectValue { name }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+"""
+
+
 class Moment(Enum):
+    PLANNING_STARTED = auto()
+    # A sub-issue's run is past the admission phase, which moves the parent issue.
+    SUB_ISSUE_ADMITTED = auto()
     RUN_STARTED = auto()
     PR_OPENED = auto()
     PR_OPENED_WITH_FINDING_TO_CHECK = auto()
@@ -59,6 +85,8 @@ class Moment(Enum):
 
 
 STATUS_AT: Mapping[Moment, StatusKey] = {
+    Moment.PLANNING_STARTED: "planning",  # FR-156
+    Moment.SUB_ISSUE_ADMITTED: "in_development",  # FR-157
     Moment.RUN_STARTED: "in_development",  # FR-11
     Moment.PR_OPENED: "in_review",  # FR-104
     Moment.PR_OPENED_WITH_FINDING_TO_CHECK: "needs_attention",  # FR-29
@@ -116,6 +144,49 @@ class SetItemStatusReply(Reply):
     update_project_v2_item_field_value: UpdatedItem
 
 
+class StatusValue(Reply):
+    # None on a board whose Status field isn't single-select, since GitHub then hands
+    # back the value with none of the fields the query asks for.
+    name: str | None = None
+
+
+class ItemBoard(Reply):
+    id: str
+
+
+class BoardItem(Reply):
+    project: ItemBoard
+    # None when the item has no status.
+    field_value_by_name: StatusValue | None
+
+
+class BoardItemsPageInfo(Reply):
+    has_next_page: bool
+
+
+class BoardItems(Reply):
+    page_info: BoardItemsPageInfo
+    nodes: list[BoardItem]
+
+
+class StatusParent(Reply):
+    id: str
+    project_items: BoardItems
+
+
+class ParentOfIssue(Reply):
+    # None when the issue has no parent issue.
+    parent: StatusParent | None
+
+
+class ParentRepository(Reply):
+    issue: ParentOfIssue
+
+
+class ReadParentStatusReply(Reply):
+    repository: ParentRepository
+
+
 async def read_board(graphql: GraphQL) -> tuple[Board, StatusField]:
     """The board the factory's config names (AD-18).
 
@@ -137,7 +208,51 @@ async def move_issue(graphql: GraphQL, issue: Issue, moment: Moment) -> None:
 
     Adds the issue to the board first, when it isn't on it.
     """
-    board, field = await read_board(graphql)
+    await move_on_board(graphql, await read_board(graphql), issue.id, moment)
+
+
+async def move_parent_issue(graphql: GraphQL, repo: Repo, issue: Issue) -> None:
+    """Moves the issue's parent issue to In development when it's in Backlog or Ready
+    on the board (FR-157)."""
+    if issue.parent is None:
+        return
+    variables: dict[str, JsonValue] = {
+        "owner": repo.owner,
+        "name": repo.name,
+        "number": issue.number,
+    }
+    reply = await ask(graphql, READ_PARENT_STATUS, variables, ReadParentStatusReply)
+    parent = reply.repository.issue.parent
+    if parent is None:
+        return
+    board_and_field = await read_board(graphql)
+    board, _ = board_and_field
+    items = parent.project_items
+    item = next((i for i in items.nodes if i.project.id == board.id), None)
+    if item is None and items.page_info.has_next_page:
+        message = (
+            f"The parent issue #{issue.parent.number} is on more boards than one"
+            f" request reads, so its status on the board {board.title!r} isn't known."
+        )
+        raise GitHubError(message)
+    value = None if item is None else item.field_value_by_name
+    statuses = factory_config().statuses
+    moving = {statuses["backlog"].name, statuses["ready"].name}
+    if value is not None and value.name in moving:
+        await move_on_board(
+            graphql, board_and_field, parent.id, Moment.SUB_ISSUE_ADMITTED
+        )
+
+
+async def move_on_board(
+    graphql: GraphQL,
+    board_and_field: tuple[Board, StatusField],
+    issue_id: str,
+    moment: Moment,
+) -> None:
+    """Moves the issue whose node ID is `issue_id` to the status `board_and_field`
+    shows at `moment`, and adds it to the board first, when it isn't on it."""
+    board, field = board_and_field
     status = factory_config().statuses[STATUS_AT[moment]]
     option = next((o for o in field.options if o.name == status.name), None)
     if option is None:
@@ -150,7 +265,7 @@ async def move_issue(graphql: GraphQL, issue: Issue, moment: Moment) -> None:
     added = await ask(
         graphql,
         ADD_ITEM,
-        {"projectId": board.id, "contentId": issue.id},
+        {"projectId": board.id, "contentId": issue_id},
         AddItemReply,
     )
     variables: dict[str, JsonValue] = {
