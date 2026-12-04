@@ -81,8 +81,7 @@ def test_each_role_sets_the_prompt_cache_life_for_whether_its_resumed(
         FACT_CHECKER,
     }
     assert len(roles.options_of(IMPLEMENTER.name)) == 2
-    # TD-410-1: every call of every role sets the cache life, so none takes Claude
-    # Code's default.
+    # TD-410-1: every call of every role sets it.
     for call in roles.calls:
         assert call.options.env.get(CACHE_TTL) in {"5m", "1h"}, call.role
     # TD-410-1: the implementer is resumed, so it gets the 1-hour cache.
