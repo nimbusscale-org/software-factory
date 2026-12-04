@@ -628,11 +628,6 @@ implementer didn't get.
 **FR-30.** The comment on a run's PR (FR-89) shall list each finding to check from the reviews in
 the run's rounds, with what to check.
 
-**FR-72.** Where a run has acceptance test files, the comment on the run's PR (FR-89) shall list
-each acceptance test file that passed before the implementer started.
-
-*Why:* an acceptance test that passes before the work may not check it.
-
 **FR-73.** Where a run has acceptance test files, the comment on the run's PR (FR-89) shall list
 each acceptance test file the implementer changed.
 

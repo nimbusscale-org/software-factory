@@ -5,7 +5,7 @@ from software_factory.git.review_copy import review_diff
 from software_factory.git.working_copy import commit, head, reading_repo
 from software_factory.github.pull_request import RunRecord
 from software_factory.github.review_findings import NumberedFinding
-from software_factory.loop.acceptance import passing_before_work, put_back
+from software_factory.loop.acceptance import put_back
 from software_factory.loop.check_step import (
     CheckStepError,
     check_step,
@@ -99,8 +99,7 @@ class Kept:
 
 
 async def work_and_rounds(context: RunContext) -> RunRecord:
-    """Runs the acceptance test files. Then runs the implementer on the issue (FR-2),
-    then the rounds.
+    """Runs the implementer on the issue (FR-2), then the rounds.
 
     Commits each of the implementer's results (TD-8), and runs the check step on each
     commit (FR-162).
@@ -111,9 +110,6 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         turn_cap=context.settings.turn_caps.implementer,
     )
     copy = context.working_copy
-    passed_before = None
-    if taken is not None:
-        passed_before = await passing_before_work(copy, taken.tests)
     # The first review diff starts after the acceptance test files, since they
     # aren't the implementer's work (TR-3).
     work_start = await head(copy)
@@ -162,7 +158,6 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         findings=kept.counted(),
         given=frozenset(kept.given),
         reviewers=reviewer_names(REVIEWERS),
-        passed_before=passed_before,
         changed_acceptance_files=None if taken is None else taken.changed_files(),
     )
 

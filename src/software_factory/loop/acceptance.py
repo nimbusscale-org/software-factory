@@ -49,7 +49,8 @@ class TakenTests:
 
 
 class AcceptanceBranchError(Exception):
-    """The run can't take the issue's acceptance branch. The message says why."""
+    """The issue's acceptance branch fails a check of the admission phase. The message
+    says why."""
 
 
 def acceptance_branch_name(issue_number: int) -> str:
@@ -180,19 +181,27 @@ async def run_test_file(working_copy: WorkingCopy, file: str) -> TargetResult:
     return await run_target(("test", f"FILE={file}"), working_copy_folder(working_copy))
 
 
-async def passing_before_work(
-    working_copy: WorkingCopy, tests: AcceptanceTests
-) -> list[str]:
-    """Each acceptance test file whose tests pass before the implementer starts.
+async def check_failing_before_work(
+    working_copy: WorkingCopy, taken: TakenTests
+) -> None:
+    """Raises AcceptanceBranchError when one of the files `taken` holds passes before
+    the work (FR-126).
 
     Raises ContractError when a file's run leaves a file git doesn't ignore, since
     the run would commit it with its work. Before the work, only the project or the
     acceptance tests can have caused it.
     """
+    tests = taken.tests
     passing = []
     for file in tests.files:
         result = await run_test_file(working_copy, file)
         await left_no_files(f"test FILE={file}", working_copy)
         if result.exit_code == 0:
             passing.append(file)
-    return passing
+    if passing:
+        message = (
+            f"Acceptance test files on the acceptance branch `{tests.branch}` pass on"
+            f" the default branch, so they may not check the work: {listed(passing)}."
+            " An acceptance test fails before the work is done."
+        )
+        raise AcceptanceBranchError(message)

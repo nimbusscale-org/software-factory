@@ -55,9 +55,6 @@ class RunRecord:
     # Every reviewer that reviewed the work, named in a sentence, such as "the quality
     # reviewer and the doc reviewer".
     reviewers: str
-    # The acceptance test files that FR-72 lists, or None when the run has no
-    # acceptance test files.
-    passed_before: Sequence[str] | None
     # The acceptance test files that FR-73 lists, or None when the run has no
     # acceptance test files.
     changed_acceptance_files: Sequence[str] | None
@@ -247,20 +244,14 @@ def review_comment(record: RunRecord) -> str:
 
 
 def acceptance_comment(record: RunRecord) -> str:
-    """Meets FR-72 and FR-73. Empty when the run has no acceptance test files."""
-    sections: dict[str, list[str]] = {}
-    if record.passed_before is not None:
-        heading = "Acceptance test files that passed before the implementer started"
-        sections[heading] = [f"- `{file}`" for file in record.passed_before]
-    if record.changed_acceptance_files is not None:
-        heading = (
-            "Acceptance test files the implementer changed, which the workflow put back"
-        )
-        sections[heading] = [f"- `{file}`" for file in record.changed_acceptance_files]
-    return "".join(
-        f"\n## {heading}\n\n" + ("\n".join(lines) if lines else NONE) + "\n"
-        for heading, lines in sections.items()
+    """Meets FR-73. Empty when the run has no acceptance test files."""
+    if record.changed_acceptance_files is None:
+        return ""
+    heading = (
+        "Acceptance test files the implementer changed, which the workflow put back"
     )
+    lines = [f"- `{file}`" for file in record.changed_acceptance_files]
+    return f"\n## {heading}\n\n" + ("\n".join(lines) if lines else NONE) + "\n"
 
 
 def waits_on_owner(record: RunRecord, pull_request: PullRequest) -> str:

@@ -29,13 +29,18 @@ from software_factory.loop.acceptance import (
     AcceptanceBranchError,
     TakenTests,
     acceptance_tests,
+    check_failing_before_work,
     put_back,
     put_back_text,
     take,
 )
 from software_factory.loop.check_step import CheckStepError, check_default_branch_docs
 from software_factory.loop.contract import ContractError, check_contract
-from software_factory.loop.plan_comment import PlanCommentTooLongError
+from software_factory.loop.plan_comment import (
+    PlanCommentTooLongError,
+    UnsettledPlanError,
+    check_plan_state,
+)
 from software_factory.loop.rounds import (
     NothingToReviewError,
     RunContext,
@@ -184,25 +189,32 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
 async def run_in(
     request: RunRequest, services: Services, issue: Issue, copy: WorkingCopy
 ) -> PullRequest:
+    taken = None
     try:
+        # First, since it needs no project setup, which can take minutes.
+        await check_plan_state(services.graphql, request.repo, request.issue_number)
         settings = run_settings(await read_settings_file(copy), request.rounds)
         acceptance = await acceptance_tests(copy, request.issue_number)
         await check_contract(copy)
         await check_default_branch_docs(copy, services.factory_plugin)
+        if acceptance is not None:
+            # Committed before the files run, since a file that isn't committed would
+            # count as one their run left.
+            taken = await take(copy, acceptance)
+            await check_failing_before_work(copy, taken)
     # Meets FR-78.
     except (
+        UnsettledPlanError,
         SettingsError,
         AcceptanceBranchError,
         ContractError,
         GitError,
+        GitHubError,
         RoleCommandError,
     ) as error:
         raise await refuse(services, issue, str(error)) from error
-    taken = None
     try:
         await move_issue(services.graphql, issue, Moment.RUN_STARTED)
-        if acceptance is not None:
-            taken = await take(copy, acceptance)
         record = await work_and_rounds(
             RunContext(
                 issue,
