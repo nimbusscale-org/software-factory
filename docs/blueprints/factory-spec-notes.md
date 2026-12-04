@@ -1631,7 +1631,7 @@ SFE.**
 - Not done yet: renaming the factory plugin, which holds the standards, to
   `software-factory-standards`. The operations plugin is `software-factory-operations`.
 - Likely home: an `AD` next to AD-14, which loads the factory plugin in the SFE and in a project's
-  sessions.
+  sessions. Built in #432.
 
 **When the factory refuses a run, it gives whoever started the run every reason at once. A refused
 run doesn't move its issue to Needs attention or post a comment on it.**
