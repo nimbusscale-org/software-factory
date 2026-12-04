@@ -18,6 +18,7 @@ from software_factory.roles.fact_checker import fact_checker
 from software_factory.roles.fake_issue_tool import fake_issue_tool
 from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
 from software_factory.roles.implementer import implementer
+from software_factory.roles.plan_reviewer import plan_reviewer
 from software_factory.roles.planner import planner
 from software_factory.roles.quality_reviewer import (
     UNCOMMITTED_CHANGES,
@@ -59,6 +60,9 @@ def role_views() -> dict[str, str]:
             planner(
                 fake_issue_tool(()), fake_pull_request_tool(()), ACCEPTANCE_TEST_FILES
             )
+        ),
+        "plan-reviewer.view.md": role_view(
+            plan_reviewer(fake_issue_tool(()), fake_pull_request_tool(()))
         ),
     }
 
@@ -180,7 +184,11 @@ def shell_text[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> str
     if commands is None:
         return "no limit beyond the rules above"
     allowed = code_list(commands) or "no command"
-    return f"a PreToolUse hook refuses every command but {allowed}"
+    return (
+        f"a PreToolUse hook refuses every command but {allowed}; it also refuses a"
+        " git command with `--output`, or with a backslash, brace or glob character"
+        " outside quotes"
+    )
 
 
 def edit_lines[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> list[str]:

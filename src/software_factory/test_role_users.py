@@ -28,6 +28,7 @@ ROLE_USERS = (
     "doc-reviewer",
     "fact-checker",
     "planner",
+    "plan-reviewer",
 )
 # Stands in for the GitHub token in the workflow's environment.
 PLANTED_VARIABLE = "FACTORY_TEST_PLANTED"
