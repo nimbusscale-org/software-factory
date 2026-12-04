@@ -1,5 +1,5 @@
-"""The planning phase: the planner writes a plan, the plan reviewer reviews it twice,
-and the planner answers each review."""
+"""The planning phase: the planner writes a plan, the plan reviewer reviews it up to
+twice, and the planner answers each review that raises concerns."""
 
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
@@ -134,8 +134,9 @@ async def plan_issue(context: PlanningContext) -> PlanningOutcome:
 async def reviewed(
     session: PlannerSession, reviewer: PlanReviewer, planned: Planned
 ) -> PlanningOutcome:
-    """Has the plan reviewer review the plan twice, and the planner answer each
-    review."""
+    """Has the plan reviewer review the plan, and the planner answer each review
+    that raises concerns. A first review with no concern ends the reviews, else a
+    second review follows."""
     diff = await spec_diff(session.copy)
     first = await reviewer.first_review(planned, diff)
     concerns = numbered(1, first.concerns)
@@ -154,8 +155,15 @@ async def reviewed(
         message = f"The {PLAN_REVIEWER} gave no verdict in its second review."
         raise RoleFailedError(message)
     if second.verdict == "to_owner":
-        # Meets FR-147. plan_review_aborts_job aborts a `to_owner` with no reason.
-        reason = second.to_owner_reason or ""
+        reason = (second.to_owner_reason or "").strip()
+        # The plan comment says why the plan is unsettled (FR-152), so it needs one.
+        if not reason:
+            message = (
+                f"The {PLAN_REVIEWER} sent the plan to the owner, and gave no reason"
+                " for it."
+            )
+            raise RoleFailedError(message)
+        # Meets FR-147.
         return UnsettledPlan(answered.plan, answered.test_files, diff, declined, reason)
     # The planner answers the second review's concerns, with no third review (FR-148).
     later_concerns = numbered(2, second.concerns)
@@ -242,9 +250,12 @@ class PlannerSession:
 def questions(result: PlannerResult) -> PlannerQuestions:
     """The questions of a result with no plan.
 
-    status_mismatch aborts the planner's job on a result with neither, so a result
-    with no plan holds questions.
+    Raises RoleFailedError when it has none, since the run would then end with no
+    questions for the owner (FR-133).
     """
+    if not result.questions:
+        message = "The planner handed back neither a plan nor questions."
+        raise RoleFailedError(message)
     return PlannerQuestions(list(result.questions))
 
 

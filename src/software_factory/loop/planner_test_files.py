@@ -153,8 +153,9 @@ async def passing_on_default_branch(
 
     The planner's other changes, such as its edits to the specs, are set aside while
     the files run, since a test of a doc the planner edited would pass in its copy and
-    fail on the default branch. The copy is then as the planner left it, without what
-    the runs left in it.
+    fail on the default branch. The copy then holds the planner's changes again. The
+    files the runs left that git doesn't ignore are removed, and the ones it ignores
+    stay, since the environment the project setup built is among them.
     """
 
     async def in_copy(*args: str) -> str:
@@ -177,11 +178,9 @@ async def passing_on_default_branch(
 
 
 async def put_back_acceptance_files(copy: PlannerCopy) -> None:
-    """Puts back each of the acceptance branch's files as the copy's base has it.
-
-    The edit guard refuses the planner's edits to them, and this keeps any change that
-    reached them anyway out of the plan, as FR-68 does for the implementer.
-    """
+    """Puts back each of the acceptance branch's files as the copy's base has it, so
+    no change the planner made to one, however it made it, reaches the plan (FR-136),
+    as FR-68 does for the implementer."""
     if copy.acceptance_test_files:
         await git(
             *("--literal-pathspecs", "checkout", copy.base, "--"),
