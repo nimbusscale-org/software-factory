@@ -5,7 +5,7 @@ them, and running them one file at a time."""
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from software_factory.git.command import CommitId, GitError
+from software_factory.git.command import CommitId, GitError, git
 from software_factory.git.working_copy import commit, head, in_copy
 from software_factory.loop.contract import (
     left_no_files,
@@ -16,9 +16,11 @@ from software_factory.loop.contract import (
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from pathlib import Path
 
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.loop.contract import TargetResult
+    from software_factory.role_users import RoleUser
 
 
 @dataclass(frozen=True)
@@ -91,7 +93,9 @@ async def acceptance_tests(
         # Any change but an add is to a file the default branch had when the
         # acceptance branch left it.
         (added if status == "A" else clashes).append(path)
-    on_default = await paths_at(working_copy, working_copy.start)
+    on_default = await paths_at(
+        working_copy.path, working_copy.user, working_copy.start
+    )
     clashes.extend(path for path in added if clashes_with(path, on_default))
     if clashes:
         message = (
@@ -105,9 +109,12 @@ async def acceptance_tests(
     return AcceptanceTests(branch=branch, tip=CommitId(tip), files=tuple(added))
 
 
-async def paths_at(working_copy: WorkingCopy, commit_id: CommitId) -> dict[str, str]:
-    """Each path at `commit_id`, a folder's too, with its type, such as blob or tree."""
-    listing = await in_copy(working_copy, "ls-tree", "-r", "-t", "-z", commit_id)
+async def paths_at(repo: Path, user: RoleUser, commit_id: CommitId) -> dict[str, str]:
+    """Each path at `commit_id`, a folder's too, with its type, such as blob or tree.
+
+    `user` is the role's user that owns `repo`.
+    """
+    listing = await git("ls-tree", "-r", "-t", "-z", commit_id, cwd=repo, user=user)
     paths = {}
     for entry in listing.split("\0"):
         if not entry:
