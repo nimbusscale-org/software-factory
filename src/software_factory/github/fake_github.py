@@ -111,6 +111,7 @@ class FakeGitHub:
             "ReadIssue": self.read_issue,
             "ReadIssueDetails": self.read_issue_details,
             "ReadIssueComments": self.read_issue_comments,
+            "ReadPlanComments": self.read_plan_comments,
             "AddComment": self.add_comment,
             "ReadBoard": self.read_board,
             "AddItem": self.add_item,
@@ -164,6 +165,13 @@ class FakeGitHub:
         page = self.comment_page(issue, start=int(text(variables, "after")))
         return {"repository": {"issue": {"comments": page}}}
 
+    def read_plan_comments(self, variables: Mapping[str, JsonValue]) -> JsonValue:
+        issue = self.issue_or_error(integer(variables, "number"))
+        after = variables["after"]
+        start = 0 if after is None else int(text(variables, "after"))
+        page = self.comment_page(issue, start=start)
+        return {"repository": {"issue": {"comments": page}}}
+
     def issue_or_error(self, number: int) -> FakeIssue:
         issue = next((i for i in self.issues if i.number == number), None)
         if issue is None:
@@ -174,8 +182,12 @@ class FakeGitHub:
         bodies = self.comments.get(issue.id, [])
         end = start + COMMENT_PAGE_SIZE
         comments: list[JsonValue] = [
-            {"author": {"login": COMMENT_AUTHOR}, "body": body}
-            for body in bodies[start:end]
+            {
+                "author": {"login": COMMENT_AUTHOR},
+                "body": body,
+                "url": comment_url(issue, index),
+            }
+            for index, body in enumerate(bodies[start:end], start=start)
         ]
         page_info: dict[str, JsonValue] = {
             "hasNextPage": end < len(bodies),
@@ -273,6 +285,11 @@ def no_such_issue(number: int) -> GitHubError:
     reply: JsonValue = {"data": {"repository": {"issue": None}}, "errors": errors}
     message = f"A request to GitHub failed: gh: {error}"
     return GitHubError(message, reply)
+
+
+def comment_url(issue: FakeIssue, index: int) -> str:
+    """The link of the issue's comment at `index` in its list of comments."""
+    return f"https://github.com/{REPO}/issues/{issue.number}#issuecomment-{index + 1}"
 
 
 def issue_link(issue: FakeIssue) -> JsonValue:
