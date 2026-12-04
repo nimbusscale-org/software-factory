@@ -83,7 +83,7 @@ def find_comments(path: str, text: str) -> list[CodeComment]:
     suffix = PurePosixPath(path).suffix
     if suffix in PYTHON_SUFFIXES:
         try:
-            return PythonFile(path, text, lines).comments()
+            return PythonFile(path, lines).comments()
         except SyntaxError:
             return window_comments(path, lines, hash_comment_lines(lines))
     if suffix in OTHER_SUFFIXES:
@@ -111,12 +111,14 @@ def hash_comment_lines(lines: list[str]) -> set[int]:
 def script_comment_lines(lines: list[str]) -> set[int]:
     """Each line that starts a `//` or `/*` comment, or that's in a `/* ... */`
     comment. A line that starts with `#`, such as a private field, or with `*` outside
-    a `/* ... */` comment, such as a generator method, is code."""
+    a `/* ... */` comment, such as a generator method, is code. A line in a string or
+    a template literal that starts with `//` or `/*` counts too, since this reads no
+    more of the language than its comments."""
     numbers: set[int] = set()
     in_block = False
     for n, line in enumerate(lines, 1):
         code = line.lstrip()
-        if (in_block or code.startswith(("//", "/*"))) and COMMENT_LINE.match(line):
+        if in_block or code.startswith(("//", "/*")):
             numbers.add(n)
         if in_block:
             in_block = "*/" not in code
@@ -162,10 +164,13 @@ def window_comments(
 
 
 class PythonFile:
-    def __init__(self, path: str, text: str, lines: list[str]) -> None:
+    def __init__(self, path: str, lines: list[str]) -> None:
         self.path = path
         self.lines = lines
-        self.tree = ast.parse(text)
+        # Python also ends a line at a lone carriage return, and git doesn't. A space
+        # in its place keeps Python's line numbers the same as git's.
+        self.source = "\n".join(line.replace("\r", " ") for line in lines) + "\n"
+        self.tree = ast.parse(self.source)
         self.functions = [
             node
             for node in ast.walk(self.tree)
@@ -189,7 +194,7 @@ class PythonFile:
         """Each line whose first token is a comment, other than a shebang. A line in a
         string that starts with `#`, or a line of code that starts with `*`, isn't
         one."""
-        readline = io.StringIO("\n".join(self.lines) + "\n").readline
+        readline = io.StringIO(self.source).readline
         return {
             token.start[0]
             for token in tokenize.generate_tokens(readline)

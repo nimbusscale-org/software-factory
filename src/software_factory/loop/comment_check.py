@@ -129,10 +129,7 @@ async def check_comments(
     check flags, with the spec items in the docs at `head`."""
     comments = await changed_comments(repo, base, head)
     items = await spec_items_at(repo, head)
-    calls = asyncio.Semaphore(CALLS_AT_ONCE)
-    checks = await asyncio.gather(
-        *(check_comment(query, comment, items, calls) for comment in comments)
-    )
+    checks = await check_all(query, [(comment, items) for comment in comments])
     return [
         FlaggedComment(
             path=comment.path,
@@ -185,6 +182,9 @@ async def added_lines(
         *("diff", "--unified=0", "--find-renames", "--no-color", "--no-ext-diff"),
         *(base, head, "--", *paths),
         cwd=repo,
+        # Otherwise git reads a path such as `[id].py` as a pattern, which can match
+        # another file in the diff too.
+        extra_env={"GIT_LITERAL_PATHSPECS": "1"},
     )
     added: set[int] = set()
     for hunk in ADDED_LINES.finditer(diff):
@@ -237,25 +237,33 @@ def spec_item_texts(text: str) -> dict[str, str]:
     return items
 
 
-async def check_comment(
-    query: Query,
-    comment: CodeComment,
-    items: dict[str, str],
-    calls: asyncio.Semaphore,
-) -> CommentChecks:
-    """The answers of the calls on `comment`, which make at most as many calls at once
-    as `calls` lets through."""
-    prompt = call_prompt(comment, items)
+async def check_all(
+    query: Query, comments: list[tuple[CodeComment, dict[str, str]]]
+) -> list[CommentChecks]:
+    """The answers of the calls on each comment, given with the spec items its call
+    can cite. The first call that fails cancels the rest, so none of them goes on to be
+    billed for an answer no one reads."""
+    calls = asyncio.Semaphore(CALLS_AT_ONCE)
 
-    async def ask_one() -> tuple[CommentAnswer, float]:
+    async def ask_one(prompt: str) -> tuple[CommentAnswer, float]:
         async with calls:
             return await ask(query, prompt)
 
-    asked = await asyncio.gather(*(ask_one() for _ in range(CALLS_PER_COMMENT)))
-    return CommentChecks(
-        answers=[answer for answer, _ in asked],
-        cost_usd=sum(cost for _, cost in asked),
-    )
+    try:
+        async with asyncio.TaskGroup() as group:
+            asked = [
+                [group.create_task(ask_one(prompt)) for _ in range(CALLS_PER_COMMENT)]
+                for prompt in (call_prompt(c, items) for c, items in comments)
+            ]
+    except ExceptionGroup as failed:
+        raise failed.exceptions[0] from failed
+    return [
+        CommentChecks(
+            answers=[task.result()[0] for task in tasks],
+            cost_usd=sum(task.result()[1] for task in tasks),
+        )
+        for tasks in asked
+    ]
 
 
 def call_prompt(comment: CodeComment, items: dict[str, str]) -> str:

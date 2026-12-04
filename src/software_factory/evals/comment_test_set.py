@@ -1,6 +1,5 @@
 """Runs the comment check's calls on its test set, and counts what they flag."""
 
-import asyncio
 import sys
 from typing import TYPE_CHECKING, Literal
 
@@ -9,9 +8,9 @@ from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 from software_factory.git.command import GitError, git
 from software_factory.loop.code_comments import CodeComment, file_lines, find_comments
 from software_factory.loop.comment_check import (
-    CALLS_AT_ONCE,
+    CommentCheckError,
     CommentChecks,
-    check_comment,
+    check_all,
     spec_items_at,
 )
 
@@ -56,13 +55,17 @@ async def run_test_set(query: Query, repo: Path, test_set: Path) -> None:
         commit: await spec_items_at(repo, commit)
         for commit in dict.fromkeys(entry.commit for entry in entries)
     }
-    calls = asyncio.Semaphore(CALLS_AT_ONCE)
-    checks = await asyncio.gather(
-        *(
-            check_comment(query, comment, items[entry.commit], calls)
-            for entry, comment in zip(entries, comments, strict=True)
+    try:
+        checks = await check_all(
+            query,
+            [
+                (comment, items[entry.commit])
+                for entry, comment in zip(entries, comments, strict=True)
+            ],
         )
-    )
+    except CommentCheckError as error:
+        message = f"The test set stopped, with no counts: {error}"
+        raise SystemExit(message) from error
     sys.stdout.writelines(f"{line}\n" for line in counts(entries, checks))
 
 
