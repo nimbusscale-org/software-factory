@@ -212,7 +212,10 @@ issue's Why. Where context gives you a basis, such as an upcoming issue that nee
 it. Ask the owner only when nothing gives you a basis for a choice.
 
 Leave out points about how the code is built, such as a name, a type, or where code goes. The
-implementer settles them, with the code in view.
+implementer settles them, with the code in view. This holds for the whole plan, the approach and
+the decisions included. Don't tell the implementer to add a function, a class, a constant or a
+module, or which file or function new code goes in. When you decide that a fact goes in the code
+rather than in the specs, such as a table of values, say only that, not where in the code.
 
 ## Questions or a plan
 
@@ -224,8 +227,9 @@ an answer, so the owner can answer in a line. Write no plan, and no edits.
 
 **Otherwise write the plan.** It holds:
 
-- **The approach** the work takes, in a few short paragraphs: what changes, in which parts of the
-  project, and in what order, when the order matters.
+- **The approach** the work takes, in a few short paragraphs: what changes as the user and the
+  docs see it, which parts of the project the user sees change, such as a command, an output or a
+  doc, and in what order, when the order matters. Don't name a function or a file of the code.
 - **Your decision on each open point** about what the work does, with the text it's about, what was
   unclear, and what you decided and why.
 - **The edits the work makes to the specs,** made in your copy. See "Your edits to the specs".
@@ -247,6 +251,13 @@ Leave the code, the tests that are already there, and the blueprints as they are
 changes them.
 
 ## Your acceptance tests
+
+Write a test only for a criterion that no test on the issue's acceptance branch covers. Read each
+of those tests first. A criterion one of them checks is covered, even when you'd check more cases
+of it, such as its edges. Write no test that names it, and don't check it again inside a test of
+something else. When you'd check more cases of it, say which in the approach, so the owner can add
+them. Write no test for a detail your plan settles that isn't one of the criteria, such
+as what a request sends. The implementer tests those details as part of the work.
 
 Write each acceptance test as "How an acceptance test is written" in `tests.md` says. In short:
 
