@@ -92,9 +92,9 @@ then change them from reviewing an issue's plan to reviewing a blueprint.
 - **Its first message.** The body of the issue the PR closes or is part of, the blueprint's path,
   and the PR's changes as a diff (TR-406-2). Its copy is the PR's head branch with the planner's
   changes.
-- **Its result schema.** A list of findings, each with its reasons, any approach it suggests, and
-  a mark: `important` or `nit` (FR-406-10, FR-406-30). For its second review, a verdict too: `passed`, or
-  `to_owner` with the reason (FR-406-14).
+- **Its result schema.** A list of findings, each with its reasons, any approach it suggests, and a
+  mark: `important` or `nit` (FR-406-10, FR-406-30). For its second review, a verdict too: `passed`,
+  or `to_owner` with the reason (FR-406-14).
 - **Its prompt.** Its own guide to reviewing a plan, not the review rubric (TD-406-1). The old
   prompt's "minor point" becomes a nit. Its checks on acceptance tests go.
 - **Its tools.** The issue tool and the PR tool (TD-406-2), web search and web fetch.
@@ -140,8 +140,8 @@ The command the owner, or a session, starts, built like the review command in
   PR's issue as TD-406-5 says.
 - **The end.** The workflow commits the planner's changes and pushes them to the PR's head branch
   (FR-406-32, AD-7). It posts the comment that FR-406-18 calls for, which FR-406-19, FR-406-20,
-  FR-406-21, FR-406-22, FR-406-33 and FR-406-34 describe, or prints it when it can't (FR-406-23), and says how it ended (FR-406-25). A job that
-  aborts ends it (FR-406-24).
+  FR-406-21, FR-406-22, FR-406-33 and FR-406-34 describe, or prints it when it can't (FR-406-23),
+  and says how it ended (FR-406-25). A job that aborts ends it (FR-406-24).
 - **The GitHub standards.** A section in `plugin/skills/standards/github.md`, next to the one on
   the review command, that says how a session starts the plan command on a draft blueprint's PR,
   and what to do with its questions or reasons: answer them in the PR's issue, then run it again.

@@ -45,8 +45,9 @@ subscription with a set price and a built-in limit. The Agent SDK runs Claude Co
 that subscription, and the roles work the way the owner already knows.
 
 **AD-2.** The jobs of a run, of the review command and of the plan command, and the order they go
-in, are written in the workflow's code. Each job is done by a role or by the workflow's code. A role does its one task on
-its own and hands back its result, and the workflow's code picks the next job from that result.
+in, are written in the workflow's code. Each job is done by a role or by the workflow's code. A
+role does its one task on its own and hands back its result, and the workflow's code picks the next
+job from that result.
 Passing one job's output to the next isn't a job of its own.
 
 *Why:* an agent may skip a job, do one out of order or stop early, and code can't. Keeping
