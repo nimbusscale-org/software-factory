@@ -182,22 +182,26 @@ async def run_test_file(working_copy: WorkingCopy, file: str) -> TargetResult:
 
 
 async def check_failing_before_work(
-    working_copy: WorkingCopy, taken: TakenTests
+    working_copy: WorkingCopy, tests: AcceptanceTests
 ) -> None:
-    """Raises AcceptanceBranchError when one of the files `taken` holds passes before
+    """Raises AcceptanceBranchError when one of the acceptance test files passes before
     the work (FR-126).
 
     Raises ContractError when a file's run leaves a file git doesn't ignore, since
     the run would commit it with its work. Before the work, only the project or the
     acceptance tests can have caused it.
     """
-    tests = taken.tests
+    # Committed while they run, since a file that isn't committed would count as one
+    # their run left. Then the working copy goes back to the default branch, so the
+    # run's first commit is made when the implementation phase starts (FR-67).
+    await take(working_copy, tests)
     passing = []
     for file in tests.files:
         result = await run_test_file(working_copy, file)
         await left_no_files(f"test FILE={file}", working_copy)
         if result.exit_code == 0:
             passing.append(file)
+    await in_copy(working_copy, "reset", "--hard", "--quiet", working_copy.start)
     if passing:
         message = (
             f"Acceptance test files on the acceptance branch `{tests.branch}` pass on"

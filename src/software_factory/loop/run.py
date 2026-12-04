@@ -189,7 +189,6 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
 async def run_in(
     request: RunRequest, services: Services, issue: Issue, copy: WorkingCopy
 ) -> PullRequest:
-    taken = None
     try:
         # First, since it needs no project setup, which can take minutes.
         await check_plan_state(services.graphql, request.repo, request.issue_number)
@@ -198,11 +197,8 @@ async def run_in(
         await check_contract(copy)
         await check_default_branch_docs(copy, services.factory_plugin)
         if acceptance is not None:
-            # Committed before the files run, since a file that isn't committed would
-            # count as one their run left.
-            taken = await take(copy, acceptance)
-            await check_failing_before_work(copy, taken)
-    # Each refusal in the admission phase (FR-78, FR-126, FR-127).
+            await check_failing_before_work(copy, acceptance)
+    # Meets FR-78, FR-126 and FR-127 for the checks above.
     except (
         UnsettledPlanError,
         SettingsError,
@@ -213,8 +209,11 @@ async def run_in(
         RoleCommandError,
     ) as error:
         raise await refuse(services, issue, str(error)) from error
+    taken = None
     try:
         await move_issue(services.graphql, issue, Moment.RUN_STARTED)
+        if acceptance is not None:
+            taken = await take(copy, acceptance)
         record = await work_and_rounds(
             RunContext(
                 issue,
