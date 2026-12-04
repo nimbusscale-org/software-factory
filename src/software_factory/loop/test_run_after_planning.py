@@ -165,12 +165,11 @@ def test_acceptance_branch_changed_while_the_run_plans_keeps_its_change(
     with pytest.raises(RunEndedError):
         start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # FR-136: the run puts its files on the acceptance branch only on the tip it read,
-    # so the owner's change stays.
+    # FR-390-1: the change to the branch stays, and the planner's file isn't added.
     files = run_git("ls-tree", "-r", "--name-only", ACCEPTANCE_BRANCH, cwd=remote)
     assert files.split("\n").count(owners_test) == 1
     assert TEST_FILE not in files.split("\n")
-    # FR-149, FR-150: the plan comment never names a file the branch doesn't have.
+    # FR-390-1.
     assert asyncio.run(read_plan(github, REPO, ISSUE_NUMBER)) is None
     assert board_status(github) == "Needs attention"
 
