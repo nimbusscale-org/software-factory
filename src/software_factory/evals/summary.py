@@ -52,6 +52,10 @@ class RoleRunRecord(SummaryModel):
     # when it aborted, so `graders` is then empty.
     role_error: str | None
     role_result: JsonValue
+    # The implementer's diff that its judges read (TD-42, TD-46). None for another
+    # role, and when the diff couldn't be read. It has a default, so a kept summary
+    # with no implementer role run still loads.
+    role_diff: str | None = None
     graders: list[GraderRecord]
 
 

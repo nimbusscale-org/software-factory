@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from software_factory.evals.errors import EvalCaseError
 from software_factory.git.command import REPO_ENV_VARS, CommitId, git
 from software_factory.git.review_copy import ReviewDiff
+from software_factory.git.working_copy import Remote, WorkingCopy, working_copy
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -21,6 +22,8 @@ if TYPE_CHECKING:
 
 # The branch the eval case's script leaves the work before the change on.
 MAIN = "main"
+# The run branch of an implementer role run's working copy.
+EVAL_RUN_BRANCH = "factory/eval"
 # What an ablation run's script gets, so its repo gets no CLAUDE.md (TD-57).
 ABLATION_ARGUMENT = "--ablation"
 
@@ -51,6 +54,33 @@ async def case_repo(case: EvalCase) -> AsyncIterator[CaseRepo]:
         yield CaseRepo(path, diff)
     finally:
         await asyncio.to_thread(shutil.rmtree, path, ignore_errors=True)
+
+
+@asynccontextmanager
+async def implementer_working_copy(
+    case: EvalCase, user: RoleUser
+) -> AsyncIterator[WorkingCopy]:
+    """The eval case's repo as a run's working copy, which the implementer's user
+    `user` clones from `main` onto a run branch, as a run makes it (TR-38). Removed
+    when the block ends."""
+    folder = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix="implementer-eval-"))
+    try:
+        built = folder / "case-repo"
+        await asyncio.to_thread(built.mkdir)
+        await place_files(case, built)
+        branch = await git("rev-parse", "--abbrev-ref", "HEAD", cwd=built)
+        if branch != MAIN:
+            message = (
+                f"{case.place_files} left {branch} checked out. For the implementer,"
+                f" it builds only the work before the change, on {MAIN}."
+            )
+            raise EvalCaseError(message)
+        async with working_copy(
+            Remote(url=str(built)), EVAL_RUN_BRANCH, folder / "working-copy", user
+        ) as copy:
+            yield copy
+    finally:
+        await asyncio.to_thread(shutil.rmtree, folder, ignore_errors=True)
 
 
 async def place_files(
