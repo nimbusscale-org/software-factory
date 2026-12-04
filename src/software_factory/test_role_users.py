@@ -22,7 +22,14 @@ pytestmark = pytest.mark.skipif(
 )
 
 AS_ROLE = "/factory/tools/as-role.sh"
-ROLE_USERS = ("implementer", "quality-reviewer", "doc-reviewer", "fact-checker")
+ROLE_USERS = (
+    "implementer",
+    "quality-reviewer",
+    "doc-reviewer",
+    "fact-checker",
+    "planner",
+    "plan-reviewer",
+)
 # Stands in for the GitHub token in the workflow's environment.
 PLANTED_VARIABLE = "FACTORY_TEST_PLANTED"
 

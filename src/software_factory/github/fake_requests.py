@@ -22,6 +22,18 @@ def no_such_issue(number: int) -> GitHubError:
     return GitHubError(message, reply)
 
 
+def no_such_pull_request(number: int) -> GitHubError:
+    """The error `gh_graphql` raises when the repo has no PR `number`, with GitHub's
+    reply."""
+    error = f"Could not resolve to a PullRequest with the number of {number}."
+    errors: list[JsonValue] = [
+        {"type": "NOT_FOUND", "path": ["repository", "pullRequest"], "message": error}
+    ]
+    reply: JsonValue = {"data": {"repository": {"pullRequest": None}}, "errors": errors}
+    message = f"A request to GitHub failed: gh: {error}"
+    return GitHubError(message, reply)
+
+
 class BadRequestError(Exception):
     """A request that GitHub would refuse, which is a bug in the code that sent it."""
 

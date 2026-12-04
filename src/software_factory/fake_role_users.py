@@ -24,6 +24,8 @@ def fake_role_users(home: Path = NO_HOME) -> RoleUsers:
         quality_reviewer=user("quality-reviewer"),
         doc_reviewer=user("doc-reviewer"),
         fact_checker=user("fact-checker"),
+        planner=user("planner"),
+        plan_reviewer=user("plan-reviewer"),
     )
 
 
