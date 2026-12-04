@@ -85,7 +85,7 @@ RUN useradd --create-home --uid "$SFE_UID" sfe && chmod 0711 /home/sfe
 # beyond what its own user and the role users can. A reviewer works in a review copy, and the fact
 # checker in a check copy, that the workflow's user owns, and git refuses to work in a repo another
 # user owns unless the user's git config trusts it.
-RUN for role in implementer quality-reviewer doc-reviewer fact-checker; do \
+RUN for role in implementer quality-reviewer doc-reviewer fact-checker plan-reviewer; do \
         useradd --create-home --user-group "$role" \
         && usermod --append --groups "$role" sfe; \
     done \
@@ -93,7 +93,7 @@ RUN for role in implementer quality-reviewer doc-reviewer fact-checker; do \
         git config --file "/home/$role/.gitconfig" safe.directory '*' \
         && chown "$role:$role" "/home/$role/.gitconfig"; \
     done \
-    && echo 'sfe ALL=(implementer,quality-reviewer,doc-reviewer,fact-checker) NOPASSWD: ALL' \
+    && echo 'sfe ALL=(implementer,quality-reviewer,doc-reviewer,fact-checker,plan-reviewer) NOPASSWD: ALL' \
         > /etc/sudoers.d/software-factory \
     && chmod 0440 /etc/sudoers.d/software-factory \
     && visudo --check --quiet --file /etc/sudoers.d/software-factory

@@ -66,12 +66,7 @@ async def working_copy(
         # The role's user makes the working copy in this folder, and other users
         # can't reach it.
         await asyncio.to_thread(share_folder, path.parent, user, 0o770)
-        await run_as(user, "mkdir", "--mode=750", "--", str(path))
-        async with bundle_of(remote, user) as bundle:
-            await git(
-                "clone", "--quiet", "--", str(bundle), str(path), cwd=path, user=user
-            )
-        await git("remote", "set-url", "origin", remote.url, cwd=path, user=user)
+        await clone_as(remote, path, user)
         start = CommitId(await git("rev-parse", "HEAD^{commit}", cwd=path, user=user))
         await git("switch", "--quiet", "--create", run_branch, cwd=path, user=user)
         yield WorkingCopy(
@@ -80,6 +75,18 @@ async def working_copy(
     finally:
         # Meets TR-8.
         await remove_as(user, path)
+
+
+async def clone_as(remote: Remote, path: Path, user: RoleUser) -> None:
+    """Clones every branch of the remote at `path`, on its default branch, as `user`.
+
+    `user` makes the folder at `path`, so `user` and its group own the clone, and
+    other users have no access. `user` needs write access to the folder `path` is in.
+    """
+    await run_as(user, "mkdir", "--mode=750", "--", str(path))
+    async with bundle_of(remote, user) as bundle:
+        await git("clone", "--quiet", "--", str(bundle), str(path), cwd=path, user=user)
+    await git("remote", "set-url", "origin", remote.url, cwd=path, user=user)
 
 
 @asynccontextmanager

@@ -16,7 +16,9 @@ from software_factory.roles.doc_reviewer import doc_reviewer
 from software_factory.roles.edit_guard import EDIT_TOOLS
 from software_factory.roles.fact_checker import fact_checker
 from software_factory.roles.fake_issue_tool import fake_issue_tool
+from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
 from software_factory.roles.implementer import implementer
+from software_factory.roles.plan_reviewer import plan_reviewer
 from software_factory.roles.quality_reviewer import (
     UNCOMMITTED_CHANGES,
     quality_reviewer,
@@ -52,6 +54,9 @@ def role_views() -> dict[str, str]:
             doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=True)
         ),
         "fact-checker.view.md": role_view(fact_checker((), fake_issue_tool(()))),
+        "plan-reviewer.view.md": role_view(
+            plan_reviewer(fake_issue_tool(()), fake_pull_request_tool(()))
+        ),
     }
 
 
