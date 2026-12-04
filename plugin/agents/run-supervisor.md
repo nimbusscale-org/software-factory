@@ -72,6 +72,10 @@ Then start the run from the factory's checkout, in the background:
 bash tools/run-sfe.sh <owner/name> <issue number>
 ```
 
+*Why:* a limit on SFEs at once keeps them from overloading the machine, keeps the runs from
+being throttled by the Anthropic API, and keeps them from using up the subscription's quota too
+fast.
+
 Wait for it to end. It prints the path of its run folder.
 
 ## The run's outcome is handled
