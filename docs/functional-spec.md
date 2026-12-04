@@ -43,8 +43,6 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   code, such as the implementer's work on the issue, a reviewer's review or the project setup.
 - **Nit.** A finding marked as a nit (FR-82).
 - **Owner.** The person the factory does a project's work for.
-- **Owner's decisions.** The section of an issue's body that quotes what the owner decided about the
-  issue's work.
 - **Phase.** A part of a run, made of the jobs that do one thing.
 - **PR.** A GitHub pull request in a project's repo.
 - **Pre-existing finding.** A finding marked as pre-existing (FR-82).

@@ -115,9 +115,9 @@ class RoleRuns:
     earlier_findings: tuple[EarlierFinding, ...]
     # Paths in the eval case's repo.
     acceptance_test_files: tuple[str, ...]
-    # The round's findings the fact checker checks, and the issues its issue tool
-    # hands back (TD-61). Both are empty for a reviewer.
+    # The round's findings the fact checker checks. Empty for a reviewer.
     findings_to_check: tuple[NumberedFinding, ...]
+    # The issues the fact checker's issue tool hands back (TD-61). Empty for a reviewer.
     issues: tuple[IssueDetails, ...]
 
     @property

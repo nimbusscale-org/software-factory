@@ -1,7 +1,7 @@
 """Refuses a role's edits to the run's acceptance test files.
 
-It doesn't look at the shell, which can still write to them. The run puts back any
-such change (FR-68).
+It doesn't look at the shell, which can still write to them. For the implementer, the
+run puts back such a change (FR-68).
 """
 
 from typing import TYPE_CHECKING

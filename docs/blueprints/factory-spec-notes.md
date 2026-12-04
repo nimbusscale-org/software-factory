@@ -1602,7 +1602,12 @@ no plan comment.**
   the blueprint. And then the issue would reference the blueprint."
 - Not decided yet: whether the planner also writes the acceptance tests for the blueprint's
   issues. Joe leaned toward the supervisor writing them just before each run, as the first entry
-  under "The supervisor" says.
+  under "The supervisor" says. Also not decided: which of the rules the planning phase gave the
+  planner and the plan reviewer hold when they plan a blueprint. Those rules were in F-SEC-9 of
+  the functional spec until PR #412, with their reasons, such as that a choice counts as settled
+  only where the docs, the factory standards or the owner's decisions settle it, and that the
+  plan reviewer passes a plan unless it breaks something settled or holds a choice only the owner
+  can make.
 - Decided in: an interactive session on 2026-12-04, after the first runs with a planning phase, on
   #390 and #400.
 - Likely home: `FR`, in a section for the plan command, below.
