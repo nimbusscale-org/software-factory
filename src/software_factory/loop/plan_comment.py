@@ -28,7 +28,7 @@ query ReadPlanComments(
     issue(number: $number) {
       comments(first: 100, after: $after) {
         pageInfo { hasNextPage endCursor }
-        nodes { body url }
+        nodes { body url viewerDidAuthor }
       }
     }
   }
@@ -145,6 +145,9 @@ class PageInfo(Reply):
 class PlanCommentNode(Reply):
     body: str
     url: str
+    # True when the account the workflow reads with wrote the comment. An edit by
+    # someone else doesn't change a comment's author.
+    viewer_did_author: bool
 
 
 class PlanCommentPage(Reply):
@@ -169,8 +172,9 @@ async def read_plan(
 ) -> PlanComment | None:
     """The issue's plan comment, or None when it has none.
 
-    A plan comment is a comment whose first line starts with the marker. When more than
-    one does, the newest is the plan comment.
+    A plan comment is a comment that the workflow's own GitHub account wrote, and whose
+    first line starts with the marker. When more than one is, the newest is the plan
+    comment.
     """
     newest = None
     cursor = None
@@ -186,7 +190,9 @@ async def read_plan(
         # GitHub lists an issue's comments oldest first, so the last match is the
         # newest.
         for node in page.nodes:
-            state = plan_state(node.body)
+            # Anyone can comment on an issue in a public repo, so a comment the factory
+            # didn't write could otherwise set the plan the implementer follows.
+            state = plan_state(node.body) if node.viewer_did_author else None
             if state is not None:
                 newest = PlanComment(state=state, body=node.body, url=node.url)
         if not page.page_info.has_next_page:

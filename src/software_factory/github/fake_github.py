@@ -91,6 +91,9 @@ class FakeGitHub:
     pull_requests: list[FakePullRequest] = field(default_factory=list)
     # The comments on each issue or PR, by its node ID.
     comments: dict[str, list[str]] = field(default_factory=dict)
+    # The bodies of the comments another account wrote. The workflow's account wrote
+    # every other comment.
+    others_comments: set[str] = field(default_factory=set)
     # The operations whose replies don't fit their schemas, such as `ReadIssue`.
     broken: set[str] = field(default_factory=set)
     # The name of each operation asked for, in order.
@@ -186,6 +189,7 @@ class FakeGitHub:
                 "author": {"login": COMMENT_AUTHOR},
                 "body": body,
                 "url": comment_url(issue, index),
+                "viewerDidAuthor": body not in self.others_comments,
             }
             for index, body in enumerate(bodies[start:end], start=start)
         ]
