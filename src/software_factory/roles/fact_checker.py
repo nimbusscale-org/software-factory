@@ -69,6 +69,8 @@ def fact_checker(
         allowed_rules=FACT_CHECKER_TOOLS,
         turn_cap=factory_config().settings.turn_caps.fact_checker,
         result_model=FactCheckerResult,
+        # Meets TD-410-1, since the workflow never resumes it.
+        prompt_cache_ttl="5m",
         aborts_job=aborts_job_for(given_ids),
         # Reads the project's issues, such as the one whose comments hold a decision a
         # finding turns on (TD-60).

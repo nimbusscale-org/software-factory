@@ -429,6 +429,19 @@ meets FR-9.
 *Why:* handling a finding needs the implementer's own reasons, such as why it made a choice the
 finding questions. Without them, a fix can undo a decision.
 
+**TD-410-1.** A role the workflow never resumes uses the 5-minute prompt cache, and a role it
+resumes uses the 1-hour prompt cache.
+
+*Why:* on a Claude subscription, Claude Code keeps a session's prompt cache for 1 hour unless told
+otherwise. Writing to the 1-hour cache costs twice the input price, and writing to the 5-minute
+cache costs 1.25 times. Reading from either costs the same. A role that's never resumed, such as a
+reviewer (TR-6), makes its model calls seconds apart, so a 5-minute cache doesn't run out between
+them. In the runs measured on 2026-12-03, the 5-minute cache would have cut the reviewers' cost
+from $46 to $37, and it never ran out. The implementer is resumed after the reviewers work (TD-3),
+which can take longer than 5 minutes. When a cache runs out, the next call writes the session's
+whole context again. In the same runs, the implementer's 5-minute cache would have run out 10
+times, and its cost would have gone up.
+
 ## T-SEC-10. The working copy and run branch
 
 **TR-8.** When a run ends, the workflow shall remove the run's working copy.

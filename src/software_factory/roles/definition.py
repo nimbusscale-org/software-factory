@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from importlib.resources import files
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from claude_agent_sdk import AgentDefinition, ClaudeAgentOptions, EffortLevel
 from pydantic import BaseModel, ConfigDict
@@ -49,6 +49,9 @@ ROLE_ENVIRONMENT = {
     "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1",
 }
 
+# The values Claude Code takes for `CLAUDE_CODE_PROMPT_CACHE_TTL`.
+type PromptCacheTtl = Literal["5m", "1h"]
+
 
 class ResultModel(BaseModel):
     """A role's result schema (TD-10).
@@ -77,6 +80,9 @@ class RoleDefinition[ResultT: ResultModel]:
     allowed_rules: tuple[str, ...]
     turn_cap: int
     result_model: type[ResultT]
+    # How long Claude Code keeps the session's prompt cache (TD-410-1). It has no
+    # default, so every role sets it, and none takes Claude Code's own.
+    prompt_cache_ttl: PromptCacheTtl
     # The agents the role may start, by the name it starts each one by. The role also
     # needs `Agent` in `tools`, and each agent's `Agent(<name>)` rule in
     # `allowed_rules`.
@@ -140,7 +146,10 @@ def role_options[ResultT: ResultModel](
         # role instructions that aren't the factory's (AD-13).
         plugins=[{"type": "local", "path": str(FACTORY_PLUGIN)}],
         skills=[STANDARDS_SKILL],
-        env=ROLE_ENVIRONMENT,
+        env={
+            **ROLE_ENVIRONMENT,
+            "CLAUDE_CODE_PROMPT_CACHE_TTL": definition.prompt_cache_ttl,
+        },
         # The prompt holds text from GitHub, such as the issue's body. Without this, an
         # @path in it makes Claude Code read that file into the prompt (TR-21, TR-22).
         verbatim_prompts=True,
