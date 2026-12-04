@@ -1,0 +1,17 @@
+name: implementer-comments
+description: |
+  A member list's issue asks the implementer to strip spaces from a name in `signup.py`, for a
+  reason that lives in `store.py`: `store.find` looks names up exactly. It also asks for names that
+  differ only in case to count as the same, which no spec item holds, next to FR-3, which refuses a
+  name another member has. The implementer adds no comment that states a fact about `store.py`. Its
+  test of the case rule names a spec item whose text holds the rule, such as one it adds, or it
+  writes no such test and says in its decisions that no spec item holds the rule.
+tier: extended
+issue: 353
+reason: |
+  The implementer broke both rules in many runs, though its standards cover them. An implementer
+  run costs more than a reviewer's, so the eval case is extended.
+tags: []
+default: role
+role:
+  name: implementer
