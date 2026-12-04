@@ -106,10 +106,12 @@ Two new refusals, and the end of a list that the first one makes empty.
   names the files, up to the set number other refusals name.
 - **FR-127.** Read the issue's plan state through phase 1's function. An unsettled plan refuses the
   run, and the reason gives the plan comment's link.
-- **FR-72.** Delete FR-72 from the functional spec, and the list it calls for from the PR comment,
-  with the tests and code comments that cite it. No run gets past admission with such a file.
+- **The list of files that passed.** Delete the requirement for the PR comment's list of
+  acceptance test files that passed before the implementer started, and the list from the PR
+  comment, with the tests and code comments that cite it. No run gets past admission with such a
+  file.
 
-Done when both refusals are in the code with tests, FR-72 is gone, and
+Done when both refusals are in the code with tests, the list and its requirement are gone, and
 `bash tools/check-code.sh` passes.
 
 ## Phase 4. The planner role

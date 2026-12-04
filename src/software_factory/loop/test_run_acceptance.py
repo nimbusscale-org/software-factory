@@ -8,7 +8,6 @@ from software_factory.loop.conftest import (
     MAKEFILE_WITH_TEST,
     RUN_BRANCH,
     SeenReviewCopies,
-    board_status,
     doc_reviewer_turn,
     fake_github,
     finding,
@@ -33,7 +32,6 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
 
-PASSED_BEFORE = "## Acceptance test files that passed before the implementer started"
 CHANGED = (
     "## Acceptance test files the implementer changed, which the workflow put back"
 )
@@ -49,11 +47,11 @@ def run_branch_commits(remote: Path) -> list[str]:
     return run_git("rev-list", "--reverse", f"main..{RUN_BRANCH}", cwd=remote).split()
 
 
-def test_run_takes_the_acceptance_tests_and_runs_them_before_the_work(
+def test_run_takes_the_acceptance_tests_into_its_first_commit(
     remote: Path, author: Path, tmp_path: Path
 ) -> None:
     tests = {
-        "tests/passes[a].sh": "exit 0\n",
+        "tests/needs_tiles[a].sh": "test -f TILES.md\n",
         "tests/needs_tiles.sh": "test -f TILES.md\n",
     }
     push_acceptance_branch(author, tests)
@@ -83,14 +81,9 @@ def test_run_takes_the_acceptance_tests_and_runs_them_before_the_work(
     # TR-3: the acceptance test files aren't the implementer's work.
     [quality_copy] = seen.copies
     assert run_git("diff", "HEAD", "--name-only", cwd=quality_copy) == "TILES.md"
-    [opened] = github.pull_requests
-    [comment] = github.comments[opened.id]
-    # FR-72.
-    assert f"{PASSED_BEFORE}\n\n- `tests/passes[a].sh`\n" in comment
-    assert "needs_tiles" not in comment
 
 
-def test_comment_says_none_when_no_acceptance_test_passed_before(
+def test_comment_says_none_when_the_implementer_changed_no_acceptance_test(
     remote: Path, author: Path, tmp_path: Path
 ) -> None:
     push_acceptance_branch(author, {"tests/needs_tiles.sh": "test -f TILES.md\n"})
@@ -107,13 +100,11 @@ def test_comment_says_none_when_no_acceptance_test_passed_before(
 
     [opened] = github.pull_requests
     [comment] = github.comments[opened.id]
-    # FR-72.
-    assert f"{PASSED_BEFORE}\n\nNone.\n" in comment
     # FR-73.
     assert f"{CHANGED}\n\nNone.\n" in comment
 
 
-def test_run_with_no_acceptance_branch_lists_no_acceptance_test_files(
+def test_run_with_no_acceptance_branch_lists_no_changed_acceptance_test_files(
     remote: Path, tmp_path: Path
 ) -> None:
     roles = ScriptedQuery(
@@ -129,7 +120,7 @@ def test_run_with_no_acceptance_branch_lists_no_acceptance_test_files(
 
     [opened] = github.pull_requests
     [comment] = github.comments[opened.id]
-    # FR-72, FR-73: only a run with acceptance test files has the lists.
+    # FR-73: only a run with acceptance test files has the list.
     assert "Acceptance test files" not in comment
     # FR-67: with no acceptance branch, the implementer's commit is the first.
     assert len(run_branch_commits(remote)) == 1
@@ -311,20 +302,20 @@ def test_acceptance_branch_that_adds_a_file_the_default_branch_has_refuses_the_r
     assert_refused_on_github(github, str(refused.value))
 
 
-def test_acceptance_test_that_leaves_a_file_ends_the_run(
+def test_acceptance_test_that_leaves_a_file_refuses_the_run(
     remote: Path, author: Path, tmp_path: Path
 ) -> None:
-    push_acceptance_branch(author, {"tests/tiles.sh": "touch left.txt\n"})
+    push_acceptance_branch(author, {"tests/tiles.sh": "touch left.txt; exit 1\n"})
     github = fake_github()
 
-    with pytest.raises(RunEndedError):
+    with pytest.raises(RunRefusedError) as refused:
         start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
 
-    # FR-13, FR-14: `make test` follows the project contract's rule on files.
-    assert not github.pull_requests
-    assert board_status(github) == "Needs attention"
-    [comment] = github.comments[github.issue(ISSUE_NUMBER).id]
+    # FR-78: an acceptance test file's run in the admission phase that leaves a file
+    # git doesn't ignore aborts its job, so the run is refused.
     assert (
         "`make test FILE=tests/tiles.sh` added or changed files that git doesn't"
         " ignore: `left.txt`."
-    ) in comment
+    ) in str(refused.value)
+    assert_refused_on_github(github, str(refused.value))
+    assert run_git("branch", "--list", RUN_BRANCH, cwd=remote) == ""
