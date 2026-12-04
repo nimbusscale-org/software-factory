@@ -19,6 +19,7 @@ from software_factory.roles.fake_issue_tool import fake_issue_tool
 from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
 from software_factory.roles.implementer import implementer
 from software_factory.roles.plan_reviewer import plan_reviewer
+from software_factory.roles.planner import planner
 from software_factory.roles.quality_reviewer import (
     UNCOMMITTED_CHANGES,
     quality_reviewer,
@@ -38,8 +39,9 @@ VIEWS_FOLDER = Path(__file__).parent
 # time.
 ROLE_FOLDER = Path("/role-folder")
 
-# Stands for a run's acceptance test files. A run with none gives the implementer
-# neither the prompt's section on them nor the hook that refuses edits to them.
+# Stands for a run's acceptance test files, so each view shows what a role gets in a
+# run that has them, such as the implementer's prompt section on them and the hook
+# that refuses edits to them.
 ACCEPTANCE_TEST_FILES = ("<each acceptance test file>",)
 
 
@@ -54,6 +56,11 @@ def role_views() -> dict[str, str]:
             doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=True)
         ),
         "fact-checker.view.md": role_view(fact_checker((), fake_issue_tool(()))),
+        "planner.view.md": role_view(
+            planner(
+                fake_issue_tool(()), fake_pull_request_tool(()), ACCEPTANCE_TEST_FILES
+            )
+        ),
         "plan-reviewer.view.md": role_view(
             plan_reviewer(fake_issue_tool(()), fake_pull_request_tool(()))
         ),

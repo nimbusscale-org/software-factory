@@ -27,6 +27,7 @@ ROLE_USERS = (
     "quality-reviewer",
     "doc-reviewer",
     "fact-checker",
+    "planner",
     "plan-reviewer",
 )
 # Stands in for the GitHub token in the workflow's environment.
@@ -92,7 +93,7 @@ def workflow_process(planted: str) -> Iterator[int]:
 def test_a_role_runs_as_its_own_user(role_user: str) -> None:
     switched = as_role(role_user, "id", "--user", "--name")
 
-    # TR-21, TR-22: the command runs as the role's user (TD-32).
+    # TR-21, TR-22, TR-55: the command runs as the role's user (TD-32).
     assert switched.exit_code == 0, switched.output
     assert switched.output.strip() == role_user
 
@@ -108,8 +109,8 @@ def test_a_role_cant_read_the_workflows_process(
     switched = as_role(role_user, "id", "--user", "--name")
     read = as_role(role_user, "cat", str(environ))
 
-    # TR-21, TR-22: a role's shell can't read the GitHub token from the workflow's
-    # process (AD-7).
+    # TR-21, TR-22, TR-55: a role's shell can't read the GitHub token from the
+    # workflow's process (AD-7).
     assert switched.output.strip() == role_user
     assert read.exit_code != 0
     assert planted not in read.output
@@ -183,8 +184,8 @@ def test_a_role_gets_a_clean_environment(role_user: str, planted: str) -> None:
 
     printed = as_role(role_user, "env", env=env)
 
-    # TR-21, TR-22: nothing in the workflow's environment, such as the GitHub token,
-    # reaches the role (AD-7).
+    # TR-21, TR-22, TR-55: nothing in the workflow's environment, such as the GitHub
+    # token, reaches the role (AD-7).
     assert printed.exit_code == 0, printed.output
     assert planted not in printed.output
     assert PLANTED_VARIABLE not in printed.output

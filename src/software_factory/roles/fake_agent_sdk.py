@@ -16,6 +16,7 @@ from software_factory.roles.doc_reviewer import DOC_REVIEWER, doc_reviewer
 from software_factory.roles.fact_checker import FACT_CHECKER, fact_checker_prompt
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.plan_reviewer import PLAN_REVIEWER, plan_reviewer_prompt
+from software_factory.roles.planner import PLANNER, planner_prompt
 from software_factory.roles.quality_reviewer import (
     QUALITY_REVIEWER,
     UNCOMMITTED_CHANGES,
@@ -169,6 +170,7 @@ def role_name(options: ClaudeAgentOptions) -> str:
             for p in (False, True)
         ),
         (FACT_CHECKER, fact_checker_prompt()),
+        (PLANNER, planner_prompt()),
         (PLAN_REVIEWER, plan_reviewer_prompt()),
     )
     system_prompt = options.system_prompt

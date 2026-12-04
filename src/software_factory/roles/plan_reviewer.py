@@ -66,15 +66,23 @@ class PlanReviewerResult(ResultModel):
     verdict: Literal["passed", "to_owner"] | None
     # Why the plan goes to the owner, or None when the verdict isn't `to_owner`.
     to_owner_reason: str | None
+    # Meets TR-31: which step the plan reviewer couldn't do and what failed, or None
+    # when it didn't stop.
+    stopped_reason: str | None
 
 
-def no_reason_to_owner(result: PlanReviewerResult) -> str | None:
-    """Why a result that sends the plan to the owner with no reason aborts the plan
-    reviewer's job, or None when it doesn't.
+def plan_review_aborts_job(result: PlanReviewerResult) -> str | None:
+    """Why the plan reviewer's result aborts its job, or None when it doesn't: it
+    stopped (TR-31), or it sends the plan to the owner with no reason.
 
     The plan comment says why a plan the plan reviewer didn't pass waits on the owner
     (FR-152), so without a reason it would have nothing to say.
     """
+    if result.stopped_reason is not None:
+        return (
+            f"The {PLAN_REVIEWER} stopped, since it couldn't do a step:"
+            f" {result.stopped_reason}"
+        )
     if result.verdict == "to_owner" and not (result.to_owner_reason or "").strip():
         return (
             f"The {PLAN_REVIEWER} sent the plan to the owner, and gave no reason for"
@@ -99,7 +107,7 @@ def plan_reviewer(
         allowed_rules=PLAN_REVIEWER_ALLOWED_RULES,
         turn_cap=factory_config().settings.turn_caps.plan_reviewer,
         result_model=PlanReviewerResult,
-        aborts_job=no_reason_to_owner,
+        aborts_job=plan_review_aborts_job,
         # Read the project's issues and PRs (TD-66), such as the issue whose owner's
         # decisions settle a choice the plan makes, or a PR that tried an approach.
         workflow_tools=(issue_tool, pull_request_tool),

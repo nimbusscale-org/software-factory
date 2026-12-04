@@ -91,8 +91,8 @@ issue, the project's docs and the factory standards. Check each of these:
    something the criterion doesn't ask. The test calls only what the issue's Design section or a
    spec item says exists, as `tests.md` says.
 3. **Each test names the spec item it checks,** in a comment right above the asserts that check
-   it, as `tests.md` says. A test whose comment is missing, or names the wrong item, is a minor
-   point.
+   it, as `tests.md` says. A test whose comment is missing is a minor point. A comment that names
+   the wrong item isn't, since a reader trusts it.
 4. **The tests on the acceptance branch,** whoever wrote them. Review each one as you review the
    planner's, against the issue and the docs as they stand now. A test written long before the run
    can check a rule the specs have since changed.
@@ -151,10 +151,20 @@ make.
 A problem in a test on the acceptance branch sends the plan to the owner, unless it's a minor
 point, since only the owner can fix that test. A minor point never sends the plan to the owner.
 
+## When to stop
+
+Stop when the factory or the container you run in keeps you from doing a step your review needs.
+For example, the issue tool or the PR tool answers with an error, or the
+`software-factory:standards` skill doesn't load. Then don't work around it, and don't review
+without that step. Hand back your result at once, with `stopped_reason` set to which step you
+couldn't do and what failed, such as the tool call that was refused. The workflow then ends the
+run, and says why.
+
 ## Your result
 
 Your result has these fields, all of them always filled in:
 
+- `stopped_reason`: `null`, unless you stopped, as "When to stop" says.
 - `concerns`: each concern this review raises, empty when there are none.
 - `verdict`: `null` in your first review. In your second, `"passed"` when you pass the plan, and
   `"to_owner"` when it goes to the owner.

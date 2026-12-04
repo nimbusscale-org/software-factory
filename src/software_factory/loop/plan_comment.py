@@ -58,6 +58,11 @@ class PlanComment:
     url: str
 
 
+class UnsettledPlanError(Exception):
+    """The issue's plan is unsettled, so a run on it is refused (FR-127). The message
+    says why, with the plan comment's link."""
+
+
 class PlanCommentTooLongError(Exception):
     """The plan comment is longer than GitHub allows for a comment, so it can't be
     posted whole (FR-153)."""
@@ -201,6 +206,17 @@ async def read_plan(
         if cursor is None:
             message = "A reply from GitHub has more comments to read, but no cursor."
             raise GitHubError(message)
+
+
+async def check_plan_state(graphql: GraphQL, repo: Repo, issue_number: int) -> None:
+    """Raises UnsettledPlanError when the issue's plan is unsettled (FR-127)."""
+    plan = await read_plan(graphql, repo, issue_number)
+    if plan is not None and plan.state is PlanState.UNSETTLED:
+        message = (
+            "The issue's plan is unsettled, so it waits on the owner to settle it. The"
+            f" plan comment says why: {plan.url}"
+        )
+        raise UnsettledPlanError(message)
 
 
 def plan_state(body: str) -> PlanState | None:

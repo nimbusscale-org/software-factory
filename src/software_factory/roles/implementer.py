@@ -158,6 +158,10 @@ IMPLEMENTER = RoleDefinition(
     turn_cap=factory_config().settings.turn_caps.implementer,
     result_model=ImplementerResult,
     aborts_job=stopped_reason,
+    wrong_test_advice=(
+        "When you think a test in it is wrong, list the test in"
+        " `wrong_acceptance_tests` in your result, with your reason."
+    ),
 )
 
 

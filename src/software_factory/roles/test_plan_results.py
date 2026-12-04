@@ -95,6 +95,7 @@ def test_plan_reviewer_hands_back_concerns_and_a_verdict() -> None:
             ],
             "verdict": "to_owner",
             "to_owner_reason": "Only the owner can pick the file format.",
+            "stopped_reason": None,
         }
     )
 
@@ -108,5 +109,10 @@ def test_plan_reviewer_verdict_is_passed_or_to_owner() -> None:
     # FR-146.
     with pytest.raises(ValidationError):
         PlanReviewerResult.model_validate(
-            {"concerns": [], "verdict": "maybe", "to_owner_reason": None}
+            {
+                "concerns": [],
+                "verdict": "maybe",
+                "to_owner_reason": None,
+                "stopped_reason": None,
+            }
         )

@@ -28,7 +28,11 @@ COPY = Path("/work/plan-review")
 SESSION = "11111111-2222-3333-4444-555555555555"
 
 
-def review(verdict: str | None, to_owner_reason: str | None) -> dict[str, JsonValue]:
+def review(
+    verdict: str | None,
+    to_owner_reason: str | None,
+    stopped_reason: str | None = None,
+) -> dict[str, JsonValue]:
     return {
         "concerns": [
             {
@@ -40,6 +44,7 @@ def review(verdict: str | None, to_owner_reason: str | None) -> dict[str, JsonVa
         ],
         "verdict": verdict,
         "to_owner_reason": to_owner_reason,
+        "stopped_reason": stopped_reason,
     }
 
 
@@ -57,6 +62,16 @@ def start(roles: ScriptedQuery) -> PlanReviewerResult:
         )
     )
     return outcome.result
+
+
+def test_plan_reviewer_that_stopped_aborts_the_job() -> None:
+    roles = ScriptedQuery(
+        [turn(review(None, None, stopped_reason="The PR tool answered with an error."))]
+    )
+
+    # TR-31.
+    with pytest.raises(RoleFailedError, match="The PR tool answered with an error"):
+        start(roles)
 
 
 @pytest.mark.parametrize("to_owner_reason", [None, "", "  "])
