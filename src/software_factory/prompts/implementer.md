@@ -114,8 +114,9 @@ review after them, so check them as closely as your first change. Check three th
    what the code below it does.
 2. **Each test's rule comment.** The spec item it names has to hold, in its own text, what the
    asserts below it check, as "Each test names the rule it checks" in `tests.md` says. A nearby item
-   doesn't count. When no item holds the rule and the test guards against no bug, say in
-   `decisions` that the rule is missing from the specs, and don't name an item for it.
+   doesn't count, even with a detail after its ID. When no item holds the rule and the test guards
+   against no bug, don't write the test, as "A test with no rule to name isn't written" in
+   `tests.md` says. Say in `decisions` that the rule is missing from the specs.
 3. **Each comment on code your change calls or uses in a new way,** even when you didn't change the
    comment. When it describes only the old use, such as a docstring that names only the callers it
    had before, it no longer holds. Fix it, as "When the code changes" in `code-comments.md` says.
