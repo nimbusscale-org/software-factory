@@ -5,9 +5,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from software_factory.config import factory_config
+from software_factory.evals.case import IMPLEMENTER_NAME
 from software_factory.evals.judge import JUDGE_MODEL, judge_grader
-from software_factory.evals.repo import case_repo
-from software_factory.evals.role import run_role
+from software_factory.evals.repo import case_repo, implementer_working_copy
+from software_factory.evals.role import run_implementer, run_role
 from software_factory.evals.summary import EvalRunSummary, RoleRunRecord
 from software_factory.evals.web_tools import query_without_web_tools
 from software_factory.loop.command import AGENT_LIST
@@ -16,6 +17,7 @@ from software_factory.role_users import SFE_ROLE_USERS, RoleUsers
 from software_factory.roles.doc_reviewer import doc_reviewer
 from software_factory.roles.fact_checker import fact_checker
 from software_factory.roles.fake_issue_tool import fake_issue_tool
+from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.quality_reviewer import (
     UNCOMMITTED_CHANGES,
     quality_reviewer,
@@ -82,6 +84,7 @@ def role_model(role: RoleRuns) -> str:
         quality_reviewer(UNCOMMITTED_CHANGES),
         doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False),
         fact_checker((), fake_issue_tool(())),
+        IMPLEMENTER,
     )
     [model] = [d.model for d in definitions if d.name == role.name]
     return model
@@ -95,23 +98,32 @@ async def run_role_run(
     transcripts = services.transcripts / role.role_name / case.folder.name / str(number)
     await asyncio.to_thread(transcripts.mkdir, mode=0o700, parents=True, exist_ok=True)
     agent_list = transcripts / AGENT_LIST
-    async with case_repo(case) as repo:
-        review_context = ReviewContext(
-            RoleRunner(
-                query_without_web_tools(services.role_query), agent_list, transcripts
-            ),
-            repo.path,
-            repo.diff,
-            factory_config().settings.turn_caps,
-            services.role_users,
-            has_parent_issue=False,
-        )
-        role_run = await run_role(role, review_context, agent_list)
+    runner = RoleRunner(
+        query_without_web_tools(services.role_query), agent_list, transcripts
+    )
+    if role.role_name == IMPLEMENTER_NAME:
+        async with implementer_working_copy(
+            case, services.role_users.implementer
+        ) as copy:
+            role_run = await run_implementer(role, runner, copy, agent_list)
+    else:
+        async with case_repo(case) as repo:
+            review_context = ReviewContext(
+                runner,
+                repo.path,
+                repo.diff,
+                factory_config().settings.turn_caps,
+                services.role_users,
+                has_parent_issue=False,
+            )
+            role_run = await run_role(role, review_context, agent_list)
     judged = []
     if role_run.error is None:
         judged = await asyncio.gather(
             *(
-                judge_grader(services.judge_query, grader, role_run.result)
+                judge_grader(
+                    services.judge_query, grader, role_run.result, role_run.diff
+                )
                 for grader in role.graders
             )
         )
@@ -125,5 +137,6 @@ async def run_role_run(
         role_duration_ms=role_run.duration_ms,
         role_error=role_run.error,
         role_result=role_run.result,
+        role_diff=role_run.diff,
         graders=graders,
     )

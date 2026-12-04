@@ -765,8 +765,8 @@ writes eval cases learns one format.
 TR-42.
 
 *Why:* a skill run's graders are about the session's reply, the tools it called or a file it wrote,
-and a role run's are about the role's result. Only a role's prompt and result schema ask for a
-finding label, so only a role run's graders can check one.
+and a role run's are about what TD-42 shows its judge. Only a role's prompt and result schema ask
+for a finding label, so only a role run's graders can check one.
 
 **TD-54.** A skill run's session runs in the SFE. This meets TR-43 and TR-46.
 
@@ -801,10 +801,14 @@ at a set commit with its dependencies installed.
 *Why:* the Agent SDK runs Claude Code, so the judges use the owner's subscription, as the roles do
 (AD-1). A judge needs no tools, since TD-42 and TD-52 give it everything it decides on.
 
-**TD-42.** A role run's judge sees a grader and the role's result, and not the transcript. This
-meets TR-42.
+**TD-42.** A role run's judge sees a grader and the role's result, and not the transcript. In a
+role run of the implementer, the judge also sees the diff of what the implementer changed in the
+eval case's repo, new files included. This meets TR-42.
 
-*Why:* a role run's graders are written about what the role reports.
+*Why:* a role run's graders are written about what the role reports. The behaviors an eval checks
+on the implementer are in the work it leaves, so its judge sees that work too. The judge sees a
+diff, not a file the grader names as in TD-52, since which files the implementer will change can't
+be known when the grader is written.
 
 **TD-52.** A skill run's judge sees a grader and the session's last message, or a file in the eval
 case's repo as the session left it, whichever the grader names, and not the transcript. This meets
@@ -842,9 +846,10 @@ checkout had changes not committed. This meets TR-40.
 eval run from a checkout may use changes not committed, so its commit alone may not name the code
 it ran.
 
-**TD-46.** An eval run's summary holds the role's result for each role run, and the session's last
-message and each file a judge read for each skill run. For each of them, it holds each grader as it
-was worded, whether it held, and each judge's verdict and reason. This meets TR-39 and TR-41.
+**TD-46.** An eval run's summary holds the role's result for each role run, with the diff a judge
+read for each role run of the implementer, and the session's last message and each file a judge
+read for each skill run. For each of them, it holds each grader as it was worded, whether it held,
+and each judge's verdict and reason. This meets TR-39 and TR-41.
 
 *Why:* with what the judges read kept, a new or reworded grader can be tried on earlier records by
 running only the judges. The grader's wording keeps the summary readable after a grader changes.

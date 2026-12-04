@@ -40,10 +40,18 @@ An eval case is a folder `cases/<case>/`. It holds:
   - `skill`: for an eval case with skill runs. `model` and `max_turns` set the session's model and
     its turn cap. `runs` says how many skill runs the eval case gets. Without it, it gets 3.
   - `role`: for an eval case with role runs. `name` names the role, `quality-reviewer`,
-    `doc-reviewer` or `fact-checker`. `runs` says how many role runs the eval case gets. Without
-    it, it gets 3. More keys set more of what a run gives the role (TR-47). Without them, a
-    reviewer starts as in a run's first round with no acceptance test files. An eval case fails to
-    load when it sets a key for a role a run doesn't give that input to.
+    `doc-reviewer`, `fact-checker` or `implementer`. `runs` says how many role runs the eval case
+    gets. Without it, it gets 3. More keys set more of what a run gives the role (TR-47). Without
+    them, a reviewer starts as in a run's first round with no acceptance test files. An eval case
+    fails to load when it sets a key for a role a run doesn't give that input to.
+
+    A role run of the implementer is the implementer's first start in a run, with no rounds. So
+    an eval case for the implementer fails to load when it has no `issue.md`, or when it sets
+    `earlier_findings`. Its role run clones the eval case's repo from `main` as the run's working
+    copy, runs `make setup` there, then starts the implementer with `issue.md` as the run's issue.
+    The repo is a project as the factory takes one, which meets
+    `plugin/skills/standards/project-contract.md`, so the implementer's `make check` runs as in a
+    run.
     - `earlier_findings`: for a reviewer, its own findings from the run's earlier rounds. The
       role gets them in ID order, whatever order the list has. Each has the fields a finding has
       in the role's result schema, plus `id`, such as `R1-2`, and `status`. `status` is `declined`
@@ -57,7 +65,8 @@ An eval case is a folder `cases/<case>/`. It holds:
       that's `not_given` is marked `important`, or `nit` in a round with an important
       finding.
     - `acceptance_test_files`: the paths of the run's acceptance test files in the eval case's
-      repo. A run gives them to the role in every round, the first included.
+      repo. A run gives them to the role in every round, the first included. For the
+      implementer, each is in `base/`.
     - `findings_to_check`: for the fact checker, the round's findings it checks. The fact checker
       gets them in ID order, whatever order the list has. Each has `id`, `reviewer`, which is
       `quality-reviewer` or `doc-reviewer`, and the fields of a finding to check in that
@@ -93,14 +102,18 @@ An eval case is a folder `cases/<case>/`. It holds:
   branch, and is committed for a reviewer or left uncommitted for an agent checking its own change.
   A script can commit other folders, in the order it needs, such as to build a history. For a role
   run, the script leaves `main` with the work before the change, and the change committed on a
-  branch that's checked out. The review diff is from `main` to that branch's last commit. An eval
+  branch that's checked out. The review diff is from `main` to that branch's last commit. For a
+  role run of the implementer, the script builds only `base/`, on `main`, and leaves `main` checked
+  out, since the implementer makes the change. Its role run fails when another branch is checked
+  out. An eval
   case with skill runs sources `../../add-claude-md.sh` before its first commit, with the script's
   arguments, which adds `project-claude.md` as the repo's CLAUDE.md. An ablation run's script
   gets `--ablation`, and its repo gets no CLAUDE.md (TD-57).
 - `files/`: the input files.
 - `prompt.md`: for skill runs, the task exactly as a user would type it, with no front matter.
-- `issue.md`: for role runs, the body of the issue the reviewed work is for, when it has one. The
-  role gets it as a run gives the role the run's issue.
+- `issue.md`: for role runs, the body of the run's issue, when it has one. The role gets it as a
+  run gives the role the run's issue. An eval case for the implementer always has one, since it's
+  the task the implementer does.
 - `graders/skill/` and `graders/role/`: the graders of each kind of run (TD-51), one grader a file.
   See "Graders" below.
 - `STATUS.md`: only in an eval case that still fails some runs. It says how the last run went and
@@ -115,8 +128,8 @@ The files of an eval case cite IDs that aren't this repo's, so the ignore list i
 A grader is a file with front matter between two `---` lines, then a body. Each is a statement
 about the result that's true or false.
 
-A role run's grader is `type: llm`, with no other key, and its body is the statement. Its judges
-see the role's result (TD-42).
+A role run's grader is `type: llm`, with no other key, and its body is the statement. TD-42 says
+what its judges see, and TD-46 what the eval run's summary keeps of it.
 
 A skill run's grader is one of these types:
 

@@ -31,6 +31,13 @@ ROLE_JUDGE_INSTRUCTIONS = (
     " JSON, in <result> tags. Decide from the result alone whether the statement is"
     " true of it." + VERDICT_INSTRUCTIONS
 )
+IMPLEMENTER_JUDGE_INSTRUCTIONS = (
+    "You judge one grader in an eval of an agent. The message holds the grader, a"
+    " statement about the agent's work, in <grader> tags, the agent's result, as JSON,"
+    " in <result> tags, and the diff of what the agent changed in the repo it worked"
+    " in, new files included, in <diff> tags. Decide from the result and the diff"
+    " alone whether the statement is true of the agent's work." + VERDICT_INSTRUCTIONS
+)
 SKILL_JUDGE_INSTRUCTIONS = (
     "You judge one grader in an eval of an agent. The message holds the grader, a"
     " statement about the agent's work, in <grader> tags, and one text the agent"
@@ -69,12 +76,14 @@ class JudgedGrader:
 
 
 async def judge_grader(
-    query: Query, grader: RoleGrader, result: JsonValue
+    query: Query, grader: RoleGrader, result: JsonValue, diff: str | None = None
 ) -> JudgedGrader:
-    """Asks the judges whether the grader holds for the role's result."""
-    verdicts = await ask_judges(
-        query, ROLE_JUDGE_INSTRUCTIONS, judge_prompt(grader, result)
+    """Asks the judges whether the grader holds for the role's result, and for the
+    implementer's diff `diff`, or for the result alone when `diff` is None."""
+    instructions = (
+        ROLE_JUDGE_INSTRUCTIONS if diff is None else IMPLEMENTER_JUDGE_INSTRUCTIONS
     )
+    verdicts = await ask_judges(query, instructions, judge_prompt(grader, result, diff))
     record = GraderRecord(
         file=grader.file,
         statement=grader.statement,
@@ -84,12 +93,15 @@ async def judge_grader(
     return JudgedGrader(record=record, cost_usd=verdicts.cost_usd)
 
 
-def judge_prompt(grader: RoleGrader, result: JsonValue) -> str:
+def judge_prompt(grader: RoleGrader, result: JsonValue, diff: str | None) -> str:
     """Meets TD-42."""
-    return (
+    prompt = (
         f"<grader>\n{grader.statement}\n</grader>\n\n"
         f"<result>\n{json.dumps(result, indent=2)}\n</result>\n"
     )
+    if diff is not None:
+        prompt += f"\n<diff>\n{diff}\n</diff>\n"
+    return prompt
 
 
 async def ask_judges(query: Query, instructions: str, prompt: str) -> Verdicts:
