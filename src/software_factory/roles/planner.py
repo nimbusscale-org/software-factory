@@ -135,9 +135,7 @@ def planner(
     return RoleDefinition(
         name=PLANNER,
         model=OPUS,
-        # The owner wants it to be the most capable role, since it decides how the
-        # issue's work fits within the greater project.
-        effort="xhigh",
+        effort="high",
         prompt=planner_prompt(),
         tools=PLANNER_TOOLS,
         allowed_rules=PLANNER_ALLOWED_RULES,
