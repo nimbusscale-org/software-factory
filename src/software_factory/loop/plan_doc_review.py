@@ -111,11 +111,8 @@ async def plan_edits_repo(
     remote: Remote, copy: PlannerCopy, patch: str
 ) -> AsyncIterator[tuple[Path, ReviewDiff]]:
     """A repo of the workflow's own, which holds the default branch's last commit as
-    the planner's copy has it, and a commit on it with the planner's edits `patch`.
-    Hands back the repo, and the review diff between the two commits (TR-58).
-
-    The acceptance branch's files aren't in either commit, since they aren't on the
-    default branch, and `patch` holds none of the planner's new files.
+    the planner's copy has it, and a commit on it with `patch` applied. Hands back the
+    repo, and the review diff between the two commits (TR-58).
     """
     async with bare_clone(remote) as clone:
         with tempfile.TemporaryDirectory(prefix="plan-edits-") as folder_name:
@@ -123,14 +120,16 @@ async def plan_edits_repo(
             repo = folder / "repo"
             await asyncio.to_thread(repo.mkdir)
             await git("init", "--quiet", cwd=repo)
-            # It reads the clone's commits, as `reading_repo` reads a working copy's.
+            # The repo reads the clone's commits through git's alternates file.
             alternates = repo / ".git" / "objects" / "info" / "alternates"
             await asyncio.to_thread(alternates.write_text, f"{clone / 'objects'}\n")
             patch_file = folder / "edits.patch"
-            # `git` hands back the patch without its last newline, which `git apply`
-            # needs.
+            # `git` hands back the patch with no newline at its end. A binary file's
+            # part of the patch ends with a blank line, and `git apply` skips that
+            # file when its part is the last one and has lost the blank line. Two
+            # newlines put it back, and a text file's part takes the blank line too.
             await asyncio.to_thread(
-                patch_file.write_text, f"{patch}\n", encoding="utf-8"
+                patch_file.write_text, f"{patch}\n\n", encoding="utf-8"
             )
             # Applied to the index alone, since the repo needs only the commit.
             await git("read-tree", copy.start, cwd=repo)

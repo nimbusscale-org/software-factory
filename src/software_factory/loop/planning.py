@@ -188,7 +188,8 @@ async def together[FirstT, SecondT](
     second: Coroutine[object, object, SecondT],
 ) -> tuple[FirstT, SecondT]:
     """Runs `first` and `second` at the same time, and hands back what each hands
-    back. When one raises, the other stops, and its error is raised."""
+    back. When one raises, the other is cancelled, and the error of the one that
+    raised is raised."""
     try:
         async with asyncio.TaskGroup() as group:
             first_task = group.create_task(first)

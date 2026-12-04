@@ -87,15 +87,17 @@ class ReviewedWork:
 
 @dataclass(frozen=True)
 class EarlierOutcomes:
-    """What became of the findings from a run's earlier rounds, by finding ID."""
+    """What became of the findings from earlier reviews, by finding ID: a run's earlier
+    rounds, or the first review of a plan's edits."""
 
-    # The ones the workflow gave the implementer.
+    # The ones the workflow gave the author.
     given_ids: Collection[str]
-    # The ones the implementer declined.
+    # The ones the author declined.
     declined_ids: Collection[str]
     # The ones the fact checker made dropped candidates.
     dropped_ids: Collection[str]
-    # The role the findings were given to, which the marks name.
+    # The role the findings were given to, which the marks name: the implementer, or
+    # the planner for a plan's edits.
     author: str = "implementer"
 
 
@@ -106,9 +108,11 @@ def reviewer_message(
     *,
     checks_passed: bool,
 ) -> str:
-    """The message that starts a reviewer (TR-21, TR-26).
+    """The message that starts a reviewer (TR-21, TR-26), or the doc reviewer on a
+    plan's edits (TR-58).
 
-    `earlier` holds the reviewer's own findings from the run's earlier rounds.
+    `earlier` holds the reviewer's own findings from the run's earlier rounds, or from
+    its first review of the plan.
     `checks_passed` says whether the check step passed on the work the reviewer
     reviews (FR-162, FR-164). When it's True, the message says which checks passed
     (TR-21).
@@ -200,7 +204,8 @@ def earlier_mark(finding_id: str, outcomes: EarlierOutcomes) -> str:
         # The author's reason stays out (TR-10, TR-58).
         return f", declined by the {outcomes.author}"
     if finding_id not in outcomes.given_ids:
-        # Meets TR-20.
+        # Meets TR-20. A review of a plan's edits marks its findings the same way
+        # (FR-158).
         return f", not given to the {outcomes.author}"
     return ""
 
