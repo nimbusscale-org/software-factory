@@ -14,6 +14,8 @@ from software_factory.loop.conftest import (
     ACCEPTANCE_BRANCH,
     ISSUE_NUMBER,
     MAKEFILE_WITH_TEST,
+    SeenReviewCopies,
+    doc_reviewer_turn,
     fake_github,
     push_acceptance_branch,
     push_files,
@@ -27,6 +29,7 @@ from software_factory.loop.test_planning_loop import (
     planner_turn,
     reviewer_turn,
 )
+from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fake_agent_sdk import RoleTurn, ScriptedQuery
 from software_factory.roles.fake_issue_tool import fake_issue_tool
 from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
@@ -61,6 +64,7 @@ def test_test_file_runs_on_the_default_branch_without_the_spec_edits(
                 ["tests/item.sh"],
             ),
             reviewer_turn([]),
+            doc_reviewer_turn(),
         ]
     )
 
@@ -149,6 +153,38 @@ def test_planners_change_to_an_acceptance_branch_file_is_put_back(
     assert "Write the tiles to TILES.md." in first_review
     assert f"`{OWNERS_TEST}`" in first_review
     assert "`tests/tiles.sh`" in first_review
+
+
+def test_doc_reviewers_copy_holds_the_default_branch_and_the_spec_edits_only(
+    author: Path, remote: Path, tmp_path: Path
+) -> None:
+    push_acceptance_branch(author, {OWNERS_TEST: "exit 1\n"})
+    seen = SeenReviewCopies(tmp_path / "seen")
+    seen.folder.mkdir()
+    roles = ScriptedQuery(
+        [
+            planner_turn(
+                {"tests/tiles.sh": NEEDS_TILES, SPEC: "**FR-1.** Tiles.\n"},
+                ["tests/tiles.sh"],
+            ),
+            reviewer_turn([]),
+            doc_reviewer_turn(seen=seen),
+        ]
+    )
+
+    tip = CommitId(run_git("rev-parse", ACCEPTANCE_BRANCH, cwd=author))
+    acceptance = AcceptanceTests(ACCEPTANCE_BRANCH, tip, (OWNERS_TEST,))
+    plan_with(roles, remote, tmp_path / "home", acceptance)
+
+    # TR-58: the docs and code on the default branch, and the spec edit as the review
+    # diff, with neither the acceptance branch's test files nor the planner's.
+    [copy] = seen.copies
+    assert run_git("diff", "HEAD", "--name-only", cwd=copy) == SPEC
+    assert not (copy / OWNERS_TEST).exists()
+    assert not (copy / "tests/tiles.sh").exists()
+    assert "+**FR-1.** Tiles." in run_git("diff", "HEAD", cwd=copy)
+    # TR-58: no acceptance test file's name.
+    assert OWNERS_TEST not in roles.prompts_of(DOC_REVIEWER)[0]
 
 
 def plan_with(
