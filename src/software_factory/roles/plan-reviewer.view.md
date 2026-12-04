@@ -71,7 +71,7 @@ Input schema:
 - Permission mode: `dontAsk`.
 - Allowed: `Read`, `Glob`, `Grep`, `Bash(git log:*)`, `Bash(git show:*)`, `Bash(git blame:*)`, `WebSearch`, `WebFetch`, `Skill(software-factory:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`, `mcp__workflow__read_issue`, `mcp__workflow__read_pull_request`.
 - Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`.
-- Shell: a PreToolUse hook refuses every command but `git log`, `git show`, `git blame`.
+- Shell: a PreToolUse hook refuses every command but `git log`, `git show`, `git blame`; it also refuses a git command with `--output`, a backslash, or a brace or glob character outside quotes.
 
 ## Settings
 
@@ -205,10 +205,8 @@ what the plan would build, raise it as a concern too, with the approach.
 Raise each concern you have, minor points included. A plan is cheap to change, so the planner sees
 every concern and decides what to do with each one.
 
-Mark a concern as a minor point when the plan and its tests still do what the issue, the docs and
-the factory standards ask if it's left as it is, such as a test that names no spec item, or a
-simpler way to the same result. A concern about something the plan or a test breaks or leaves out
-that they settle isn't a minor point.
+Mark a concern as a minor point when it isn't worth stopping the issue for, such as a test that
+names no spec item, or a simpler way to the same result.
 
 ## Your second review
 

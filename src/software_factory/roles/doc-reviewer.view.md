@@ -19,7 +19,7 @@ None.
 - Permission mode: `dontAsk`.
 - Allowed: `Read`, `Grep`, `Glob`, `Bash(git diff:*)`, `Bash(python3 /factory/plugin/skills/standards/check_docs.py:*)`, `Skill(software-factory:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`.
 - Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`.
-- Shell: a PreToolUse hook refuses every command but `git diff`, `python3 /factory/plugin/skills/standards/check_docs.py`.
+- Shell: a PreToolUse hook refuses every command but `git diff`, `python3 /factory/plugin/skills/standards/check_docs.py`; it also refuses a git command with `--output`, a backslash, or a brace or glob character outside quotes.
 
 ## Settings
 

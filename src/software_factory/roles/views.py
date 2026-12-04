@@ -177,7 +177,11 @@ def shell_text[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> str
     if commands is None:
         return "no limit beyond the rules above"
     allowed = code_list(commands) or "no command"
-    return f"a PreToolUse hook refuses every command but {allowed}"
+    return (
+        f"a PreToolUse hook refuses every command but {allowed}; it also refuses a"
+        " git command with `--output`, a backslash, or a brace or glob character"
+        " outside quotes"
+    )
 
 
 def edit_lines[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> list[str]:

@@ -7,6 +7,7 @@ Claude Code looks at the rules.
 """
 
 import re
+import shlex
 from typing import TYPE_CHECKING
 
 from claude_agent_sdk import HookMatcher
@@ -21,6 +22,19 @@ BASH_RULE = re.compile(r"^Bash\((?P<command>.+):\*\)$")
 
 # Each character that lets one command line run another command, or write a file.
 SHELL_OPERATORS = re.compile(r"[;&|<>()`$\n]")
+
+# Git's `--output` writes a file, such as the repo's git config, which can name a
+# command for a later git command to run. Git reads only the full name in the commands
+# a role may run, but a shorter one is refused too, in case another git version reads
+# it as `--output`.
+GIT_OUTPUT = "--output"
+SHORTEST_GIT_OUTPUT = "--ou"
+
+# Outside quotes, bash turns a word with one of these characters into other words, such
+# as `--{output,x}=f` into `--output=f`, so git would get words the hook never read. A
+# backslash could hide such a word inside what looks like a quoted part.
+EXPANDING = re.compile(r"[{}*?\[\]]")
+QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"")
 
 
 def allowed_commands(
@@ -39,12 +53,29 @@ def allowed_commands(
 
 def runs_only(commands: Sequence[str], command_line: str) -> bool:
     """Whether the command line runs one of the commands, and nothing else."""
-    if SHELL_OPERATORS.search(command_line):
+    if SHELL_OPERATORS.search(command_line) or may_write_with_git(command_line):
         return False
     return any(
         command_line == command or command_line.startswith(f"{command} ")
         for command in commands
     )
+
+
+def may_write_with_git(command_line: str) -> bool:
+    """Whether the command line runs git, and may give it `--output`."""
+    if not command_line.startswith("git "):
+        return False
+    if "\\" in command_line or EXPANDING.search(QUOTED.sub("", command_line)):
+        return True
+    try:
+        words = shlex.split(command_line)
+    except ValueError:
+        return True
+    for word in words:
+        name = word.split("=", 1)[0]
+        if len(name) >= len(SHORTEST_GIT_OUTPUT) and GIT_OUTPUT.startswith(name):
+            return True
+    return False
 
 
 def shell_limit_hooks(
@@ -57,7 +88,8 @@ def shell_limit_hooks(
     names = ", ".join(f"`{command}`" for command in commands) or "no command"
     refusal = (
         f"This shell runs only {names}, each on its own, with no shell operator such"
-        " as a pipe, `&&` or a redirect."
+        " as a pipe, `&&` or a redirect. It runs git with no `--output`, no"
+        " backslash, and no brace or glob character outside quotes."
     )
 
     async def refuse_other_commands(

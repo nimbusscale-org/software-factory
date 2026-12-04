@@ -17,10 +17,16 @@ PLAN_REVIEWER = "plan reviewer"
 # Meets TR-56 and TR-36. No tool that edits, since the plan reviewer only reads and
 # reports.
 PLAN_REVIEWER_TOOLS = (
+    # Read, Glob and Grep read the docs, the code and the acceptance test files the
+    # plan is reviewed against.
     "Read",
     "Glob",
     "Grep",
+    # Runs the git commands that read the history, which PLAN_REVIEWER_ALLOWED_RULES
+    # lists.
     "Bash",
+    # Look up what the repo doesn't hold, such as a library's docs, to suggest an
+    # approach in the plan's place.
     "WebSearch",
     "WebFetch",
 )
@@ -84,8 +90,6 @@ def plan_reviewer_prompt() -> str:
 def plan_reviewer(
     issue_tool: WorkflowTool, pull_request_tool: WorkflowTool
 ) -> RoleDefinition[PlanReviewerResult]:
-    """The plan reviewer, which reads the project's issues and PRs through
-    `issue_tool` and `pull_request_tool` (TD-66)."""
     return RoleDefinition(
         name=PLAN_REVIEWER,
         model=OPUS,
@@ -96,7 +100,7 @@ def plan_reviewer(
         turn_cap=factory_config().settings.turn_caps.plan_reviewer,
         result_model=PlanReviewerResult,
         aborts_job=no_reason_to_owner,
-        # Read the project's issues and PRs, such as the issue whose owner's decisions
-        # settle a choice the plan makes, or a PR that tried an approach.
+        # Read the project's issues and PRs (TD-66), such as the issue whose owner's
+        # decisions settle a choice the plan makes, or a PR that tried an approach.
         workflow_tools=(issue_tool, pull_request_tool),
     )

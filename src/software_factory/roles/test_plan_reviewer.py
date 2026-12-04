@@ -3,8 +3,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from claude_agent_sdk import PreToolUseHookInput
 
 from software_factory.fake_role_users import FAKE_ROLE_USERS
+from software_factory.roles.definition import role_options
 from software_factory.roles.fake_agent_sdk import (
     RoleTurn,
     ScriptedQuery,
@@ -111,3 +113,63 @@ def test_plan_reviewer_resumes_its_session_for_its_second_review() -> None:
         SESSION,
     ]
     assert result.verdict == "passed"
+
+
+def shell_refuses(command: str) -> bool:
+    """Whether the plan reviewer's hook refuses the command before any rule is read."""
+    definition = plan_reviewer(fake_issue_tool(()), fake_pull_request_tool(()))
+    options = role_options(definition, COPY, session_id=None)
+    assert options.hooks is not None
+    [matcher] = options.hooks["PreToolUse"]
+    [hook] = matcher.hooks
+    hook_input = PreToolUseHookInput(
+        session_id="session",
+        transcript_path="/transcript.jsonl",
+        cwd=str(COPY),
+        hook_event_name="PreToolUse",
+        tool_name="Bash",
+        tool_input={"command": command},
+        tool_use_id="tool-use",
+    )
+    output = asyncio.run(hook(hook_input, "tool-use", {"signal": None}))
+    specific = output.get("hookSpecificOutput")
+    return isinstance(specific, dict) and specific.get("permissionDecision") == "deny"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git log --format='%h %s' -- docs/technical-spec.md",
+        "git log -p -1 origin/acceptance/issue-7",
+        "git show HEAD~2 --stat",
+        'git blame -L 10,20 -- "src/tiles.py"',
+        "git log --output-indicator-new=+ -p -1",
+        "git log -- '*.py'",
+    ],
+)
+def test_plan_reviewers_shell_runs_git_commands_that_read_the_history(
+    command: str,
+) -> None:
+    # TR-56, TR-36.
+    assert not shell_refuses(command)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cat docs/functional-spec.md",
+        "git diff HEAD",
+        "git log -1 --format=x --output=.git/config",
+        "git show --output .git/config",
+        "git log --outp=.git/config",
+        'git log --out""put=.git/config',
+        "git log --{output,x}=.git/config",
+        "git log --outpu?=.git/config",
+        "git log \\' --{output,x}=.git/config \\'",
+        "git log 'unclosed",
+    ],
+)
+def test_plan_reviewers_shell_refuses_what_could_write_a_file(command: str) -> None:
+    # TR-56, TR-36: git's --output could rewrite the copy's git config, and name a
+    # command for a later git command to run.
+    assert shell_refuses(command)

@@ -25,8 +25,8 @@ async def plan_review_copy(
 
     The copy is a clone of the remote's default branch, with its git history, and the
     acceptance test files of `tests` added and not yet committed (TR-56). It belongs to
-    the plan reviewer's user `user`, as the working copy belongs to the implementer's.
-    It has no environment, since the plan reviewer doesn't run the project's code.
+    the plan reviewer's user `user` (TD-32). It has no environment, since the plan
+    reviewer doesn't run the project's code.
     """
     folder = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix="plan-review-"))
     path = folder / "copy"
