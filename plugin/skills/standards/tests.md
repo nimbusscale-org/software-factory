@@ -18,7 +18,9 @@ wrong in the same way, and the test passes.
 
 The rule is the ID of a spec item, such as an `FR`, `TR`, `TD` or `CS`, or the bug the test guards
 against. For example, FR-5 says the loop refuses a run with fewer than 1 round. A test that passes
-0 and checks for the refusal names FR-5.
+0 and checks for the refusal names FR-5. An item counts only when its own text holds what the
+asserts check, so FR-5 isn't the rule of a test that checks the loop refuses 1,000 rounds, though
+it's about rounds too.
 
 The name goes in a comment right above the asserts that check the rule:
 

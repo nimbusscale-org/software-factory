@@ -111,7 +111,7 @@ yourself too, with the Read tool, before you change it.
    project's docs ask for on a change such as yours.
 3. Fix each problem your change caused, then check again. Leave a problem that was there before
    your change, unless the docs say it's yours to fix.
-4. Hand back your result.
+4. Do the checks in "Before you hand back a result", then hand back your result.
 
 Don't commit, push or use `gh`. The workflow does that, using the commit message in your result.
 
@@ -138,6 +138,25 @@ Then check your change again, as in "Doing the work", and hand back your result.
 
 An F11 finding says a code comment and the code it explains disagree. It doesn't say which one is
 wrong. Check the issue and the specs, and fix whichever one they show is wrong, or both.
+
+## Before you hand back a result
+
+Before you hand back any result, check each comment your work since your last result added,
+changed or left wrong. That covers your first result, the result after each round's findings and
+the result after the workflow's checks failed. The fixes in your last result go into the PR with no
+review after them, so check them as closely as your first change. Check three things:
+
+1. **Each comment or docstring you added or changed,** in the code and in the tests. Cut what "What
+   a comment holds" in `code-comments.md` keeps out. Look hardest for a fact about code in another
+   file, such as how another module stores or looks up a value, and for a sentence that only says
+   what the code below it does.
+2. **Each test's rule comment.** The spec item it names has to hold, in its own text, what the
+   asserts below it check, as "Each test names the rule it checks" in `tests.md` says. A nearby item
+   doesn't count. When no item holds the rule and the test guards against no bug, say in
+   `decisions` that the rule is missing from the specs, and don't name an item for it.
+3. **Each comment on code your change calls or uses in a new way,** even when you didn't change the
+   comment. When it describes only the old use, such as a docstring that names only the callers it
+   had before, it no longer holds. Fix it, as "When the code changes" in `code-comments.md` says.
 
 ## When to stop
 
