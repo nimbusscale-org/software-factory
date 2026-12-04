@@ -62,8 +62,8 @@ def test_comment_another_account_wrote_is_no_plan_comment() -> None:
 
     plan = read(factory_plan, others_plan, others=frozenset({others_plan}))
 
-    # TD-65: only a comment the factory's own account wrote is a plan comment, so
-    # someone else's comment can't set the plan state.
+    # TD-65: only a comment the workflow's own GitHub account wrote is a plan
+    # comment, so someone else's comment can't set the plan state.
     assert plan is not None
     assert plan.state == PlanState.UNSETTLED
     assert plan.body == factory_plan

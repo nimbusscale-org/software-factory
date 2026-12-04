@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 REPO = Repo(owner="example-org", name="example-repo")
 
 COMMENT_AUTHOR = "example-owner"
+OTHER_COMMENT_AUTHOR = "example-stranger"
 
 COMMENT_PAGE_SIZE = 100
 
@@ -91,8 +92,8 @@ class FakeGitHub:
     pull_requests: list[FakePullRequest] = field(default_factory=list)
     # The comments on each issue or PR, by its node ID.
     comments: dict[str, list[str]] = field(default_factory=dict)
-    # The bodies of the comments another account wrote. The workflow's account wrote
-    # every other comment.
+    # The bodies of the comments OTHER_COMMENT_AUTHOR wrote. The workflow's own GitHub
+    # account, COMMENT_AUTHOR, wrote every other comment.
     others_comments: set[str] = field(default_factory=set)
     # The operations whose replies don't fit their schemas, such as `ReadIssue`.
     broken: set[str] = field(default_factory=set)
@@ -168,6 +169,11 @@ class FakeGitHub:
         page = self.comment_page(issue, start=int(text(variables, "after")))
         return {"repository": {"issue": {"comments": page}}}
 
+    def comment_author(self, body: str) -> str:
+        if body in self.others_comments:
+            return OTHER_COMMENT_AUTHOR
+        return COMMENT_AUTHOR
+
     def read_plan_comments(self, variables: Mapping[str, JsonValue]) -> JsonValue:
         issue = self.issue_or_error(integer(variables, "number"))
         after = variables["after"]
@@ -186,10 +192,10 @@ class FakeGitHub:
         end = start + COMMENT_PAGE_SIZE
         comments: list[JsonValue] = [
             {
-                "author": {"login": COMMENT_AUTHOR},
+                "author": {"login": self.comment_author(body)},
                 "body": body,
                 "url": comment_url(issue, index),
-                "viewerDidAuthor": body not in self.others_comments,
+                "viewerDidAuthor": self.comment_author(body) == COMMENT_AUTHOR,
             }
             for index, body in enumerate(bodies[start:end], start=start)
         ]
