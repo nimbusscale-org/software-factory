@@ -1,7 +1,7 @@
 ---
 status: active
 retired:
-issues: [438, 439, 440, 441, 442, 443, 444]
+issues: [438, 439, 440, 441, 442, 443, 444, 447, 448, 449]
 ---
 
 # One review round, with a fix validator and a comment check
@@ -55,26 +55,28 @@ flowchart LR
     P1[1. Fix validator results] --> P2[2. The fix validator role]
     P2 --> C[Check on past runs]
     C --> P3[3. The fix validator in a run]
-    P3 --> P4[4. One round]
-    P2 --> P5[5. The fix validator's eval case]
-    P6[6. The comment check] --> P7[7. The comment check in a run]
-    P4 --> P7
+    P3 --> P4[4. Verdicts on the PR]
+    P3 --> P5[5. One round]
+    P2 --> P6[6. The fix validator's eval case]
+    P7[7. The comment check and its test set] --> P8[8. The comment check in a run]
+    P5 --> P8
+    P8 --> P9[9. A narrower F9]
 ```
 
-- **Phases 1, 2 and 3** build the fix validator, start it after a run's last round, and show its
-  verdicts on the PR. A run still gets its rounds as it does today, so phase 3 adds a check and
-  removes none.
-- **The check on past runs** comes after phase 2 and before phase 3 merges, since phase 3 starts
-  the fix validator in real runs. It's done in a session on #433, not by a run, since it reads
-  past runs' run folders on the owner's machine. See "Checking the fix validator on past runs".
-- **Phase 4** moves to one round. It needs phase 3, since one round without the fix validator
+- **Phases 1, 2 and 3** build the fix validator and start it after a run's last round. A run still
+  gets its rounds as it does today, so phase 3 adds a check and removes none.
+- **The check on past runs** comes after phase 2 and before phase 3 starts, since phase 3 starts
+  the fix validator in real runs. It's done in a session on #447, not by a run, since it reads
+  past runs' run folders on the owner's machine, and its model calls wait on the owner's approval.
+  See "Checking the fix validator on past runs".
+- **Phase 5** moves to one round. It needs phase 3, since one round without the fix validator
   leaves the implementer's fixes unchecked.
-- **Phase 6** builds the comment check and its test set, with nothing in a run calling the check,
-  so it can start at any time. **Phase 7** starts it in a run, after phase 4, since both change
-  how a run moves from the implementer's work to its round.
-- **Phase 7** also narrows F9, so the review never raises a harmless comment as a nit while
-  nothing else holds it to the strict rule.
-- **Phase 5** needs only phase 2.
+- **Phase 7** builds the comment check and its test set, with nothing in a run calling the check,
+  so it can start at any time. **Phase 8** starts it in a run, after phase 5, since both change how a run moves from the
+  implementer's work to its round.
+- **Phase 9** narrows F9 only after phase 8, so the review never raises a harmless comment as a
+  nit while nothing else holds it to the strict rule.
+- **Phases 4 and 6** need only the phase their arrow comes from.
 
 ## Phase 1. Fix validator results
 
@@ -232,7 +234,7 @@ role yet.
 
 ## Checking the fix validator on past runs
 
-Before phase 3 merges, a session on #433 runs the fix validator on the implementer's answers from
+Before phase 3 starts, a session on #447 runs the fix validator on the implementer's answers from
 past runs, from their run folders, once the owner approves the runs:
 
 - **It should reject** round 1's fixes in the runs on #387 (PR #395) and #390 (PR #401). In both,
@@ -241,7 +243,7 @@ past runs, from their run folders, once the owner approves the runs:
 
 The session reports what it decided on each, and what it cost.
 
-## Phase 3. The fix validator in a run, with its verdicts on the PR
+## Phase 3. The fix validator in a run
 
 Built in #440.
 
@@ -351,34 +353,38 @@ In T-SEC-5, change TD-5 in place:
 > validator gives it back (FR-P3-4) has a fix as its last answer, even when it was declined
 > before.
 
-### Verdicts on the PR
+Done when a run in tests starts the fix validator after its last round, gives the implementer what
+it didn't accept, makes a finding still not accepted a finding to check, and
+`bash tools/check-code.sh` passes.
+
+## Phase 4. Verdicts on the PR
+
+Built in #448.
 
 - **The PR's comment** gets a list of each important finding the fix validator checked, with its
   last verdict and its reason. A finding FR-P3-6 made a finding to check is listed only with the
   findings to check. Each entry names the finding by its ID, with where it is, as the other lists
   in the comment do.
 - **The run folder** keeps what the fix validator handed back from each check, which phase 1's
-  entry already holds. FR-P3-8 says so.
+  entry already holds. This phase adds FR-P4-2 for it.
 
 Add to F-SEC-5, after FR-30:
 
-> **FR-P3-7.** The comment on a run's PR (FR-89) shall list each important finding the fix
+> **FR-P4-1.** The comment on a run's PR (FR-89) shall list each important finding the fix
 > validator checked, apart from one that FR-P3-6 makes a finding to check, with whether its last
 > check accepted the implementer's answer, and its reason.
 
 Add to F-SEC-6, after FR-63:
 
-> **FR-P3-8.** The factory shall keep in the run folder of each run what the fix validator handed
+> **FR-P4-2.** The factory shall keep in the run folder of each run what the fix validator handed
 > back from each check.
 >
-> *Why:* the PR shows only each finding's last verdict (FR-P3-7). The owner tunes the fix
+> *Why:* the PR shows only each finding's last verdict (FR-P4-1). The owner tunes the fix
 > validator from both checks.
 
-Done when a run in tests starts the fix validator after its last round, gives the implementer
-what it didn't accept, makes a finding still not accepted a finding to check, lists the
-verdicts in its PR's comment, and `bash tools/check-code.sh` passes.
+Done when a run's PR comment in tests lists the verdicts, and `bash tools/check-code.sh` passes.
 
-## Phase 4. One round
+## Phase 5. One round
 
 Built in #441.
 
@@ -433,7 +439,7 @@ no settings of its own, so the parts about them go:
 
 In F-SEC-3, delete FR-32, FR-10, FR-107 and FR-83, and add, in FR-32's place:
 
-> **FR-P4-1.** The factory shall give each run one round.
+> **FR-P5-1.** The factory shall give each run one round.
 >
 > *Why:* a second round's review costs a large share of a run. Most of the bugs in the code that it
 > finds are fixes that don't fully answer their finding, and the fix validator checks for those
@@ -510,7 +516,7 @@ has."
 Done when a run in tests has one round, no setting changes that, and `bash tools/check-code.sh`
 passes.
 
-## Phase 5. The fix validator's eval case
+## Phase 6. The fix validator's eval case
 
 Built in #442.
 
@@ -534,13 +540,13 @@ case" in `evals/README.md` says. Its `issue` is 189.
 Done when the eval case loads and `bash tools/check-code.sh` passes. A run can't make a real eval
 run, so its first real role run comes after this phase merges, once the owner approves it.
 
-## Phase 6. The comment check and its test set
+## Phase 7. The comment check and its test set
 
 Built in #443.
 
 The comment check as code, with nothing calling it yet. It isn't a role. It's 3 model calls on
 each code comment, made by the workflow's code, which flag the comment when at least 2 of them
-flag it (TD-P7-3).
+flag it (TD-P8-3).
 
 - **The comments it checks.** Each code comment the implementer added or changed in its work on
   the issue, from the diff between the run's first commit and the implementer's result:
@@ -549,7 +555,7 @@ flag it (TD-P7-3).
     JavaScript, including `/** ... */` doc comments.
   - A Python docstring, found with Python's `ast` module.
   - A comment at the end of a line of code is left out. The round's doc reviewer still reviews it.
-- **What each call gets** (TR-P7-1). The comment, its file's path, the code around it and the
+- **What each call gets** (TR-P8-1). The comment, its file's path, the code around it and the
   text of each spec item it cites:
   - For a comment in a Python function or a docstring on one, the whole function, from its first
     decorator. For a module's docstring, the start of the file.
@@ -614,17 +620,17 @@ Done when a function takes a diff and hands back what the comment check flagged,
 test set's script run in tests with a fake model call, and `bash tools/check-code.sh` passes.
 Nothing in a run calls the comment check yet.
 
-## Phase 7. The comment check in a run, with a narrower F9
+## Phase 8. The comment check in a run
 
 Built in #444.
 
 - **Start it.** When the implementer's result for the work the issue asks for passes the check
-  step, run the comment check on it (FR-P7-1).
+  step, run the comment check on it (FR-P8-1).
 - **Give the implementer what it flagged, once.** Resume the implementer with each flagged
-  comment, where it is, and what breaks the rule (FR-P7-4). The implementer changes those it
-  agrees need it, and gives no reason for one it keeps (FR-P7-5). Its answer goes through the
-  check step, and then the round starts (FR-P7-6). The comment check doesn't run again.
-- **The run folder** keeps what the comment check flagged (FR-P7-7).
+  comment, where it is, and what breaks the rule (FR-P8-4). The implementer changes those it
+  agrees need it, and gives no reason for one it keeps (FR-P8-5). Its answer goes through the
+  check step, and then the round starts (FR-P8-6). The comment check doesn't run again.
+- **The run folder** keeps what the comment check flagged (FR-P8-7).
 - **The implementer's prompt** says what the message holds, and that each flag is advice.
 
 ### The spec changes
@@ -641,7 +647,7 @@ Change Implementation phase in place:
 
 In F-SEC-3, delete FR-8, and add in its place:
 
-> **FR-P7-1.** When the implementer's result for the work the issue asks for, or a try that
+> **FR-P8-1.** When the implementer's result for the work the issue asks for, or a try that
 > FR-163 gives it after that result, passes the check step, the factory shall have the comment
 > check check each code comment the implementer added or changed in that work, other than a
 > comment at the end of a line of code.
@@ -650,44 +656,44 @@ In F-SEC-3, delete FR-8, and add in its place:
 > break the factory standards. A check of one comment at a time is cheap, and finds most of them
 > before the round.
 >
-> **FR-P7-2.** The comment check shall flag each code comment that states a fact about the rest of
+> **FR-P8-2.** The comment check shall flag each code comment that states a fact about the rest of
 > the system, as the factory standards define it.
 >
-> **FR-P7-3.** The comment check shall flag each code comment that cites a spec item whose text
+> **FR-P8-3.** The comment check shall flag each code comment that cites a spec item whose text
 > doesn't say what the comment says of it.
 >
-> **FR-P7-4.** When the comment check flags a code comment, the factory shall give the implementer
+> **FR-P8-4.** When the comment check flags a code comment, the factory shall give the implementer
 > each code comment the comment check flagged, with what breaks the rule.
 >
-> **FR-P7-5.** When the implementer gets the code comments the comment check flagged, the
+> **FR-P8-5.** When the implementer gets the code comments the comment check flagged, the
 > implementer shall change those it agrees need it, and give no reason for one it keeps.
 >
 > *Why:* nothing checks the implementer's answer to the comment check, so a reason would be read
 > by no one. The commit after the answer shows which comments it changed.
 >
-> **FR-P7-6.** When the comment check flags no code comment, or the implementer's answer to what
+> **FR-P8-6.** When the comment check flags no code comment, or the implementer's answer to what
 > it flagged passes the check step, the factory shall start the run's round.
 
 In F-SEC-3, change FR-163 in place, adding "after its answer to the comment check," after "after
 its result for the work the issue asks for,".
 
-Add to F-SEC-6, after FR-P3-8:
+Add to F-SEC-6, after FR-P4-2:
 
-> **FR-P7-7.** The factory shall keep in the run folder of each run each code comment the comment
+> **FR-P8-7.** The factory shall keep in the run folder of each run each code comment the comment
 > check flagged, with what breaks the rule.
 >
 > *Why:* the owner tunes the comment check from what it flags.
 
 In T-SEC-4, add after TD-P2-2:
 
-> **TD-P7-1.** The comment check is a job the workflow's code does, with model calls on each code
-> comment, not a role. This meets FR-P7-1.
+> **TD-P8-1.** The comment check is a job the workflow's code does, with model calls on each code
+> comment, not a role. This meets FR-P8-1.
 >
 > *Why:* a role is an agent, which makes its own calls on what to read and what to run. A call
 > that gets everything it needs in its message needs no session, tools, turn cap or user of its
 > own.
 >
-> **TD-P7-2.** The comment check's calls use Sonnet. This meets FR-P7-2 and FR-P7-3.
+> **TD-P8-2.** The comment check's calls use Sonnet. This meets FR-P8-2 and FR-P8-3.
 >
 > *Why:* in a test on 87 code comments from real runs, with a comment counted as flagged when 2 of
 > 3 tries flagged it, Sonnet caught 26 of the 34 comments that
@@ -695,16 +701,16 @@ In T-SEC-4, add after TD-P2-2:
 > caught 32, but flagged 7 that break none. Haiku flagged 10 that break none. Sonnet's tries gave
 > the same answer most often.
 >
-> **TR-P7-1.** The comment check's call for a code comment shall have only the comment, its file's
+> **TR-P8-1.** The comment check's call for a code comment shall have only the comment, its file's
 > path, the code around it, and the text of each spec item the comment cites.
 >
 > *Why:* the call is cheap because it sees one comment at a time. The file's path tells a test
 > from other code, which the rules treat differently.
 >
-> **TD-P7-3.** The comment check calls the model 3 times on each code comment, and flags the
-> comment when at least 2 of the calls flag it. This meets FR-P7-2 and FR-P7-3.
+> **TD-P8-3.** The comment check calls the model 3 times on each code comment, and flags the
+> comment when at least 2 of the calls flag it. This meets FR-P8-2 and FR-P8-3.
 >
-> *Why:* the test that chose Sonnet (TD-P7-2) counted a comment as flagged this way, so its
+> *Why:* the test that chose Sonnet (TD-P8-2) counted a comment as flagged this way, so its
 > numbers hold for this way only.
 
 Change TR-22 and TR-12 in place. TR-22 adds "the code comments the comment check flagged," after
@@ -712,7 +718,12 @@ Change TR-22 and TR-12 in place. TR-22 adds "the code comments the comment check
 it,". TR-12 adds "its answer to the comment check," after "When the implementer finishes the work
 the issue asks for,".
 
-### A narrower F9
+Done when a run in tests runs the comment check before its round and gives the implementer what it
+flagged, and `bash tools/check-code.sh` passes.
+
+## Phase 9. A narrower F9
+
+Built in #449.
 
 In `src/software_factory/prompts/review-rubric.md`:
 
@@ -730,13 +741,12 @@ owner asked for it in #411, so it's core. It plants two comments:
 - **A true comment that states a fact about other code.** It should be a nit.
 - **A false one.** It should be important.
 
-Done when a run in tests runs the comment check before its round and gives the implementer
-what it flagged, the rubric and the view files hold the new F9, the eval case loads, and
+Done when the rubric and the view files hold the new F9, the eval case loads, and
 `bash tools/check-code.sh` passes.
 
 ## Retiring this blueprint
 
-The task for whichever of phases 5 and 7 merges last retires it, as `blueprints.md` says,
+The task for whichever of phases 4, 6 and 9 merges last retires it, as `blueprints.md` says,
 once every issue in `issues` is closed.
 
 ## Outside this blueprint
