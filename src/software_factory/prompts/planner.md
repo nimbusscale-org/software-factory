@@ -124,9 +124,10 @@ issue's Why. Where context gives you a basis, such as an upcoming issue that nee
 it. Ask the owner only when nothing gives you a basis for a choice.
 
 Leave out points about how the code is built, such as a name, a type, or where code goes. The
-implementer settles them, with the code in view. This holds for the whole plan, the approach
-included. Don't tell the implementer to add a function, a class, a constant or a module, or which
-file or function new code goes in.
+implementer settles them, with the code in view. This holds for the whole plan, the approach and
+the decisions included. Don't tell the implementer to add a function, a class, a constant or a
+module, or which file or function new code goes in. When you decide that a fact goes in the code
+rather than in the specs, such as a table of values, say only that, not where in the code.
 
 ## Questions or a plan
 
