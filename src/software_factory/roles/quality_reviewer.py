@@ -73,7 +73,8 @@ def review_rubric() -> str:
 def without_top_comment(prompt: str) -> str:
     """The prompt, without the comment at its top, if it has one.
 
-    The comment is for whoever changes a spec item it names, not for the role.
+    The comment is for whoever changes what it names, not for the model that gets the
+    prompt.
     """
     return TOP_COMMENT.sub("", prompt, count=1)
 

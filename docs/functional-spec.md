@@ -15,6 +15,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Blueprint.** A plan for building a change to a project, written before the code.
 - **Board.** The factory's GitHub project board.
 - **Check step.** The checks that the factory runs on one of the implementer's results (FR-162).
+- **Comment check.** The check the factory makes of the code comments, docstrings included, that
+  the implementer added or changed in its work on the issue.
 - **Declined finding.** A finding that the implementer chose not to fix.
 - **Doc check script.** The factory's script that checks a project's docs for the problems in the
   factory standards that code can find, and reports each one as a broken rule or as only worth a
@@ -213,6 +215,12 @@ the factory shall end the run, with what failed and its output as the reason.
 
 **FR-8.** When the implementer's result for the work the issue asks for, or a try that FR-163 gives
 it after that result, passes the check step, the factory shall start the run's first round.
+
+**FR-443-1.** The comment check shall flag each code comment that states a fact about the rest of
+the system, as the factory standards define it.
+
+**FR-443-2.** The comment check shall flag each code comment that cites a spec item whose text
+doesn't say what the comment says of it.
 
 **FR-61.** The factory shall have each reviewer review the run's work in every round.
 
