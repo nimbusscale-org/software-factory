@@ -1,5 +1,6 @@
-<!-- Restates FR-6, FR-48, FR-49, FR-80, FR-81, FR-117, FR-127, FR-128, FR-129, FR-136, FR-149,
-FR-150, FR-151, FR-152, TR-21 and TD-65 for projects, which can't read the factory's specs. -->
+<!-- Restates FR-6, FR-48, FR-49, FR-80, FR-81, FR-117, FR-127, FR-128, FR-129, FR-134, FR-136,
+FR-149, FR-150, FR-151, FR-152, FR-154, TR-21 and TD-65 for projects, which can't read the factory's
+specs. -->
 
 # GitHub work
 
@@ -318,9 +319,9 @@ for, then the issue. It has no time, since an issue has one acceptance branch.
 
 An issue's plan comment is the comment a run posts on the issue with the plan for its work. It
 holds the approach the work takes, the planner's decisions on open points, the acceptance test
-files the planner added, the planner's edits to the specs, and each concern or finding from the
-run's reviewers that the planner declined, with its reason. A run posts it when the run settles the
-plan, and when the plan reviewer doesn't pass the plan.
+files the planner added, the planner's edits to the specs, and each concern from the plan reviewer
+and each finding from the doc reviewer that the planner declined, with its reason. A run posts it
+when the run settles the plan, and when the plan reviewer doesn't pass the plan.
 
 The plan comment's first line holds the issue's plan state: a marker the factory reads, then the
 same state in words for a person. It's always one of these two lines:
@@ -336,13 +337,7 @@ same state in words for a person. It's always one of these two lines:
   after the first, starting with `**Why the plan is unsettled:**`, says why. The factory refuses
   each run on the issue while its plan is unsettled.
 
-An issue with no plan comment gets one from the planning phase of its next run.
-
-The factory reads a plan comment only when its own GitHub account posted it. When there's more
-than one, it reads the newest.
-
-*Why:* anyone can comment on an issue in a public repo, so a comment from another account could
-otherwise set the plan a run builds to.
+An issue with no plan comment goes through the planning phase on its next run.
 
 ### Settling a plan
 
@@ -351,15 +346,17 @@ unsettled with the owner. Then do one of these:
 
 - **The owner agrees to the plan:** edit the plan comment's first line to the settled line above,
   and delete the line that says why the plan is unsettled.
-- **The owner wants a new plan:** delete the plan comment. The next run on the issue then writes a
-  new plan.
+- **The owner wants a new plan:** delete each comment on the issue whose first line is one of the
+  two lines above. Otherwise an older one becomes the plan comment.
 
-Edit or delete the plan comment the run posted. Don't post a new one, since the factory reads only
-the comments its own account posted.
+The factory reads a plan comment only when its own GitHub account posted it, and when there's more
+than one, it reads the newest. So edit or delete the comments the runs posted, and don't post a new
+one.
 
-An issue with the `factory` label leaves Ready while its plan comment changes, as "Updating an
-issue" says for its body. Move the issue back to Backlog, stop any run on it, change the plan
-comment, and move the issue back to Ready.
+Settling a plan isn't taking the issue back to work on it, so the `factory` label stays on. An
+issue with the `factory` label leaves Ready while its plan comment changes, as "Updating an issue"
+says for its body. Move the issue to Backlog from whatever status it's in, stop any run on it,
+change the plan comment, and move the issue to Ready.
 
 *Why:* a run reads the plan comment when it starts, and nothing can tell it about a change after
 that.
