@@ -1,6 +1,3 @@
-"""The planning phase in a run: the issue's move on the board, the planning loop, and
-the plan comment for how the loop ends."""
-
 import asyncio
 import shutil
 from contextlib import asynccontextmanager
@@ -43,7 +40,6 @@ async def planning_phase(graphql: GraphQL, context: PlanningContext) -> str:
         # Meets FR-132 and FR-133.
         return questions_reason(outcome.questions)
     if isinstance(outcome, UnsettledPlan):
-        # Raises PlanCommentTooLongError for a plan too long for a comment (FR-153).
         comment = plan_comment(
             outcome.plan, outcome.spec_diff, outcome.declined, outcome.reason
         )
@@ -67,6 +63,10 @@ async def planning_home(path: Path) -> AsyncIterator[Path]:
     """`path`, as the folder the planner's copy goes in, removed when the block ends."""
     try:
         yield path
-    finally:
-        if await asyncio.to_thread(path.exists):
-            await asyncio.to_thread(shutil.rmtree, path)
+    except BaseException:
+        # A failed removal here would replace the error the block raised, which says
+        # why the run ends.
+        await asyncio.to_thread(shutil.rmtree, path, ignore_errors=True)
+        raise
+    if await asyncio.to_thread(path.exists):
+        await asyncio.to_thread(shutil.rmtree, path)

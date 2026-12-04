@@ -13,7 +13,7 @@ from software_factory.github.api import Repo
 from software_factory.github.fake_board_requests import (
     add_item,
     read_board,
-    read_issue_status,
+    read_parent_status,
     set_item_status,
 )
 from software_factory.github.fake_requests import (
@@ -140,7 +140,7 @@ class FakeGitHub:
             "ReadPlanComments": self.read_plan_comments,
             "AddComment": self.add_comment,
             "ReadBoard": lambda v: read_board(self.boards, v),
-            "ReadIssueStatus": self.read_issue_status,
+            "ReadParentStatus": self.read_parent_status,
             "AddItem": lambda v: add_item(self.board, v),
             "SetItemStatus": lambda v: set_item_status(self.board, v),
             "ReadRepo": self.read_repo,
@@ -236,9 +236,10 @@ class FakeGitHub:
         node_id = f"IC_{len(subject_comments)}"
         return {"addComment": {"commentEdge": {"node": {"id": node_id}}}}
 
-    def read_issue_status(self, variables: Mapping[str, JsonValue]) -> JsonValue:
+    def read_parent_status(self, variables: Mapping[str, JsonValue]) -> JsonValue:
         issue = self.issue_or_error(integer(variables, "number"))
-        return read_issue_status(self.boards, issue)
+        parent = None if issue.parent is None else self.issue(issue.parent)
+        return read_parent_status(self.boards, parent)
 
     def read_repo(self, _: Mapping[str, JsonValue]) -> JsonValue:
         branch: dict[str, JsonValue] = {"name": self.default_branch}

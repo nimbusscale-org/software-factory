@@ -85,10 +85,12 @@ def test_planners_job_that_aborts_ends_the_run(remote: Path, tmp_path: Path) -> 
     with pytest.raises(RunEndedError, match=r"tests/tiles\.sh"):
         start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # FR-139, FR-80, FR-14.
+    # FR-139, FR-80: the planner's job aborts, so the plan reviewer never runs.
     assert roles.prompts_of(PLAN_REVIEWER) == []
     [comment] = issue_comments(github)
+    # FR-14.
     assert "tests/tiles.sh" in comment
+    # FR-13.
     assert board_status(github) == "Needs attention"
     # FR-34: a run that ends in planning pushes no run branch.
     assert run_git("branch", "--list", RUN_BRANCH, cwd=remote) == ""

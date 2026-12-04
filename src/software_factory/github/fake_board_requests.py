@@ -35,14 +35,18 @@ def read_board(
     return {"repositoryOwner": {"projectV2": node}}
 
 
-def read_issue_status(boards: list[FakeBoard], issue: FakeIssue) -> JsonValue:
+def read_parent_status(boards: list[FakeBoard], parent: FakeIssue | None) -> JsonValue:
+    """The reply to `ReadParentStatus` for an issue whose parent issue is `parent`."""
+    if parent is None:
+        return {"repository": {"issue": {"parent": None}}}
     nodes: list[JsonValue] = [
-        {"project": {"id": board.id}, "fieldValueByName": status_value(board, issue)}
+        {"project": {"id": board.id}, "fieldValueByName": status_value(board, parent)}
         for board in boards
-        if issue.id in board.items
+        if parent.id in board.items
     ]
     items: dict[str, JsonValue] = {"pageInfo": {"hasNextPage": False}, "nodes": nodes}
-    return {"repository": {"issue": {"id": issue.id, "projectItems": items}}}
+    node: dict[str, JsonValue] = {"id": parent.id, "projectItems": items}
+    return {"repository": {"issue": {"parent": node}}}
 
 
 def add_item(board: FakeBoard, variables: Mapping[str, JsonValue]) -> JsonValue:

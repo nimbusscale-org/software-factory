@@ -48,17 +48,20 @@ mutation SetItemStatus(
 """
 
 
-READ_ISSUE_STATUS = """
-query ReadIssueStatus($owner: String!, $name: String!, $number: Int!) {
+# The parent is read through the issue, since it can be in another repo.
+READ_PARENT_STATUS = """
+query ReadParentStatus($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     issue(number: $number) {
-      id
-      projectItems(first: 100) {
-        pageInfo { hasNextPage }
-        nodes {
-          project { id }
-          fieldValueByName(name: "Status") {
-            ... on ProjectV2ItemFieldSingleSelectValue { name }
+      parent {
+        id
+        projectItems(first: 100) {
+          pageInfo { hasNextPage }
+          nodes {
+            project { id }
+            fieldValueByName(name: "Status") {
+              ... on ProjectV2ItemFieldSingleSelectValue { name }
+            }
           }
         }
       }
@@ -166,17 +169,22 @@ class BoardItems(Reply):
     nodes: list[BoardItem]
 
 
-class StatusIssue(Reply):
+class StatusParent(Reply):
     id: str
     project_items: BoardItems
 
 
-class StatusRepository(Reply):
-    issue: StatusIssue
+class ParentOfIssue(Reply):
+    # None when the issue has no parent issue.
+    parent: StatusParent | None
 
 
-class ReadIssueStatusReply(Reply):
-    repository: StatusRepository
+class ParentRepository(Reply):
+    issue: ParentOfIssue
+
+
+class ReadParentStatusReply(Reply):
+    repository: ParentRepository
 
 
 async def read_board(graphql: GraphQL) -> tuple[Board, StatusField]:
@@ -200,7 +208,7 @@ async def move_issue(graphql: GraphQL, issue: Issue, moment: Moment) -> None:
 
     Adds the issue to the board first, when it isn't on it.
     """
-    await move_on_board(graphql, issue.id, moment)
+    await move_on_board(graphql, await read_board(graphql), issue.id, moment)
 
 
 async def move_parent_issue(graphql: GraphQL, repo: Repo, issue: Issue) -> None:
@@ -211,11 +219,14 @@ async def move_parent_issue(graphql: GraphQL, repo: Repo, issue: Issue) -> None:
     variables: dict[str, JsonValue] = {
         "owner": repo.owner,
         "name": repo.name,
-        "number": issue.parent.number,
+        "number": issue.number,
     }
-    reply = await ask(graphql, READ_ISSUE_STATUS, variables, ReadIssueStatusReply)
-    parent = reply.repository.issue
-    board, _ = await read_board(graphql)
+    reply = await ask(graphql, READ_PARENT_STATUS, variables, ReadParentStatusReply)
+    parent = reply.repository.issue.parent
+    if parent is None:
+        return
+    board_and_field = await read_board(graphql)
+    board, _ = board_and_field
     items = parent.project_items
     item = next((i for i in items.nodes if i.project.id == board.id), None)
     if item is None and items.page_info.has_next_page:
@@ -228,13 +239,20 @@ async def move_parent_issue(graphql: GraphQL, repo: Repo, issue: Issue) -> None:
     statuses = factory_config().statuses
     moving = {statuses["backlog"].name, statuses["ready"].name}
     if value is not None and value.name in moving:
-        await move_on_board(graphql, parent.id, Moment.SUB_ISSUE_ADMITTED)
+        await move_on_board(
+            graphql, board_and_field, parent.id, Moment.SUB_ISSUE_ADMITTED
+        )
 
 
-async def move_on_board(graphql: GraphQL, issue_id: str, moment: Moment) -> None:
-    """Moves the issue whose node ID is `issue_id` to the status the board shows at
-    `moment`, and adds it to the board first, when it isn't on it."""
-    board, field = await read_board(graphql)
+async def move_on_board(
+    graphql: GraphQL,
+    board_and_field: tuple[Board, StatusField],
+    issue_id: str,
+    moment: Moment,
+) -> None:
+    """Moves the issue whose node ID is `issue_id` to the status `board_and_field`
+    shows at `moment`, and adds it to the board first, when it isn't on it."""
+    board, field = board_and_field
     status = factory_config().statuses[STATUS_AT[moment]]
     option = next((o for o in field.options if o.name == status.name), None)
     if option is None:

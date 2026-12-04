@@ -366,7 +366,7 @@ def start_run(services: Services, rounds: int | None = None) -> PullRequest:
 
 
 def issue_comments(github: FakeGitHub) -> list[str]:
-    """The comments on the issue other than its plan comment."""
+    """The issue's comments, other than each one that starts with a plan marker."""
     comments = github.comments.get(github.issue(ISSUE_NUMBER).id, [])
     return [comment for comment in comments if plan_state(comment) is None]
 
