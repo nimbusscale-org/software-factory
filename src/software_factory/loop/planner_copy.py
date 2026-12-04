@@ -25,8 +25,8 @@ if TYPE_CHECKING:
     from software_factory.role_users import RoleUser
 
 # The commit that adds the acceptance test files is the factory's own, so it has a fixed
-# author, as a review copy's commits do. Git run as a role's user takes no environment,
-# so the author is given as config.
+# author. Git run as a role's user takes no environment, so the author is given as
+# config.
 FACTORY_IDENTITY = (
     *("-c", f"user.name={BASE_COMMIT_AUTHOR['GIT_AUTHOR_NAME']}"),
     *("-c", f"user.email={BASE_COMMIT_AUTHOR['GIT_AUTHOR_EMAIL']}"),
@@ -73,8 +73,7 @@ async def planner_copy(
                 branches.append(acceptance.branch)
             refs = [f"refs/heads/{branch}" for branch in branches]
             async with bundle_from(clone, user, refs) as bundle:
-                # The branch is named, since the bundle's HEAD can't tell the
-                # default branch from another branch at the same commit.
+                # The branch is named, since a bundle of named refs holds no HEAD.
                 await git(
                     *("clone", "--quiet", "--branch", default_branch, "--"),
                     *(str(bundle), str(path)),

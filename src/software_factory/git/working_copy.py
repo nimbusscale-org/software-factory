@@ -102,7 +102,9 @@ async def bare_clone(remote: Remote) -> AsyncIterator[Path]:
     """
     with tempfile.TemporaryDirectory(prefix="clone-") as clone_folder:
         clone = Path(clone_folder) / "repo.git"
-        # A full clone, so the run sees the issue's acceptance branch (FR-67).
+        # A full clone, with every branch and the whole history, so the run sees the
+        # issue's acceptance branch (FR-67), and the planner sees the default branch's
+        # history and the acceptance branch (TR-55).
         await git(
             *("clone", "--quiet", "--bare", "--", remote.url, str(clone)),
             cwd=Path(clone_folder),

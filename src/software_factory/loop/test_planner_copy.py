@@ -85,15 +85,15 @@ def test_planner_copy_holds_the_acceptance_branchs_files(
 
     copy, branch_tip, in_base, status = asyncio.run(run())
 
-    # TR-55: the issue's acceptance branch, with its files committed on top of the
-    # default branch.
+    # TR-55: the issue's acceptance branch, and its files in the copy, committed on
+    # top of the default branch.
     assert branch_tip == tests.tip
     assert copy.start == last
     assert copy.base != last
     assert "assert False" in in_base
     assert copy.acceptance_test_files == (TEST_FILE,)
-    # TR-55: the acceptance branch's files are committed, so the planner's copy shows
-    # no change but what the project setup built.
+    # TR-55: the issue's acceptance branch's files are in the copy, committed so the
+    # planner's `git status` shows no change but what the project setup built.
     assert status.split() == ["??", "built"]
 
 

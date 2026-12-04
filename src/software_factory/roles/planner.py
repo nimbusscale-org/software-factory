@@ -29,7 +29,8 @@ PLANNER_TOOLS = (
     "Edit",
     # Write writes its acceptance tests, each in a new file (FR-136).
     "Write",
-    # Runs the commands the `Bash(...)` rules below allow.
+    # Reads the default branch's history, runs its acceptance tests, and runs the doc
+    # and test check scripts, through the `Bash(...)` rules below.
     "Bash",
     # WebSearch and WebFetch look up what the repo doesn't hold, such as a library the
     # issue's work could use (TR-55).
@@ -133,8 +134,8 @@ def planner(
     return RoleDefinition(
         name=PLANNER,
         model=OPUS,
-        # The owner wants it to be the most capable role, since it decides how the
-        # issue's work fits the whole project.
+        # The owner wants it to be the most capable role, since its decisions shape
+        # the rest of the run.
         effort="xhigh",
         prompt=planner_prompt(),
         tools=PLANNER_TOOLS,
@@ -144,6 +145,10 @@ def planner(
         aborts_job=status_mismatch,
         # Meets FR-136.
         acceptance_test_files=tuple(acceptance_test_files),
+        wrong_test_advice=(
+            "When you think a test in it is wrong, say so in your plan's `approach`,"
+            " with your reason."
+        ),
         # Read issues and PRs, such as an upcoming issue the work has to fit, or a PR
         # that tried an approach (TD-66).
         workflow_tools=(issue_tool, pull_request_tool),

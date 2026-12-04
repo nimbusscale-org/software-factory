@@ -1,7 +1,7 @@
 """Refuses a role's edits to the run's acceptance test files.
 
-It doesn't look at the shell, which can still write to them. The run puts back any
-such change (FR-68).
+It doesn't look at the shell, which can still write to them. FR-68 puts back such a
+change to the implementer's.
 """
 
 from typing import TYPE_CHECKING
@@ -22,11 +22,12 @@ EDIT_TOOLS = "Edit|Write"
 
 
 def edit_guard_hooks(
-    acceptance_test_files: Sequence[str], cwd: Path
+    acceptance_test_files: Sequence[str], cwd: Path, wrong_test_advice: str
 ) -> dict[HookEvent, list[HookMatcher]] | None:
     """The edit guard's hooks, or None when the run has no acceptance tests.
 
-    `acceptance_test_files` are paths from `cwd`.
+    `acceptance_test_files` are paths from `cwd`. `wrong_test_advice` ends the
+    refusal, and tells the role what to do about a test it thinks is wrong.
     """
     if not acceptance_test_files:
         return None
@@ -49,8 +50,7 @@ def edit_guard_hooks(
                 "permissionDecision": "deny",
                 "permissionDecisionReason": (
                     f"`{file}` is an acceptance test file, which you can't change."
-                    " When you think a test in it is wrong, list the test in"
-                    " `wrong_acceptance_tests` in your result, with your reason."
+                    f" {wrong_test_advice}"
                 ),
             }
         }

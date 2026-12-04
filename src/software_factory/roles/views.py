@@ -38,9 +38,9 @@ VIEWS_FOLDER = Path(__file__).parent
 # time.
 ROLE_FOLDER = Path("/role-folder")
 
-# Stands for a run's acceptance test files. A run with none gives the implementer
-# neither the prompt's section on them nor the hook that refuses edits to them, and
-# gives the planner no such hook.
+# Stands for a run's acceptance test files, so each view shows what a role gets in a
+# run that has them, such as the implementer's prompt section on them and the hook
+# that refuses edits to them.
 ACCEPTANCE_TEST_FILES = ("<each acceptance test file>",)
 
 
