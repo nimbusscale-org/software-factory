@@ -35,6 +35,7 @@ from software_factory.loop.acceptance import (
 )
 from software_factory.loop.check_step import CheckStepError, check_default_branch_docs
 from software_factory.loop.contract import ContractError, check_contract
+from software_factory.loop.plan_comment import PlanCommentTooLongError
 from software_factory.loop.rounds import (
     NothingToReviewError,
     RunContext,
@@ -63,7 +64,8 @@ if TYPE_CHECKING:
 LEFT_WHEN_THE_RUN_ENDED = "Changes not yet committed when the run ended"
 
 # The errors that end a run with a reason for the owner. Each one means a job aborted
-# (FR-80), or the check step still failed after its last try (FR-164).
+# (FR-80), the check step still failed after its last try (FR-164), or a plan is too
+# long for a comment (FR-153).
 RUN_ENDING_ERRORS = (
     RoleFailedError,
     GitError,
@@ -73,6 +75,7 @@ RUN_ENDING_ERRORS = (
     ContractError,
     RoleCommandError,
     TranscriptError,
+    PlanCommentTooLongError,
 )
 
 

@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 from software_factory.config import factory_config
 from software_factory.github import fake_issue_types as types
-from software_factory.github.fake_github import BadRequestError, expect, integer, text
+from software_factory.github.fake_requests import BadRequestError, expect, integer, text
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping

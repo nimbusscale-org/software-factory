@@ -7,7 +7,7 @@ An organization starts with the issue types GitHub gives a new one, as seen on
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from software_factory.github.fake_github import BadRequestError, expect, text
+from software_factory.github.fake_requests import BadRequestError, expect, text
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

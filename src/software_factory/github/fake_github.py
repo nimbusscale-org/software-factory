@@ -10,6 +10,14 @@ from typing import TYPE_CHECKING
 
 from software_factory.config import factory_config
 from software_factory.github.api import GitHubError, Repo
+from software_factory.github.fake_requests import (
+    BadRequestError,
+    expect,
+    integer,
+    no_such_issue,
+    no_such_pull_request,
+    text,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -19,6 +27,7 @@ if TYPE_CHECKING:
 REPO = Repo(owner="example-org", name="example-repo")
 
 COMMENT_AUTHOR = "example-owner"
+OTHER_COMMENT_AUTHOR = "example-stranger"
 
 COMMENT_PAGE_SIZE = 100
 
@@ -92,6 +101,9 @@ class FakeGitHub:
     pull_requests: list[FakePullRequest] = field(default_factory=list)
     # The comments on each issue or PR, by its node ID.
     comments: dict[str, list[str]] = field(default_factory=dict)
+    # The bodies of the comments OTHER_COMMENT_AUTHOR wrote. The workflow's own GitHub
+    # account, COMMENT_AUTHOR, wrote every other comment.
+    others_comments: set[str] = field(default_factory=set)
     # The operations whose replies don't fit their schemas, such as `ReadIssue`.
     broken: set[str] = field(default_factory=set)
     # The name of each operation asked for, in order.
@@ -112,6 +124,7 @@ class FakeGitHub:
             "ReadIssue": self.read_issue,
             "ReadIssueDetails": self.read_issue_details,
             "ReadIssueComments": self.read_issue_comments,
+            "ReadPlanComments": self.read_plan_comments,
             "AddComment": self.add_comment,
             "ReadBoard": self.read_board,
             "AddItem": self.add_item,
@@ -167,6 +180,18 @@ class FakeGitHub:
         page = self.comment_page(issue.id, start=int(text(variables, "after")))
         return {"repository": {"issue": {"comments": page}}}
 
+    def comment_author(self, body: str) -> str:
+        if body in self.others_comments:
+            return OTHER_COMMENT_AUTHOR
+        return COMMENT_AUTHOR
+
+    def read_plan_comments(self, variables: Mapping[str, JsonValue]) -> JsonValue:
+        issue = self.issue_or_error(integer(variables, "number"))
+        after = variables["after"]
+        start = 0 if after is None else int(text(variables, "after"))
+        page = self.comment_page(issue.id, start=start)
+        return {"repository": {"issue": {"comments": page}}}
+
     def issue_or_error(self, number: int) -> FakeIssue:
         issue = next((i for i in self.issues if i.number == number), None)
         if issue is None:
@@ -177,8 +202,13 @@ class FakeGitHub:
         bodies = self.comments.get(node_id, [])
         end = start + COMMENT_PAGE_SIZE
         comments: list[JsonValue] = [
-            {"author": {"login": COMMENT_AUTHOR}, "body": body}
-            for body in bodies[start:end]
+            {
+                "author": {"login": self.comment_author(body)},
+                "body": body,
+                "url": comment_url(node_id, index),
+                "viewerDidAuthor": self.comment_author(body) == COMMENT_AUTHOR,
+            }
+            for index, body in enumerate(bodies[start:end], start=start)
         ]
         page_info: dict[str, JsonValue] = {
             "hasNextPage": end < len(bodies),
@@ -292,28 +322,12 @@ class FakeGitHub:
         return pull_request
 
 
-def no_such_issue(number: int) -> GitHubError:
-    """The error `gh_graphql` raises when the repo has no issue `number`, with GitHub's
-    reply."""
-    error = f"Could not resolve to an Issue with the number of {number}."
-    errors: list[JsonValue] = [
-        {"type": "NOT_FOUND", "path": ["repository", "issue"], "message": error}
-    ]
-    reply: JsonValue = {"data": {"repository": {"issue": None}}, "errors": errors}
-    message = f"A request to GitHub failed: gh: {error}"
-    return GitHubError(message, reply)
-
-
-def no_such_pull_request(number: int) -> GitHubError:
-    """The error `gh_graphql` raises when the repo has no PR `number`, with GitHub's
-    reply."""
-    error = f"Could not resolve to a PullRequest with the number of {number}."
-    errors: list[JsonValue] = [
-        {"type": "NOT_FOUND", "path": ["repository", "pullRequest"], "message": error}
-    ]
-    reply: JsonValue = {"data": {"repository": {"pullRequest": None}}, "errors": errors}
-    message = f"A request to GitHub failed: gh: {error}"
-    return GitHubError(message, reply)
+def comment_url(node_id: str, index: int) -> str:
+    """The link of the comment at `index` in the list of comments of the issue or PR
+    whose node ID is `node_id`."""
+    kind, number = node_id.split("_")
+    page = "pull" if kind == "PR" else "issues"
+    return f"https://github.com/{REPO}/{page}/{number}#issuecomment-{index + 1}"
 
 
 def issue_link(issue: FakeIssue) -> JsonValue:
@@ -330,29 +344,3 @@ def json_options(board: FakeBoard) -> list[JsonValue]:
         {"id": o.id, "name": o.name, "color": o.color, "description": o.description}
         for o in board.options
     ]
-
-
-class BadRequestError(Exception):
-    """A request that GitHub would refuse, which is a bug in the code that sent it."""
-
-
-def expect(what: str, *, holds: bool) -> None:
-    if not holds:
-        message = f"The request doesn't hold {what}."
-        raise BadRequestError(message)
-
-
-def text(variables: Mapping[str, JsonValue], name: str) -> str:
-    value = variables[name]
-    if not isinstance(value, str):
-        message = f"{name} isn't text: {value!r}"
-        raise BadRequestError(message)
-    return value
-
-
-def integer(variables: Mapping[str, JsonValue], name: str) -> int:
-    value = variables[name]
-    if not isinstance(value, int):
-        message = f"{name} isn't a whole number: {value!r}"
-        raise BadRequestError(message)
-    return value

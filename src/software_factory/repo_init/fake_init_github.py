@@ -15,12 +15,8 @@ from software_factory.github.fake_board_setup import (
     FakeSetupBoard,
     repo_json,
 )
-from software_factory.github.fake_github import (
-    BadRequestError,
-    FakePullRequest,
-    expect,
-    text,
-)
+from software_factory.github.fake_github import FakePullRequest
+from software_factory.github.fake_requests import BadRequestError, expect, text
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
