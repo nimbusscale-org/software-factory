@@ -1,5 +1,3 @@
-"""More tests of a role run of the implementer, beside its acceptance tests."""
-
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
@@ -14,6 +12,7 @@ from software_factory.evals.test_implementer_case import (
     CHANGED_LINE,
     NEW_FILE_TEXT,
     PLACE_FILES,
+    SET_UP,
     implementer_case,
     implementer_turn,
     run_case,
@@ -39,7 +38,28 @@ def test_summary_keeps_the_diff_the_judges_read(tmp_path: Path) -> None:
     assert record.role_diff is not None
     assert NEW_FILE_TEXT in record.role_diff
     assert CHANGED_LINE in record.role_diff
+    # TR-38: the implementer runs on its own model.
     assert role_model(case.role) == IMPLEMENTER.model
+
+
+def test_setup_that_leaves_a_file_git_doesnt_ignore_aborts_the_role_run(
+    tmp_path: Path,
+) -> None:
+    folder = implementer_case(tmp_path)
+    (folder / "place-files.sh").write_text(
+        PLACE_FILES.replace(f"echo '{SET_UP}' > .gitignore\n", ""), encoding="utf-8"
+    )
+    roles = ScriptedQuery([])
+    judges = FakeJudges({})
+
+    record = run_case(load_case(folder), roles, judges, tmp_path)
+
+    # TR-38: as a run does, the eval refuses a setup that leaves a file git doesn't
+    # ignore, so the diff never shows it as the implementer's work.
+    assert record.role_error is not None
+    assert SET_UP in record.role_error
+    assert roles.calls == []
+    assert record.graders == []
 
 
 def test_judges_see_a_change_the_implementer_committed(tmp_path: Path) -> None:

@@ -6,7 +6,12 @@ from typing import TYPE_CHECKING
 from software_factory.config import factory_config
 from software_factory.git.command import GitError
 from software_factory.git.working_copy import in_copy
-from software_factory.loop.contract import ContractError, make, working_copy_folder
+from software_factory.loop.contract import (
+    ContractError,
+    left_no_files,
+    make,
+    working_copy_folder,
+)
 from software_factory.loop.fact_check import run_fact_checker
 from software_factory.loop.messages import (
     EarlierOutcomes,
@@ -79,8 +84,10 @@ async def run_implementer(
     handed_back: ImplementerResult | None = None
     error = None
     try:
-        # A run starts the implementer after `make setup` in its working copy.
+        # Meets TR-38.
         await make("setup", working_copy_folder(copy))
+        # Otherwise the diff would show what setup left as the implementer's work.
+        await left_no_files("setup", copy)
         outcome = await runner.start(definition, role.issue_body, copy.path, copy.user)
         handed_back = outcome.result
     except ROLE_JOB_ERRORS as role_error:
@@ -145,8 +152,8 @@ def role_run(
     agent_list: Path,
     diff: str | None = None,
 ) -> RoleRun:
-    """The role run of a role that handed back `handed_back`, or None when its result
-    aborted its job or it handed back none."""
+    """The role run of a role that handed back `handed_back`. `handed_back` is None
+    when the role's job aborted or it handed back no result."""
     entry = last_entry(agent_list)
     result: JsonValue = None
     if handed_back is not None:

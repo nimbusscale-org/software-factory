@@ -128,10 +128,8 @@ The files of an eval case cite IDs that aren't this repo's, so the ignore list i
 A grader is a file with front matter between two `---` lines, then a body. Each is a statement
 about the result that's true or false.
 
-A role run's grader is `type: llm`, with no other key, and its body is the statement. Its judges
-see the role's result. In a role run of the implementer, they also see the diff of what the
-implementer changed in the repo, new files included (TD-42). The eval run's summary keeps that diff
-with the result (TD-46).
+A role run's grader is `type: llm`, with no other key, and its body is the statement. TD-42 says
+what its judges see, and TD-46 what the eval run's summary keeps of it.
 
 A skill run's grader is one of these types:
 
