@@ -26,7 +26,9 @@ def verdict(finding_id: str, *, accepted: bool = True) -> dict[str, JsonValue]:
     }
 
 
-def checked(*verdicts: dict[str, JsonValue], status: str = "done") -> JsonValue:
+def checked(
+    *verdicts: dict[str, JsonValue], status: str = "done"
+) -> dict[str, JsonValue]:
     return {
         "status": status,
         "reason": "Checked each answer.",
