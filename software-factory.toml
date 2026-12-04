@@ -16,9 +16,6 @@ ignore = [
     "src/**/*.view.md",
     # The standards are full of example IDs that this repo doesn't define.
     "plugin/",
-    # Its sample spec diff adds an item to a made-up project's spec, with an ID this repo
-    # doesn't define.
-    "src/software_factory/loop/test_plan_comment.py",
 ]
 
 [check_tests]

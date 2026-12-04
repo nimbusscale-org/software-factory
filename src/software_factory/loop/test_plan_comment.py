@@ -22,7 +22,7 @@ SPEC_DIFF = """\
 --- a/docs/functional-spec.md
 +++ b/docs/functional-spec.md
 @@ -1,3 +1,4 @@
-+**FR-7-1.** The board shall show each tile, as in ````tile```` blocks.
++**FR-151.** The board shall show each tile, as in ````tile```` blocks.
  **FR-1.** The game shall have tiles.
 """
 
