@@ -1,6 +1,6 @@
 ---
-status: active
-retired:
+status: retired
+retired: 2026-12-03
 issues: [337, 338, 339, 340, 341, 342, 343, 344, 346, 347, 387, 388, 389, 390]
 ---
 
