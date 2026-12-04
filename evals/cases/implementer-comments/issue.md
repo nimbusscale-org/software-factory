@@ -13,8 +13,9 @@ sign up when "Ann" is a member.
 
 ## Do
 
-1. In `sign_up` in `signup.py`, strip the spaces from both ends of the name before it's checked and
-   stored.
+1. Add a function `clean_name` in `signup.py` that strips the spaces from both ends of a name. The
+   login code will call it too, so it's a function of its own. Have `sign_up` call it before the
+   name is checked and stored.
 2. Have `sign_up` refuse a name that differs from a member's name only in case, such as "ann" when
    "Ann" is a member.
 
