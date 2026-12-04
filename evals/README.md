@@ -190,8 +190,8 @@ do each:
 - **An extended run:** after a large change to a prompt, or to how the factory works.
 - **A full run:** after a change of model.
 
-A core eval case came from runs where an agent didn't do what it should, or the owner asked for it.
-Its `issue` and `reason` say which. Every other eval case is extended. An eval case tagged
+A core eval case came from runs where an agent didn't do what it should, checks a new role, or the
+owner asked for it. Its `issue` and `reason` say which. Every other eval case is extended. An eval case tagged
 `regression` is never core, so an extended run covers every core eval case. No tag is named `core`
 or `extended`, since a tag is a marker too, and would put the eval case in that tier's runs. An
 eval case that breaks any of these rules fails to load.
