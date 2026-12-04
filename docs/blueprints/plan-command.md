@@ -1,7 +1,7 @@
 ---
 status: active
 retired:
-issues: []
+issues: [416, 417, 418, 419, 420, 421, 422, 423, 424, 425]
 ---
 
 # The plan command
@@ -30,7 +30,8 @@ files the planner wrote and the checks on them, and the Planning status on the b
 
 Phase 1 needs nothing else. Phases 2 and 3 each need phase 1, and the work that gives each role
 the life of its prompt cache. They don't need each other. Phase 4 needs phases 2 and 3. Phase 5
-needs phase 4. Phase 6 needs phases 2 and 3, and can be built at the same time as phases 4 and 5.
+needs phase 4. Phase 6 needs phase 4, since a role run gives a role its messages in the form the
+loop writes them, and can be built at the same time as phase 5.
 
 ```mermaid
 flowchart LR
@@ -39,8 +40,7 @@ flowchart LR
     P2 --> P4[4. The planning loop]
     P3 --> P4
     P4 --> P5[5. The plan command]
-    P2 --> P6[6. The core eval cases]
-    P3 --> P6
+    P4 --> P6[6. The core eval cases]
 ```
 
 ## Phase 1. The PR tool and the roles' setup
