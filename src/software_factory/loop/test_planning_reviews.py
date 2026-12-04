@@ -47,8 +47,7 @@ def test_plan_with_no_concern_is_settled_with_no_second_review(
 
     outcome = plan(roles, remote, tmp_path / "home")
 
-    # FR-145: with no concern, the planner has nothing to answer, so no second review
-    # follows.
+    # FR-342-1.
     assert isinstance(outcome, SettledPlan)
     assert outcome.test_files == TILES_TEST
     assert outcome.declined == []

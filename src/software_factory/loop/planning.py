@@ -140,8 +140,7 @@ async def reviewed(
     diff = await spec_diff(session.copy)
     first = await reviewer.first_review(planned, diff)
     concerns = numbered(1, first.concerns)
-    # With no concern, the planner has nothing to answer, so there's nothing for a
-    # second review to check.
+    # Meets FR-342-1.
     if not concerns:
         return SettledPlan(planned.plan, planned.test_files, diff, [])
     answered = await session.planned(concerns_message(concerns))
