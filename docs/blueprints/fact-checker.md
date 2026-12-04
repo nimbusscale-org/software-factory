@@ -1,6 +1,6 @@
 ---
-status: active
-retired:
+status: retired
+retired: 2026-12-04
 issues: [299, 300, 301, 302, 303, 304, 305]
 ---
 
