@@ -1,6 +1,5 @@
-"""Runs the comment check's calls on each comment in comments.json, and prints how many it
-flagged of each kind, how many comments the calls disagreed on, and what the calls cost.
-The calls are real, billed model calls.
+"""Runs the comment check's calls on each comment in comments.json, and prints what
+TR-443-2 gives. The calls are real, billed model calls.
 
 Run it from the repo root, in a clone that has every commit comments.json names:
 

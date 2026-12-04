@@ -12,6 +12,7 @@ from software_factory.loop.code_comments import (
     doc_check_pattern,
     doc_check_text,
     find_comments,
+    has_comments,
 )
 from software_factory.roles.definition import read_prompt
 from software_factory.roles.quality_reviewer import without_top_comment
@@ -35,8 +36,9 @@ ITEM_START = re.compile(rf"^[ \t>]*\*\*({IDS})\.\*\*")
 FENCE = doc_check_pattern("FENCE")
 HEADING = doc_check_pattern("HEADING")
 SPEC_HEADING = doc_check_pattern("SPEC_HEADING")
-ADDED_LINES = re.compile(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@")
-NEW_FILE = re.compile(r"^\+\+\+ b/(.*)$")
+# A hunk's header. Git starts each other line of a hunk with "+", "-", " " or "\", so a
+# line of code never matches.
+ADDED_LINES = re.compile(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", re.MULTILINE)
 
 
 class RuleAnswer(BaseModel):
@@ -89,14 +91,12 @@ class CommentAnswer(BaseModel):
 class CommentChecks:
     """The calls' answers on one comment."""
 
-    # None for a call that handed back no answer that fits CommentAnswer, which counts
-    # as a call that doesn't flag the comment.
-    answers: list[CommentAnswer | None]
+    answers: list[CommentAnswer]
     cost_usd: float
 
     @property
     def flags(self) -> list[bool]:
-        return [answer is not None and answer.flags for answer in self.answers]
+        return [answer.flags for answer in self.answers]
 
     @property
     def flagged(self) -> bool:
@@ -104,7 +104,11 @@ class CommentChecks:
 
     @property
     def breaks(self) -> str:
-        return next(a.breaks for a in self.answers if a is not None and a.flags)
+        return next(answer.breaks for answer in self.answers if answer.flags)
+
+
+class CommentCheckError(Exception):
+    pass
 
 
 @dataclass(frozen=True)
@@ -144,35 +148,48 @@ async def check_comments(
 
 async def changed_comments(repo: Path, base: str, head: str) -> list[CodeComment]:
     changed: list[CodeComment] = []
-    for path, lines in (await added_lines(repo, base, head)).items():
-        text = await git("show", f"{head}:{path}", cwd=repo)
+    for paths in await changed_files(repo, base, head):
+        lines = await added_lines(repo, base, head, paths)
+        text = await git("show", f"{head}:{paths[-1]}", cwd=repo)
         changed += [
             comment
-            for comment in find_comments(path, text)
+            for comment in find_comments(paths[-1], text)
             if lines & set(range(comment.start, comment.end + 1))
         ]
     return changed
 
 
-async def added_lines(repo: Path, base: str, head: str) -> dict[str, set[int]]:
-    """The lines the diff adds or changes, by file, as their numbers at `head`."""
-    diff = await git(
-        *("-c", "core.quotePath=false", "diff", "--unified=0", "--find-renames"),
-        *("--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/"),
-        base,
-        head,
-        "--",
+async def changed_files(repo: Path, base: str, head: str) -> list[tuple[str, ...]]:
+    """Each file the diff adds or changes that `has_comments` takes, as its path at
+    `head`, after its path at `base` when the diff renames it."""
+    listed = await git(
+        *("diff", "--name-status", "-z", "--find-renames", "--diff-filter=AMRT"),
+        *(base, head, "--"),
         cwd=repo,
     )
-    added: dict[str, set[int]] = {}
-    path = None
-    for line in diff.splitlines():
-        if line.startswith("+++ "):
-            new_file = NEW_FILE.match(line)
-            path = new_file[1] if new_file else None
-        elif path is not None and (hunk := ADDED_LINES.match(line)):
-            first, count = int(hunk[1]), int(hunk[2] or "1")
-            added.setdefault(path, set()).update(range(first, first + count))
+    fields = listed.split("\0")
+    files: list[tuple[str, ...]] = []
+    while len(fields) > 1:
+        count = 2 if fields[0].startswith("R") else 1
+        paths, fields = tuple(fields[1 : 1 + count]), fields[1 + count :]
+        if has_comments(paths[-1]):
+            files.append(paths)
+    return files
+
+
+async def added_lines(
+    repo: Path, base: str, head: str, paths: tuple[str, ...]
+) -> set[int]:
+    """The lines the diff adds or changes in one file, as their numbers at `head`."""
+    diff = await git(
+        *("diff", "--unified=0", "--find-renames", "--no-color", "--no-ext-diff"),
+        *(base, head, "--", *paths),
+        cwd=repo,
+    )
+    added: set[int] = set()
+    for hunk in ADDED_LINES.finditer(diff):
+        first, count = int(hunk[1]), int(hunk[2] or "1")
+        added.update(range(first, first + count))
     return added
 
 
@@ -192,7 +209,7 @@ async def spec_items_at(repo: Path, commit: str) -> dict[str, str]:
 
 def spec_item_texts(text: str) -> dict[str, str]:
     """Each item's own paragraph, with the lines under it, such as its Why, up to the
-    next item or heading."""
+    next item, heading or code fence."""
     items: dict[str, str] = {}
     item_id, lines = "", list[str]()
     fence = False
@@ -230,7 +247,7 @@ async def check_comment(
     as `calls` lets through."""
     prompt = call_prompt(comment, items)
 
-    async def ask_one() -> tuple[CommentAnswer | None, float]:
+    async def ask_one() -> tuple[CommentAnswer, float]:
         async with calls:
             return await ask(query, prompt)
 
@@ -277,21 +294,29 @@ def call_options() -> ClaudeAgentOptions:
     )
 
 
-async def ask(query: Query, prompt: str) -> tuple[CommentAnswer | None, float]:
-    """One call's answer, if it fits CommentAnswer (TR-14), and what the call cost."""
+async def ask(query: Query, prompt: str) -> tuple[CommentAnswer, float]:
+    """One call's answer, checked against CommentAnswer (TR-14), and what the call
+    cost."""
     result = None
     try:
-        async for message in query(prompt=prompt, options=call_options()):
-            if isinstance(message, ResultMessage):
-                result = message
-    except ClaudeSDKError:
-        return None, 0.0
+        async for streamed in query(prompt=prompt, options=call_options()):
+            if isinstance(streamed, ResultMessage):
+                result = streamed
+    except ClaudeSDKError as error:
+        message = f"A call of the comment check failed: {error}"
+        raise CommentCheckError(message) from error
     if result is None:
-        return None, 0.0
-    cost = result.total_cost_usd or 0.0
+        message = "A call of the comment check sent no result."
+        raise CommentCheckError(message)
     if result.is_error or result.structured_output is None:
-        return None, cost
+        errors = "; ".join(result.errors or []) or "no error given"
+        message = f"A call of the comment check ended with {result.subtype}: {errors}"
+        raise CommentCheckError(message)
     try:
-        return CommentAnswer.model_validate(result.structured_output), cost
-    except ValidationError:
-        return None, cost
+        answer = CommentAnswer.model_validate(result.structured_output)
+    except ValidationError as error:
+        message = (
+            f"A call of the comment check gave an answer that doesn't fit: {error}"
+        )
+        raise CommentCheckError(message) from error
+    return answer, result.total_cost_usd or 0.0

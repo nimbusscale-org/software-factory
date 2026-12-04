@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Literal
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
 from software_factory.git.command import GitError, git
-from software_factory.loop.code_comments import CodeComment, find_comments
+from software_factory.loop.code_comments import CodeComment, file_lines, find_comments
 from software_factory.loop.comment_check import (
     CALLS_AT_ONCE,
     CommentChecks,
@@ -90,7 +90,7 @@ async def cut_comment(repo: Path, entry: LabeledComment) -> CodeComment:
     except GitError as error:
         message = f"{entry.id}: {entry.file} isn't in commit {entry.commit}."
         raise SystemExit(message) from error
-    lines = text.splitlines()
+    lines = file_lines(text)
     if "\n".join(lines[entry.start - 1 : entry.end]) != entry.comment:
         message = f"{entry.id}: the comment's text isn't at {where}."
         raise SystemExit(message)
@@ -115,8 +115,6 @@ def counts(entries: list[LabeledComment], checks: list[CommentChecks]) -> list[s
     missed = [e.id for e, c in important if not c.flagged]
     flagged_holds = [e.id for e, c in holds if c.flagged]
     disagreed = [c for _, c in checked if len(set(c.flags)) > 1]
-    unanswered = sum(answer is None for c in checks for answer in c.answers)
-    calls = sum(len(c.answers) for c in checks)
     found = len(important) - len(missed)
     return [
         f"missed breaks/important: {', '.join(missed) or 'none'}",
@@ -124,6 +122,5 @@ def counts(entries: list[LabeledComment], checks: list[CommentChecks]) -> list[s
         f"breaks/important flagged: {found} of {len(important)}",
         f"holds flagged: {len(flagged_holds)} of {len(holds)}",
         f"tries disagreed: {len(disagreed)} of {len(checks)}",
-        f"calls with no answer: {unanswered} of {calls}",
         f"cost: ${sum(c.cost_usd for c in checks):.2f}",
     ]

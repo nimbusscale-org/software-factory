@@ -17,8 +17,8 @@ DOC_CHECK_SCRIPT = (
 )
 PYTHON_SUFFIXES = frozenset({".py"})
 OTHER_SUFFIXES = frozenset({".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"})
-# The lines above and below a comment that the code around it takes, where Python can't
-# parse the file.
+# The lines above and below a comment that the code around it takes, in a file that
+# isn't Python, or a Python file that Python can't parse.
 WINDOW_LINES = 20
 # The lines after a module's docstring that the code around it takes.
 MODULE_START_LINES = 20
@@ -38,8 +38,8 @@ def load_doc_check() -> ModuleType:
 
 
 def doc_check_pattern(name: str) -> re.Pattern[str]:
-    """One of the doc check script's patterns, so a comment line and a spec item mean
-    the same here as in the doc check."""
+    """One of the doc check script's patterns, read from the script so the two can't
+    drift apart."""
     pattern = getattr(DOC_CHECK, name)
     if not isinstance(pattern, re.Pattern):
         message = f"The doc check script's {name} isn't a pattern."
@@ -71,18 +71,58 @@ class CodeComment:
     context: str
 
 
+def has_comments(path: str) -> bool:
+    return PurePosixPath(path).suffix in PYTHON_SUFFIXES | OTHER_SUFFIXES
+
+
 def find_comments(path: str, text: str) -> list[CodeComment]:
-    """Each comment block and Python docstring in the file at `path`, which holds
-    `text`, apart from a comment at the end of a line of code."""
+    """Each comment block in the file at `path`, which holds `text`, apart from a
+    comment at the end of a line of code, and each docstring when it's a Python file
+    that Python can parse. A file that `has_comments` refuses has none."""
+    lines = file_lines(text)
     suffix = PurePosixPath(path).suffix
     if suffix in PYTHON_SUFFIXES:
         try:
-            return PythonFile(path, text).comments()
+            return PythonFile(path, text, lines).comments()
         except SyntaxError:
-            return window_comments(path, text)
+            return window_comments(path, lines, hash_comment_lines(lines))
     if suffix in OTHER_SUFFIXES:
-        return window_comments(path, text)
+        return window_comments(path, lines, script_comment_lines(lines))
     return []
+
+
+def file_lines(text: str) -> list[str]:
+    """The file's lines, split only where git splits them, so their numbers are the
+    ones git's diff gives. `str.splitlines` also splits at a form feed, for one."""
+    lines = [line.removesuffix("\r") for line in text.split("\n")]
+    return lines[:-1] if lines and not lines[-1] else lines
+
+
+def hash_comment_lines(lines: list[str]) -> set[int]:
+    return {
+        n
+        for n, line in enumerate(lines, 1)
+        if COMMENT_LINE.match(line)
+        and line.lstrip().startswith("#")
+        and not is_shebang(lines, n)
+    }
+
+
+def script_comment_lines(lines: list[str]) -> set[int]:
+    """Each line that starts a `//` or `/*` comment, or that's in a `/* ... */`
+    comment. A line that starts with `#`, such as a private field, or with `*` outside
+    a `/* ... */` comment, such as a generator method, is code."""
+    numbers: set[int] = set()
+    in_block = False
+    for n, line in enumerate(lines, 1):
+        code = line.lstrip()
+        if (in_block or code.startswith(("//", "/*"))) and COMMENT_LINE.match(line):
+            numbers.add(n)
+        if in_block:
+            in_block = "*/" not in code
+        elif code.startswith("/*"):
+            in_block = "*/" not in code[2:]
+    return numbers
 
 
 def blocks(numbers: set[int]) -> list[tuple[int, int]]:
@@ -104,13 +144,9 @@ def cut(lines: list[str], start: int, end: int) -> str:
     return "\n".join(lines[start - 1 : end])
 
 
-def window_comments(path: str, text: str) -> list[CodeComment]:
-    lines = text.splitlines()
-    numbers = {
-        n
-        for n, line in enumerate(lines, 1)
-        if COMMENT_LINE.match(line) and not is_shebang(lines, n)
-    }
+def window_comments(
+    path: str, lines: list[str], numbers: set[int]
+) -> list[CodeComment]:
     return [
         CodeComment(
             path=path,
@@ -126,9 +162,9 @@ def window_comments(path: str, text: str) -> list[CodeComment]:
 
 
 class PythonFile:
-    def __init__(self, path: str, text: str) -> None:
+    def __init__(self, path: str, text: str, lines: list[str]) -> None:
         self.path = path
-        self.lines = text.splitlines()
+        self.lines = lines
         self.tree = ast.parse(text)
         self.functions = [
             node
@@ -150,8 +186,9 @@ class PythonFile:
         return sorted(found, key=lambda comment: comment.start)
 
     def comment_lines(self) -> set[int]:
-        """Each line whose first token is a comment. A line in a string that starts with
-        `#`, or a line of code that starts with `*`, isn't one."""
+        """Each line whose first token is a comment, other than a shebang. A line in a
+        string that starts with `#`, or a line of code that starts with `*`, isn't
+        one."""
         readline = io.StringIO("\n".join(self.lines) + "\n").readline
         return {
             token.start[0]
