@@ -344,12 +344,15 @@ needs may not exist yet, and then it's written as part of the work.**
   hide vague requirements. An earlier idea, in the docs retro findings, was that scenarios become
   evaluation cases. This replaces it.
 - Decided in: #12, in discussion with the owner.
-- Who writes them: an issue's acceptance tests are written in the planning session, before the
-  run, and the run takes them from a branch. The implementer writes the other tests, and each one
-  names the spec item or the bug it checks. `docs/blueprints/testing-a-run.md` has the plan.
-- Why: Joe chose the planning session. A test written first has to call something, so whoever
-  writes it settles the interface. In the planning session, the owner sees that choice.
-- Decided in: #101.
+- Who writes them: the supervisor writes an issue's acceptance tests just before the issue's run,
+  as the first entry under "The supervisor" says, and the run takes them from a branch. The
+  implementer writes the other tests, and each one names the spec item or the bug it checks.
+  `docs/blueprints/testing-a-run.md` has the plan.
+- Why: see that entry. Before it, Joe chose the planning session, since a test written first has to
+  call something, so whoever writes it settles the interface, and in the planning session the owner
+  sees that choice.
+- Decided in: #101 for the planning session, and an interactive session on 2026-12-04 for the
+  supervisor.
 - Likely home: `FR` that every requirement has a test; the rest with the workflow's acceptance
   checks.
 
@@ -1571,17 +1574,83 @@ decided yet.**
 - Raised in: #151, in an interactive session.
 - Likely home: the App section of `board/manual-settings.md`.
 
-## The poller
+## Planning
 
-**The poller is what starts runs on their own. It starts a run on an issue with the `factory` label
-when the owner moves the issue to Ready. It finds such issues by checking the board about once a
-minute. Whether it also learns of them from events GitHub sends isn't decided. The command that
-starts a run by hand (FR-1) stays.**
-- Why: checking the board needs no inbound connection to the machine the factory runs on. A
-  webhook would start runs sooner, but needs a tunnel to that machine. Why the command stays
-  wasn't given.
-- Decided in: #10, as the direction. Nothing is built yet.
-- Likely home: `FR`, next to FR-1, and an `AD` for checking the board.
+**The planner plans a blueprint, not each issue. A session talks the design through with the owner
+and writes a draft blueprint, or the planner is given the design some other way. The planner and
+its reviewers then finish the blueprint once: they settle its open points, make its technical
+decisions, and fix what's unclear. The issues that build it point to the blueprint. An issue gets
+no plan comment.**
+- Why: planning each issue costs more than it saves the implementer, and planning a blueprint once
+  is spread over every issue that builds it. Most issues are either small and clear, or large and
+  already follow a blueprint. In the first two issues planned in a run, planning cost about half as
+  much as building and reviewing the issue. One issue followed a blueprint, and the other was
+  small. Joe: "I'm
+  doubtful that the costs of planning is be worth the saving that we'll get from an implementer if
+  we do planning every [issue]." And: "doing planning at the blueprint level, where multiple issues
+  are typically used to build out the blueprint, that seems like more likely a place we'll see a
+  return on that investment, because it's amortized over many runs." On the draft: "I don't think
+  that a planner would write the blueprint without anything, but I think that the planner could
+  take the details from the interactive session and then based on that write the blueprint." On
+  the plan comment: "the planning comment probably goes away because it would be done just with
+  the blueprint. And then the issue would reference the blueprint."
+- Not decided yet: how the implementer is told to read the blueprint, such as a part of its prompt
+  that's there only when the issue has one, or only the issue's Design pointing to it. Joe: "I'm
+  not sure how that works out". Whether the planner also writes the acceptance tests for the
+  blueprint's issues isn't decided either. Joe leaned toward the supervisor writing them just
+  before each run, as the first entry under "The supervisor" says.
+- Decided in: an interactive session on 2026-12-04, after the first runs with a planning phase, on
+  #390 and #400.
+- Likely home: `FR`, replacing the planning phase in a run (F-SEC-9) and the plan comment (FR-150).
+
+**A run builds an issue that has no plan. The implementer follows the blueprint the issue points
+to, or works out the approach itself when the issue has none.**
+- Why: runs built issues this way before the planning phase, and did well. Joe: "I look at all of
+  the work that we've done so far without the planner, and generally it seems to have been pretty
+  okay. So, the implementer seems to have made, reasonable choices." And: "the implementer needs to
+  be able to either follow the blueprint, which so far we think they have, or work it out on their
+  own, which so far they have."
+- Decided in: an interactive session on 2026-12-04.
+- Likely home: `FR`, replacing FR-128, which starts the planning phase when an issue has no plan
+  comment.
+
+## The supervisor
+
+**No poller starts runs. A session the owner starts, the supervisor, takes a list of issues and
+sees each one through to merge. The list is one issue, several issues, or a parent issue's
+sub-issues. For each issue, the supervisor writes the acceptance tests just before the issue's run,
+starts the run, settles the findings to check on the run's PR, and merges the PR. It splits or
+reruns an issue whose run fails or ends without a PR.**
+- Why: a poller assumes a backlog of issues waiting to run, and the owner doesn't have one. Issues
+  are written and talked through a few at a time, and the owner hands them to a session to run.
+  Joe: "that approach is based on an assumption that we'd have a whole bunch of items ready for the
+  factory. They'd all be ready to run, and it's just like this queue of things to run through it.
+  But that's typically not the case." And: "I don't go and move things to the ready column myself,
+  right? Like I every interaction, everything that manages all goes through a Claude session." A
+  session working through a parent issue's sub-issues has built large pieces of the factory well.
+  Joe: "I definitely think the integrator pattern is one that I'd want to keep and support." A
+  session running one issue does the same job with less in it, so it's one pattern. Joe: "It's one
+  pattern. We can just call it the supervisor." Tests written just before the run leave room to
+  change the issues, such as splitting one into smaller issues during the build. Joe: "if we had
+  decided ahead of time that it was going to be a certain number of acceptance tests, a certain
+  number of issues, and we wrote those acceptance tests ahead of time and created it ahead of time,
+  then it would remove the flexibility". And: "the supervisor / integrator can be the one that's
+  responsible for writing the acceptance tests, which I think makes sense and probably a better
+  reflection of how the factory will be used".
+- Replaces: the poller as the way runs start, decided in #10 as the direction and never built.
+- Decided in: an interactive session on 2026-12-04.
+- Likely home: `FR`, next to FR-1, for how runs start; a doc a supervisor session follows for the
+  rest.
+
+**Which of the entries under "The poller" still hold now that no poller starts runs isn't decided
+yet.**
+- Why it matters: each was written for the poller. Some may move to the supervisor, such as
+  checking an issue against the factory's rules for issues before a run. Some need another home,
+  such as deleting a closed issue's run branches (FR-88).
+- Raised in: an interactive session on 2026-12-04.
+- Likely home: each entry's own.
+
+## The poller
 
 **The poller only ever reads or changes issues that have the `factory` label.**
 - Why: Joe: "the poller should only ever interact with issues that have the factory tag." So it
