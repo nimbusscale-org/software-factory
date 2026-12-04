@@ -77,7 +77,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   name the rule it checks, as the factory standards ask.
 - **Transcript.** The record of what an agent was told, each step it took with what came back, and
   what it wrote.
-- **Turn cap.** The most turns an agent may take.
+- **Turn cap.** The most turns an agent may take. A turn is one reply from the agent's model, which
+  can make several tool calls.
 
 ## F-SEC-2. Starting a run and the admission phase
 

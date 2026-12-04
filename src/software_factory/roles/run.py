@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Protocol
 
 import claude_agent_sdk
 from claude_agent_sdk import (
+    AssistantMessage,
     ClaudeAgentOptions,
     ClaudeSDKError,
     Message,
@@ -78,6 +79,8 @@ class Streamed:
     sdk_error: ClaudeSDKError | None = None
     # Why lines of the session's transcript couldn't be written to the run folder.
     mirror_errors: list[str] = field(default_factory=list)
+    # The ID of each reply the role's model made, outside any subagent.
+    reply_ids: set[str] = field(default_factory=set)
 
     async def read(self, messages: AsyncIterator[Message]) -> None:
         try:
@@ -86,6 +89,12 @@ class Streamed:
                     self.result_message = message
                 elif isinstance(message, MirrorErrorMessage):
                     self.mirror_errors.append(message.error)
+                elif (
+                    isinstance(message, AssistantMessage)
+                    and message.parent_tool_use_id is None
+                    and message.message_id is not None
+                ):
+                    self.reply_ids.add(message.message_id)
         except ClaudeSDKError as error:
             self.sdk_error = error
 
@@ -143,14 +152,13 @@ class RoleRunner:
             # since the stop came only while the SDK was closing the session.
             if self._agent_list is not None:
                 entry = (
-                    stopped_entry(name, resumed=call.resumed)
-                    if streamed.result_message is None
-                    else agent_list_entry(
+                    stopped_entry(
                         name,
                         resumed=call.resumed,
-                        result_message=streamed.result_message,
-                        sdk_error=None,
+                        replies=len(streamed.reply_ids),
                     )
+                    if streamed.result_message is None
+                    else agent_list_entry(name, resumed=call.resumed, streamed=streamed)
                 )
                 add_entry(self._agent_list, entry)
             # A stopped session's long tool outputs are kept too. Why they couldn't be
@@ -158,12 +166,7 @@ class RoleRunner:
             await kept_transcript(store, call.user, streamed.mirror_errors)
             raise
         if self._agent_list is not None:
-            entry = agent_list_entry(
-                name,
-                resumed=call.resumed,
-                result_message=streamed.result_message,
-                sdk_error=streamed.sdk_error,
-            )
+            entry = agent_list_entry(name, resumed=call.resumed, streamed=streamed)
             add_entry(self._agent_list, entry)
         # Raised only after the role's own reasons are checked, which say more about
         # why its job ends.
@@ -291,7 +294,7 @@ def read_result[ResultT: ResultModel](
     return result
 
 
-def stopped_entry(agent: str, *, resumed: bool) -> AgentListEntry:
+def stopped_entry(agent: str, *, resumed: bool, replies: int) -> AgentListEntry:
     return AgentListEntry(
         agent=agent,
         resumed=resumed,
@@ -299,6 +302,7 @@ def stopped_entry(agent: str, *, resumed: bool) -> AgentListEntry:
         ended="stopped_by_workflow",
         error=None,
         turns=None,
+        replies=replies,
         cost_usd=None,
         models=None,
         duration_ms=None,
@@ -310,10 +314,12 @@ def agent_list_entry(
     agent: str,
     *,
     resumed: bool,
-    result_message: ResultMessage | None,
-    sdk_error: ClaudeSDKError | None,
+    streamed: Streamed,
 ) -> AgentListEntry:
+    result_message = streamed.result_message
+    replies = len(streamed.reply_ids)
     if result_message is None:
+        sdk_error = streamed.sdk_error
         return AgentListEntry(
             agent=agent,
             resumed=resumed,
@@ -321,6 +327,7 @@ def agent_list_entry(
             ended="no_result",
             error=None if sdk_error is None else str(sdk_error),
             turns=None,
+            replies=replies,
             cost_usd=None,
             models=None,
             duration_ms=None,
@@ -334,6 +341,7 @@ def agent_list_entry(
         ended=result_message.subtype,
         error=error_text(result_message) if failed else None,
         turns=result_message.num_turns,
+        replies=replies,
         cost_usd=result_message.total_cost_usd,
         models=model_uses(result_message.model_usage),
         duration_ms=result_message.duration_ms,
