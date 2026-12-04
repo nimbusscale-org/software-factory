@@ -1399,8 +1399,8 @@ other checks.**
   purpose. Joe asked whether, with a planner, the purpose reviewer only checks drift from the plan,
   and whether its name still fits. Claude proposed the four checks and the name, and Joe: "Yes, I
   agree with keeping the purpose reviewer and the 4 checks in its name."
-- Not decided yet: the check that the work follows the plan, since an issue has no plan of its own
-  (see "Planning"). A blueprint covers many issues, so it may not tell the reviewer of one issue's
+- Not decided yet: the check that the work follows the plan, since an issue has no plan of its own.
+  A blueprint covers many issues, so it may not tell the reviewer of one issue's
   work what that work should do. Joe: "It could be none. It could be that everything has to be
   part of the issue, and it's just making sure that it's following the issue". #141 holds it.
 - Decided in: an interactive session on 2026-12-02 that followed PR #313.
@@ -1579,52 +1579,6 @@ decided yet.**
   public.
 - Raised in: #151, in an interactive session.
 - Likely home: the App section of `board/manual-settings.md`.
-
-## Planning
-
-**The planner plans a blueprint, not each issue. A session talks the design through with the owner
-and writes a draft blueprint, or the planner is given the design some other way. The planner and
-its reviewers then finish the blueprint once: they settle its open points, make its technical
-decisions, and fix what's unclear. The issues that build it point to the blueprint. An issue gets
-no plan comment.**
-- Why: planning each issue costs more than it saves the implementer, and planning a blueprint once
-  is spread over every issue that builds it. Most issues are either small and clear, or large and
-  already follow a blueprint. In the first two issues planned in a run, planning cost about half as
-  much as building and reviewing the issue. One issue followed a blueprint, and the other was
-  small. Joe: "I'm
-  doubtful that the costs of planning is be worth the saving that we'll get from an implementer if
-  we do planning every [issue]." And: "doing planning at the blueprint level, where multiple issues
-  are typically used to build out the blueprint, that seems like more likely a place we'll see a
-  return on that investment, because it's amortized over many runs." On the draft: "I don't think
-  that a planner would write the blueprint without anything, but I think that the planner could
-  take the details from the interactive session and then based on that write the blueprint." On
-  the plan comment: "the planning comment probably goes away because it would be done just with
-  the blueprint. And then the issue would reference the blueprint."
-- Not decided yet: whether the planner also writes the acceptance tests for the blueprint's
-  issues. Joe leaned toward the supervisor writing them just before each run, as the first entry
-  under "The supervisor" says. Also not decided: which of the rules the planning phase gave the
-  planner and the plan reviewer hold when they plan a blueprint. Those rules were in F-SEC-9 of
-  the functional spec until PR #412, with their reasons, such as that a choice counts as settled
-  only where the docs, the factory standards or the owner's decisions settle it, and that the
-  plan reviewer passes a plan unless it breaks something settled or holds a choice only the owner
-  can make.
-- Decided in: an interactive session on 2026-12-04, after the first runs with a planning phase, on
-  #390 and #400.
-- Likely home: `FR`, in a section for the plan command, below.
-
-**The owner starts the planner with a plan command, as the review command is started:
-`tools/run-sfe.sh --plan <owner/name> <PR number>`. The PR holds the draft blueprint, and changes
-only that one blueprint, so the planner knows which blueprint to finish. The planner finishes it
-on the PR's branch, the plan reviewer and the doc reviewer check it, and the command posts on the
-PR what the planner settled and its questions for the owner.**
-- Why: Joe: "right now we have like run SFE -- review. We probably have run SFE -- plan or
-  something like that." On one
-  blueprint per PR: "There would just have to be a rule that PR could not have more than one
-  blueprint change, because then the agent would need to know what blueprint to update". What the
-  planner and its reviewers do with the draft is Claude's proposal, which Joe agreed to: "Good with
-  that".
-- Decided in: an interactive session on 2026-12-04.
-- Likely home: `FR`, in a section of its own, like the review command's.
 
 ## The supervisor
 

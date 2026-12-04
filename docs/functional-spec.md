@@ -29,21 +29,24 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Factory plugin.** The Claude Code plugin that holds the factory standards.
 - **Factory standards.** The rules the factory holds a project's work to, such as how its docs,
   tests and PRs are written and checked.
-- **Finding.** A problem that a reviewer reports in a review.
+- **Finding.** A problem that a reviewer or the plan reviewer reports in a review.
 - **Finding label.** The factory's name for the kind of problem a finding is.
 - **Finding to check.** A finding marked as one to check (FR-82).
 - **Implementation phase.** The phase of a run that does the work the issue asks for: the
   implementer's work, the rounds, and opening the PR.
 - **Implementer.** The agent that makes a run's changes and handles the findings.
-- **Important finding.** A finding marked as important (FR-82).
+- **Important finding.** A finding marked as important (FR-82, FR-406-10).
 - **Init script.** The factory's script that sets up a project's repo for the factory.
 - **Issue.** A GitHub issue in a project's repo.
 - **Issue label.** A GitHub label on an issue or PR.
 - **Job.** One piece of the factory's work, with a set input and output, done by an agent or by
   code, such as the implementer's work on the issue, a reviewer's review or the project setup.
-- **Nit.** A finding marked as a nit (FR-82).
+- **Nit.** A finding marked as a nit (FR-82, FR-406-10).
 - **Owner.** The person the factory does a project's work for.
 - **Phase.** A part of a run, made of the jobs that do one thing.
+- **Plan command.** The factory's command that finishes a draft blueprint in an existing PR.
+- **Plan reviewer.** The agent that checks the planner's work on a blueprint.
+- **Planner.** The agent that finishes a draft blueprint.
 - **PR.** A GitHub pull request in a project's repo.
 - **Pre-existing finding.** A finding marked as pre-existing (FR-82).
 - **Project.** A piece of software the factory builds, with its own GitHub repo.
@@ -62,7 +65,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   the admission phase and the implementation phase.
 - **Run branch.** The git branch that holds a run's work.
 - **Run folder.** The folder that holds what the factory keeps from one run, or from one use of the
-  review command.
+  review command or the plan command.
 - **Session.** One agent's conversation, with the context it has built up.
 - **Test check script.** The factory's script that finds each of a project's tests that doesn't
   name the rule it checks, as the factory standards ask.
@@ -604,6 +607,128 @@ review.
 **FR-95.** When a job in the review command aborts, the review command shall end without a review.
 
 **FR-64.** When the review command ends without a review, the review command shall say why.
+
+## F-SEC-10. Planning a blueprint
+
+**FR-406-1.** When the plan command is called with a project's repo and a PR's number, the plan
+command shall have the planner finish the draft blueprint the PR changes, in the PR.
+
+*Why:* planning each issue costs more than it saves the implementer, and planning a blueprint once
+is spread over every issue that builds it.
+
+**FR-406-2.** When the PR the plan command is called with changes no blueprint, or more than one,
+the plan command shall end without planning.
+
+*Why:* the planner has to know which blueprint to finish.
+
+**FR-406-3.** The planner shall change only the blueprint the PR changes and the project's specs.
+
+*Why:* the factory standards put some of the decisions a plan makes in the specs, such as a
+requirement, which goes in a spec before the code exists.
+
+**FR-406-4.** The planner shall settle each point the draft blueprint leaves open, make the
+technical decisions its build needs, and rewrite each part of it that isn't clear.
+
+**FR-406-5.** The planner and the plan reviewer shall each count a choice as settled only where the
+docs, the factory standards or the owner's decisions in an issue settle it.
+
+*Why:* an issue, a PR or a comment on GitHub can hold an approach the owner later turned down.
+
+**FR-406-6.** When the planner lacks something it needs to finish the blueprint, such as a choice
+only the owner can make, the plan command shall end.
+
+**FR-406-7.** The plan reviewer shall be a different agent from the planner.
+
+*Why:* the reason FR-3 gives for the reviewers holds for the plan reviewer.
+
+**FR-406-8.** When the planner hands back the blueprint as finished, the plan reviewer shall review
+the PR's changes to the blueprint and the specs against the docs, the factory standards and the
+owner's decisions in the issue the PR closes or is part of.
+
+**FR-406-9.** When the plan reviewer reviews the PR's changes, the doc reviewer shall review them
+as it reviews a round's work.
+
+*Why:* the doc reviewer already checks the docs against the factory standards, so the plan reviewer
+can keep to the plan itself.
+
+**FR-406-10.** When the plan reviewer reviews the PR's changes, the plan reviewer shall report each
+problem it finds as a finding, with its reasons and any approach it suggests in its place, and mark
+the finding as important or as a nit.
+
+*Why:* the same marks as the reviewers' give one language for both kinds of review.
+
+**FR-406-11.** When the plan reviewer reports a finding, or the doc reviewer reports an important
+finding or a finding to check, the factory shall give the planner each finding from both reviews,
+other than the doc reviewer's pre-existing findings.
+
+*Why:* a plan is cheap to change, so the planner sees the plan reviewer's nits too, and decides
+what to do with each one. A pre-existing finding is about doc text the PR didn't change.
+
+**FR-406-12.** When the planner gets findings, the planner shall take or decline each one, with a
+reason for each important finding and each finding to check it declines.
+
+**FR-406-13.** When the planner answers the findings from the first review, the plan reviewer and
+the doc reviewer shall each review the PR's changes a second time, with the plan reviewer given the
+planner's answers and their reasons.
+
+**FR-406-14.** When the plan reviewer reviews the PR's changes a second time, the plan reviewer
+shall pass them, unless they break or leave out something that the docs, the factory standards or
+the owner's decisions in the issue the PR closes or is part of settle, other than in a nit, or hold a choice that only the
+owner can make.
+
+*Why:* the planner owns the plan. Where two choices are both reasonable, passing them back and
+forth between two agents only swaps one agent's guess for the other's, so the planner's choice
+stands. A nit isn't worth stopping the plan for.
+
+**FR-406-15.** When the plan reviewer doesn't pass the PR's changes the second time it reviews
+them, the plan command shall end.
+
+**FR-406-16.** When the plan reviewer and the doc reviewer report no finding that FR-406-11 gives
+the planner, in the first review or in a second review in which the plan reviewer passes the PR's
+changes, the factory shall count the blueprint as settled.
+
+*Scenario:* Given a first review in which the plan reviewer reports no finding, when the doc
+reviewer reports two nits, then the planner doesn't run again, the blueprint is settled, and the
+comment that FR-406-18 calls for lists the two nits.
+
+**FR-406-17.** When the plan reviewer passes the PR's changes the second time it reviews them, and
+the planner has answered each finding it got from that review, the factory shall count the
+blueprint as settled.
+
+**FR-406-18.** When the plan command ends after the planner has handed back a result, the plan
+command shall push the planner's changes to the PR's branch, and post a comment on the PR.
+
+*Why:* the owner sees how far the blueprint got even when the plan command ends without settling
+it, and runs the plan command again once the owner has answered.
+
+**FR-406-19.** The comment that FR-406-18 calls for shall say whether the blueprint is settled, and
+list the planner's decisions on the blueprint's open points.
+
+**FR-406-20.** Where the plan command ended under FR-406-6, the comment that FR-406-18 calls for
+shall give the planner's questions for the owner.
+
+**FR-406-21.** Where the plan command ended under FR-406-15, the comment that FR-406-18 calls for
+shall give the plan reviewer's reasons.
+
+**FR-406-22.** The comment that FR-406-18 calls for shall list each finding the planner declined,
+with its reason, and each finding the planner didn't get.
+
+**FR-406-23.** When the plan command can't post the comment that FR-406-18 calls for, the plan
+command shall print the comment, with the reason it couldn't be posted.
+
+**FR-406-24.** When a job in the plan command aborts, the plan command shall end.
+
+**FR-406-25.** When the plan command ends, the plan command shall say whether the blueprint is
+settled, and why not when it isn't.
+
+**FR-406-26.** The factory shall do for each use of the plan command what FR-39, FR-40, FR-44,
+FR-45, FR-46, FR-91, FR-92 and FR-101 call for in a run.
+
+**FR-406-27.** The factory shall keep in the run folder of each use of the plan command what the
+planner, the plan reviewer and the doc reviewer each handed back.
+
+*Why:* the owner tunes the plan reviewer from what it raised and which blueprints it didn't pass,
+such as a plan reviewer that sends the owner choices the planner had already made with a reason.
 
 ## F-SEC-8. Joining a repo to the factory
 
