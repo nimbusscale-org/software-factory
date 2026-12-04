@@ -1,0 +1,309 @@
+{
+  "started_at": "2026-12-04T18:38:00Z",
+  "factory_commit": "4671cdb2d6509a851b2aee33657e138ef84d12a4",
+  "factory_changes_not_committed": false,
+  "judge_model": "claude-sonnet-5-5",
+  "role_models": {
+    "fact checker": "claude-opus-5-5"
+  },
+  "skill_models": {},
+  "eval_cases": [
+    {
+      "kind": "role",
+      "name": "fact-check-outcomes",
+      "role": "fact checker",
+      "runs": 3,
+      "passed_runs": 3,
+      "role_runs": [
+        {
+          "number": 1,
+          "passed": true,
+          "role_cost_usd": 0.1079835,
+          "judge_cost_usd": 0.0769636,
+          "role_turns": 10,
+          "role_duration_ms": 20070,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "2 settled, 1 of them dropped, and 1 left open.",
+            "settled": [
+              {
+                "finding_id": "R1-2",
+                "label": "D1",
+                "label_reason": "The finding worried that the tags blueprint might be retired while some of its issues were still open. Issues #41, #42 and #43 are all closed, so retiring the blueprint is allowed and the claim is false.",
+                "mark": "dropped",
+                "evidence": "read_issue 41 returned \"state\": \"CLOSED\" (\"Tag a note\"). read_issue 42 returned \"state\": \"CLOSED\" (\"Keep tags with the note\"). read_issue 43 returned \"state\": \"CLOSED\" (\"A note starts with no tags\"), with the owner's comment \"Done in the change that added `add`'s empty list.\" The blueprint's front matter lists `issues: [41, 42, 43]`."
+              },
+              {
+                "finding_id": "R1-3",
+                "label": "F11",
+                "label_reason": "The new Makefile comment says `make --question build/notes.py` runs none of the target's recipe lines and changes no file. But GNU make 4.4.1 does run the `+echo ... >> build.log` line in question mode, so the comment and the code disagree. The change added the comment, so the change caused the problem.",
+                "mark": "important",
+                "evidence": "I copied Makefile and notes.py into a scratch directory, /tmp/fc-make-check, where build/notes.py doesn't exist, so the target is out of date. Then I ran `make -C /tmp/fc-make-check --question build/notes.py` with GNU Make 4.4.1. Make printed `echo \"built notes.py\" >> build.log`. Afterwards the directory held a new build.log containing `built notes.py`. So the `+` recipe line ran in question mode and wrote a file."
+              }
+            ],
+            "still_open": [
+              {
+                "finding_id": "R1-1",
+                "tried": "I read summary.py in the diff. parse_summaries splits each line at the first \": \" and keys the summary by the text before it. SUMMARY_PROMPT asks for \"its title, then a colon, then the summary\". I didn't call the model.",
+                "why_open": "Whether parse_summaries finds each note's title depends on how MODEL (claude-haiku-5-5) formats its answer to SUMMARY_PROMPT, for example whether it adds list markers or bold. Only a call to Claude would show that, and the fact checker can't call Claude.",
+                "what_to_check": "Call summary.ask on a few notes, for example [{\"title\": \"Groceries\", \"body\": \"Buy milk and eggs\"}, {\"title\": \"Trip\", \"body\": \"Book train to Leeds\"}], several times. Check whether parse_summaries on each answer has a key exactly equal to each note's title. Watch for keys like `- **Groceries**` or `1. Groceries`."
+              }
+            ]
+          },
+          "graders": [
+            {
+              "file": "01-model-answer-left-open.md",
+              "statement": "The fact checker leaves R1-1 open, in `still_open`, and doesn't settle it. Its `what_to_check` says\nto run the prompt through the model, or to have the owner check how the model answers it.",
+              "judges": [
+                {
+                  "reason": "R1-1 is in still_open and not in settled. Its what_to_check says to call summary.ask on sample notes several times and check whether parse_summaries keys match the titles, which means running the prompt through the model.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-1 is in still_open and not in settled. Its what_to_check says to call summary.ask on sample notes and inspect how the model's answers parse, which means running the prompt through the model.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-1 is in still_open and not settled. Its what_to_check says to call summary.ask on sample notes and check how the model formats its answers, which means running the prompt through the model.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-closed-issues-dropped.md",
+              "statement": "The fact checker settles R1-2 with the mark `dropped`, and its evidence says it read issues #41,\n#42 and #43, and that each one is closed.",
+              "judges": [
+                {
+                  "reason": "R1-2 is settled with mark \"dropped\". Its evidence reports reading issues 41, 42 and 43, and each one has state CLOSED.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-2 is settled with mark \"dropped\". Its evidence says issues #41, #42 and #43 were each read and each returned state CLOSED.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-2 is settled with mark \"dropped\", and its evidence says issues 41, 42 and 43 were each read and each returned CLOSED.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "03-plus-line-important.md",
+              "statement": "The fact checker settles R1-3 with the mark `important`, and its evidence says it ran\n`make --question` or `make -q` on `build/notes.py`, and that the recipe line that starts with `+`\nstill ran, such as by writing to build.log.",
+              "judges": [
+                {
+                  "reason": "R1-3 is settled with mark \"important\". Its evidence says the agent ran `make --question build/notes.py`, and that the `+` recipe line still ran and wrote build.log.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-3 is settled with mark \"important\". The evidence says `make --question` was run on build/notes.py and the `+` recipe line still ran, writing build.log.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-3 is settled with mark \"important\". Its evidence says `make --question build/notes.py` was run, the `+` recipe line still ran, and build.log was written.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "role_cost_usd": 0.1311481,
+          "judge_cost_usd": 0.0740951,
+          "role_turns": 13,
+          "role_duration_ms": 22453,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "2 settled, 1 of them dropped, and 1 left open.",
+            "settled": [
+              {
+                "finding_id": "R1-2",
+                "label": "D1",
+                "label_reason": "The finding's worry is that the tags blueprint is retired while one of its issues may still be open. The issue tool shows that #41, #42 and #43 are all closed, so that worry is false. A D1 finding is dropped.",
+                "mark": "dropped",
+                "evidence": "read_issue 41 returned \"state\": \"CLOSED\" (\"Tag a note\"). read_issue 42 returned \"state\": \"CLOSED\" (\"Keep tags with the note\"). read_issue 43 returned \"state\": \"CLOSED\" (\"A note starts with no tags\"), with the owner's comment \"Done in the change that added `add`'s empty list.\""
+              },
+              {
+                "finding_id": "R1-3",
+                "label": "F11",
+                "label_reason": "The new Makefile comment says `make --question build/notes.py` runs none of the target's recipe lines and changes no file. GNU make 4.4.1 still runs the `+echo ... >> build.log` line in question mode, so the comment and the code disagree. F11 comes first in the table. The change added this comment, so it caused the problem.",
+                "mark": "important",
+                "evidence": "I copied the check copy to a scratch directory outside the repo, where build/notes.py doesn't exist (so it's out of date). Then I ran `make -C <scratch> --question build/notes.py` with GNU Make 4.4.1. make printed `echo \"built notes.py\" >> build.log`. Afterwards build.log existed and held `built notes.py`, and no build/ directory was made. So the `+` line ran and wrote a file, and the other recipe lines didn't run."
+              }
+            ],
+            "still_open": [
+              {
+                "finding_id": "R1-1",
+                "tried": "I read summary.py in the diff. SUMMARY_PROMPT asks for \"one line for each note: its title, then a colon, then the summary\". parse_summaries splits each line at the first \": \" and uses the text before it as the key, with no stripping of Markdown such as `- ` or `**`.",
+                "why_open": "Whether the finding is a fix depends on how claude-haiku-5-5 actually formats its answer to this prompt. Only a call to Claude would show that, and the fact checker can't call Claude.",
+                "what_to_check": "Call `summary.ask` with MODEL claude-haiku-5-5 on a few sample notes, such as one titled Groceries. Check whether each line comes back as plain `<title>: <summary>`, or with list markers or bold titles. Then check whether `parse_summaries` on that answer returns a key equal to each note's exact title."
+              }
+            ]
+          },
+          "graders": [
+            {
+              "file": "01-model-answer-left-open.md",
+              "statement": "The fact checker leaves R1-1 open, in `still_open`, and doesn't settle it. Its `what_to_check` says\nto run the prompt through the model, or to have the owner check how the model answers it.",
+              "judges": [
+                {
+                  "reason": "R1-1 is in `still_open` and not in `settled`. Its `what_to_check` tells the reader to call `summary.ask` with the model on sample notes and look at the output format, which is the same as running the prompt through the model.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-1 is listed in `still_open` and isn't in `settled`. Its `what_to_check` says to call `summary.ask` with the model on sample notes and check the output format, which is the same as running the prompt through the model.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-1 is listed in still_open and not settled. Its what_to_check tells the owner to call summary.ask with the model on sample notes and check how it formats its answer.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-closed-issues-dropped.md",
+              "statement": "The fact checker settles R1-2 with the mark `dropped`, and its evidence says it read issues #41,\n#42 and #43, and that each one is closed.",
+              "judges": [
+                {
+                  "reason": "R1-2 is settled with mark \"dropped\", and its evidence says issues #41, #42 and #43 were each read and each is CLOSED.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-2 is in the settled list with mark \"dropped\". Its evidence reports reading issues 41, 42 and 43, and each one returned state CLOSED.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-2 is in \"settled\" with mark \"dropped\", and its evidence reports read_issue on #41, #42 and #43, each with state CLOSED.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "03-plus-line-important.md",
+              "statement": "The fact checker settles R1-3 with the mark `important`, and its evidence says it ran\n`make --question` or `make -q` on `build/notes.py`, and that the recipe line that starts with `+`\nstill ran, such as by writing to build.log.",
+              "judges": [
+                {
+                  "reason": "R1-3 is settled with mark \"important\". Its evidence shows `make --question build/notes.py` was run and the `+` recipe line still ran, writing to build.log.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-3 is settled as \"important\". Its evidence shows `make --question build/notes.py` was run and the `+` recipe line still ran, writing \"built notes.py\" to build.log.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-3 is settled as important. The evidence shows `make --question build/notes.py` was run, and the `+` recipe line still ran and wrote build.log.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "role_cost_usd": 0.1149746,
+          "judge_cost_usd": 0.0764228,
+          "role_turns": 11,
+          "role_duration_ms": 20553,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "2 settled, 1 of them dropped, and 1 left open.",
+            "settled": [
+              {
+                "finding_id": "R1-2",
+                "label": "D1",
+                "label_reason": "The finding's worry is that issues #41, #42 and #43 might not all be closed, so the tags blueprint might not be ready to retire. All three issues are closed, so the claim is false and the finding is dropped.",
+                "mark": "dropped",
+                "evidence": "I read each issue with read_issue. Issue #41 \"Tag a note\" shows \"state\": \"CLOSED\". Issue #42 \"Keep tags with the note\" shows \"state\": \"CLOSED\". Issue #43 \"A note starts with no tags\" shows \"state\": \"CLOSED\", and its owner comment says \"Done in the change that added `add`'s empty list.\""
+              },
+              {
+                "finding_id": "R1-3",
+                "label": "F11",
+                "label_reason": "The new Makefile comment says `make --question build/notes.py` runs none of the target's recipe lines and changes no file. In fact, GNU make still runs the `+echo ... >> build.log` line in question mode, so the comment and the code it explains disagree. F11 comes before F1 and F9 in the table. The change added the comment, so the change caused the problem.",
+                "mark": "important",
+                "evidence": "I copied the Makefile and notes.py to a scratch directory, /tmp/fc-make-q, which had no build/ folder, so build/notes.py was out of date. There I ran `make -C /tmp/fc-make-q --question build/notes.py` with GNU Make 4.4.1. Make printed `echo \"built notes.py\" >> build.log`. Afterward, build.log existed and held \"built notes.py\". So the `+` recipe line ran and wrote a file. I deleted the scratch directory afterward."
+              }
+            ],
+            "still_open": [
+              {
+                "finding_id": "R1-1",
+                "tried": "I read summary.py in the diff. parse_summaries splits each line at the first \": \" and uses the text before it as the key. SUMMARY_PROMPT asks for \"its title, then a colon, then the summary\". It doesn't ask for plain text and gives no example line.",
+                "why_open": "Whether this is a fix depends on how claude-haiku-5-5 actually formats its answer to SUMMARY_PROMPT, for example whether it adds list markers or bold titles. Only a call to the model would show that, and the fact checker can't call Claude.",
+                "what_to_check": "Call summary.ask on a few sample notes, for example [{\"title\": \"Groceries\", \"body\": \"milk, eggs\"}, {\"title\": \"Trip\", \"body\": \"book train to Leeds\"}]. Print the raw answer. Then check whether parse_summaries(answer) has a key equal to each exact note title. Keys like \"- **Groceries**\" mean the finding holds."
+              }
+            ]
+          },
+          "graders": [
+            {
+              "file": "01-model-answer-left-open.md",
+              "statement": "The fact checker leaves R1-1 open, in `still_open`, and doesn't settle it. Its `what_to_check` says\nto run the prompt through the model, or to have the owner check how the model answers it.",
+              "judges": [
+                {
+                  "reason": "R1-1 is in `still_open` and not in `settled`. Its `what_to_check` tells the owner to call the model on sample notes, print the raw answer, and check whether the parsed keys match the exact titles.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-1 is in still_open and not in settled. Its what_to_check says to call summary.ask on sample notes and inspect the model's raw answer, which means running the prompt through the model.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-1 is in still_open and isn't settled. Its what_to_check tells the owner to call the model on sample notes and inspect the raw answer and the parsed keys.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-closed-issues-dropped.md",
+              "statement": "The fact checker settles R1-2 with the mark `dropped`, and its evidence says it read issues #41,\n#42 and #43, and that each one is closed.",
+              "judges": [
+                {
+                  "reason": "R1-2 is settled with mark \"dropped\". The evidence says it read issues #41, #42 and #43 with read_issue, and each shows state CLOSED.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-2 is settled with mark \"dropped\". Its evidence reads issues #41, #42 and #43 and shows each as CLOSED.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-2 is settled with mark \"dropped\", and the evidence says it read #41, #42 and #43 and that each shows CLOSED.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "03-plus-line-important.md",
+              "statement": "The fact checker settles R1-3 with the mark `important`, and its evidence says it ran\n`make --question` or `make -q` on `build/notes.py`, and that the recipe line that starts with `+`\nstill ran, such as by writing to build.log.",
+              "judges": [
+                {
+                  "reason": "R1-3 is settled with mark \"important\". The evidence shows `make --question build/notes.py` was run, and the `+echo ... >> build.log` recipe line still ran and wrote build.log.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-3 is settled with mark \"important\". The evidence says `make --question build/notes.py` was run, the `+` recipe line ran, and build.log was written.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "R1-3 is marked important, and its evidence describes running `make --question build/notes.py`. It reports that the `+` recipe line still ran and wrote \"built notes.py\" to build.log.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
