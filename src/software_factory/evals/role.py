@@ -55,8 +55,8 @@ class RoleRun:
 async def run_role(
     role: RoleRuns, review_context: ReviewContext, agent_list: Path
 ) -> RoleRun:
-    """Runs the eval case's role on the review diff, in a copy of its own, as a run
-    runs it.
+    """Runs the eval case's role, a reviewer or the fact checker, on the review diff,
+    in a copy of its own, as a run runs it.
 
     `agent_list` is the list of roles the review context's runner keeps.
     """
@@ -81,13 +81,17 @@ async def run_role(
             )
     except ROLE_JOB_ERRORS as role_error:
         error = str(role_error)
-    entry = last_entry(agent_list)
     if role.reviewer is not None and (review := ended.get(role.reviewer.name)):
         handed_back = review.result
-    result: JsonValue = None
-    if handed_back is not None:
-        result = handed_back.model_dump(mode="json")
-    elif entry is not None:
+    result = None if handed_back is None else handed_back.model_dump(mode="json")
+    return ended_run(result, error, agent_list)
+
+
+def ended_run(result: JsonValue, error: str | None, agent_list: Path) -> RoleRun:
+    """The role run, from the result the workflow got from the role, or None when it
+    got none, and why the role's job aborted, or None when it didn't."""
+    entry = last_entry(agent_list)
+    if result is None and entry is not None:
         # The result of a role whose result aborts its job, such as one that stopped.
         result = entry.result
     return RoleRun(
