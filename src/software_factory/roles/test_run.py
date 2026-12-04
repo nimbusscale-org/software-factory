@@ -196,6 +196,7 @@ def test_lists_a_role_whose_job_aborts(tmp_path: Path) -> None:
     # FR-46.
     assert at_turn_cap.ended == "error_max_turns"
     assert at_turn_cap.session_id is not None
+    assert at_turn_cap.replies == 2
     assert (no_result.ended, no_result.session_id) == ("no_result", None)
 
 

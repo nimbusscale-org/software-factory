@@ -51,7 +51,12 @@ class AgentListEntry(BaseModel):
     # its result.
     ended: str
     error: str | None
+    # Claude Code's `num_turns`, which isn't what the turn cap counts. A start can take
+    # more of them than its cap and still end with its result.
     turns: int | None
+    # The replies the role's model made in this start or resume, outside any subagent,
+    # which are what its turn cap counts. None in a line written without it.
+    replies: int | None = None
     # Claude Code gives a resumed session's cost and tokens as the session's totals so
     # far, not the resume's own, so each line's `cost_usd` and `models` include the
     # lines before it for the same session.
