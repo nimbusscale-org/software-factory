@@ -8,8 +8,8 @@ issue holds, where an issue holds the owner's decisions, how an issue that follo
 recorded, what a parent issue is, how big an issue can be and how to split one, how an issue's
 title is written, how issues are linked, which issue type and labels an issue has, what the
 board's statuses mean, who moves an issue's status, how an issue is updated and closed, how a branch
-is named, how an issue's acceptance tests are pushed, and how a PR's title and description are
-written.
+is named and who deletes one, how an issue's acceptance tests are pushed, and how a PR's title and
+description are written.
 
 ## A task issue
 
@@ -103,8 +103,8 @@ owner is in the session, so the agent can ask about anything the issue doesn't s
 When the owner decides something about an issue's work in a session, the agent adds the decision to
 that issue's body, in the same session. It goes under a `## The owner's decisions` heading, after
 the sections the issue's kind lists. Any kind of issue can have the section. When another issue's
-work carries the decision out, the decision goes in that issue's body too. An issue with the
-`factory` label in Ready is changed only as "Updating an issue" says.
+work carries the decision out, the decision goes in that issue's body too. An issue with a run
+going is changed only as "Updating an issue" says.
 
 Each entry quotes the owner's words. When the owner gave a reason, the entry quotes the reason too,
 in the owner's words.
@@ -249,18 +249,22 @@ It moves only from Backlog or Ready, so it never overrides a status the owner se
 
 ## Updating an issue
 
-An issue with the `factory` label counts as started once it's in Ready, since a run can take it at
-any time. From then on, change it only by moving its status on the board and by posting comments.
-Never edit its title or body. Anything that comes up while the work goes on, such as why a run
-stopped, goes in a comment.
-
-If such an issue has to change, stop the work on it and start over. Move the issue back to
-Backlog, stop any run on it, edit it, and move it back to Ready.
+While a run on an issue is going, change the issue only by moving its status on the board and by
+posting comments. Don't edit its title or body. Anything that comes up while the run goes, such as
+why it stopped, goes in a comment. If the issue has to change, stop the run, edit the issue, and
+start a new run.
 
 *Why:* a run reads the issue when it starts, and nothing can tell it about a change after that.
 
-Any other issue can be edited at any time. In a person's session, the agent edits it when the
-owner asks, and adds the owner's decisions to it as "The owner's decisions" says.
+The issue's run supervisor may edit the issue while its run goes. A run supervisor is the agent
+that starts one issue's run and sees it through to merge. The issue orchestrator, a session the
+owner gives a list of issues, starts one for each issue on the list.
+
+*Why:* the run supervisor watches the run as it goes, as a person in a session would, so whether an
+edit is worth making is its call.
+
+An issue with no run going can be edited at any time. In a person's session, the agent edits it
+when the owner asks, and adds the owner's decisions to it as "The owner's decisions" says.
 
 ## Closing an issue without a PR
 
@@ -286,25 +290,39 @@ names its own branches.
 
 *Why:* the name shows which issue a branch or a worktree is for, in a list of them.
 
+## Deleting a branch on GitHub
+
+An agent never deletes a branch on GitHub, such as a run branch or an acceptance branch, even one
+that's no longer needed.
+
+*Why:* GitHub holds the only copy of work that isn't merged yet. Everyone makes mistakes, agents
+included, and a branch deleted there by mistake can't be got back.
+
 ## An issue's acceptance tests
 
 An issue's acceptance tests, when it has any, are on a branch named `acceptance/issue-<number>`,
 such as `acceptance/issue-123`. A run on the issue finds them there. `tests.md` says how they're
 written.
 
-In the planning session, once the owner agrees on the issue and its tests:
+The issue's run supervisor writes them just before it starts the issue's run, and doesn't wait for
+the owner to agree on them. The owner sees them in the run's PR, since the run copies them in. When
+the branch already has tests, such as ones written in a session with the owner, the run supervisor
+keeps each one as it is, and adds tests only for what they don't cover.
 
-1. Start the branch from the latest default branch.
+*Why:* tests written just before the run leave room to change the issues during the build, such as
+splitting one into smaller issues. Waiting for the owner to agree on them would hold up every run.
+
+To write them:
+
+1. Start the branch from the latest default branch, or add to the branch if it's there.
 2. Add the test files, and see each one fail, as `tests.md` says.
 3. Commit them, and push the branch. Don't open a PR for it.
 
 To fix a test before a run starts, push another commit to the branch. A run that has already taken
 the tests doesn't see the fix, so it needs a new run.
 
-After the issue's PR merges, delete the branch.
-
 *Why:* a run copies in each file the branch adds, and nothing else, so the branch holds only the
-tests. A second run on the issue needs the branch, so it stays until the PR merges.
+tests.
 The name is like a run branch's, such as `factory/issue-123-20261129-140000`: what the branch is
 for, then the issue. It has no time, since an issue has one acceptance branch.
 

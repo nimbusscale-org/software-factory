@@ -1580,13 +1580,13 @@ decided yet.**
 - Raised in: #151, in an interactive session.
 - Likely home: the App section of `board/manual-settings.md`.
 
-## The supervisor
+## The issue orchestrator
 
-**No poller starts runs. A session the owner starts, the supervisor, takes a list of issues and
-sees each one through to merge. The list is one issue, several issues, or a parent issue's
-sub-issues. For each issue, the supervisor writes the acceptance tests just before the issue's run,
-starts the run, settles the findings to check on the run's PR, and merges the PR. It splits or
-reruns an issue whose run fails or ends without a PR.**
+**No poller starts runs. The issue orchestrator, a session the owner starts and gives a list of
+issues, sees each one through to merge. The list is one issue, several issues, or a parent issue's
+sub-issues. For each issue, it starts a run supervisor, an agent in the factory plugin. The run
+supervisor writes the issue's acceptance tests just before the run, starts the run, settles the
+run's PR and merges it, and hands back a short summary.**
 - Why: a poller assumes a backlog of issues waiting to run, and the owner doesn't have one. Issues
   are written and talked through a few at a time, and the owner hands them to a session to run.
   Joe: "that approach is based on an assumption that we'd have a whole bunch of items ready for the
@@ -1596,89 +1596,69 @@ reruns an issue whose run fails or ends without a PR.**
   session working through a parent issue's sub-issues has built large pieces of the factory well.
   Joe: "I definitely think the integrator pattern is one that I'd want to keep and support." A
   session running one issue does the same job with less in it, so it's one pattern. Joe: "It's one
-  pattern. We can just call it the supervisor." Tests written just before the run leave room to
-  change the issues, such as splitting one into smaller issues during the build. Joe: "if we had
-  decided ahead of time that it was going to be a certain number of acceptance tests, a certain
-  number of issues, and we wrote those acceptance tests ahead of time and created it ahead of time,
-  then it would remove the flexibility". And: "the supervisor / integrator can be the one that's
-  responsible for writing the acceptance tests, which I think makes sense and probably a better
-  reflection of how the factory will be used".
+  pattern." Tests written just before the run leave room to change the issues, such as splitting
+  one into smaller issues during the build. Joe: "if we had decided ahead of time that it was going
+  to be a certain number of acceptance tests, a certain number of issues, and we wrote those
+  acceptance tests ahead of time and created it ahead of time, then it would remove the
+  flexibility". A run supervisor for each issue keeps the issue orchestrator's context small, since
+  one issue's work fills a context fast. Joe: "maybe when we do the supervisor, we tell it for each
+  sub-issue, start a subagent. That subagent is responsible for that one particular child issue.
+  That includes sending it through the factory." On the names: "I think it should be run
+  supervisor. It's responsible for a single run." And: "So the issue orchestrator starts one or
+  more run supervisors. And the reason why I'm good with the issue orchestrator here is calling
+  issues because it is tied to the issue. It may run several run supervisors to get one of the
+  issues completed."
 - Replaces: the poller as the way runs start, decided in #10 as the direction and never built.
-- Decided in: an interactive session on 2026-12-04.
-- Likely home: `FR`, next to FR-1, for how runs start; a doc a supervisor session follows for the
-  rest.
+- Decided in: #409.
+- Carried out in: the issue orchestrator's instructions and the run supervisor's agent file, in
+  the factory plugin. The rest of the decisions in #409 about how they work are there too.
+- Likely home: `FR`, next to FR-1, for how runs start.
 
-**Which of the entries under "The poller" still hold now that no poller starts runs isn't decided
-yet.**
-- Why it matters: each was written for the poller. Some may move to the supervisor, such as
-  checking an issue against the factory's rules for issues before a run. Some need another home,
-  such as deleting a closed issue's run branches (FR-88).
-- Raised in: an interactive session on 2026-12-04.
-- Likely home: each entry's own.
+**When the factory refuses a run, it gives whoever started the run every reason at once. A refused
+run doesn't move its issue to Needs attention or post a comment on it.**
+- Why: runs start only from the run command, which a person or a run supervisor watches, so the
+  reasons reach whoever started the run. Joe: "now we're going to say that all runs happen through
+  this run SFE script. So it can just provide an error message back of what's wrong and still leave
+  things in ready. I think that's fine. even preferable." And: "Ideally, it provides us all the
+  reasons at once as opposed to providing us the first reason and then we run it again and it
+  provides us a second reason and so on."
+- Decided in: #409.
+- Likely home: `FR`, in F-SEC-2, replacing FR-123, FR-124 and FR-125. Built in #428.
 
-## The poller
+**Before a run starts, the factory checks the issue against the factory's rules for issues, and
+refuses the run when the issue breaks one. For example, the issue is a parent, or it isn't a task
+or a bug, or a task issue is missing one of its sections.**
+- Why: Joe: "Anything that can be done deterministically by the run SFE script should be done
+  deterministically."
+- Decided in: #138, from the proposal in #8, for the poller. Moved to the run's start checks in
+  #409.
+- Likely home: `FR`, in F-SEC-2. Built in #428.
 
-**The poller only ever reads or changes issues that have the `factory` label.**
-- Why: Joe: "the poller should only ever interact with issues that have the factory tag." So it
-  doesn't move the parent of a child the owner moved by hand, unless that parent has the label.
-- Decided in: #136.
-- Likely home: `FR`.
-
-**The poller deletes a closed issue's run branches, as FR-88 asks. The SFE doesn't.**
-- Why: the branches are deleted when no run is going, and the SFE exists only while a run goes.
-  Nothing meets FR-88 yet.
-- Decided in: #10.
-- Likely home: a `TR` or `TD` that says how FR-88 is met.
-
-**Before the poller starts a run, it checks the issue against the factory's rules for issues. If
-the issue breaks one, the poller doesn't start the run. It posts a comment on the issue that says
-which rule the issue breaks. For example, the issue is a parent, which is always interactive, even
-when it still has the `factory` label. Or the issue isn't a task or a bug. Or a task issue is
-missing one of its sections.**
-- Why: this check is why `plugin/skills/standards/github.md` leaves the `factory` label on an
-  issue that gets a sub-issue. Taking the label off could drop the owner's choice with nothing to
-  show it. The comment fits FR-124, which posts the reason on the issue for a refused run.
-- Decided in: #138, from the proposal in #8.
-- Likely home: `FR`, in F-SEC-2.
-
-**What the board shows for a run the poller refuses because the issue isn't in Ready isn't decided
-yet.**
-- Why it matters: a refused issue left in Ready would be picked up again at the next check. A
-  refused run moves its issue to Needs attention (FR-123), unless a setting the run was started
-  with isn't valid. The proposal in #8: moving every refusal to Needs attention would wipe out a
-  real status. For example, an issue in In review started again by mistake would lose In review.
-  So a refusal because the issue isn't in Ready likely leaves its status alone.
-- Raised in: #8, which left it to #10.
-- Likely home: `FR`, in F-SEC-2.
-
-**An issue blocked by another issue waits in Ready. That isn't a refusal, so it doesn't go to
-Needs attention.**
-- Why: Joe: "if an issue has a blocker on another issue, that's not refusing it, right? That's
-  just waiting to do it until it comes."
-- Decided in: #331.
-- Likely home: `FR`, once the poller starts runs.
+**The factory adds the `factory` label to each issue a run takes. The label marks the issues that
+have gone through the factory. No agent or person adds it.**
+- Why: Joe: "I think that it is a good way for me to tell what issues are in the factory. [...]
+  So that way I can see what's gone through the factory and what hasn't. It just gives me good
+  situational awareness."
+- Decided in: #409.
+- Likely home: `FR`, in F-SEC-4. Built in #429.
 
 **A run's run folder records how the run ended: refused, ended without a PR, or opened its PR,
-with the reason, and whether its comment and its status change reached GitHub.**
-- Why: once the poller starts runs, no one reads what a run prints when it ends. Joe: "I think that
-  we should have a log that when the poller [...] it would log how, you know, for each issue,
+with the reason, and whether the changes its end made on GitHub got through.**
+- Why: a run supervisor reads the record to learn what happened to its run. Joe, first: "I think
+  that we should have a log that when the poller [...] it would log how, you know, for each issue,
   whether it met the contract or didn't, and if it didn't, why, and if it could post the comment to
-  GitHub." Claude proposed the run folder, so the record works for runs started by hand too. Joe:
-  "Yeah, so R1-4, your recommendations make sense to me. So let's do those."
-- Decided in: #331, while settling the findings to check on its PR. It waits for the poller.
-- Likely home: `FR`, in F-SEC-6.
+  GitHub." Then, with no poller: "Yes, the run folder still stands."
+- Decided in: #331, and kept in #409.
+- Likely home: `FR`, in F-SEC-6. Built in #429.
 
-**How a run that's already going gets stopped, once the poller starts runs, isn't decided yet.**
-- Why it matters: when an issue in Ready has to change, the owner moves it back to Backlog, stops
-  any run on it, edits it, and moves it back to Ready ("Updating an issue" in
-  `plugin/skills/standards/github.md`). Today a run is stopped by stopping the command that
-  started it. A run the poller started has no such command. One idea is to stop a run whose issue
-  leaves In development.
-- Raised in: #10, after #138 settled that an issue in Ready can't be edited.
-- Likely home: `FR`.
-
-**`plugin/skills/standards/github.md` gets a part on how an agent in a person's session helps when
-a run breaks, or leaves an issue in a strange state. It's written once the poller is settled.**
-- Why: it matters once the poller starts runs, since that's when issues start getting stuck.
-- Decided in: #64, which left this part to #10.
-- Likely home: `plugin/skills/standards/github.md`.
+**A GitHub Actions workflow deletes a closed issue's run branches and its acceptance branch, as
+FR-88 asks. No agent deletes a branch on GitHub.**
+- Why: Joe: "everyone makes mistakes, and that includes you. And I just want to minimize the
+  chances that there's some mistake happened that deletes a branch on GitHub. And GitHub's where,
+  you know, that's the backups". A workflow that runs when an issue closes covers more cases than
+  deleting the branches when a PR merges. Joe: "So we could have the delete there, but I guess it
+  doesn't cover corner cases where that doesn't happen. So maybe something like a get action could
+  be a better approach, more comprehensive."
+- Decided in: #409.
+- Likely home: a `TD` that says how FR-88 is met. Built in #430. That no agent deletes a branch is
+  in `plugin/skills/standards/github.md`.
