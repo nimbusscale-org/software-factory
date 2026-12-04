@@ -297,6 +297,13 @@ acceptance test files on the issue's acceptance branch.
 **FR-150.** When a plan is settled in the planning phase, or the plan reviewer doesn't pass it the
 second time it reviews it, the factory shall post the plan comment on the issue.
 
+**FR-390-1.** When GitHub refuses the planner's acceptance test files because the issue's acceptance
+branch changed during the run, the factory shall end the run without posting the plan comment.
+
+*Why:* a settled plan comment makes the next run skip planning and build to the plan, whose test
+files the branch wouldn't have. The change to the branch stays, since only its owner can say what
+should happen to it.
+
 **FR-151.** The plan comment shall hold the plan, its plan state, and each concern from the plan
 reviewer and each finding from the doc reviewer that the planner declined, with the planner's
 reason.

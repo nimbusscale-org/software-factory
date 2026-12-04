@@ -33,6 +33,8 @@ class CheckedTestFiles:
     # The text of each file that failed no part of the check before it ran, by its
     # path from the repo's root.
     texts: dict[str, str]
+    # Each file in `texts` whose owner can run it.
+    executable: frozenset[str]
     failures: list[FailedTestFile]
 
 
@@ -75,10 +77,11 @@ async def check_test_files(copy: PlannerCopy, files: Sequence[str]) -> CheckedTe
                 texts[file] = text
         if found is not None:
             failures.append(FailedTestFile(file, found))
+    executable = {file for file in texts if await owner_can_run(copy, file)}
     if texts:
         passing = await passing_on_default_branch(copy, list(texts))
         failures.extend(FailedTestFile(file, PASSES) for file in passing)
-    return CheckedTestFiles(texts, failures)
+    return CheckedTestFiles(texts, frozenset(executable), failures)
 
 
 def place_problem(
@@ -143,6 +146,17 @@ async def read_file(copy: PlannerCopy, file: str) -> str | None:
         return content.decode()
     except UnicodeDecodeError:
         return None
+
+
+async def owner_can_run(copy: PlannerCopy, file: str) -> bool:
+    """Whether the file's owner can run it, the one mode bit git keeps.
+
+    Read as the planner's user, for the reason `read_file` is.
+    """
+    mode = await run_as(
+        copy.user, "stat", "--dereference", "--format=%a", "--", str(copy.path / file)
+    )
+    return bool(int(mode.decode(), 8) & 0o100)
 
 
 async def passing_on_default_branch(
