@@ -24,5 +24,16 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "software-factory-operations@software-factory": true
+  },
+  "extraKnownMarketplaces": {
+    "software-factory": {
+      "source": {
+        "source": "github",
+        "repo": "nimbusscale-org/software-factory"
+      }
+    }
   }
 }
