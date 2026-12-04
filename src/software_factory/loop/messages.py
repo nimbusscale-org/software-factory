@@ -95,6 +95,8 @@ class EarlierOutcomes:
     declined_ids: Collection[str]
     # The ones the fact checker made dropped candidates.
     dropped_ids: Collection[str]
+    # The role the findings were given to, which the marks name.
+    author: str = "implementer"
 
 
 def reviewer_message(
@@ -195,11 +197,11 @@ def earlier_mark(finding_id: str, outcomes: EarlierOutcomes) -> str:
     if finding_id in outcomes.dropped_ids:
         return ", dropped by the fact checker"
     if finding_id in outcomes.declined_ids:
-        # The implementer's reason stays out (TR-10).
-        return ", declined by the implementer"
+        # The author's reason stays out (TR-10, TR-58).
+        return f", declined by the {outcomes.author}"
     if finding_id not in outcomes.given_ids:
         # Meets TR-20.
-        return ", not given to the implementer"
+        return f", not given to the {outcomes.author}"
     return ""
 
 

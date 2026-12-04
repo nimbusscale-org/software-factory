@@ -1,17 +1,21 @@
 """The planning phase: the planner writes a plan, the plan reviewer reviews it up to
-twice, and the planner answers each review that raises concerns."""
+twice, with the doc reviewer reviewing its edits to the specs next to each review,
+and the planner answers each review that raises concerns or gives it findings."""
 
+import asyncio
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from software_factory.loop.plan_comment import DeclinedPoint
+from software_factory.loop.plan_doc_review import PlanDocReviewer
 from software_factory.loop.plan_messages import (
+    ReviewPoints,
     check_abort_reason,
     check_failures_message,
-    concerns_message,
     first_review_message,
     numbered,
     planner_message,
+    review_points_message,
     second_review_message,
 )
 from software_factory.loop.plan_review_copy import (
@@ -25,14 +29,13 @@ from software_factory.roles.planner import planner
 from software_factory.roles.run import RoleFailedError
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Coroutine
     from pathlib import Path
 
     from software_factory.config import Settings
     from software_factory.git.working_copy import Remote
     from software_factory.github.issue import Issue
     from software_factory.loop.acceptance import AcceptanceTests
-    from software_factory.loop.plan_messages import NumberedConcern
     from software_factory.loop.planner_copy import PlannerCopy
     from software_factory.role_users import RoleUsers
     from software_factory.roles.definition import RoleDefinition
@@ -128,28 +131,38 @@ async def plan_issue(context: PlanningContext) -> PlanningOutcome:
             context.remote, context.acceptance, users.plan_reviewer
         ) as review_path:
             reviewer = PlanReviewer(context, review_path)
-            return await reviewed(session, reviewer, planned)
+            doc_reviewer = PlanDocReviewer(context, copy)
+            return await reviewed(session, reviewer, doc_reviewer, planned)
 
 
 async def reviewed(
-    session: PlannerSession, reviewer: PlanReviewer, planned: Planned
+    session: PlannerSession,
+    reviewer: PlanReviewer,
+    doc_reviewer: PlanDocReviewer,
+    planned: Planned,
 ) -> PlanningOutcome:
-    """Has the plan reviewer review the plan, and the planner answer each review
-    that raises concerns. A second review follows only when the planner answers the
-    first review's concerns with a plan."""
+    """Has the plan reviewer review the plan, with the doc reviewer reviewing its
+    edits next to each review (FR-158), and the planner answer each review that
+    raises concerns or gives it findings. A second review follows only when the
+    planner answers the first review with a plan."""
     diff = await spec_diff(session.copy)
-    first = await reviewer.first_review(planned, diff)
-    concerns = numbered(1, first.concerns)
+    first, findings = await together(
+        reviewer.first_review(planned, diff), doc_reviewer.first_review()
+    )
+    points = ReviewPoints(numbered(1, first.concerns), findings)
     # Meets FR-342-1.
-    if not concerns:
+    if not points.points():
         return SettledPlan(planned.plan, planned.test_files, diff, [])
-    answered = await session.planned(concerns_message(concerns))
+    answered = await session.planned(review_points_message(points))
     if isinstance(answered, PlannerQuestions):
         return answered
-    declined = declined_points(concerns, answered.answers)
+    declined = declined_points(points, answered.answers)
     diff = await spec_diff(session.copy)
     # Meets FR-145.
-    second = await reviewer.second_review(answered, diff, concerns)
+    second, later_findings = await together(
+        reviewer.second_review(answered, diff, points),
+        doc_reviewer.second_review(answered.answers),
+    )
     if second.verdict is None:
         message = f"The {PLAN_REVIEWER} gave no verdict in its second review."
         raise RoleFailedError(message)
@@ -157,36 +170,58 @@ async def reviewed(
         reason = second.to_owner_reason or ""
         # Meets FR-147.
         return UnsettledPlan(answered.plan, answered.test_files, diff, declined, reason)
-    # The planner answers the second review's concerns, with no third review (FR-148).
-    later_concerns = numbered(2, second.concerns)
-    if later_concerns:
-        answered = await session.planned(concerns_message(later_concerns))
+    # The planner answers the second review's concerns and findings, with no third
+    # review (FR-148).
+    later = ReviewPoints(numbered(2, second.concerns), later_findings)
+    if later.points():
+        answered = await session.planned(review_points_message(later))
         if isinstance(answered, PlannerQuestions):
             return answered
-        declined += declined_points(later_concerns, answered.answers)
+        declined += declined_points(later, answered.answers)
         diff = await spec_diff(session.copy)
     # Meets FR-148.
     return SettledPlan(answered.plan, answered.test_files, diff, declined)
 
 
+async def together[FirstT, SecondT](
+    first: Coroutine[object, object, FirstT],
+    second: Coroutine[object, object, SecondT],
+) -> tuple[FirstT, SecondT]:
+    """Runs `first` and `second` at the same time, and hands back what each hands
+    back. When one raises, the other stops, and its error is raised."""
+    try:
+        async with asyncio.TaskGroup() as group:
+            first_task = group.create_task(first)
+            second_task = group.create_task(second)
+    except ExceptionGroup as group_error:
+        # When both raise, the first one's error is enough to end the job.
+        error = group_error.exceptions[0]
+    else:
+        return first_task.result(), second_task.result()
+    # Raised outside the except block, since a raise in it needs a `from`, which would
+    # replace the error's own cause.
+    raise error
+
+
 def declined_points(
-    concerns: Sequence[NumberedConcern], answers: dict[str, PlanAnswer]
+    points: ReviewPoints, answers: dict[str, PlanAnswer]
 ) -> list[DeclinedPoint]:
-    """Each concern the planner declined, with its reason.
+    """Each concern and finding the planner declined, with its reason.
 
     Raises RoleFailedError when the planner didn't answer each one (FR-144, FR-148).
     """
-    missing = [c.concern_id for c in concerns if c.concern_id not in answers]
+    given = points.points()
+    missing = [p.point_id for p in given if p.point_id not in answers]
     if missing:
         message = (
-            "The planner didn't answer each of the plan reviewer's concerns. It left"
-            f" out {', '.join(missing)}."
+            "The planner didn't answer each of the plan reviewer's concerns and the"
+            f" doc reviewer's findings. It left out {', '.join(missing)}."
         )
         raise RoleFailedError(message)
     return [
-        DeclinedPoint(c.concern.concern, answers[c.concern_id].reason)
-        for c in concerns
-        if not answers[c.concern_id].taken
+        DeclinedPoint(p.text, answers[p.point_id].reason)
+        for p in given
+        if not answers[p.point_id].taken
     ]
 
 
@@ -268,14 +303,14 @@ class PlanReviewer:
         return self.outcome.result
 
     async def second_review(
-        self, answered: Planned, diff: str, concerns: Sequence[NumberedConcern]
+        self, answered: Planned, diff: str, points: ReviewPoints
     ) -> PlanReviewerResult:
-        """Reviews the plan the planner answered the first review's `concerns` with."""
+        """Reviews the plan the planner answered the first review's `points` with."""
         if self.outcome is None:
             message = "The second review of a plan resumes the first one's session."
             raise ValueError(message)
         await self.write_tests(answered)
-        message = second_review_message(answered.plan, diff, concerns, answered.answers)
+        message = second_review_message(answered.plan, diff, points, answered.answers)
         # Meets TD-68.
         self.outcome = await self.context.runner.resume(
             self.outcome, self.role(), message, self.path

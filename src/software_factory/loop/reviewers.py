@@ -100,10 +100,12 @@ async def doc_review(start: ReviewerStart) -> Review:
     return Review(DOC_REVIEWER, outcome.result, doc_reviewer_findings(outcome.result))
 
 
+DOC_REVIEW = Reviewer(DOC_REVIEWER, doc_review, lambda users: users.doc_reviewer)
+
 # Meets FR-61 and FR-47. This order is the order of a round's finding IDs.
 REVIEWERS = (
     Reviewer(QUALITY_REVIEWER, quality_review, lambda users: users.quality_reviewer),
-    Reviewer(DOC_REVIEWER, doc_review, lambda users: users.doc_reviewer),
+    DOC_REVIEW,
 )
 
 
