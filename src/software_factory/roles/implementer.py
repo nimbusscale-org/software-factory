@@ -157,6 +157,8 @@ IMPLEMENTER = RoleDefinition(
     agents={EXPLORE: EXPLORE_AGENT},
     turn_cap=factory_config().settings.turn_caps.implementer,
     result_model=ImplementerResult,
+    # Meets TD-410-1, since the workflow resumes it (TD-3).
+    prompt_cache_ttl="1h",
     aborts_job=stopped_reason,
 )
 

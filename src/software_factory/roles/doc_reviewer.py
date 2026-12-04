@@ -122,6 +122,8 @@ def doc_reviewer(
         allowed_rules=DOC_REVIEWER_ALLOWED_RULES,
         turn_cap=factory_config().settings.turn_caps.doc_reviewer,
         result_model=DocReviewerResult,
+        # Meets TD-410-1, since each round starts it in a new session (TR-6).
+        prompt_cache_ttl="5m",
         aborts_job=stopped_reason,
     )
 

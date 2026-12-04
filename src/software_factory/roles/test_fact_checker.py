@@ -59,6 +59,7 @@ def start(given_ids: list[str], result: dict[str, JsonValue]) -> FactCheckerResu
         allowed_rules=(),
         turn_cap=100,
         result_model=FactCheckerResult,
+        prompt_cache_ttl="5m",
         aborts_job=aborts_job_for(given_ids),
     )
     runner = RoleRunner(FakeQuery([[result_message(structured_output=result)]]))
