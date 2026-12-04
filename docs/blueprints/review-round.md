@@ -166,6 +166,15 @@ Add to T-SEC-1, Terms, in its place by the alphabet:
 > - **Validation copy.** The copy of the implementer's answered work that the fix validator works
 >   in.
 
+In F-SEC-5, change FR-121 in place, so the fix validator gets what TR-P2-1 gives it:
+
+> **FR-121.** The factory shall give the finding labels the fact checker gives, and what the fact
+> checker ran or read and what that showed, only in what it gives the implementer and the fix
+> validator, in what the review command prints and in the run folder (FR-63), not in any comment
+> it posts.
+
+FR-121's Why stays as it is.
+
 Add to T-SEC-4, after TR-52:
 
 > **TD-P2-1.** The fix validator is a role of its own, apart from the reviewers and the fact
@@ -379,10 +388,13 @@ first, goes.
 - **The loop.** `work_and_rounds` in `src/software_factory/loop/rounds.py` runs one round. The
   check that ends the rounds when an answer changes no file goes, since the fix validator still
   checks a decline.
-- **A reviewer's earlier findings.** With one round, a reviewer has no earlier findings, so the
-  code that gives them, with each one's mark for a declined finding, one not given and one the
-  fact checker dropped, goes from `src/software_factory/loop/messages.py`. The reviewers' prompts,
-  the fact checker's prompt and the review rubric drop their parts about an earlier round, about a
+- **A reviewer's earlier findings.** With one round, a run gives a reviewer no earlier findings.
+  The plan command's doc reviewer still gets its own findings from its first review (TR-406-3),
+  so the code in `src/software_factory/loop/messages.py` that gives a reviewer its earlier
+  findings keeps what the plan command uses, and the doc reviewer's prompt keeps its part about
+  earlier findings. The marks that only a run's later round uses go: a declined finding, one not
+  given to the implementer, and one the fact checker dropped. The quality reviewer's prompt, the
+  fact checker's prompt and the review rubric drop their parts about a run's earlier round, about a
   repo with two commits, and about the run's earlier work.
 - **The review copy and the check copy** have one commit, always.
 - **The evals.** A role run takes no earlier findings. The eval case
@@ -426,6 +438,11 @@ In F-SEC-3, delete FR-32, FR-10, FR-107 and FR-83, and add, in FR-32's place:
 > but breaks other code goes into the PR unreviewed, and so does a new code comment the
 > implementer writes while fixing another finding. This is accepted for the reason the Why gives.
 
+Change FR-23's Why in place. Its rule stays:
+
+> *Why:* a pre-existing finding is about code the issue didn't ask to change. Each fix of one widens
+> the change.
+
 Change FR-8, FR-61 and FR-113 in place:
 
 > **FR-8.** When the implementer's result for the work the issue asks for, or a try that FR-163
@@ -466,14 +483,24 @@ TR-50's Why loses its sentence about the implementer's earlier changes.
 >
 > *Why:* the implementer's commit messages stay out of the review copy.
 
-In T-SEC-4, change TD-12's Why in place. The decision stays:
+In T-SEC-4, change TD-12 in place. The ID's form stays, and its example fits one round:
 
+> **TD-12.** The workflow gives each finding an ID made of its round and its place among the
+> round's findings from every reviewer, such as `R1-3` for the third finding of the run's round.
+> This meets FR-18, FR-63 and FR-76.
+>
 > *Why:* the workflow numbers the findings from every reviewer in one list, so each ID names one
 > finding wherever it appears: in the implementer's message, the fix validator's and the PR. The
 > ID doesn't say which reviewer a finding came from, since the implementer has no need to know. It
 > has no letter before the number, so it can't be taken for a finding label.
 
 In T-SEC-9, change TR-26 in place: "in a run's first round" becomes "in a run's round".
+
+In T-SEC-5, change TD-4 in place. Its last sentence becomes "So each of the implementer's results
+holds that text for its whole change so far, not just for its latest answer." Its Why's second
+sentence becomes "A later result can undo an earlier decision, settle a disagreement, or make an
+acceptance test the implementer thought was wrong pass, and only the implementer knows when it
+has."
 
 Done when a run in tests has one round, no setting changes that, and `bash tools/check-code.sh`
 passes.
@@ -569,7 +596,7 @@ with a fake model call, and `bash tools/check-code.sh` passes. Nothing calls it 
 
 Add to F-SEC-1, Terms, in its place by the alphabet:
 
-> - **Comment check.** The check the factory makes of each code comment, docstrings included, that
+> - **Comment check.** The check the factory makes of the code comments, docstrings included, that
 >   the implementer added or changed in its work on the issue.
 
 Change Implementation phase in place:
@@ -581,7 +608,8 @@ In F-SEC-3, delete FR-8, and add in its place:
 
 > **FR-P8-1.** When the implementer's result for the work the issue asks for, or a try that
 > FR-163 gives it after that result, passes the check step, the factory shall have the comment
-> check check each code comment the implementer added or changed in that work.
+> check check each code comment the implementer added or changed in that work, other than a
+> comment at the end of a line of code.
 >
 > *Why:* most of the important findings the doc reviewer raises in a round are code comments that
 > break the factory standards. A check of one comment at a time is cheap, and finds most of them
@@ -676,6 +704,8 @@ the comment's text, whether it breaks a rule (`breaks` or `holds`), how serious 
 
 Add a script in `evals/comment-check/` that:
 
+- checks that each entry's commit is in the clone, and stops with the entry's ID when one isn't,
+  such as in a shallow clone;
 - cuts each comment's context from its file at its commit with phase 7's code, and checks that the
   comment's text is at its lines;
 - runs the comment check's call on each comment 3 times, and counts a comment as flagged when at
