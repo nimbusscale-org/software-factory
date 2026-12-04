@@ -175,14 +175,14 @@ def test_acceptance_branch_changed_while_the_run_plans_keeps_its_change(
     assert board_status(github) == "Needs attention"
 
 
-def settling_roles(first: RoleTurn) -> ScriptedQuery:
-    """The planner's `first` turn, then a plan the second review passes, and a round
-    with no finding."""
+def settling_roles(first: RoleTurn, test_file: str = TEST_FILE) -> ScriptedQuery:
+    """The planner's `first` turn, then a plan with `test_file` that the second review
+    passes, and a round with no finding."""
     return ScriptedQuery(
         [
             first,
             reviewer_turn([CONCERN]),
-            planner_turn({}, [TEST_FILE], [declines("C1-1")]),
+            planner_turn({}, [test_file], [declines("C1-1")]),
             reviewer_turn([], verdict="passed"),
             implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
             quality_reviewer_turn([]),
@@ -230,4 +230,27 @@ def test_planners_tests_go_on_an_acceptance_branch_that_adds_no_file(
     assert TEST_FILE in files.split("\n")
     log = run_git("log", "--format=%s", ACCEPTANCE_BRANCH, cwd=remote)
     assert "Drop the test" in log.split("\n")
+    assert len(github.pull_requests) == 1
+
+
+def test_planners_tests_on_an_old_acceptance_branch_change_no_default_branch_file(
+    remote: Path, author: Path, tmp_path: Path
+) -> None:
+    old_file = "tests/old.sh"
+    push_files(author, {old_file: "exit 1\n"})
+    run_git("push", "--quiet", "origin", f"main:{ACCEPTANCE_BRANCH}", cwd=author)
+    run_git("rm", "--quiet", old_file, cwd=author)
+    run_git("commit", "--quiet", "--message", "Drop the old file", cwd=author)
+    run_git("push", "--quiet", "origin", "main", cwd=author)
+    github = unplanned_github()
+    first = planner_turn({old_file: NEEDS_TILES}, [old_file])
+    roles = settling_roles(first, old_file)
+
+    start_run(services(github, roles, remote, tmp_path / "home"))
+
+    # FR-149, FR-66: on the acceptance branch, the planner's file is new, though the
+    # default branch had it where the branch left it.
+    fork = run_git("merge-base", "main", ACCEPTANCE_BRANCH, cwd=remote)
+    changes = run_git("diff", "--name-status", fork, ACCEPTANCE_BRANCH, cwd=remote)
+    assert changes == f"A\t{old_file}"
     assert len(github.pull_requests) == 1
