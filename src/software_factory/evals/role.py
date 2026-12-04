@@ -5,10 +5,10 @@ from typing import TYPE_CHECKING
 
 from software_factory.config import factory_config
 from software_factory.git.command import GitError
-from software_factory.git.working_copy import in_copy
+from software_factory.git.working_copy import changed_files, in_copy
 from software_factory.loop.contract import (
     ContractError,
-    left_no_files,
+    listed,
     make,
     working_copy_folder,
 )
@@ -61,8 +61,8 @@ class RoleRun:
     cost_usd: float | None
     turns: int | None
     duration_ms: int | None
-    # The implementer's diff that its judges see (TD-42). None for another role, and
-    # when the diff couldn't be read.
+    # The implementer's diff that its judges see (TD-42). None for another role, when
+    # the implementer never started, and when the diff couldn't be read.
     diff: str | None = None
 
 
@@ -83,21 +83,39 @@ async def run_implementer(
     )
     handed_back: ImplementerResult | None = None
     error = None
+    started = False
     try:
         # Meets TR-38.
         await make("setup", working_copy_folder(copy))
-        # Otherwise the diff would show what setup left as the implementer's work.
-        await left_no_files("setup", copy)
+        # Meets TR-38, and otherwise the diff would show what setup left as the
+        # implementer's work.
+        await refuse_files_setup_left(copy)
+        started = True
         outcome = await runner.start(definition, role.issue_body, copy.path, copy.user)
         handed_back = outcome.result
     except ROLE_JOB_ERRORS as role_error:
         error = str(role_error)
     diff = None
-    try:
-        diff = await changes(copy)
-    except GitError as git_error:
-        error = error or str(git_error)
+    # Only once the implementer started, so the diff holds nothing but its work.
+    if started:
+        try:
+            diff = await changes(copy)
+        except GitError as git_error:
+            error = error or str(git_error)
     return role_run(handed_back, error, agent_list, diff)
+
+
+async def refuse_files_setup_left(copy: WorkingCopy) -> None:
+    """Raises ContractError when `make setup` added or changed a file git doesn't
+    ignore."""
+    files = await changed_files(copy)
+    if files:
+        message = (
+            f"`make setup` added or changed files that git doesn't ignore:"
+            f" {listed(files)}. So the eval case's repo doesn't meet the project"
+            " contract, and the implementer's diff would show them as its work."
+        )
+        raise ContractError(message)
 
 
 async def changes(copy: WorkingCopy) -> str:

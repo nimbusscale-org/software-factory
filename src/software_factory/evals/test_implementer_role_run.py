@@ -54,12 +54,15 @@ def test_setup_that_leaves_a_file_git_doesnt_ignore_aborts_the_role_run(
 
     record = run_case(load_case(folder), roles, judges, tmp_path)
 
-    # TR-38: as a run does, the eval refuses a setup that leaves a file git doesn't
-    # ignore, so the diff never shows it as the implementer's work.
+    # TR-38: the eval refuses a setup that leaves a file git doesn't ignore, so the
+    # diff never shows it as the implementer's work.
     assert record.role_error is not None
     assert SET_UP in record.role_error
+    assert "implementer's diff" in record.role_error
     assert roles.calls == []
     assert record.graders == []
+    # TD-46: the implementer never started, so there's no diff of its work to keep.
+    assert record.role_diff is None
 
 
 def test_judges_see_a_change_the_implementer_committed(tmp_path: Path) -> None:
