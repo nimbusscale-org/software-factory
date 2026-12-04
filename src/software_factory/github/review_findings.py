@@ -19,6 +19,14 @@ class FactCheck:
 
 
 @dataclass(frozen=True)
+class FixVerdict:
+    """The fix validator's verdict on the implementer's answer to a finding."""
+
+    accepted: bool
+    reason: str
+
+
+@dataclass(frozen=True)
 class ReviewerFinding:
     """A finding from any reviewer, in the one shape the workflow uses for them all.
 
@@ -45,6 +53,8 @@ class ReviewerFinding:
     in_result: str
     # None until the fact checker settles the finding.
     fact_check: FactCheck | None = None
+    # The fix validator's last verdict, or None until it checks the finding.
+    fix_verdict: FixVerdict | None = None
 
 
 @dataclass(frozen=True)

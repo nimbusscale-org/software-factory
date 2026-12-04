@@ -51,6 +51,7 @@ class TurnCaps(ConfigModel):
     quality_reviewer: int = Field(ge=1)
     doc_reviewer: int = Field(ge=1)
     fact_checker: int = Field(ge=1)
+    fix_validator: int = Field(ge=1)
     planner: int = Field(ge=1)
     plan_reviewer: int = Field(ge=1)
 

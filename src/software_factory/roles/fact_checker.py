@@ -1,4 +1,3 @@
-from collections import Counter
 from typing import TYPE_CHECKING, Literal
 
 from software_factory.config import factory_config
@@ -8,6 +7,7 @@ from software_factory.roles.definition import (
     RoleDefinition,
     read_prompt,
 )
+from software_factory.roles.finding_ids import unfit_finding_ids
 from software_factory.roles.quality_reviewer import (
     review_rubric,
     without_top_comment,
@@ -122,29 +122,11 @@ def aborts_job_for(
                 f"The {FACT_CHECKER} stopped, since it couldn't do a step:"
                 f" {result.reason}"
             )
-        return unfit_ids(result, given_ids)
+        return unfit_finding_ids(
+            FACT_CHECKER,
+            [settled.finding_id for settled in result.settled]
+            + [still_open.finding_id for still_open in result.still_open],
+            given_ids,
+        )
 
     return aborts_job
-
-
-def unfit_ids(result: FactCheckerResult, given_ids: Sequence[str]) -> str | None:
-    """Why the result's finding IDs don't fit the findings the fact checker was
-    given, or None when each one is in exactly one of its lists and no other ID is.
-    """
-    handed = Counter(
-        [settled.finding_id for settled in result.settled]
-        + [still_open.finding_id for still_open in result.still_open]
-    )
-    problems = []
-    if left_out := [i for i in given_ids if i not in handed]:
-        problems.append(f"It left out {', '.join(left_out)}.")
-    if repeated := [i for i, count in handed.items() if count > 1]:
-        problems.append(f"It gave {', '.join(repeated)} more than once.")
-    if not_given := [i for i in handed if i not in given_ids]:
-        problems.append(f"It gave {', '.join(not_given)}, which it wasn't given.")
-    if not problems:
-        return None
-    return (
-        f"The {FACT_CHECKER}'s result doesn't fit the findings it was given. "
-        + " ".join(problems)
-    )
