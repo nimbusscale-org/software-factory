@@ -1399,6 +1399,10 @@ other checks.**
   purpose. Joe asked whether, with a planner, the purpose reviewer only checks drift from the plan,
   and whether its name still fits. Claude proposed the four checks and the name, and Joe: "Yes, I
   agree with keeping the purpose reviewer and the 4 checks in its name."
+- Not decided yet: the check that the work follows the plan, since an issue has no plan of its own
+  (see "Planning"). A blueprint covers many issues, so it may not tell the reviewer of one issue's
+  work what that work should do. Joe: "It could be none. It could be that everything has to be
+  part of the issue, and it's just making sure that it's following the issue". #141 holds it.
 - Decided in: an interactive session on 2026-12-02 that followed PR #313.
 - Likely home: `FR`, with the purpose reviewer (#141).
 
@@ -1408,6 +1412,8 @@ checked. The implementer lists it in the PR's description (FR-20), as today.**
 - Why: Joe: "They're probably smaller decisions, so maybe it's not even worth having a check." It
   matches the entry under "Decision reviewer" that waits for real runs before adding a check of
   decisions.
+- Not decided yet: what "the plan" is here, since an issue has no plan of its own. #141 holds it,
+  with the entry above.
 - Decided in: an interactive session on 2026-12-02 that followed PR #313.
 - Likely home: `FR`, with the purpose reviewer (#141).
 
