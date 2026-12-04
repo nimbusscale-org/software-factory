@@ -1633,8 +1633,9 @@ SFE.**
 - Likely home: an `AD` next to AD-14, which loads the factory plugin in the SFE and in a project's
   sessions. Built in #432.
 
-**When the factory refuses a run, it gives whoever started the run every reason at once. A refused
-run doesn't move its issue to Needs attention or post a comment on it.**
+**When the factory refuses a run, it gives whoever started the run every reason at once, where
+FR-122 gives one reason. A refused run doesn't move its issue to Needs attention or post a comment
+on it.**
 - Why: runs start only from the run command, which a person or a run supervisor watches, so the
   reasons reach whoever started the run. Joe: "now we're going to say that all runs happen through
   this run SFE script. So it can just provide an error message back of what's wrong and still leave
@@ -1642,7 +1643,8 @@ run doesn't move its issue to Needs attention or post a comment on it.**
   reasons at once as opposed to providing us the first reason and then we run it again and it
   provides us a second reason and so on."
 - Decided in: #409.
-- Likely home: `FR`, in F-SEC-2, replacing FR-123, FR-124 and FR-125. Built in #428.
+- Likely home: `FR`, in F-SEC-2, adding to FR-122 and replacing FR-123, FR-124 and FR-125. Built
+  in #428.
 
 **Before a run starts, the factory checks the issue against the factory's rules for issues, and
 refuses the run when the issue breaks one. For example, the issue is a parent, or it isn't a task
@@ -1670,8 +1672,8 @@ with the reason, and whether the changes its end made on GitHub got through.**
 - Decided in: #331, and kept in #409.
 - Likely home: `FR`, in F-SEC-6. Built in #429.
 
-**A GitHub Actions workflow deletes a closed issue's run branches and its acceptance branch, as
-FR-88 asks. No agent deletes a branch on GitHub.**
+**A GitHub Actions workflow deletes a closed issue's run branches, as FR-88 asks, and its
+acceptance branch, which FR-88 doesn't cover. No agent deletes a branch on GitHub.**
 - Why: Joe: "everyone makes mistakes, and that includes you. And I just want to minimize the
   chances that there's some mistake happened that deletes a branch on GitHub. And GitHub's where,
   you know, that's the backups". A workflow that runs when an issue closes covers more cases than
@@ -1679,5 +1681,6 @@ FR-88 asks. No agent deletes a branch on GitHub.**
   doesn't cover corner cases where that doesn't happen. So maybe something like a get action could
   be a better approach, more comprehensive."
 - Decided in: #409.
-- Likely home: a `TD` that says how FR-88 is met. Built in #430. That no agent deletes a branch is
+- Likely home: an `FR` that replaces FR-88 to cover the acceptance branch, and a `TD` that says
+  how it's met. Built in #430. That no agent deletes a branch is
   in `plugin/skills/standards/github.md`.

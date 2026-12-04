@@ -33,8 +33,7 @@ Copy this checklist into your task list, and tick off each one once it holds:
 
 ## Rules for the whole task
 
-- Never delete a branch on GitHub. GitHub holds the only copy of work that isn't merged, and a
-  mistake there can't be undone.
+- Never delete a branch on GitHub, as "Deleting a branch on GitHub" in `github.md` says.
 - Don't move the issue's status on the board. The run moves it.
 - Don't fix a problem whose cause is outside your issue's work, such as in the factory's code,
   its image or the project's setup. Report it.
@@ -47,7 +46,7 @@ Copy this checklist into your task list, and tick off each one once it holds:
 Read your issue, its parent issue, and each of the parent's sub-issues, or the other issues on the
 list when there's no parent. Read the blueprint your issue's Design points to, if any. Then read
 the factory standards' `github.md` and `tests.md`, where this session gets the factory standards
-from: the paths the repo's CLAUDE.md gives, else the factory's standards plugin.
+from: the paths the repo's CLAUDE.md gives, else the factory plugin's standards skill.
 
 *Why:* you work on your piece knowing the whole, as part of the issue orchestrator. The run itself
 works on your issue alone.
@@ -55,8 +54,7 @@ works on your issue alone.
 ## The acceptance tests are on the issue's acceptance branch
 
 Write the issue's acceptance tests and push them, as "An issue's acceptance tests" in `github.md`
-says. Don't wait for the owner to agree on them. When the branch already has tests, keep each one
-as it is, and add tests only for what they don't cover.
+says.
 
 Pick the names the tests call, following the blueprint and the code on the default branch, and
 write them in the issue's Design, so the implementer builds to them.

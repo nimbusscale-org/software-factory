@@ -8,8 +8,8 @@ issue holds, where an issue holds the owner's decisions, how an issue that follo
 recorded, what a parent issue is, how big an issue can be and how to split one, how an issue's
 title is written, how issues are linked, which issue type and labels an issue has, what the
 board's statuses mean, who moves an issue's status, how an issue is updated and closed, how a branch
-is named and who deletes one, how an issue's acceptance tests are pushed, and how a PR's title and
-description are written.
+is named and that no agent deletes one on GitHub, how an issue's acceptance tests are pushed, and
+how a PR's title and description are written.
 
 ## A task issue
 
