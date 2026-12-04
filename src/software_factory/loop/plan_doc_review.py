@@ -124,13 +124,7 @@ async def plan_edits_repo(
             alternates = repo / ".git" / "objects" / "info" / "alternates"
             await asyncio.to_thread(alternates.write_text, f"{clone / 'objects'}\n")
             patch_file = folder / "edits.patch"
-            # `git` hands back the patch with no newline at its end. A binary file's
-            # part of the patch ends with a blank line, and `git apply` skips that
-            # file when its part is the last one and has lost the blank line. Two
-            # newlines put it back, and a text file's part takes the blank line too.
-            await asyncio.to_thread(
-                patch_file.write_text, f"{patch}\n\n", encoding="utf-8"
-            )
+            await asyncio.to_thread(patch_file.write_text, patch, encoding="utf-8")
             # Applied to the index alone, since the repo needs only the commit.
             await git("read-tree", copy.start, cwd=repo)
             # The workflow user's config could otherwise refuse the patch for its

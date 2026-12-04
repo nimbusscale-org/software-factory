@@ -203,11 +203,18 @@ async def edits_patch(copy: PlannerCopy) -> str:
     binary files included."""
     # The prefixes and paths are set, since the copy's config could otherwise change
     # them, and `git apply` would then put the edits in other files.
-    return await diff_from_base(
+    patch = await diff_from_base(
         copy,
         *("--binary", "--full-index", "--no-relative"),
         *("--src-prefix=a/", "--dst-prefix=b/"),
     )
+    if not patch:
+        return patch
+    # `git` drops the newlines at the end of what git prints. A binary file's part of
+    # the patch ends with a blank line, and `git apply` skips that file, with no
+    # error, when its part is the last one and has lost the blank line. Two newlines
+    # put it back, and a text file's part takes the blank line too.
+    return f"{patch}\n\n"
 
 
 async def diff_from_base(copy: PlannerCopy, *options: str) -> str:
