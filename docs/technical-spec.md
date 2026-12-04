@@ -455,6 +455,25 @@ whole context again. In the same runs, the implementer's 5-minute cache would ha
 times, and its cost would have gone up. A role that relied on the default would leave its cache
 life implied, so each role says which one it uses.
 
+**TD-443-1.** The comment check's calls use Sonnet. This meets FR-443-1 and FR-443-2.
+
+*Why:* in a test on 87 code comments from real runs, with a comment counted as flagged when 2 of 3
+tries flagged it, Sonnet caught 26 of the 34 comments that break a rule in a way a reviewer marks
+important, and flagged 1 of the 47 that break none. Opus caught 32, but flagged 7 that break none.
+Haiku flagged 10 that break none. Sonnet's tries gave the same answer most often.
+
+**TR-443-1.** The comment check's call for a code comment shall have only the comment, its file's
+path, the code around it, and the text of each spec item the comment cites.
+
+*Why:* the call is cheap because it sees one comment at a time. The file's path tells a test from
+other code, which the rules treat differently.
+
+**TD-443-2.** The comment check calls the model 3 times on each code comment, and flags the comment
+when at least 2 of the calls flag it. This meets FR-443-1 and FR-443-2.
+
+*Why:* the test that chose Sonnet (TD-443-1) counted a comment as flagged this way, so its numbers
+hold for this way only.
+
 ## T-SEC-10. The working copy and run branch
 
 **TR-8.** When a run ends, the workflow shall remove the run's working copy.
@@ -853,6 +872,16 @@ and each judge's verdict and reason. This meets TR-39 and TR-41.
 
 *Why:* with what the judges read kept, a new or reworded grader can be tried on earlier records by
 running only the judges. The grader's wording keeps the summary readable after a grader changes.
+
+**TR-443-2.** The comment check's test set script shall run the comment check's calls on each
+comment in its test set, with the comment's context cut from its file at the commit the test set
+gives, and print how many it flagged of the comments that break a rule in a way a reviewer marks
+important, how many it flagged of the comments that break no rule, how many comments the calls
+disagreed on, and what the calls cost.
+
+**TR-443-3.** When a comment's commit isn't in the repo, or the comment's text isn't at its lines
+in its file at that commit, the comment check's test set script shall stop before it makes any
+call, and name the comment.
 
 ## T-SEC-13. The factory plugin's scripts
 

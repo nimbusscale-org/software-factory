@@ -57,7 +57,8 @@ A comment that passes the test nearly always holds one of these, since no name o
   requests sent all at once with 'Too many concurrent requests', so this asks for one year at a
   time." A test with a saved response, named after the quirk, checks the handling.
 - **The ID of the requirement or decision this code carries out,** such as `FR-12` or `TD-4`, when
-  this code is the place it's carried out.
+  this code is the place it's carried out. The item's text says whatever the comment says or
+  implies of it, though the item can hold only part of what the code does.
 - **In a test, the rule the asserts below it check:** a spec item's ID, such as `# FR-5.`, or
   `Bug:` and what went wrong. `tests.md` in this folder says how it's written.
 
@@ -82,6 +83,18 @@ These stay out:
 - **Terms a reader can't decode without a doc,** such as a marker from a diagram in a design doc.
   Say what the term means for this code, then test the comment again. In plain words it often
   turns out to be a copy.
+
+A fact about the rest of the system is what another function, class, module, file or part of the
+system does, who calls this code, or what its callers pass. It stays out even inside a reason, such
+as "the container is thrown away when the job ends, so the files would be lost", and even when the
+comment cites the spec item behind it. Saying which other part of the system carries out a spec item
+is one too. These hold for the code, so they aren't such facts:
+
+- What the code itself does, and what its own fields, inputs and outputs hold.
+- A fact about the thing the code's module defines, such as, in the module that defines an agent's
+  tools and permission rules, what part of the agent's task needs each one.
+- A reason that rests on an outside tool or service, such as git or the operating system.
+- What a spec item the comment cites requires, given as the reason for the code.
 
 ## Where a claim comes from
 

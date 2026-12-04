@@ -546,7 +546,7 @@ Built in #443.
 
 The comment check as code, with nothing calling it yet. It isn't a role. It's 3 model calls on
 each code comment, made by the workflow's code, which flag the comment when at least 2 of them
-flag it (TD-P8-3).
+flag it (TD-443-2).
 
 - **The comments it checks.** Each code comment the implementer added or changed in its work on
   the issue, from the diff between the run's first commit and the implementer's result:
@@ -555,7 +555,7 @@ flag it (TD-P8-3).
     JavaScript, including `/** ... */` doc comments.
   - A Python docstring, found with Python's `ast` module.
   - A comment at the end of a line of code is left out. The round's doc reviewer still reviews it.
-- **What each call gets** (TR-P8-1). The comment, its file's path, the code around it and the
+- **What each call gets** (TR-443-1). The comment, its file's path, the code around it and the
   text of each spec item it cites:
   - For a comment in a Python function or a docstring on one, the whole function, from its first
     decorator. For a module's docstring, the start of the file.
@@ -616,6 +616,54 @@ Add a script in `evals/comment-check/` that:
 It runs when the comment check's prompt or its context changes, once the owner approves the run.
 Say so in a section of `evals/README.md`.
 
+### The spec changes
+
+Add to F-SEC-1, Terms, in its place by the alphabet:
+
+> - **Comment check.** The check the factory makes of the code comments, docstrings included, that
+>   the implementer added or changed in its work on the issue.
+
+In F-SEC-3, add after FR-8:
+
+> **FR-443-1.** The comment check shall flag each code comment that states a fact about the rest
+> of the system, as the factory standards define it.
+>
+> **FR-443-2.** The comment check shall flag each code comment that cites a spec item whose text
+> doesn't say what the comment says of it.
+
+Add to the end of T-SEC-4:
+
+> **TD-443-1.** The comment check's calls use Sonnet. This meets FR-443-1 and FR-443-2.
+>
+> *Why:* in a test on 87 code comments from real runs, with a comment counted as flagged when 2 of
+> 3 tries flagged it, Sonnet caught 26 of the 34 comments that break a rule in a way a reviewer
+> marks important, and flagged 1 of the 47 that break none. Opus caught 32, but flagged 7 that
+> break none. Haiku flagged 10 that break none. Sonnet's tries gave the same answer most often.
+>
+> **TR-443-1.** The comment check's call for a code comment shall have only the comment, its
+> file's path, the code around it, and the text of each spec item the comment cites.
+>
+> *Why:* the call is cheap because it sees one comment at a time. The file's path tells a test
+> from other code, which the rules treat differently.
+>
+> **TD-443-2.** The comment check calls the model 3 times on each code comment, and flags the
+> comment when at least 2 of the calls flag it. This meets FR-443-1 and FR-443-2.
+>
+> *Why:* the test that chose Sonnet (TD-443-1) counted a comment as flagged this way, so its
+> numbers hold for this way only.
+
+Add to the end of T-SEC-11:
+
+> **TR-443-2.** The comment check's test set script shall run the comment check's calls on each
+> comment in its test set, with the comment's context cut from its file at the commit the test set
+> gives, and print how many it flagged of the comments that break a rule in a way a reviewer marks
+> important, how many it flagged of the comments that break no rule, how many comments the calls
+> disagreed on, and what the calls cost.
+>
+> **TR-443-3.** When a comment's commit isn't in the repo, or the comment's text isn't at its
+> lines in its file at that commit, the comment check's test set script shall stop before it makes
+> any call, and name the comment.
+
 Done when a function takes a diff and hands back what the comment check flagged, it and the
 test set's script run in tests with a fake model call, and `bash tools/check-code.sh` passes.
 Nothing in a run calls the comment check yet.
@@ -635,17 +683,12 @@ Built in #444.
 
 ### The spec changes
 
-Add to F-SEC-1, Terms, in its place by the alphabet:
-
-> - **Comment check.** The check the factory makes of the code comments, docstrings included, that
->   the implementer added or changed in its work on the issue.
-
 Change Implementation phase in place:
 
 > - **Implementation phase.** The phase of a run that does the work the issue asks for: the
 >   implementer's work, the comment check, the round, and opening the PR.
 
-In F-SEC-3, delete FR-8, and add in its place:
+In F-SEC-3, delete FR-8, and add FR-P8-1 in its place, before FR-443-1:
 
 > **FR-P8-1.** When the implementer's result for the work the issue asks for, or a try that
 > FR-163 gives it after that result, passes the check step, the factory shall have the comment
@@ -655,13 +698,9 @@ In F-SEC-3, delete FR-8, and add in its place:
 > *Why:* most of the important findings the doc reviewer raises in a round are code comments that
 > break the factory standards. A check of one comment at a time is cheap, and finds most of them
 > before the round.
->
-> **FR-P8-2.** The comment check shall flag each code comment that states a fact about the rest of
-> the system, as the factory standards define it.
->
-> **FR-P8-3.** The comment check shall flag each code comment that cites a spec item whose text
-> doesn't say what the comment says of it.
->
+
+In F-SEC-3, add after FR-443-2:
+
 > **FR-P8-4.** When the comment check flags a code comment, the factory shall give the implementer
 > each code comment the comment check flagged, with what breaks the rule.
 >
@@ -692,26 +731,6 @@ In T-SEC-4, add after TD-P2-2:
 > *Why:* a role is an agent, which makes its own calls on what to read and what to run. A call
 > that gets everything it needs in its message needs no session, tools, turn cap or user of its
 > own.
->
-> **TD-P8-2.** The comment check's calls use Sonnet. This meets FR-P8-2 and FR-P8-3.
->
-> *Why:* in a test on 87 code comments from real runs, with a comment counted as flagged when 2 of
-> 3 tries flagged it, Sonnet caught 26 of the 34 comments that
-> break a rule in a way a reviewer marks important, and flagged 1 of the 47 that break none. Opus
-> caught 32, but flagged 7 that break none. Haiku flagged 10 that break none. Sonnet's tries gave
-> the same answer most often.
->
-> **TR-P8-1.** The comment check's call for a code comment shall have only the comment, its file's
-> path, the code around it, and the text of each spec item the comment cites.
->
-> *Why:* the call is cheap because it sees one comment at a time. The file's path tells a test
-> from other code, which the rules treat differently.
->
-> **TD-P8-3.** The comment check calls the model 3 times on each code comment, and flags the
-> comment when at least 2 of the calls flag it. This meets FR-P8-2 and FR-P8-3.
->
-> *Why:* the test that chose Sonnet (TD-P8-2) counted a comment as flagged this way, so its
-> numbers hold for this way only.
 
 Change TR-22 and TR-12 in place. TR-22 adds "the code comments the comment check flagged," after
 "the findings the workflow gives it, with the fix validator's reason for each one FR-P3-4 gives

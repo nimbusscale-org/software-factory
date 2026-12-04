@@ -1,7 +1,7 @@
 # Evaluations
 
 How the factory's eval works: what an eval case holds, how to run eval cases, and how to keep an
-eval run.
+eval run. The last section is on the comment check's test set, which is a check of its own.
 
 The eval tests the factory standards in `plugin/skills/standards/` and the factory's roles. Each
 eval case in `cases/` builds a small repo, and has skill runs, role runs or both (TD-50):
@@ -392,3 +392,17 @@ evals/accept-eval-run.sh evals/scratch/<start time>
 It moves the summary to `results/<start time>/`, which is committed (TD-44), and the transcripts to
 `transcripts/<start time>/`, which git ignores (TD-48). An eval case's baseline is its newest kept
 summary, the newest one in `results/` that has the eval case.
+
+## The comment check's test set
+
+`comment-check/comments.json` holds code comments from real runs, each labeled by the owner: its
+file, its commit and its lines, the comment's text, whether it breaks a rule (`breaks` or `holds`),
+how serious a break is (`important` or `nit`), and a note. Every commit is in the factory's history
+on `main`.
+
+`comment-check/run_test_set.py` runs the comment check's calls on each comment, and prints what
+TR-443-2 gives. Its top comment says how to run it. It stops before any call when the clone lacks a
+commit, or a comment isn't at its lines (TR-443-3), so run it in a full clone, not a shallow one.
+
+Run it when the comment check's prompt changes, or what a call gets about a comment (TR-443-1)
+does, once the owner approves the run. Its calls are real, billed model calls.
