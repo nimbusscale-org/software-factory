@@ -37,7 +37,7 @@ async def run_fix_validator(
     declined, earlier_reasons = answers
     user = review_context.role_users.fix_validator
     # A validation copy is made the way a review copy is, but always with one commit
-    # (TD-439-2).
+    # (TD-439-3).
     diff = replace(review_context.diff, earlier_work_start=None)
     async with review_copy(review_context.repo, diff, user) as path:
         # Meets TR-439-2 and TR-439-3.

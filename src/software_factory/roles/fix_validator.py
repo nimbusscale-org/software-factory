@@ -70,7 +70,7 @@ def aborts_job_for(
     """Why a fix validator's result aborts its job, for a fix validator given the
     findings with `given_ids`, or None when it doesn't.
 
-    Meets TR-439-5. A verdict for a finding it wasn't given aborts the job too.
+    Meets TR-439-5 and TR-439-6.
     """
 
     def aborts_job(result: FixValidatorResult) -> str | None:

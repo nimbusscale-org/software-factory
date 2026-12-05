@@ -403,11 +403,16 @@ body. It reads all the docs and code, since a fix that covers only part of its f
 in code the answer's changes don't touch. It gets no account from the implementer of how it fixed a
 finding, since it judges a fix from the code.
 
-**TD-439-2.** The fix validator works in a validation copy of its own, which holds the docs and code
-as they stood before the answer it checks, as one commit of the factory's own, with the answer's
-changes not yet committed. This meets TR-439-1.
+**TD-439-2.** The fix validator works in a validation copy of its own. This meets TR-439-1.
 
-*Why:* the reasons TD-23 and TD-28 give for a review copy hold for the validation copy.
+*Why:* the reason TD-23 gives for a review copy of its own holds for the validation copy.
+
+**TD-439-3.** Each validation copy is a git repo with one commit of the factory's own, which holds
+the docs and code as they stood before the answer it checks, with the answer's changes not yet
+committed. This meets TR-439-1.
+
+*Why:* the implementer's commit messages stay out of the validation copy, as TD-28 keeps them out of
+a review copy.
 
 **TR-439-2.** When the fix validator's check starts, its validation copy shall hold the environment
 the project setup builds.
@@ -428,6 +433,9 @@ first (TR-439-1), but not the thinking behind them.
 given, whether it accepts the implementer's answer to it, the fix validator's job shall abort.
 
 *Why:* a finding with no verdict would reach the PR with nothing having checked its answer.
+
+**TR-439-6.** When the fix validator's result gives a verdict for a finding it wasn't given, the
+fix validator's job shall abort.
 
 **TD-60.** The fact checker reads the project's issues through the issue tool, which runs in the
 workflow's process. This meets TR-50 and AD-7.

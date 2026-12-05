@@ -91,7 +91,7 @@ def test_validation_copy_has_one_commit_when_the_diff_shows_earlier_work(
     )
 
     [kept] = seen.copies
-    # TD-439-2.
+    # TD-439-3.
     assert run_git("rev-list", "--count", "HEAD", cwd=kept).strip() == "1"
     assert "return tiles[0]" in run_git("show", "HEAD:src/tiles.py", cwd=kept)
 

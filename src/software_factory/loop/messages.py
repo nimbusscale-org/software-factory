@@ -171,8 +171,8 @@ def fix_validator_message(
 ) -> str:
     """The message that starts the fix validator on the answers to `findings`.
 
-    It says only whether the implementer fixed each finding, with no account of how
-    (TR-439-1).
+    Of a finding the implementer fixed, it says only that it was fixed, with no
+    account of how (TR-439-1).
     """
     findings_text = "\n\n".join(
         finding_text(n, mark="") + fact_check_text(n) + answer_text(n, answers)

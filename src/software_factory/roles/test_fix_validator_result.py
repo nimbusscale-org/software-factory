@@ -81,8 +81,6 @@ def test_result_with_one_verdict_for_each_finding_given_is_kept() -> None:
     [
         # Leaves out a finding it was given.
         ([verdict("R1-1")], "R1-2"),
-        # Gives a verdict for an ID it wasn't given.
-        ([verdict("R1-1"), verdict("R1-2"), verdict("R1-9")], "R1-9"),
         # Gives a finding 2 verdicts.
         ([verdict("R1-1"), verdict("R1-2"), verdict("R1-1", accepted=False)], "R1-1"),
     ],
@@ -92,6 +90,14 @@ def test_result_that_doesnt_give_each_finding_one_verdict_aborts_the_job(
 ) -> None:
     # TR-439-5: the error names the finding the result doesn't fit.
     with pytest.raises(RoleFailedError, match=named):
+        start(["R1-1", "R1-2"], checked(*verdicts))
+
+
+def test_result_with_a_verdict_for_a_finding_not_given_aborts_the_job() -> None:
+    verdicts = [verdict("R1-1"), verdict("R1-2"), verdict("R1-9")]
+
+    # TR-439-6: the error names the finding it wasn't given.
+    with pytest.raises(RoleFailedError, match="R1-9"):
         start(["R1-1", "R1-2"], checked(*verdicts))
 
 
