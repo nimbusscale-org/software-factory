@@ -1,0 +1,241 @@
+import asyncio
+from typing import TYPE_CHECKING
+
+import pytest
+
+from software_factory.conftest import run_git
+from software_factory.fake_role_users import FAKE_ROLE_USERS
+from software_factory.git.working_copy import Remote
+from software_factory.loop.conftest import (
+    SeenReviewCopies,
+    push_files,
+    push_files_to,
+)
+from software_factory.loop.planning import (
+    PlanningContext,
+    PlanningOutcome,
+    plan_blueprint,
+)
+from software_factory.loop.settings import project_settings
+from software_factory.roles.fake_agent_sdk import (
+    RoleTurn,
+    ScriptedQuery,
+    result_message,
+)
+from software_factory.roles.fake_issue_tool import fake_issue_tool
+from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
+from software_factory.roles.plan_reviewer import PLAN_REVIEWER
+from software_factory.roles.planner import PLANNER
+from software_factory.roles.run import RoleFailedError, RoleRunner
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+    from pathlib import Path
+
+    from pydantic import JsonValue
+
+    from software_factory.roles.fake_agent_sdk import RawMessage
+
+HEAD_BRANCH = "blueprint-routes"
+BLUEPRINT = "docs/blueprints/routes.md"
+DRAFT = "# Routes\n\nHow a route is drawn is open.\n"
+FINISHED = DRAFT + "\nA route is drawn as a line.\n"
+NEW_SPEC = "docs/routes-spec.md"
+NEW_SPEC_TEXT = "Routes are lines.\n"
+LATER_ON_BASE = "docs/later.md"
+IMPORTANT = "The blueprint draws routes the issue doesn't ask for."
+
+
+@pytest.fixture
+def pull_request_remote(author: Path, remote: Path) -> Path:
+    """The remote, with the PR's head branch holding the draft blueprint, and a later
+    commit on the base branch."""
+    run_git("switch", "--quiet", "--create", HEAD_BRANCH, cwd=author)
+    push_files_to(author, {BLUEPRINT: DRAFT}, HEAD_BRANCH)
+    run_git("switch", "--quiet", "main", cwd=author)
+    push_files(author, {LATER_ON_BASE: "Merged later.\n"})
+    return remote
+
+
+def finished(answers: Sequence[JsonValue] = ()) -> dict[str, JsonValue]:
+    return {
+        "status": "finished",
+        "reason": "",
+        "questions": [],
+        "blueprint": {"decisions": []},
+        "answers": list(answers),
+    }
+
+
+def answer(finding_id: str, *, taken: bool, reason: str = "") -> JsonValue:
+    return {"finding_id": finding_id, "taken": taken, "reason": reason}
+
+
+def review(
+    findings: Sequence[JsonValue] = (), verdict: str | None = None
+) -> dict[str, JsonValue]:
+    return {
+        "status": "done",
+        "reason": "",
+        "findings": list(findings),
+        "verdict": verdict,
+        "to_owner_reason": None,
+    }
+
+
+IMPORTANT_FINDING: JsonValue = {
+    "problem": IMPORTANT,
+    "reasons": "The issue asks only for the map.",
+    "suggested_approach": None,
+    "mark": "important",
+}
+
+
+def planner_turn(
+    result: dict[str, JsonValue], change: Callable[[Path], object] | None = None
+) -> RoleTurn:
+    def play(cwd: Path) -> list[RawMessage]:
+        if change is not None:
+            change(cwd)
+        return [result_message(structured_output=result)]
+
+    return RoleTurn(PLANNER, play)
+
+
+def reviewer_turn(
+    result: dict[str, JsonValue], seen: SeenReviewCopies | None = None
+) -> RoleTurn:
+    def play(cwd: Path) -> list[RawMessage]:
+        if seen is not None:
+            seen.keep(cwd, "plan-review")
+        return [result_message(structured_output=result)]
+
+    return RoleTurn(PLAN_REVIEWER, play)
+
+
+def plan(roles: ScriptedQuery, remote: Path, home: Path) -> PlanningOutcome:
+    context = PlanningContext(
+        remote=Remote(str(remote)),
+        head_branch=HEAD_BRANCH,
+        base_branch="main",
+        blueprint=BLUEPRINT,
+        issue=None,
+        settings=project_settings(None),
+        runner=RoleRunner(roles),
+        role_users=FAKE_ROLE_USERS,
+        issue_tool=fake_issue_tool(()),
+        pull_request_tool=fake_pull_request_tool(()),
+        home=home,
+    )
+    return asyncio.run(plan_blueprint(context))
+
+
+def test_planner_answer_that_both_takes_and_declines_a_finding_aborts_its_job(
+    pull_request_remote: Path, tmp_path: Path
+) -> None:
+    answers = [
+        answer("P1-1", taken=True),
+        answer("P1-1", taken=False, reason="The issue asks for routes."),
+    ]
+    roles = ScriptedQuery(
+        [
+            planner_turn(finished()),
+            reviewer_turn(review([IMPORTANT_FINDING])),
+            planner_turn(finished(answers)),
+        ]
+    )
+
+    with pytest.raises(RoleFailedError) as error:
+        plan(roles, pull_request_remote, tmp_path / "home")
+
+    # FR-406-12: an answer takes or declines each finding once. FR-406-24.
+    assert "P1-1 more than once" in str(error.value)
+    assert len(roles.prompts_of(PLAN_REVIEWER)) == 1
+
+
+def test_second_review_that_gives_no_verdict_aborts_the_plan_reviewers_job(
+    pull_request_remote: Path, tmp_path: Path
+) -> None:
+    roles = ScriptedQuery(
+        [
+            planner_turn(finished()),
+            reviewer_turn(review([IMPORTANT_FINDING])),
+            planner_turn(finished([answer("P1-1", taken=True)])),
+            reviewer_turn(review()),
+        ]
+    )
+
+    # FR-406-14, FR-406-24.
+    with pytest.raises(RoleFailedError, match="no verdict in its second review"):
+        plan(roles, pull_request_remote, tmp_path / "home")
+
+
+def test_planner_copy_holds_only_the_head_branch(
+    pull_request_remote: Path, tmp_path: Path
+) -> None:
+    seen = SeenReviewCopies(tmp_path / "seen")
+
+    asked: dict[str, JsonValue] = {
+        "status": "questions",
+        "reason": "",
+        "questions": ["Which map draws the routes?"],
+        "blueprint": None,
+        "answers": [],
+    }
+    roles = ScriptedQuery([planner_turn(asked, lambda cwd: seen.keep(cwd, "plan"))])
+
+    plan(roles, pull_request_remote, tmp_path / "home")
+
+    [copy] = seen.copies
+    branches = run_git("branch", "--all", "--format=%(refname)", cwd=copy)
+    # TR-406-1.
+    assert branches.splitlines() == [
+        f"refs/heads/{HEAD_BRANCH}",
+        f"refs/remotes/origin/{HEAD_BRANCH}",
+    ]
+
+
+def test_plan_reviewer_copy_and_diff_hold_a_file_the_planner_adds_and_one_it_deletes(
+    pull_request_remote: Path, tmp_path: Path
+) -> None:
+    def finish(cwd: Path) -> None:
+        (cwd / BLUEPRINT).write_text(FINISHED, encoding="utf-8")
+        (cwd / NEW_SPEC).write_text(NEW_SPEC_TEXT, encoding="utf-8")
+        (cwd / "README.md").unlink()
+
+    def keep_only_the_blueprint(cwd: Path) -> None:
+        (cwd / NEW_SPEC).unlink()
+        (cwd / "README.md").write_text("Example repo\n", encoding="utf-8")
+
+    seen = SeenReviewCopies(tmp_path / "seen")
+    roles = ScriptedQuery(
+        [
+            planner_turn(finished(), finish),
+            reviewer_turn(review([IMPORTANT_FINDING]), seen),
+            planner_turn(
+                finished([answer("P1-1", taken=True)]), keep_only_the_blueprint
+            ),
+            reviewer_turn(review(verdict="passed"), seen),
+        ]
+    )
+
+    plan(roles, pull_request_remote, tmp_path / "home")
+
+    first_message, second_message = roles.prompts_of(PLAN_REVIEWER)
+    first_copy, second_copy = seen.copies
+    # TR-406-2: the copy and the diff hold the planner's changes, with each file it
+    # added or deleted.
+    assert (first_copy / NEW_SPEC).read_text(encoding="utf-8") == NEW_SPEC_TEXT
+    assert not (first_copy / "README.md").exists()
+    assert NEW_SPEC_TEXT.strip() in first_message
+    assert "-Example repo" in first_message
+    # TR-406-2: the second review's copy and diff hold the planner's changes as they
+    # stand, with none it undid.
+    assert not (second_copy / NEW_SPEC).exists()
+    assert (second_copy / "README.md").exists()
+    assert NEW_SPEC_TEXT.strip() not in second_message
+    assert "A route is drawn as a line." in second_message
+    # FR-406-5: the planner's changes aren't committed, so `git show` gives each file
+    # as the head branch holds it before them.
+    shown = run_git("show", f"HEAD:{BLUEPRINT}", cwd=first_copy)
+    assert shown == DRAFT.rstrip("\n")
