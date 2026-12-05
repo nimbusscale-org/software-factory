@@ -33,11 +33,8 @@ from software_factory.loop.acceptance import (
 )
 from software_factory.loop.check_step import CheckStepError, check_default_branch_docs
 from software_factory.loop.contract import ContractError, check_contract
-from software_factory.loop.rounds import (
-    NothingToReviewError,
-    RunContext,
-    work_and_rounds,
-)
+from software_factory.loop.rounds import NothingToReviewError, work_and_rounds
+from software_factory.loop.run_context import RunContext
 from software_factory.loop.settings import (
     CommandSettingsError,
     SettingsError,

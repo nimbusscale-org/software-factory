@@ -202,6 +202,40 @@ def answer_text(numbered: NumberedFinding, answers: FindingAnswers) -> str:
     return text
 
 
+GIVEN_BACK_INTRO = (
+    "The fix validator checked your answers to the round's important findings, and"
+    " didn't accept your answer to these. Each one comes with your answer and the fix"
+    " validator's reason. Fix each one, or decline it with a reason."
+)
+
+
+def given_back_message(
+    findings: Sequence[NumberedFinding], answers: FindingAnswers
+) -> str:
+    """Meets FR-440-4."""
+    parts = [GIVEN_BACK_INTRO]
+    parts.extend(
+        finding_text(n, mark="") + fact_check_text(n) + given_back_text(n, answers)
+        for n in findings
+    )
+    return "\n\n".join(parts) + "\n"
+
+
+def given_back_text(numbered: NumberedFinding, answers: FindingAnswers) -> str:
+    reason = answers.declined.get(numbered.finding_id)
+    if reason is None:
+        text = "\n\n**Your answer:** Fixed."
+    else:
+        text = (
+            f"\n\n**Your answer:** Declined, with this reason:\n\n{block_quote(reason)}"
+        )
+    rejected = answers.earlier_reasons[numbered.finding_id]
+    return (
+        f"{text}\n\n**Why the fix validator didn't accept it:**"
+        f"\n\n{block_quote(rejected)}"
+    )
+
+
 def work_text(work: ReviewedWork) -> str:
     """The part of a message that gives the work's task issue and its acceptance test
     files."""

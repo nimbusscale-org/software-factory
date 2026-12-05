@@ -64,7 +64,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   factory.
 - **Reviewer.** The quality reviewer or the doc reviewer.
 - **Round.** Each reviewer's review of a run's work, any check the fact checker makes of their
-  findings, and any answer the implementer gives to their findings.
+  findings, any answer the implementer gives to their findings, and any check the fix validator
+  makes of those answers.
 - **Run.** The factory's work on one issue, from its start to its end. Its phases, in order, are
   the admission phase and the implementation phase.
 - **Run branch.** The git branch that holds a run's work.
@@ -209,8 +210,8 @@ step as failing on each test the script flags.
 
 **FR-163.** When the check step fails on one of the implementer's results, the factory shall give
 the implementer what failed, with its output and none of a round's findings, as a try outside the
-run's rounds, up to 2 tries after its result for the work the issue asks for and after each answer
-to a round's findings.
+run's rounds, up to 2 tries after its result for the work the issue asks for, after each answer to
+a round's findings, and after its answer to the findings that FR-440-4 gives it.
 
 **FR-164.** When the check step still fails after the last try that FR-163 gives the implementer,
 the factory shall end the run, with what failed and its output as the reason.
@@ -314,6 +315,35 @@ decline it with a reason.
 *Why:* the implementer owns the work, and a review is feedback to it. A finding can be wrong, and
 then the implementer declines it.
 
+**FR-440-1.** When the implementer's answer to the findings of the run's last round passes the
+check step, the factory shall have the fix validator check the implementer's answer to each of that
+round's important findings.
+
+*Why:* otherwise the answer goes into the PR with nothing checking it, such as a fix that covers
+only part of its finding.
+
+**FR-440-2.** The fix validator shall accept a fix only when it solves the problem its finding
+raised, in every case the finding covers.
+
+**FR-440-3.** The fix validator shall accept a decline only when its reason holds, such as when the
+finding is wrong, or the issue doesn't ask for the work.
+
+**FR-440-4.** When the fix validator's first check doesn't accept the implementer's answer to a
+finding, the factory shall give the implementer each finding whose answer it didn't accept, with
+the fix validator's reason.
+
+**FR-440-5.** When the implementer's answer to the findings that FR-440-4 gives it passes the check
+step, the factory shall have the fix validator check the implementer's answer to each of those
+findings again.
+
+**FR-440-6.** When the fix validator's second check doesn't accept the implementer's answer to a
+finding, the factory shall make the finding a finding to check, with the fix validator's reason as
+what to check.
+
+*Why:* the implementer has had the fix validator's reason once, so a further try is unlikely to
+help. An answer the fix validator still doesn't accept can leave a real problem in the PR, so the
+owner looks at it before the PR merges (FR-29).
+
 **FR-68.** When the implementer changes an acceptance test file, the factory shall put the file
 back as the run's first commit has it.
 
@@ -361,9 +391,8 @@ needed.
 **FR-104.** While none of FR-29, FR-119 and FR-120 applies to a run, when the run opens its PR, the
 factory shall show on the board that the run's PR is ready for the owner.
 
-**FR-29.** While a review in one of a run's rounds has reported a finding to check, when the run
-opens its PR, the
-factory shall show on the board that the issue needs the owner before work on it can go on.
+**FR-29.** While a run has a finding to check, when the run opens its PR, the factory shall show on
+the board that the issue needs the owner before work on it can go on.
 
 **FR-119.** While the implementer has changed one of a run's acceptance test files, when the run
 opens its PR, the factory shall show on the board that the issue needs the owner before work on it
@@ -379,11 +408,9 @@ it can go on.
 *Why:* only the owner can fix an acceptance test (FR-71). The owner doesn't read every PR, so the
 list in the PR's description (FR-74) alone is easy to miss.
 
-**FR-76.** While a review in one of a run's rounds has reported a finding to check, when the run
-opens its PR, the
-factory shall post a comment on the issue that says the run's PR waits on the owner because of the
-findings to check, links the PR, and gives each finding to check by its ID, where it is and what it
-says.
+**FR-76.** While a run has a finding to check, when the run opens its PR, the factory shall post a
+comment on the issue that says the run's PR waits on the owner because of the findings to check,
+links the PR, and gives each finding to check by its ID, where it is and what it says.
 
 **FR-13.** When a run ends after the admission phase without opening a PR, the factory shall show
 on the board that the issue needs the owner before work on it can go on.
@@ -436,11 +463,6 @@ out of its status and back, and a branch deleted on that could still be needed.
 **FR-15.** When a run's last round has ended and the implementer's last result has passed the check
 step, the factory shall open a PR for the run's work.
 
-*Scenario:* Given a run with 2 rounds, where each review reports an important finding, when the
-implementation phase starts, then the implementer does the work, the reviewers review it, the
-implementer answers the findings, the reviewers review those changes, the implementer answers
-again, and the PR opens with no review of that last answer.
-
 **FR-16.** The description of a run's PR shall hold `Closes #<number>`, with the number of the
 run's issue.
 
@@ -474,8 +496,8 @@ wrong, with the implementer's reason.
 **FR-25.** The comment on a run's PR (FR-89) shall list each nit and pre-existing finding the
 implementer didn't get.
 
-**FR-30.** The comment on a run's PR (FR-89) shall list each finding to check from the reviews in
-the run's rounds, with what to check.
+**FR-30.** The comment on a run's PR (FR-89) shall list each of the run's findings to check, with
+what to check.
 
 **FR-73.** Where a run has acceptance test files, the comment on the run's PR (FR-89) shall list
 each acceptance test file the implementer changed.

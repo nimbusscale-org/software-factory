@@ -37,7 +37,7 @@ def test_hands_back_each_finding_whose_answer_it_didnt_accept_with_its_reason() 
 
     validated = apply_fix_validation(findings, result)
 
-    # FR-9: each answer to a finding that the fix validator didn't accept, with its
+    # FR-440-4: each answer to a finding that the fix validator didn't accept, with its
     # reason.
     assert validated.rejected == {
         "R1-2": "It still fails on a list of 1 tile.",
@@ -58,5 +58,5 @@ def test_hands_back_nothing_when_it_accepted_each_answer() -> None:
 
     validated = apply_fix_validation(findings, result)
 
-    # FR-9: an answer it accepted isn't handed back.
+    # FR-440-4: an answer it accepted isn't handed back.
     assert validated.rejected == {}

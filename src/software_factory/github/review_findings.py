@@ -38,7 +38,8 @@ class ReviewerFinding:
     line: int
     # The label the fact checker gave, for a finding it marked (FR-113).
     label: str
-    # The fact checker's mark, for a finding it marked (FR-113).
+    # The fact checker's mark, for a finding it marked (FR-113), and `to_check` for one
+    # that FR-440-6 makes a finding to check.
     mark: Mark
     # What the PR's comment and its description give for the finding. For a finding
     # to check, it says what the owner checks (FR-30).
