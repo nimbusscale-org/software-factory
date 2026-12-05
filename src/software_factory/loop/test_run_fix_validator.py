@@ -3,7 +3,6 @@ round's important findings."""
 
 import asyncio
 import shlex
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -21,6 +20,7 @@ from software_factory.github.review_findings import (
 from software_factory.loop.conftest import SeenReviewCopies
 from software_factory.loop.contract import ContractError
 from software_factory.loop.fix_validation import run_fix_validator
+from software_factory.loop.messages import FindingAnswers
 from software_factory.loop.reviewers import ReviewContext
 from software_factory.roles.definition import OPUS
 from software_factory.roles.fake_agent_sdk import (
@@ -29,7 +29,6 @@ from software_factory.roles.fake_agent_sdk import (
     result_message,
 )
 from software_factory.roles.fix_validator import FIX_VALIDATOR
-from software_factory.roles.implementer import DeclinedFinding
 from software_factory.roles.run import RoleFailedError, RoleRunner
 
 if TYPE_CHECKING:
@@ -112,25 +111,15 @@ def project(tmp_path: Path, makefile: str) -> tuple[Path, ReviewDiff]:
     return repo, ReviewDiff(start=reviewed, end=answer)
 
 
-@dataclass(frozen=True)
-class Answers:
-    """The implementer's declines, and the fix validator's reasons from its first
-    check, by finding ID."""
-
-    declined: list[DeclinedFinding] = field(default_factory=list)
-    earlier_reasons: dict[str, str] | None = None
-
-
 def validate(
     roles: ScriptedQuery,
     work: tuple[Path, ReviewDiff],
     findings: list[NumberedFinding],
-    answers: Answers | None = None,
+    answers: FindingAnswers | None = None,
 ) -> FixValidatorResult:
     """Runs the fix validator on the answers to `findings` in `work`, the repo and its
     answer's diff."""
     repo, diff = work
-    answers = answers or Answers()
     review_context = ReviewContext(
         RoleRunner(roles),
         repo,
@@ -144,8 +133,7 @@ def validate(
             review_context,
             ISSUE_BODY,
             findings,
-            answers.declined,
-            answers.earlier_reasons,
+            answers or FindingAnswers(),
         )
     )
 
@@ -158,10 +146,10 @@ def test_fix_validator_gets_the_findings_the_answers_and_the_issue(
         reviewer_label="V1", label_reason="The code raises.", evidence=EVIDENCE
     )
     findings = [important("R1-1", checked), important("R1-2")]
-    declined = [DeclinedFinding(finding_id="R1-2", reason=DECLINE_REASON)]
+    declined = {"R1-2": DECLINE_REASON}
     roles = ScriptedQuery([fix_validator_turn(["R1-1", "R1-2"])])
 
-    result = validate(roles, (repo, diff), findings, Answers(declined=declined))
+    result = validate(roles, (repo, diff), findings, FindingAnswers(declined=declined))
 
     assert [v.finding_id for v in result.verdicts] == ["R1-1", "R1-2"]
     [prompt] = roles.prompts_of(FIX_VALIDATOR)
@@ -186,7 +174,7 @@ def test_second_check_gets_its_reasons_from_the_first(tmp_path: Path) -> None:
         roles,
         (repo, diff),
         [important("R1-1")],
-        Answers(earlier_reasons={"R1-1": EARLIER_REASON}),
+        FindingAnswers(earlier_reasons={"R1-1": EARLIER_REASON}),
     )
 
     [prompt] = roles.prompts_of(FIX_VALIDATOR)
@@ -266,7 +254,7 @@ def test_each_check_starts_a_new_session(tmp_path: Path) -> None:
         roles,
         (repo, diff),
         [important("R1-1")],
-        Answers(earlier_reasons={"R1-1": EARLIER_REASON}),
+        FindingAnswers(earlier_reasons={"R1-1": EARLIER_REASON}),
     )
 
     # TR-439-4.

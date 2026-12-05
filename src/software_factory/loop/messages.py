@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from software_factory.github.review_findings import MARK_NAMES, where, with_article
@@ -161,9 +161,9 @@ class FindingAnswers:
     fix validator's own reasons from its first check, by finding ID."""
 
     # The reason for each finding the implementer declined. It fixed each other one.
-    declined: Mapping[str, str]
+    declined: Mapping[str, str] = field(default_factory=dict)
     # Empty in a first check.
-    earlier_reasons: Mapping[str, str]
+    earlier_reasons: Mapping[str, str] = field(default_factory=dict)
 
 
 def fix_validator_message(
