@@ -2,7 +2,7 @@
 name: run-supervisor
 description: Sees one GitHub issue's factory run through to merge, for the issue orchestrator. It writes the issue's acceptance tests, starts the run, settles the run's PR and merges it, and hands back a short summary.
 model: opus
-effort: high
+effort: medium
 experimental:
   cacheTtl: 1h
 ---
