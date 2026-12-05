@@ -1,4 +1,4 @@
-"""The lists in the comment the plan command posts on the PR (FR-406-18)."""
+"""The lists in the comment that FR-406-18 calls for."""
 
 from typing import TYPE_CHECKING
 
