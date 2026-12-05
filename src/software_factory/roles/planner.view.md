@@ -192,7 +192,9 @@ is one only the owner can make, such as what the project is for.
 
 Leave out what the implementer settles with the code in view, such as the name of a function, a
 class or a module, or which file new code goes in. When you decide that a fact goes in the code
-rather than in the specs, such as a table of values, say only that, not where in the code.
+rather than in the specs, such as a table of values, say only that, not where in the code. When it
+has to stay in step with something the code already holds, say what has to hold, such as that each
+city the tool accepts has a place, not what the code keeps it next to.
 
 ### Where open points hide
 
