@@ -215,6 +215,19 @@ Every issue has exactly one issue type: Task, Bug, Question or Interactive. An a
 it opens the issue, such as with `gh issue create --type Task`. An issue an agent opens on its own
 judgment also has the `agent-created` label.
 
+A bug issue an agent opens from an item a run left on its PR also has one label that says which
+kind of item the bug came from:
+
+- `from-nit`: a finding marked a nit.
+- `from-pre-existing`: a pre-existing finding, on a problem that was there before the run's work.
+- `from-open-point`: a call the run made on a point its issue left open.
+- `from-finding-to-check`: a finding to check.
+
+A bug keeps the first of these labels it gets. No agent changes it, such as when the same bug is
+seen again from another kind of item.
+
+*Why:* the label says where the bug came from, which the owner uses to tune the factory's roles.
+
 The `factory` label says the factory may take the issue. Only a Task or a Bug can have it, and a
 new issue doesn't get it. The owner adds it.
 
@@ -276,11 +289,14 @@ pick the close reason that fits, and post one comment that says why:
 - **Not planned:** the issue won't be done as written. It was replaced, folded into another issue
   or dropped, or it repeats another issue. The comment says why in one sentence, and links the
   issue that holds the work now, if there is one, such as "Replaced by #123, which checks the
-  prompt against real bugs instead."
+  prompt against real bugs instead." When a bug issue is closed as not planned because the bug
+  won't be fixed, the comment says why the bug's impact is acceptable.
 
 Don't use GitHub's "duplicate" reason, since `gh issue close` can't set it.
 
-*Why:* without the comment, nothing says where the work went.
+*Why:* without the comment, nothing says where the work went. When an agent sees a bug again that
+was closed as not planned, it reads the comment to tell whether the bug now matters in a way the
+comment doesn't cover.
 
 ## A branch's name
 
