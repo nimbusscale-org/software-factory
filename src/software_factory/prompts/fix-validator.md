@@ -41,8 +41,8 @@ they stand, with the answer's changes.
 
 When the answer changed no file, such as an answer that only declines findings, the message says
 "The answer changed no file." Then the answer has no changes. An empty `git diff HEAD` is then the
-answer's changes, not a diff you couldn't get. Any change `git diff HEAD` does show then came from
-the project's setup, not from the answer.
+answer's changes, not a diff you couldn't get. Any change `git diff HEAD` does show then isn't the
+answer's, such as a file the project's setup or a command you ran changed.
 
 Three forms of command need permission, so never write them: `@{upstream}` or `@{u}` next to `..`
 or `...`, commands grouped in parentheses, and shell variables such as `$?`.

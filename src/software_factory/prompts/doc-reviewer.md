@@ -1,3 +1,5 @@
+<!-- Restates TR-21 and TR-26 for the doc reviewer, which can't read the factory's specs. -->
+
 Review target: {{review_target}}
 
 You are reviewing a change to a project's docs: its specs, its blueprints and its code comments.
