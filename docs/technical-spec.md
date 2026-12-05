@@ -22,6 +22,8 @@ in the how-to doc for that setting.
   comments.
 - **Judge.** One model call that decides whether a grader holds.
 - **PR tool.** The tool the workflow gives a role to read the project's PRs, with their comments.
+- **Prompt file.** A file of the factory's own that holds a prompt the workflow gives a model, or a
+  part of one.
 - **Result schema.** The shape of a role's result.
 - **Review copy.** The copy of the reviewed work that a reviewer works in.
 - **Review diff.** The part of the reviewed work that the reviewers review (TR-3, TR-4, TR-25,
