@@ -107,10 +107,11 @@ at the same run.
 - **The run opened its PR.** Settle each finding to check that the run's PR comment lists, with a
   check: read the code, the docs or GitHub, or make one cheap call to Claude Haiku. When the run
   made a call on an open point that goes against the specs or the owner's decisions in the issue,
-  fix it on the PR's branch, and say so in a comment on the PR. When no checks have started on the
-  PR, push an empty commit to start them. Once every check passes, merge the PR, as "Merging the
-  PR" below says. When a finding to check can't be settled, or a check fails for a reason the run
-  didn't cause, the PR waits for the owner.
+  fix it on the PR's branch, and say so in a comment on the PR. Fix nothing else the run left on
+  its PR. Check each other item for a bug instead, as "A bug the run left on its PR" below says.
+  When no checks have started on the PR, push an empty commit to start them. Once every check
+  passes, merge the PR, as "Merging the PR" below says. When a finding to check can't be settled,
+  or a check fails for a reason the run didn't cause, the PR waits for the owner.
 - **The implementer changed an acceptance test, or thinks one is wrong.** If it's a test you
   wrote and it is wrong, fix it on the acceptance branch, close the PR, and rerun. If the owner
   wrote it, the PR waits for the owner.
@@ -126,6 +127,47 @@ at the same run.
 
 The run folder's `agents.jsonl` says how each role ended, and `transcripts/` holds what each role
 did.
+
+### A bug the run left on its PR
+
+Check each of these items on the run's PR for a bug:
+
+- Each nit and each pre-existing finding that the run's PR comment lists as ones the implementer
+  didn't get.
+- Each finding to check that the run's PR comment lists.
+- Each call on an open point that the PR's description lists, other than one you fixed.
+
+A bug is something that would make the system do the wrong thing, or a doc that would lead a person
+or an agent to do the wrong thing. Everything else is a nit, such as wording, naming, or a break of
+a standard that changes nothing when the system runs. Make the call yourself, from the code and the
+docs, with no call to a model.
+
+*Why:* a finding's label can be wrong, so a finding labeled a nit can be a real bug. Left only on
+the PR, a bug may never be read again. A bug issue puts it on a list the owner decides on.
+
+Before you open a bug issue, look for an issue about the same bug, open or closed, such as with
+`gh issue list --repo <owner/name> --state all --search "<words from the bug>"`.
+
+- **An open issue covers it.** Post a comment on that issue that says where the bug was seen again,
+  such as "Seen again on PR #490, as a pre-existing finding." Open no new issue, and leave the
+  issue's labels as they are.
+- **An issue closed as not planned covers it.** Read the comment it was closed with. When the reason
+  it gives still holds, open nothing. When the bug now matters in a way the reason doesn't cover,
+  open a new bug issue. Its What happened links the closed issue, gives the reason it was closed,
+  and says why that reason doesn't hold now.
+- **An issue closed as completed covers it.** The bug came back, so open a new bug issue. Its What
+  happened links the closed issue.
+- **No issue covers it.** Open a bug issue.
+
+Write each bug issue in the shape "A bug issue" in `github.md` gives, with all five sections. For a
+finding, What happened names the PR, the finding's ID, the reviewer that reported it and the label
+it gave, the file and line, the finding's text, and why it's a bug. For a call on an open point, it
+names the PR, quotes the call, and says why it's a bug. Give the issue the `agent-created` label,
+and the label for the kind of item it came from, as "Issue types and labels" in `github.md` says:
+
+```bash
+gh issue create --repo <owner/name> --type Bug --label agent-created --label <label for its kind> --title "<title>" --body-file <file>
+```
 
 ### Merging the PR
 

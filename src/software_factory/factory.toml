@@ -71,6 +71,22 @@ description = "An agent opened this issue on its own judgment."
 color = "0e8a16"
 description = "The factory may take this issue."
 
+[labels.from-nit]
+color = "fbca04"
+description = "This bug came from a finding labeled a nit, left on a run's PR."
+
+[labels.from-pre-existing]
+color = "fbca04"
+description = "This bug came from a pre-existing finding, left on a run's PR."
+
+[labels.from-open-point]
+color = "fbca04"
+description = "This bug came from a run's call on a point its issue left open."
+
+[labels.from-finding-to-check]
+color = "fbca04"
+description = "This bug came from a finding to check, left on a run's PR."
+
 # The factory's default for each setting. A project's settings file can set any of them.
 
 [settings]
