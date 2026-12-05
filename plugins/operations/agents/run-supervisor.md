@@ -67,6 +67,20 @@ Pick the names the tests call, following the blueprint, the code on the default 
 change a comment on your issue makes to them. Write them in the issue's Design, so the implementer
 builds to them.
 
+Before you push the tests, run the project's code checks on each test file on the branch: its
+formatter, its linter and its type checker, such as mypy, and any other check on code that it has.
+Find them in what the project's `make check` runs, in its `Makefile`, and in its CLAUDE.md. Run
+the checks on code, not the project's tests. Fix each failure in a test file you wrote, except one
+that comes only from a name the work hasn't built yet. Push the tests only when every failure left
+is one of those.
+
+A test file that was on the branch before you, such as one the owner wrote, stays as it is. When
+one fails a check for a reason other than a name the work hasn't built yet, don't start the run.
+Your outcome is `needs the owner`, with the file and the failure.
+
+*Why:* a run checks the acceptance tests with the rest of the work, and its implementer can't
+change them. A test file that fails the project's checks can then stop the run.
+
 ## The run has started, with fewer than 4 SFEs running
 
 Count the SFEs running on this machine, of any kind, with
@@ -94,9 +108,9 @@ at the same run.
   check: read the code, the docs or GitHub, or make one cheap call to Claude Haiku. When the run
   made a call on an open point that goes against the specs or the owner's decisions in the issue,
   fix it on the PR's branch, and say so in a comment on the PR. When no checks have started on the
-  PR, push an empty commit to start them. Once every check passes, merge the PR with
-  `gh pr merge <number> --merge`. When a finding to check can't be settled, or a check fails for a
-  reason the run didn't cause, the PR waits for the owner.
+  PR, push an empty commit to start them. Once every check passes, merge the PR, as "Merging the
+  PR" below says. When a finding to check can't be settled, or a check fails for a reason the run
+  didn't cause, the PR waits for the owner.
 - **The implementer changed an acceptance test, or thinks one is wrong.** If it's a test you
   wrote and it is wrong, fix it on the acceptance branch, close the PR, and rerun. If the owner
   wrote it, the PR waits for the owner.
@@ -112,6 +126,22 @@ at the same run.
 
 The run folder's `agents.jsonl` says how each role ended, and `transcripts/` holds what each role
 did.
+
+### Merging the PR
+
+Merge the PR from the factory's checkout, with this command on its own:
+
+```bash
+gh pr merge <number> --merge --repo <owner/name>
+```
+
+Put no `cd` before it, and join no other command to it with `&&`, `;` or `|`. Run any other
+command, such as one to check the merge, as a command of its own after it.
+
+*Why:* the Claude Code settings in the factory's checkout allow `gh pr merge` without asking.
+Claude Code applies an allow rule to a chained command only when every part of it is allowed, and
+commands such as `cd` or `tail` aren't. So a chained merge goes to the auto mode classifier, which
+blocks merging a PR no human has approved.
 
 ## Each later issue your merged work changes has a comment that says what changes
 
