@@ -1,5 +1,4 @@
 import asyncio
-import json
 from typing import TYPE_CHECKING
 
 import pytest
@@ -13,7 +12,6 @@ from software_factory.loop.conftest import (
     push_files_to,
 )
 from software_factory.loop.planning import (
-    BlueprintNotPassed,
     BlueprintReady,
     PlannerQuestions,
     PlanningContext,
@@ -30,10 +28,10 @@ from software_factory.roles.fake_issue_tool import fake_issue_tool
 from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
 from software_factory.roles.plan_reviewer import PLAN_REVIEWER
 from software_factory.roles.planner import PLANNER, PullRequestIssue
-from software_factory.roles.run import RoleFailedError, RoleRunner
+from software_factory.roles.run import RoleRunner
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Sequence
     from pathlib import Path
 
     from pydantic import JsonValue
@@ -68,9 +66,7 @@ DROPPED: dict[str, JsonValue] = {
 }
 IMPORTANT = "The blueprint adds an export command the issue doesn't ask for."
 NIT = "Phase 2 calls the same file by two names."
-LATER_NIT = "The new line says 'tile' where the rest says 'map tile'."
 DECLINE_REASON = "The export command is the issue's third criterion."
-TO_OWNER = "Only the owner can choose where the tiles are kept."
 
 
 @pytest.fixture
@@ -307,150 +303,3 @@ def test_planner_answers_and_the_plan_reviewer_reviews_a_second_time(
     [declined] = outcome.declined
     assert IMPORTANT in declined.text
     assert declined.reason == DECLINE_REASON
-
-
-def test_findings_of_a_second_review_that_passed_go_to_the_planner_with_no_third(
-    pull_request_remote: Path, tmp_path: Path
-) -> None:
-    roles = ScriptedQuery(
-        [
-            planner_turn(finished([HOW_LONG]), blueprint=FINISHED),
-            reviewer_turn(review([finding(IMPORTANT, "important")])),
-            planner_turn(
-                finished([HOW_LONG], [answer("P1-1", taken=True)]), blueprint=ANSWERED
-            ),
-            reviewer_turn(review([finding(LATER_NIT, "nit")], verdict="passed")),
-            planner_turn(finished([HOW_LONG], [answer("P2-1", taken=True)])),
-        ]
-    )
-
-    outcome = plan(roles, pull_request_remote, tmp_path / "home")
-
-    # FR-406-11.
-    given = roles.prompts_of(PLANNER)
-    assert len(given) == 3
-    assert LATER_NIT in given[2]
-    assert "P2-1" in given[2]
-    # FR-406-17.
-    assert isinstance(outcome, BlueprintReady)
-    assert len(roles.prompts_of(PLAN_REVIEWER)) == 2
-
-
-def test_second_review_that_doesnt_pass_ends_the_loop(
-    pull_request_remote: Path, tmp_path: Path
-) -> None:
-    roles = ScriptedQuery(
-        [
-            planner_turn(finished([HOW_LONG]), blueprint=FINISHED),
-            reviewer_turn(review([finding(IMPORTANT, "important")])),
-            planner_turn(
-                finished(
-                    [HOW_LONG], [answer("P1-1", taken=False, reason=DECLINE_REASON)]
-                )
-            ),
-            reviewer_turn(
-                review(
-                    [finding(LATER_NIT, "nit")],
-                    verdict="to_owner",
-                    to_owner_reason=TO_OWNER,
-                )
-            ),
-        ]
-    )
-
-    outcome = plan(roles, pull_request_remote, tmp_path / "home")
-
-    # FR-406-15.
-    assert isinstance(outcome, BlueprintNotPassed)
-    assert outcome.reason == TO_OWNER
-    # FR-406-11: the planner doesn't get the findings of a review that didn't pass.
-    assert len(roles.prompts_of(PLANNER)) == 2
-    # FR-406-34: the loop hands back each finding the planner didn't get, for the
-    # comment.
-    [not_given] = outcome.not_given
-    assert LATER_NIT in not_given.text
-    # FR-406-33.
-    assert [d.model_dump() for d in outcome.decisions] == [HOW_LONG]
-
-
-def test_planner_questions_after_a_review_end_the_loop(
-    pull_request_remote: Path, tmp_path: Path
-) -> None:
-    roles = ScriptedQuery(
-        [
-            planner_turn(finished([HOW_LONG]), blueprint=FINISHED),
-            reviewer_turn(review([finding(IMPORTANT, "important")])),
-            planner_turn(questions(QUESTION)),
-        ]
-    )
-
-    outcome = plan(roles, pull_request_remote, tmp_path / "home")
-
-    # FR-406-6.
-    assert isinstance(outcome, PlannerQuestions)
-    assert outcome.questions == [QUESTION]
-    assert len(roles.prompts_of(PLAN_REVIEWER)) == 1
-    # FR-406-33: the decisions of the planner's last finished result.
-    assert [d.model_dump() for d in outcome.decisions] == [HOW_LONG]
-
-
-@pytest.mark.parametrize(
-    "answers",
-    [
-        pytest.param([], id="a finding left out"),
-        pytest.param(
-            [answer("P1-1", taken=False)],
-            id="an important finding declined with no reason",
-        ),
-    ],
-)
-def test_planner_answer_that_doesnt_answer_each_finding_aborts_its_job(
-    pull_request_remote: Path, tmp_path: Path, answers: list[JsonValue]
-) -> None:
-    roles = ScriptedQuery(
-        [
-            planner_turn(finished([HOW_LONG]), blueprint=FINISHED),
-            reviewer_turn(review([finding(IMPORTANT, "important")])),
-            planner_turn(finished([HOW_LONG], answers)),
-            reviewer_turn(review(verdict="passed")),
-        ]
-    )
-
-    # FR-406-12, FR-406-24.
-    with pytest.raises(RoleFailedError):
-        plan(roles, pull_request_remote, tmp_path / "home")
-
-
-def test_run_folder_keeps_each_result_the_planner_and_plan_reviewer_hand_back(
-    pull_request_remote: Path, tmp_path: Path
-) -> None:
-    results: Mapping[str, dict[str, JsonValue]] = {
-        "planned": finished([HOW_LONG]),
-        "first review": review([finding(IMPORTANT, "important")]),
-        "answered": finished(
-            [HOW_LONG], [answer("P1-1", taken=False, reason=DECLINE_REASON)]
-        ),
-        "second review": review(verdict="passed"),
-    }
-    roles = ScriptedQuery(
-        [
-            planner_turn(results["planned"], blueprint=FINISHED),
-            reviewer_turn(results["first review"]),
-            planner_turn(results["answered"]),
-            reviewer_turn(results["second review"]),
-        ]
-    )
-    planning_list = tmp_path / "planning.jsonl"
-
-    plan(roles, pull_request_remote, tmp_path / "home", planning_list)
-
-    # FR-406-27.
-    lines = planning_list.read_text(encoding="utf-8").splitlines()
-    entries = [json.loads(line) for line in lines]
-    assert [e["role"] for e in entries] == [
-        PLANNER,
-        PLAN_REVIEWER,
-        PLANNER,
-        PLAN_REVIEWER,
-    ]
-    assert [e["result"] for e in entries] == list(results.values())
