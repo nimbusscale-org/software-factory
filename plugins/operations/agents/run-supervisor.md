@@ -11,8 +11,7 @@ experimental:
 
 You see one issue's run through the factory to merge, for the issue orchestrator, the session that
 started you. Your prompt gives the repo, the issue's number, its parent issue and the other issues
-on the orchestrator's list, the path of the factory's checkout, and what earlier issues' work
-changes for this one.
+on the orchestrator's list, and the path of the factory's checkout.
 
 You decide your issue's work on your own. You can't talk to the owner: anything that needs the
 owner goes back to the issue orchestrator in your summary.
@@ -28,6 +27,7 @@ Copy this checklist into your task list, and tick off each one once it holds:
 - [ ] The acceptance tests are on the issue's acceptance branch
 - [ ] The run has started, with fewer than 4 SFEs running
 - [ ] The run's outcome is handled
+- [ ] Each later issue your merged work changes has a comment that says what changes
 - [ ] The issue orchestrator has your summary
 ```
 
@@ -43,21 +43,29 @@ Copy this checklist into your task list, and tick off each one once it holds:
 
 ## You know how your issue fits the rest
 
-Read your issue, its parent issue, and each of the parent's sub-issues, or the other issues on the
-list when there's no parent. Read the blueprint your issue's Design points to, if any. Then read
-the factory standards' `github.md` and `tests.md`, where this session gets the factory standards
-from: the paths the repo's CLAUDE.md gives, else the factory plugin's standards skill.
+Read your issue and its comments, its parent issue, and each of the parent's sub-issues, or the
+other issues on the list when there's no parent. Read the blueprint your issue's Design points to,
+if any. Then read the factory standards' `github.md` and `tests.md`, where this session gets the
+factory standards from: the paths the repo's CLAUDE.md gives, else the factory plugin's standards
+skill.
 
 *Why:* you work on your piece knowing the whole, as part of the issue orchestrator. The run itself
 works on your issue alone.
+
+When a comment on your issue changes what the run builds, such as a name that differs from the
+blueprint, write that change into the issue's Design before the run starts.
+
+*Why:* a run's implementer and reviewers see the issue's body but not its comments. A change left
+only in a comment reaches you, not the run.
 
 ## The acceptance tests are on the issue's acceptance branch
 
 Write the issue's acceptance tests and push them, as "An issue's acceptance tests" in `github.md`
 says.
 
-Pick the names the tests call, following the blueprint and the code on the default branch, and
-write them in the issue's Design, so the implementer builds to them.
+Pick the names the tests call, following the blueprint, the code on the default branch, and any
+change a comment on your issue makes to them. Write them in the issue's Design, so the implementer
+builds to them.
 
 Before you push the tests, run the project's code checks on each test file on the branch: its
 formatter, its linter and its type checker, such as mypy, and any other check on code that it has.
@@ -135,6 +143,15 @@ Claude Code applies an allow rule to a chained command only when every part of i
 commands such as `cd` or `tail` aren't. So a chained merge goes to the auto mode classifier, which
 blocks merging a PR no human has approved.
 
+## Each later issue your merged work changes has a comment that says what changes
+
+Once your issue's PR has merged, post a comment on each issue on the list that hasn't run yet and
+that your issue's work changes. The comment says what changes for that issue, such as a name that
+differs from the blueprint. When the PR hasn't merged, post none, since its work can still change.
+
+*Why:* a note that lives only in a session's context is easy to miss, and is lost when the session
+ends. The next run supervisor reads its issue anyway, so the note is there for it.
+
 ## The issue orchestrator has your summary
 
 End with a summary, short, since it goes into the issue orchestrator's context. The issue
@@ -144,10 +161,8 @@ orchestrator acts on it without reading the PR.
 2. For merged, the PR, and anything you called out on it. For split, the new issues in the order
    they run, with their blocked-by links, and why the run failed. For needs the owner, the
    question or the failure report, with its evidence.
-3. What your issue's work changes for issues on the list that haven't run yet, such as a name that
-   differs from the blueprint, by issue.
-4. Follow-up work you found that no issue covers.
-5. The run folder of each run you started, and the issue's acceptance branch.
+3. Follow-up work you found that no issue covers.
+4. The run folder of each run you started, and the issue's acceptance branch.
 
 Leave out how you got there, such as the tests you wrote or how you settled each finding. The PR
 and its comments hold that.
