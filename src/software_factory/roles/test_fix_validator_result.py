@@ -90,7 +90,7 @@ def test_result_with_one_verdict_for_each_finding_given_is_kept() -> None:
 def test_result_that_doesnt_give_each_finding_one_verdict_aborts_the_job(
     verdicts: list[dict[str, JsonValue]], named: str
 ) -> None:
-    # TR-30: the error names the finding the result doesn't fit.
+    # TR-439-5: the error names the finding the result doesn't fit.
     with pytest.raises(RoleFailedError, match=named):
         start(["R1-1", "R1-2"], checked(*verdicts))
 

@@ -1,12 +1,53 @@
 from collections import Counter
 from typing import TYPE_CHECKING, Literal
 
-from software_factory.roles.definition import ResultModel
+from software_factory.config import factory_config
+from software_factory.roles.definition import (
+    OPUS,
+    ResultModel,
+    RoleDefinition,
+    read_prompt,
+)
+from software_factory.roles.quality_reviewer import without_top_comment
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
 FIX_VALIDATOR = "fix validator"
+
+# No tool that edits, and no web, since the fix validator judges an answer from the
+# docs and code in its validation copy (TR-439-1). Each one is also its own permission
+# rule.
+FIX_VALIDATOR_TOOLS = (
+    # Read, Glob and Grep read the code an answer changed, and the code around it.
+    "Read",
+    "Glob",
+    "Grep",
+    # Reads the answer's changes, and runs the project's code to try a case a finding
+    # covers.
+    "Bash",
+)
+
+
+def fix_validator_prompt() -> str:
+    return without_top_comment(read_prompt("fix-validator.md"))
+
+
+def fix_validator(given_ids: Sequence[str]) -> RoleDefinition[FixValidatorResult]:
+    """The fix validator, given the findings with `given_ids`."""
+    return RoleDefinition(
+        name=FIX_VALIDATOR,
+        model=OPUS,
+        effort="high",
+        prompt=fix_validator_prompt(),
+        tools=FIX_VALIDATOR_TOOLS,
+        allowed_rules=FIX_VALIDATOR_TOOLS,
+        turn_cap=factory_config().settings.turn_caps.fix_validator,
+        result_model=FixValidatorResult,
+        # Meets TD-410-1, since each check starts it in a new session (TR-439-4).
+        prompt_cache_ttl="5m",
+        aborts_job=aborts_job_for(given_ids),
+    )
 
 
 class Verdict(ResultModel):
@@ -29,9 +70,7 @@ def aborts_job_for(
     """Why a fix validator's result aborts its job, for a fix validator given the
     findings with `given_ids`, or None when it doesn't.
 
-    A result that leaves out a finding, gives one more than one verdict, or gives a
-    verdict for one it wasn't given doesn't fit the role's task, so its job aborts
-    (TR-30).
+    Meets TR-439-5. A verdict for a finding it wasn't given aborts the job too.
     """
 
     def aborts_job(result: FixValidatorResult) -> str | None:

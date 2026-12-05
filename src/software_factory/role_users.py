@@ -49,6 +49,7 @@ class RoleUsers:
     quality_reviewer: RoleUser
     doc_reviewer: RoleUser
     fact_checker: RoleUser
+    fix_validator: RoleUser
     planner: RoleUser
     plan_reviewer: RoleUser
 
@@ -63,6 +64,7 @@ SFE_ROLE_USERS = RoleUsers(
     quality_reviewer=sfe_role_user("quality-reviewer"),
     doc_reviewer=sfe_role_user("doc-reviewer"),
     fact_checker=sfe_role_user("fact-checker"),
+    fix_validator=sfe_role_user("fix-validator"),
     planner=sfe_role_user("planner"),
     plan_reviewer=sfe_role_user("plan-reviewer"),
 )
