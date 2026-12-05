@@ -59,10 +59,16 @@ says.
 Pick the names the tests call, following the blueprint and the code on the default branch, and
 write them in the issue's Design, so the implementer builds to them.
 
-Before you push the tests, run the project's code checks on the test files: its formatter, its
-linter and its type checker, such as mypy, and any other check on code that it has. The project's
-CLAUDE.md says what they are. Fix each failure, except one that comes only from a name the work
-hasn't built yet. Push the tests only when every failure left is one of those.
+Before you push the tests, run the project's code checks on each test file on the branch: its
+formatter, its linter and its type checker, such as mypy, and any other check on code that it has.
+Find them in what the project's `make check` runs, in its `Makefile`, and in its CLAUDE.md. Run
+the checks on code, not the project's tests. Fix each failure in a test file you wrote, except one
+that comes only from a name the work hasn't built yet. Push the tests only when every failure left
+is one of those.
+
+A test file that was on the branch before you, such as one the owner wrote, stays as it is. When
+one fails a check for a reason other than a name the work hasn't built yet, don't start the run.
+Your outcome is `needs the owner`, with the file and the failure.
 
 *Why:* a run checks the acceptance tests with the rest of the work, and its implementer can't
 change them. A test file that fails the project's checks can then stop the run.
@@ -124,9 +130,10 @@ gh pr merge <number> --merge --repo <owner/name>
 Put no `cd` before it, and join no other command to it with `&&`, `;` or `|`. Run any other
 command, such as one to check the merge, as a command of its own after it.
 
-*Why:* the Claude Code settings in the factory's checkout allow `gh pr merge` without asking. Claude
-Code applies an allow rule to a chained command only when every part of it is allowed. So a chained merge goes to the auto
-mode classifier, which blocks merging a PR no human has approved.
+*Why:* the Claude Code settings in the factory's checkout allow `gh pr merge` without asking.
+Claude Code applies an allow rule to a chained command only when every part of it is allowed, and
+commands such as `cd` or `tail` aren't. So a chained merge goes to the auto mode classifier, which
+blocks merging a PR no human has approved.
 
 ## The issue orchestrator has your summary
 
