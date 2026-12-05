@@ -67,7 +67,7 @@ def finished(answers: Sequence[JsonValue] = ()) -> dict[str, JsonValue]:
         "status": "finished",
         "reason": "",
         "questions": [],
-        "blueprint": {"decisions": []},
+        "decisions": [],
         "answers": list(answers),
     }
 
@@ -77,7 +77,7 @@ def questions(answers: Sequence[JsonValue] = ()) -> dict[str, JsonValue]:
         "status": "questions",
         "reason": "",
         "questions": ["Which map draws the routes?"],
-        "blueprint": None,
+        "decisions": [],
         "answers": list(answers),
     }
 

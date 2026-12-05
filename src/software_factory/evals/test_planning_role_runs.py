@@ -160,7 +160,7 @@ def planner_turn(seen: list[str]) -> RoleTurn:
             "status": "finished",
             "reason": "",
             "questions": [],
-            "blueprint": {"decisions": [HOW_LONG]},
+            "decisions": [HOW_LONG],
             "answers": [],
         }
         return [result_message(structured_output=result)]
@@ -233,7 +233,7 @@ def test_role_run_of_the_planner_starts_it_as_the_planning_loop_does(
     result = record.role_result
     assert isinstance(result, dict)
     assert result["status"] == "finished"
-    assert result["blueprint"] == {"decisions": [HOW_LONG]}
+    assert result["decisions"] == [HOW_LONG]
     # TD-423-1: the judges see the planner's changes in its copy, and the summary
     # keeps them.
     assert record.role_diff is not None

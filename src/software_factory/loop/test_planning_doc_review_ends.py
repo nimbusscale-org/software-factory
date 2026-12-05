@@ -82,7 +82,7 @@ def finished(answers: Sequence[JsonValue] = ()) -> dict[str, JsonValue]:
         "status": "finished",
         "reason": "",
         "questions": [],
-        "blueprint": {"decisions": [HOW_DRAWN]},
+        "decisions": [HOW_DRAWN],
         "answers": list(answers),
     }
 

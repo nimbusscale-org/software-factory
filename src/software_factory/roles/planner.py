@@ -72,17 +72,12 @@ def planner_message(blueprint_path: str, issue: PullRequestIssue | None) -> str:
 
 
 class BlueprintDecision(ResultModel):
+    """Holds what FR-406-33 lists for each decision."""
+
     # The text of the blueprint or the docs that the open point is in, quoted.
     about: str
     unclear: str
     decision: str
-
-
-class FinishedBlueprint(ResultModel):
-    """Its decisions hold what FR-406-33 lists for each one. The planner's changes are
-    in its copy, not here."""
-
-    decisions: list[BlueprintDecision]
 
 
 class FindingAnswer(ResultModel):
@@ -95,15 +90,17 @@ class FindingAnswer(ResultModel):
 
 
 class PlannerResult(ResultModel):
-    # CS-8 keeps both `questions` and `blueprint`, so `status` says which one holds the
-    # result. The other one is empty. `stopped` holds neither, and `reason` says which
-    # step the planner couldn't do.
+    # Says whether the result holds questions or the blueprint as finished. `stopped`
+    # holds neither, and `reason` says which step the planner couldn't do. The
+    # planner's changes are in its copy, not here.
     status: Literal["questions", "finished", "stopped"]
     # Empty unless `status` is `stopped`.
     reason: str
-    # Meets FR-406-6.
+    # Meets FR-406-6. Empty unless `status` is `questions`.
     questions: list[str]
-    blueprint: FinishedBlueprint | None
+    # Every decision as it stands, whatever `status` is, so a `questions` result
+    # holds those made before its questions too (FR-406-33).
+    decisions: list[BlueprintDecision]
     # Empty in the planner's first result, which answers no review.
     answers: list[FindingAnswer]
 
@@ -123,8 +120,6 @@ def status_mismatch(result: PlannerResult) -> str | None:
     as finished.
     """
     if result.status == "finished":
-        if result.blueprint is None:
-            return "The planner's result says the blueprint is finished, and has none."
         if result.questions:
             return (
                 "The planner's result says the blueprint is finished, and has"
@@ -133,8 +128,6 @@ def status_mismatch(result: PlannerResult) -> str | None:
         return None
     if not any(question.strip() for question in result.questions):
         return "The planner's result says it holds questions, and has none."
-    if result.blueprint is not None:
-        return "The planner's result says it holds questions, and has a blueprint too."
     return None
 
 
