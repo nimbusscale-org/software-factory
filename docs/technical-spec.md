@@ -892,11 +892,13 @@ verdicts. This meets TR-42.
 
 *Why:* a summary is a few KB for each eval case.
 
-**TD-48.** A kept eval run's transcripts go in a folder that git ignores, under the same name as its
-summary. This meets TR-39.
+**TD-483-1.** A kept eval run's transcripts go in a folder of the machine's data, outside every
+checkout of the factory's repo, under the same name as its summary. This meets TR-39.
 
 *Why:* git keeps every file in its history, so a repo holding transcripts would grow for as long as
-the factory is used, and deleting old ones wouldn't shrink it.
+the factory is used, and deleting old ones wouldn't shrink it. A folder inside a checkout, even one
+git ignores, is deleted with no warning when its worktree is removed or `git clean -x` runs, and the
+transcripts of an eval case's baseline would go with it.
 
 *Accepted gap:* transcripts kept on one machine are lost if its disk fails.
 

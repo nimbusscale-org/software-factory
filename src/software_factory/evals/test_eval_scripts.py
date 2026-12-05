@@ -78,6 +78,7 @@ def script_environment(tmp_path: Path) -> dict[str, str]:
             if name not in REPO_ENV_VARS and name != "FACTORY_TEST_MODEL"
         },
         "PATH": f"{bin_folder}:{os.environ['PATH']}",
+        "XDG_DATA_HOME": str(tmp_path / "data"),
         "FACTORY_ENV_FILE": str(env_file),
         "DOCKER_RUN": str(tmp_path / "docker-run"),
         "FACTORY_TEST_MODEL": "claude-haiku-5-5",
@@ -228,7 +229,8 @@ def test_eval_run_is_copied_into_scratch(tmp_path: Path) -> None:
     )
     # TD-45: a checkout with no changes not committed.
     assert "changes=0" in (tmp_path / "docker-run").read_text().splitlines()
-    # TD-48: the summary and its transcripts are under the same name, the start time.
+    # TD-483-1: the summary and its transcripts are in one scratch folder, named by the
+    # start time, so accepting the eval run keeps them under the same name.
     assert scratch.name == started.replace("-", "").replace(":", "")
     assert json.loads((scratch / "summary.json").read_text()) == {"eval_cases": []}
     transcripts = scratch / "transcripts" / "quality-reviewer" / "skips-last-item"
@@ -333,8 +335,9 @@ def test_accepted_eval_run_keeps_its_summary_and_its_transcripts(
 
     evals = checkout / "evals"
     summary = evals / "results" / "20261202T004022Z" / "summary.json"
-    transcript = evals / "transcripts" / "20261202T004022Z" / "doc-reviewer" / "s.jsonl"
-    # TD-44, TD-48.
+    kept_transcripts = tmp_path / "data" / "software-factory" / "eval-transcripts"
+    transcript = kept_transcripts / "20261202T004022Z" / "doc-reviewer" / "s.jsonl"
+    # TD-44, TD-483-1.
     assert summary.is_file()
     assert transcript.is_file()
     assert not scratch.exists()

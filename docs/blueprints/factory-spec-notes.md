@@ -1336,18 +1336,19 @@ baseline is its newest kept summary.**
   or answer other questions. A run while tuning doesn't matter once a later one is accepted. A
   full run can take a good part of Joe's 5-hour limit, so no rule can require one, and when a run
   is worth it is his call. Runs often cover only some cases, such as one group, so a baseline is
-  per case, not per full run. Where a kept run's summary and transcripts go is TD-44 and TD-48.
+  per case, not per full run. Where a kept run's summary and transcripts go is TD-44 and TD-483-1.
 - Decided in: #175.
 - Likely home: the evals README, since it's how the owner works with the evals.
 
 **Eval cases live in `evals/cases/<case>/`, with the pytest code that runs them in `evals/`.
-`evals/` has three folders for runs: `results/` for committed summaries, `transcripts/` for the
-transcripts, and `scratch/` for runs while tuning. The last two are git-ignored. Each run's folder
-in them is named by the run's start time. When the owner accepts a run, its summary moves to
-`results/` and its transcripts move to `transcripts/`.**
+`evals/` has two folders for runs: `results/` for committed summaries, and `scratch/`, which is
+git-ignored, for runs while tuning. Kept transcripts go in
+`${XDG_DATA_HOME:-~/.local/share}/software-factory/eval-transcripts/`, outside every checkout. Each
+run's folder in them is named by the run's start time. When the owner accepts a run, its summary
+moves to `results/` and its transcripts move to `eval-transcripts/`.**
 - Why: one folder per case, and one place for every case, so one runner picks them and keeps their
   results. The SFE mounts the factory's checkout, so the pytest code reaches the cases there. The
-  same run name in `results/` and `transcripts/` ties a summary to its transcripts.
+  same run name in `results/` and `eval-transcripts/` ties a summary to its transcripts.
 - Decided in: #175, for the role evals. One place for every case in #260.
 - Likely home: the evals README, since these are paths.
 
