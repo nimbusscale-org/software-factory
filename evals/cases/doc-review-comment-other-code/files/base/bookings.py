@@ -31,8 +31,8 @@ def book(
     end: datetime,
     now: datetime,
 ) -> Booking:
-    """Books the room for the member from start to end, and adds the booking to the end of the
-    list (TD-1)."""
+    """Books the room for the member from start to end, and keeps the booking in the list in the
+    order the bookings were made (TD-1)."""
     if room not in ROOMS:
         raise BookingError(f"There's no room called {room}.")
     if end <= start:
