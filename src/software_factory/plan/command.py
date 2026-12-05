@@ -1,8 +1,4 @@
-"""The plan command (FR-406-1).
-
-It runs only in an SFE, which `tools/run-sfe.sh --plan` starts with the command's
-arguments.
-"""
+"""The plan command (FR-406-1)."""
 
 import argparse
 import asyncio

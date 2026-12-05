@@ -38,7 +38,7 @@ FLAGGED_COMMENTS = "flagged-comments.jsonl"
 
 
 def factory_home() -> Path:
-    """The folder that holds the copies the workflow and the roles work in."""
+    """The factory's folder in the user's data folder."""
     data_home = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share")
     return Path(data_home) / "software-factory"
 
