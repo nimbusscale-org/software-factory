@@ -1,4 +1,4 @@
-<!-- Restates TR-21 and TR-26 for the doc reviewer, which can't read the factory's specs. -->
+<!-- Restates TR-21, TR-26 and TR-406-3 for the doc reviewer, which can't read the factory's specs. -->
 
 Review target: {{review_target}}
 
