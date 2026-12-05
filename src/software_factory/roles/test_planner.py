@@ -7,7 +7,7 @@ from claude_agent_sdk import PreToolUseHookInput
 from software_factory.roles.definition import role_options
 from software_factory.roles.fake_issue_tool import fake_issue_tool
 from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
-from software_factory.roles.planner import planner
+from software_factory.roles.planner import PlannerResult, planner, status_mismatch
 
 PLAN_COPY = Path("/plan/copy")
 CHECK_DOCS = "python3 /factory/plugin/skills/standards/check_docs.py docs HEAD"
@@ -70,6 +70,16 @@ def test_shell_runs_the_git_commands_that_read_and_the_doc_check_script(
 def test_shell_refuses_every_other_command(command: str) -> None:
     # TR-36.
     assert shell_refuses(command)
+
+
+def test_questions_that_are_all_blank_abort_the_job() -> None:
+    result = PlannerResult(
+        status="questions", questions=["", "  "], blueprint=None, answers=[]
+    )
+
+    # Bug: a result whose only question was blank ended the plan command with nothing
+    # for the owner to answer.
+    assert status_mismatch(result) is not None
 
 
 def test_prompt_runs_the_doc_check_script_as_its_shell_allows() -> None:

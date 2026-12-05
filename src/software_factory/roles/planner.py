@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, Literal
 
 from software_factory.config import factory_config
 from software_factory.roles.definition import (
-    FACTORY_PLUGIN,
+    CHECK_DOCS_SCRIPT,
     OPUS,
     ResultModel,
     RoleDefinition,
@@ -14,8 +14,6 @@ if TYPE_CHECKING:
     from software_factory.roles.workflow_tool import WorkflowTool
 
 PLANNER = "planner"
-
-CHECK_DOCS_SCRIPT = FACTORY_PLUGIN / "skills" / "standards" / "check_docs.py"
 
 PLANNER_TOOLS = (
     # Read, Glob and Grep read its copy: the blueprint, the specs and the code the
@@ -122,7 +120,7 @@ def status_mismatch(result: PlannerResult) -> str | None:
                 " questions too."
             )
         return None
-    if not result.questions:
+    if not any(question.strip() for question in result.questions):
         return "The planner's result says it holds questions, and has none."
     if result.blueprint is not None:
         return "The planner's result says it holds questions, and has a blueprint too."
