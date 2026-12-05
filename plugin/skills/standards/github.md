@@ -218,7 +218,7 @@ judgment also has the `agent-created` label.
 A bug issue an agent opens from an item a run left on its PR also has one label that says which
 kind of item the bug came from:
 
-- `from-nit`: a finding labeled a nit.
+- `from-nit`: a finding marked a nit.
 - `from-pre-existing`: a pre-existing finding, on a problem that was there before the run's work.
 - `from-open-point`: a call the run made on a point its issue left open.
 - `from-finding-to-check`: a finding to check.

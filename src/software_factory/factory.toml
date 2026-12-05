@@ -73,7 +73,7 @@ description = "The factory may take this issue."
 
 [labels.from-nit]
 color = "fbca04"
-description = "This bug came from a finding labeled a nit, left on a run's PR."
+description = "This bug came from a finding marked a nit, left on a run's PR."
 
 [labels.from-pre-existing]
 color = "fbca04"
