@@ -454,7 +454,9 @@ builder can miss a rule that isn't in a requirement's text.
 **F8: facts and items don't match one to one: one fact in two items, or two facts in one item.** It
 covers "One item for each fact" in `reviewing.md`, a term that states a rule, and a copy of a fact
 whose home is somewhere else. That includes a Why that states a fact about the rest of the system
-today, such as "no check uses this yet", which `specs.md` keeps out of a Why. One fact in two items
+today, such as "no check uses this yet", which `specs.md` keeps out of a Why. A code comment that
+states a fact about other code isn't such a copy, and neither is one that repeats the code. F9 and
+N7 say how each is labeled. One fact in two items
 is a fix because an agent may read any doc, so the two copies can drift apart and cause a bug.
 Duplicate code is often scoped differently, but docs are all at the same scope. Two facts in one
 item is a fix because a later change that drops one of the facts may delete the whole item and lose
