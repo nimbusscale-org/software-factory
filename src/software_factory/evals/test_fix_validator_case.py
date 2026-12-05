@@ -15,7 +15,11 @@ from software_factory.evals.test_eval_run import FakeJudges
 from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.github.review_findings import NumberedFinding
 from software_factory.loop.conftest import SeenReviewCopies
-from software_factory.loop.messages import FindingAnswers, fix_validator_message
+from software_factory.loop.messages import (
+    FindingAnswers,
+    TaskIssue,
+    fix_validator_message,
+)
 from software_factory.loop.test_run_fix_validator import fix_validator_turn
 from software_factory.roles.definition import OPUS
 from software_factory.roles.fake_agent_sdk import FakeQuery, ScriptedQuery
@@ -120,7 +124,10 @@ def test_role_run_of_the_fix_validator_gets_its_cases_findings_answers_and_chang
         NumberedFinding("R1-2", quality_reviewer_finding(CURRENCY)),
     ]
     assert call.prompt == fix_validator_message(
-        ISSUE_BODY, expected, FindingAnswers(declined={"R1-2": DECLINE_REASON})
+        TaskIssue(ISSUE_BODY),
+        expected,
+        FindingAnswers(declined={"R1-2": DECLINE_REASON}),
+        changed_no_file=False,
     )
     # TR-53, TD-62.
     assert {"WebSearch", "WebFetch"} <= set(call.options.disallowed_tools)

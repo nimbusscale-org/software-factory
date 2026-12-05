@@ -63,6 +63,18 @@ async def review_diff(
     return ReviewDiff(start, await head(working_copy), earlier_work_start)
 
 
+async def same_files(repo: Path, diff: ReviewDiff) -> bool:
+    """Whether the diff's start and end hold the same files, so the diff is empty.
+
+    `repo` is a repo that holds both commits.
+    """
+    trees = await git(
+        "rev-parse", f"{diff.start}^{{tree}}", f"{diff.end}^{{tree}}", cwd=repo
+    )
+    start_tree, end_tree = trees.split()
+    return start_tree == end_tree
+
+
 @asynccontextmanager
 async def review_copy(
     repo: Path, diff: ReviewDiff, user: RoleUser

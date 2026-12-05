@@ -12,6 +12,7 @@ from software_factory.loop.check_step import (
     ending_reason,
     retry_message,
 )
+from software_factory.loop.messages import TaskIssue
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -51,6 +52,12 @@ class RunContext:
     issue_tool: WorkflowTool
     # The folder of the factory plugin, which holds the doc check script.
     factory_plugin: Path
+
+
+def task_issue(context: RunContext) -> TaskIssue:
+    """The number and body of the run's issue, which TR-21, TR-22, TR-50 and
+    TR-439-1 give the roles."""
+    return TaskIssue(context.issue.body, context.issue.number)
 
 
 @dataclass

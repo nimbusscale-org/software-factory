@@ -16,7 +16,7 @@ from software_factory.github.review_findings import NumberedFinding, ReviewerFin
 from software_factory.loop.conftest import SeenReviewCopies
 from software_factory.loop.contract import ContractError
 from software_factory.loop.fact_check import run_fact_checker
-from software_factory.loop.messages import ReviewedWork
+from software_factory.loop.messages import ReviewedWork, TaskIssue
 from software_factory.loop.reviewers import ReviewContext
 from software_factory.roles.definition import OPUS
 from software_factory.roles.fact_checker import FACT_CHECKER
@@ -129,7 +129,7 @@ def check(
     return asyncio.run(
         run_fact_checker(
             review_context,
-            ReviewedWork(ISSUE_BODY, (ACCEPTANCE_FILE,)),
+            ReviewedWork(TaskIssue(ISSUE_BODY), (ACCEPTANCE_FILE,)),
             [to_check(i) for i in finding_ids],
             fake_issue_tool([]),
         )

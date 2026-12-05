@@ -5,15 +5,15 @@ from software_factory.github.api import GraphQL, Reply, Repo, ask
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-# Only the first closing issue, since `issue_body` and `closes_sub_issue` use it only
-# when `totalCount` is 1 (TR-26, FR-168).
+# Only the first closing issue, since `closing_issue` and `closes_sub_issue` use it
+# only when `totalCount` is 1 (TR-26, FR-168).
 READ_PULL_REQUEST = """
 query ReadPullRequest($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
       id number url baseRefName
       closingIssuesReferences(first: 1) {
-        totalCount nodes { body parent { number } }
+        totalCount nodes { number body parent { number } }
       }
     }
   }
@@ -26,6 +26,7 @@ class ParentIssue(Reply):
 
 
 class ClosingIssue(Reply):
+    number: int
     body: str
     parent: ParentIssue | None
 
@@ -43,12 +44,12 @@ class PullRequestToReview(Reply):
     base_ref_name: str
     closing_issues_references: ClosingIssues
 
-    def issue_body(self) -> str | None:
-        """The body of the issue the PR closes, or None (TR-26)."""
+    def closing_issue(self) -> ClosingIssue | None:
+        """The issue the PR closes, or None (TR-26)."""
         closing = self.closing_issues_references
         if closing.total_count != 1:
             return None
-        return closing.nodes[0].body
+        return closing.nodes[0]
 
     def closes_sub_issue(self) -> bool:
         """Whether the PR closes one issue, and that issue has a parent issue

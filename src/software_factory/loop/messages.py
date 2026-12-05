@@ -59,12 +59,28 @@ def block_quote(text: str) -> str:
 
 
 @dataclass(frozen=True)
+class TaskIssue:
+    """What a role is told about the issue it works on."""
+
+    body: str
+    # A message names no number when it's None.
+    number: int | None = None
+
+
+def implementer_message(issue: TaskIssue) -> str:
+    """The message that starts the implementer on the issue (TR-22)."""
+    if issue.number is None:
+        return issue.body
+    return f"The task issue is issue #{issue.number}. Its body:\n\n{issue.body}"
+
+
+@dataclass(frozen=True)
 class ReviewedWork:
     """What a reviewer or the fact checker is told about the work, apart from the
     findings."""
 
     # None when the work has no issue, such as a PR that closes no issue.
-    issue_body: str | None
+    issue: TaskIssue | None
     # The message leaves the list out when it's empty, so a review that doesn't know
     # the work's acceptance test files, such as the review command's, doesn't tell
     # the reviewer there are none.
@@ -166,20 +182,30 @@ class FindingAnswers:
     earlier_reasons: Mapping[str, str] = field(default_factory=dict)
 
 
+ANSWER_CHANGED_NO_FILE = "The answer changed no file."
+
+
 def fix_validator_message(
-    issue_body: str, findings: Sequence[NumberedFinding], answers: FindingAnswers
+    issue: TaskIssue,
+    findings: Sequence[NumberedFinding],
+    answers: FindingAnswers,
+    *,
+    changed_no_file: bool,
 ) -> str:
     """The message that starts the fix validator on the answers to `findings`.
 
     Of a finding the implementer fixed, it says only that it was fixed, with no
-    account of how (TR-439-1).
+    account of how (TR-439-1). `changed_no_file` says whether the answer's diff is
+    empty (TR-467-1).
     """
     findings_text = "\n\n".join(
         finding_text(n, mark="") + fact_check_text(n) + answer_text(n, answers)
         for n in findings
     )
+    changed = f"{ANSWER_CHANGED_NO_FILE}\n\n" if changed_no_file else ""
     return (
-        f"{work_text(ReviewedWork(issue_body))}\n\n"
+        f"{work_text(ReviewedWork(issue))}\n\n"
+        f"{changed}"
         "The findings to validate, each with the implementer's answer:\n\n"
         f"<findings_to_validate>\n{findings_text}\n</findings_to_validate>\n"
     )
@@ -240,11 +266,12 @@ def work_text(work: ReviewedWork) -> str:
     """The part of a message that gives the work's task issue and its acceptance test
     files."""
     issue_text = "The change has no task issue."
-    if work.issue_body is not None:
+    if work.issue is not None:
+        named = "" if work.issue.number is None else f", issue #{work.issue.number}"
         # Tags, not headings, since the issue's body has headings of its own.
         issue_text = (
-            "The body of the change's task issue:\n\n"
-            f"<issue>\n{work.issue_body.strip()}\n</issue>"
+            f"The body of the change's task issue{named}:\n\n"
+            f"<issue>\n{work.issue.body.strip()}\n</issue>"
         )
     if work.acceptance_files:
         files_text = "\n".join(f"- `{file}`" for file in work.acceptance_files)

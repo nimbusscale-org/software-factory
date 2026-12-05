@@ -16,6 +16,7 @@ from software_factory.loop.messages import (
     EarlierOutcomes,
     ReviewedWork,
     findings_message,
+    implementer_message,
     reviewer_message,
 )
 from software_factory.loop.review_list import add_entry, check_entry, review_entry
@@ -30,6 +31,7 @@ from software_factory.loop.run_context import (
     Kept,
     checked,
     keep_result,
+    task_issue,
 )
 from software_factory.roles.implementer import implementer
 
@@ -64,7 +66,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     work_start = await head(copy)
     diff_start = work_start
     outcome = await context.runner.start(
-        implementer_role, context.issue.body, copy.path, copy.user
+        implementer_role, implementer_message(task_issue(context)), copy.path, copy.user
     )
     kept = Kept()
     # Meets TR-35.
@@ -156,7 +158,7 @@ def keep_reviews(
 
 def reviewed_work(context: RunContext) -> ReviewedWork:
     taken = context.taken
-    return ReviewedWork(context.issue.body, () if taken is None else taken.tests.files)
+    return ReviewedWork(task_issue(context), () if taken is None else taken.tests.files)
 
 
 async def review(

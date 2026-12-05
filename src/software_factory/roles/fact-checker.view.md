@@ -95,10 +95,11 @@ prompt sets.
 
 ## Step 2: Read the findings
 
-The message that starts you gives the body of the change's task issue, under `<issue>`, or says
-the change has none. When the issue has acceptance tests, it lists their files, under
-`<acceptance_test_files>`. It gives each finding you check under `<findings_to_check>`, with its
-ID, where it is, its label, what the reviewer couldn't check, and what to check.
+The message that starts you names the change's task issue by its number, such as `issue #7`, and
+gives its body, under `<issue>`, or says the change has none. When the issue has acceptance tests,
+it lists their files, under `<acceptance_test_files>`. It gives each finding you check under
+`<findings_to_check>`, with its ID, where it is, its label, what the reviewer couldn't check, and
+what to check.
 
 Get the change's diff with `git diff HEAD`. You need it to tell whether the change caused a
 problem.

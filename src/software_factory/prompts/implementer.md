@@ -15,9 +15,10 @@ Your working directory is the repo root. Run each command from there, without `c
 
 ## What you get
 
-Your first message is the body of the task issue. It's the task. Later messages give you the
-findings from a review of your change, one review at a time, findings the fix validator gives back
-to you, or the workflow's checks that failed on your result.
+Your first message names the task issue by its number, such as `issue #7`, and gives its body.
+The body is the task. Later messages give you the findings from a review of your change, one review
+at a time, findings the fix validator gives back to you, or the workflow's checks that failed on
+your result.
 
 You can't reach GitHub. Everything you need is in the issue's body, the repo, the factory's
 standards and the web.

@@ -10,7 +10,7 @@ from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.git.command import CommitId
 from software_factory.loop.conftest import SeenReviewCopies
 from software_factory.loop.fix_validation import run_fix_validator
-from software_factory.loop.messages import FindingAnswers
+from software_factory.loop.messages import FindingAnswers, TaskIssue
 from software_factory.loop.reviewers import ReviewContext
 from software_factory.loop.test_run_fix_validator import (
     DECLINE_REASON,
@@ -51,7 +51,7 @@ def test_each_finding_gets_its_own_answer(tmp_path: Path) -> None:
     asyncio.run(
         run_fix_validator(
             review_context(roles, repo, diff),
-            ISSUE_BODY,
+            TaskIssue(ISSUE_BODY),
             [important("R1-1"), important("R1-2")],
             FindingAnswers(declined={"R1-2": DECLINE_REASON}),
         )
@@ -81,7 +81,7 @@ def test_validation_copy_has_one_commit_when_the_diff_shows_earlier_work(
     asyncio.run(
         run_fix_validator(
             review_context(roles, repo, with_earlier_work),
-            ISSUE_BODY,
+            TaskIssue(ISSUE_BODY),
             [important("R1-1")],
             FindingAnswers(),
         )
@@ -100,7 +100,7 @@ def test_fix_validator_gets_the_projects_turn_cap(tmp_path: Path) -> None:
     asyncio.run(
         run_fix_validator(
             review_context(roles, repo, diff, fix_validator_cap=7),
-            ISSUE_BODY,
+            TaskIssue(ISSUE_BODY),
             [important("R1-1")],
             FindingAnswers(),
         )

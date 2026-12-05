@@ -153,8 +153,8 @@ problem is missed.
 
 "Nothing was dropped" and "Nothing was added that the source didn't settle" in `reviewing.md`
 compare the change with its task and its source. The task is the body of the change's task issue,
-in the message that starts you. The source is that body and the docs as they stood before the
-change.
+in the message that starts you, which also names the issue by its number, such as `issue #7`. The
+source is that body and the docs as they stood before the change.
 
 The change's task issue is a sub-issue: one piece of a larger change. Other issues, which you can't
 see, may do the other pieces. So the task is only what this issue asks for. Work the issue doesn't

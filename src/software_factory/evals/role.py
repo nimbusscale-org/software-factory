@@ -18,6 +18,8 @@ from software_factory.loop.fix_validation import run_fix_validator
 from software_factory.loop.messages import (
     EarlierOutcomes,
     ReviewedWork,
+    TaskIssue,
+    implementer_message,
     reviewer_message,
 )
 from software_factory.loop.reviewers import review_in_copy
@@ -76,7 +78,7 @@ async def run_implementer(
 
     `agent_list` is the list of roles `runner` keeps.
     """
-    issue_body = issue_body_of(role)
+    message = implementer_message(task_issue_of(role))
     definition = replace(
         implementer(role.acceptance_test_files),
         turn_cap=factory_config().settings.turn_caps.implementer,
@@ -91,7 +93,7 @@ async def run_implementer(
         # implementer's work.
         await refuse_files_setup_left(copy)
         started = True
-        outcome = await runner.start(definition, issue_body, copy.path, copy.user)
+        outcome = await runner.start(definition, message, copy.path, copy.user)
         handed_back = outcome.result
     except ROLE_JOB_ERRORS as role_error:
         error = str(role_error)
@@ -105,12 +107,15 @@ async def run_implementer(
     return role_run(handed_back, error, agent_list, diff)
 
 
-def issue_body_of(role: RoleRuns) -> str:
-    """The body of the eval case's issue, which the role run needs."""
+def task_issue_of(role: RoleRuns) -> TaskIssue:
+    """The eval case's issue, which the role run needs.
+
+    It has no number, since an eval case sets none (TR-47).
+    """
     if role.issue_body is None:
         message = f"A role run of the {role.name} needs the eval case's issue."
         raise ValueError(message)
-    return role.issue_body
+    return TaskIssue(role.issue_body)
 
 
 async def refuse_files_setup_left(copy: WorkingCopy) -> None:
@@ -147,7 +152,10 @@ async def run_role(
     `agent_list` is the list of roles the review context's runner keeps.
     """
     # The eval case's prompt.md isn't part of a role run's input (TR-38).
-    work = ReviewedWork(role.issue_body, role.acceptance_test_files)
+    work = ReviewedWork(
+        None if role.issue_body is None else TaskIssue(role.issue_body),
+        role.acceptance_test_files,
+    )
     ended: dict[str, Review] = {}
     handed_back: ResultModel | None = None
     error = None
@@ -155,7 +163,7 @@ async def run_role(
         if role.role_name == FIX_VALIDATOR_NAME:
             handed_back = await run_fix_validator(
                 review_context,
-                issue_body_of(role),
+                task_issue_of(role),
                 role.findings_to_validate,
                 role.answers,
             )

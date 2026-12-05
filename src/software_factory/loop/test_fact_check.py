@@ -6,6 +6,7 @@ from software_factory.loop.fact_check import apply_fact_check
 from software_factory.loop.messages import (
     EarlierOutcomes,
     ReviewedWork,
+    TaskIssue,
     findings_message,
     reviewer_message,
 )
@@ -182,7 +183,7 @@ def test_reviewers_later_rounds_get_no_evidence() -> None:
     checked = counted_after(settled("R1-1", "F3", "important"))
 
     message = reviewer_message(
-        ReviewedWork("Tiles."),
+        ReviewedWork(TaskIssue("Tiles.")),
         checked,
         EarlierOutcomes({"R1-1"}, (), ()),
         checks_passed=True,
