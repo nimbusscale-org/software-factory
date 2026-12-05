@@ -22,6 +22,7 @@ from software_factory.evals.test_planning_role_runs import (
     planning_case,
     run_case,
 )
+from software_factory.git.command import git
 from software_factory.github.pull_request_details import PullRequestDetails
 from software_factory.loop.conftest import SeenReviewCopies
 from software_factory.loop.plan_messages import first_review_message
@@ -80,10 +81,13 @@ def review_diff(case: EvalCase, tmp_path: Path) -> str:
     repo.mkdir()
     asyncio.run(place_files(case, repo))
     run_git("add", "--all", cwd=repo)
-    start = run_git("merge-base", "main", "HEAD", cwd=repo)
-    return run_git(
-        *("diff", "--cached", "--no-color", "--no-ext-diff", "--no-textconv", start),
-        cwd=repo,
+    start = run_git("merge-base", "main", "HEAD", cwd=repo).strip()
+    return asyncio.run(
+        git(
+            *("diff", "--cached", "--no-color", "--no-ext-diff", "--no-textconv"),
+            start,
+            cwd=repo,
+        )
     )
 
 
@@ -133,7 +137,7 @@ def test_role_run_of_the_plan_reviewer_starts_its_first_review_as_the_loop_does(
     [copy] = seen.copies
     assert (copy / BLUEPRINT).read_text(encoding="utf-8") == FINISHED
     assert (copy / "docs" / "tiles.md").is_file()
-    assert run_git("show", f"HEAD:{BLUEPRINT}", cwd=copy) == DRAFT.strip()
+    assert run_git("show", f"HEAD:{BLUEPRINT}", cwd=copy) == DRAFT
     servers = call.options.mcp_servers
     assert isinstance(servers, dict)
     # TD-61.

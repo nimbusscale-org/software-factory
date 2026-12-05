@@ -17,6 +17,7 @@ from software_factory.loop.planning import (
     BlueprintNotPassed,
     BlueprintReady,
     PlannerQuestions,
+    PlanningAborted,
     PlanningContext,
     PlanningOutcome,
     plan_blueprint,
@@ -32,7 +33,7 @@ from software_factory.roles.fake_issue_tool import fake_issue_tool
 from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
 from software_factory.roles.plan_reviewer import PLAN_REVIEWER
 from software_factory.roles.planner import PLANNER, PullRequestIssue
-from software_factory.roles.run import RoleFailedError, RoleRunner
+from software_factory.roles.run import RoleRunner
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -295,9 +296,11 @@ def test_planner_answer_that_doesnt_answer_each_finding_aborts_its_job(
         ]
     )
 
+    outcome = plan(roles, pull_request_remote, tmp_path / "home")
+
     # FR-406-12, FR-406-24.
-    with pytest.raises(RoleFailedError):
-        plan(roles, pull_request_remote, tmp_path / "home")
+    assert isinstance(outcome, PlanningAborted)
+    assert "P1-1" in outcome.reason
 
 
 def test_run_folder_keeps_each_result_the_planner_and_plan_reviewer_hand_back(
@@ -336,3 +339,25 @@ def test_run_folder_keeps_each_result_the_planner_and_plan_reviewer_hand_back(
         PLAN_REVIEWER,
     ]
     assert [e["result"] for e in entries] == list(results.values())
+
+
+def test_run_folder_keeps_a_result_with_which_the_planner_stops(
+    pull_request_remote: Path, tmp_path: Path
+) -> None:
+    stopped: dict[str, JsonValue] = {
+        "status": "stopped",
+        "reason": "The blueprint's file couldn't be read.",
+        "questions": [],
+        "blueprint": None,
+        "answers": [],
+    }
+    roles = ScriptedQuery([planner_turn(stopped)])
+    planning_list = tmp_path / "planning.jsonl"
+
+    plan(roles, pull_request_remote, tmp_path / "home", planning_list)
+
+    # FR-406-27.
+    lines = planning_list.read_text(encoding="utf-8").splitlines()
+    assert [json.loads(line) for line in lines] == [
+        {"role": PLANNER, "result": stopped}
+    ]

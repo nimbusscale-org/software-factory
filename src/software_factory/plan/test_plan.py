@@ -296,14 +296,19 @@ def test_settings_are_read_from_where_the_pr_branched_off(
     assert isinstance(plan.outcome, PlannerQuestions)
 
 
-def test_planner_that_stops_ends_the_plan(
+def test_planner_that_hands_back_no_result_ends_the_plan(
     author: Path, remote: Path, tmp_path: Path
 ) -> None:
     github = open_pull_request(author, {BLUEPRINT: DRAFT})
-    roles = ScriptedQuery([planner_turn(planner_result("stopped", reason=STOP_REASON))])
+
+    def play(cwd: Path) -> list[RawMessage]:
+        (cwd / BLUEPRINT).write_text(FINISHED, encoding="utf-8")
+        return [result_message(subtype="error_max_turns", is_error=True)]
+
+    roles = ScriptedQuery([RoleTurn(PLANNER, play)])
 
     # FR-406-24.
-    with pytest.raises(PlanEndedError, match=STOP_REASON):
+    with pytest.raises(PlanEndedError, match="turn cap"):
         start_plan(github, roles, remote, tmp_path / "home")
 
 

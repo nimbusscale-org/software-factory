@@ -1,12 +1,20 @@
 import asyncio
+import os
 import re
+import shutil
 from typing import TYPE_CHECKING
 
 import pytest
 
-from software_factory.git.command import CommitId, git
+from software_factory.git.command import (
+    GITHUB_TOKEN_VARIABLES,
+    REPO_ENV_VARS,
+    CommitId,
+    GitError,
+)
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
 # A model sometimes ends a role without handing back a result that fits its result
@@ -44,14 +52,47 @@ def git_config(
 
 
 def run_git(*args: str, cwd: Path) -> str:
-    return asyncio.run(git(*args, cwd=cwd))
+    """Hands back what git printed, as it printed it, with any trailing newline, so a
+    test can compare a file `git show` prints with the text it wrote."""
+    return asyncio.run(git_as_printed(args, cwd))
+
+
+async def git_as_printed(args: Sequence[str], cwd: Path) -> str:
+    # Git sets GIT_DIR and the other variables in REPO_ENV_VARS for its hooks. So
+    # without dropping them, git run from a hook, such as one that runs the tests,
+    # works in the hook's repo.
+    env = {
+        name: value
+        for name, value in os.environ.items()
+        if name not in REPO_ENV_VARS | GITHUB_TOKEN_VARIABLES
+    }
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    executable = shutil.which("git")
+    if executable is None:
+        message = "git isn't installed, or isn't on the PATH."
+        raise GitError(message)
+    process = await asyncio.create_subprocess_exec(
+        executable,
+        *args,
+        cwd=cwd,
+        env=env,
+        stdin=asyncio.subprocess.DEVNULL,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    stdout, stderr = await process.communicate()
+    if process.returncode != 0:
+        error = stderr.decode(errors="replace").strip()
+        message = f"git {' '.join(args)} failed: {error}"
+        raise GitError(message)
+    return stdout.decode()
 
 
 def commit_file(repo: Path, name: str, text: str) -> CommitId:
     (repo / name).write_text(text)
     run_git("add", "--all", cwd=repo)
     run_git("commit", "--quiet", "--message", f"Add {name}", cwd=repo)
-    return CommitId(run_git("rev-parse", "HEAD", cwd=repo))
+    return CommitId(run_git("rev-parse", "HEAD", cwd=repo).strip())
 
 
 @pytest.fixture

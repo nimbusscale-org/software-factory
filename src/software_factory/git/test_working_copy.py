@@ -37,7 +37,7 @@ def started(
 
 
 def tip(repo: Path, ref: str) -> CommitId:
-    return CommitId(run_git("rev-parse", ref, cwd=repo))
+    return CommitId(run_git("rev-parse", ref, cwd=repo).strip())
 
 
 def test_run_branch_starts_from_the_default_branch(

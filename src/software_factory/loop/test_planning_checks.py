@@ -16,6 +16,7 @@ from software_factory.loop.conftest import (
 )
 from software_factory.loop.planning import (
     PlannerQuestions,
+    PlanningAborted,
     PlanningContext,
     PlanningOutcome,
     plan_blueprint,
@@ -31,7 +32,7 @@ from software_factory.roles.fake_issue_tool import fake_issue_tool
 from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
 from software_factory.roles.plan_reviewer import PLAN_REVIEWER
 from software_factory.roles.planner import PLANNER
-from software_factory.roles.run import RoleFailedError, RoleRunner
+from software_factory.roles.run import RoleRunner
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -161,31 +162,12 @@ def test_planner_answer_that_both_takes_and_declines_a_finding_aborts_its_job(
         ]
     )
 
-    with pytest.raises(RoleFailedError) as error:
-        plan(roles, pull_request_remote, tmp_path / "home")
+    outcome = plan(roles, pull_request_remote, tmp_path / "home")
 
     # FR-406-12: an answer takes or declines each finding once. FR-406-24.
-    assert "P1-1 more than once" in str(error.value)
+    assert isinstance(outcome, PlanningAborted)
+    assert "P1-1 more than once" in outcome.reason
     assert len(roles.prompts_of(PLAN_REVIEWER)) == 1
-
-
-def test_second_review_that_gives_no_verdict_aborts_the_plan_reviewers_job(
-    pull_request_remote: Path, tmp_path: Path
-) -> None:
-    roles = ScriptedQuery(
-        [
-            planner_turn(finished()),
-            reviewer_turn(review([IMPORTANT_FINDING])),
-            doc_reviewer_turn(),
-            planner_turn(finished([answer("P1-1", taken=True)])),
-            reviewer_turn(review()),
-            doc_reviewer_turn(),
-        ]
-    )
-
-    # FR-406-14, FR-406-24.
-    with pytest.raises(RoleFailedError, match="no verdict in its second review"):
-        plan(roles, pull_request_remote, tmp_path / "home")
 
 
 def test_planner_copy_holds_only_the_head_branch(
@@ -253,7 +235,7 @@ def test_plan_reviewer_copy_and_diff_hold_a_file_the_planner_adds_and_one_it_del
     # FR-406-5: the planner's changes aren't committed, so `git show` gives each file
     # as the head branch holds it before them.
     shown = run_git("show", f"HEAD:{BLUEPRINT}", cwd=first_copy)
-    assert shown == DRAFT.rstrip("\n")
+    assert shown == DRAFT
     # TR-406-3: each of the doc reviewer's review copies holds the planner's changes
     # as they stand, with each file it added or deleted.
     first_doc_copy, second_doc_copy = doc_seen.copies

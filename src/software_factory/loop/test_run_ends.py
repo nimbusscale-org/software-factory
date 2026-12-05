@@ -108,7 +108,7 @@ def test_implementer_that_stops_ends_the_run(remote: Path, tmp_path: Path) -> No
     assert_ended_without_pr(github, "The implementer stopped, since it couldn't do a")
     assert_ended_without_pr(github, STOPPED_REASON)
     # FR-34.
-    assert run_git("show", f"{RUN_BRANCH}:TILES.md", cwd=remote) == "Half the tiles"
+    assert run_git("show", f"{RUN_BRANCH}:TILES.md", cwd=remote) == "Half the tiles\n"
 
 
 def test_implementer_that_stops_in_the_rounds_answer_ends_the_run(
@@ -135,7 +135,7 @@ def test_implementer_that_stops_in_the_rounds_answer_ends_the_run(
     assert not roles.turns
     assert_ended_without_pr(github, STOPPED_REASON)
     # FR-34.
-    assert run_git("show", f"{RUN_BRANCH}:TILES.md", cwd=remote) == "More tiles"
+    assert run_git("show", f"{RUN_BRANCH}:TILES.md", cwd=remote) == "More tiles\n"
 
 
 def test_quality_reviewer_that_stops_ends_the_run(remote: Path, tmp_path: Path) -> None:
@@ -221,7 +221,7 @@ def test_run_that_ends_without_a_pr_leaves_its_work_on_github(
 
     # FR-34, FR-86.
     assert run_git("log", "--format=%s", "-1", RUN_BRANCH, cwd=remote) == (
-        "Add the tiles"
+        "Add the tiles\n"
     )
     assert_ended_without_pr(github, f"The run's work is on the branch `{RUN_BRANCH}`.")
 
@@ -267,7 +267,7 @@ def test_run_that_ends_partway_through_a_turn_keeps_its_changes(
 
     # FR-34, FR-86.
     tiles = run_git("show", f"{RUN_BRANCH}:TILES.md", cwd=remote)
-    assert tiles == "Half the tiles"
+    assert tiles == "Half the tiles\n"
     assert_ended_without_pr(github, f"The run's work is on the branch `{RUN_BRANCH}`.")
 
 

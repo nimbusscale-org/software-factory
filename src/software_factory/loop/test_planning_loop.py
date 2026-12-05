@@ -15,6 +15,7 @@ from software_factory.loop.conftest import (
 from software_factory.loop.planning import (
     BlueprintReady,
     PlannerQuestions,
+    PlanningAborted,
     PlanningContext,
     PlanningOutcome,
     plan_blueprint,
@@ -309,3 +310,24 @@ def test_planner_answers_and_the_plan_reviewer_reviews_a_second_time(
     [declined] = outcome.declined
     assert IMPORTANT in declined.text
     assert declined.reason == DECLINE_REASON
+
+
+def test_second_review_that_gives_no_verdict_aborts_the_plan_reviewers_job(
+    pull_request_remote: Path, tmp_path: Path
+) -> None:
+    roles = ScriptedQuery(
+        [
+            planner_turn(finished([HOW_LONG]), blueprint=FINISHED),
+            reviewer_turn(review([finding(IMPORTANT, "important")])),
+            doc_reviewer_turn(),
+            planner_turn(finished([HOW_LONG], [answer("P1-1", taken=True)])),
+            reviewer_turn(review()),
+            doc_reviewer_turn(),
+        ]
+    )
+
+    outcome = plan(roles, pull_request_remote, tmp_path / "home")
+
+    # FR-406-14, FR-406-24.
+    assert isinstance(outcome, PlanningAborted)
+    assert "no verdict in its second review" in outcome.reason

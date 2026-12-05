@@ -50,6 +50,15 @@ class RoleFailedError(Exception):
     """
 
 
+class ResultAbortsJobError(RoleFailedError):
+    """The role handed back `result`, which fits its result schema and aborts its
+    job."""
+
+    def __init__(self, reason: str, result: ResultModel) -> None:
+        super().__init__(reason)
+        self.result = result
+
+
 @dataclass(frozen=True)
 class RoleOutcome[ResultT: ResultModel]:
     result: ResultT
@@ -290,7 +299,7 @@ def read_result[ResultT: ResultModel](
         raise RoleFailedError(message) from error
     reason = definition.aborts_job(result)
     if reason is not None:
-        raise RoleFailedError(reason)
+        raise ResultAbortsJobError(reason, result)
     return result
 
 
