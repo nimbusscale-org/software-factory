@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass, field
 from importlib.resources import files
 from pathlib import Path
@@ -101,9 +102,16 @@ class RoleDefinition[ResultT: ResultModel]:
     denied_rules: tuple[str, ...] = ()
 
 
+TOP_COMMENT = re.compile(r"\A<!--.*?-->\n+", re.DOTALL)
+
+
 def read_prompt(file_name: str) -> str:
+    """The prompt file's text, without the comment at its top, if it has one.
+
+    Meets TR-464-1.
+    """
     prompt = files("software_factory") / "prompts" / file_name
-    return prompt.read_text(encoding="utf-8")
+    return TOP_COMMENT.sub("", prompt.read_text(encoding="utf-8"), count=1)
 
 
 def role_options[ResultT: ResultModel](

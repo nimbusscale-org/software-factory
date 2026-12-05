@@ -15,7 +15,6 @@ from software_factory.loop.code_comments import (
     has_comments,
 )
 from software_factory.roles.definition import read_prompt
-from software_factory.roles.quality_reviewer import without_top_comment
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -284,7 +283,7 @@ def call_options() -> ClaudeAgentOptions:
     return ClaudeAgentOptions(
         model=COMMENT_CHECK_MODEL,
         thinking={"type": "disabled"},
-        system_prompt=without_top_comment(read_prompt("comment-check.md")),
+        system_prompt=read_prompt("comment-check.md"),
         # Meets TR-443-1. Claude Code adds the tool the call hands back its answer with.
         tools=[],
         # No settings file and no CLAUDE.md, so nothing but the prompt reaches the call

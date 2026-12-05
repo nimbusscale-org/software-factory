@@ -8,10 +8,7 @@ from software_factory.roles.definition import (
     RoleDefinition,
     read_prompt,
 )
-from software_factory.roles.quality_reviewer import (
-    review_rubric,
-    without_top_comment,
-)
+from software_factory.roles.quality_reviewer import review_rubric
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -53,7 +50,7 @@ FACT_CHECKER_DENIED_RULES = (
 
 def fact_checker_prompt() -> str:
     """The fact checker's prompt, with the review rubric at its end (TD-34)."""
-    return without_top_comment(read_prompt("fact-checker.md")) + "\n" + review_rubric()
+    return read_prompt("fact-checker.md") + "\n" + review_rubric()
 
 
 def fact_checker(

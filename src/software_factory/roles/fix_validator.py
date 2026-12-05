@@ -8,7 +8,6 @@ from software_factory.roles.definition import (
     RoleDefinition,
     read_prompt,
 )
-from software_factory.roles.quality_reviewer import without_top_comment
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -30,7 +29,7 @@ FIX_VALIDATOR_TOOLS = (
 
 
 def fix_validator_prompt() -> str:
-    return without_top_comment(read_prompt("fix-validator.md"))
+    return read_prompt("fix-validator.md")
 
 
 def fix_validator(given_ids: Sequence[str]) -> RoleDefinition[FixValidatorResult]:
