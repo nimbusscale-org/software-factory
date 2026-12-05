@@ -717,15 +717,16 @@ both are reasonable (FR-406-14).
 
 ## T-SEC-11. Evals
 
-**TR-38.** When an eval does a role run, the eval shall run the role as a run does, with the role's
-own model, effort, prompt, tools other than those TR-53 rules out, permission rules, turn cap and
-result schema, in the SFE.
+**TR-38.** When an eval does a role run, the eval shall run the role as a run, the review command
+or the plan command does, with the role's own model, effort, prompt, tools other than those TR-53
+rules out, permission rules, turn cap and result schema, in the SFE.
 
 *Why:* a change to any part of a role can change how it does its task, so the eval checks the role
 as a whole.
 
 **TR-47.** When an eval does a role run, the eval shall start the role with the inputs its eval case
-sets, from among the inputs a run gives that role, in the form a run gives them.
+sets, from among the inputs a run, the review command or the plan command gives that role, in the
+form it gives them.
 
 *Why:* what a role decides depends on what it's given when it starts, such as findings to check or
 the names of acceptance test files. An eval can check a decision only when its eval case can set
@@ -870,6 +871,14 @@ eval case's repo, new files included. This meets TR-42.
 on the implementer are in the work it leaves, so its judge sees that work too. The judge sees a
 diff, not a file the grader names as in TD-52, since which files the implementer will change can't
 be known when the grader is written.
+
+**TD-423-1.** In a role run of the planner, the judge also sees the diff of what the planner changed
+in its copy, new files included, and the eval run's summary holds that diff. This meets TR-39 and
+TR-42.
+
+*Why:* the planner's result holds its decisions, not its edits, which stay in its copy. The
+behaviors an eval checks on the planner, such as FR-406-3 and FR-406-4, are in those edits. The
+summary keeps the diff for the reason TD-46 keeps what a judge read.
 
 **TD-52.** A skill run's judge sees a grader and the session's last message, or a file in the eval
 case's repo as the session left it, whichever the grader names, and not the transcript. This meets

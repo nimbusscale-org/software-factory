@@ -40,11 +40,12 @@ An eval case is a folder `cases/<case>/`. It holds:
   - `skill`: for an eval case with skill runs. `model` and `max_turns` set the session's model and
     its turn cap. `runs` says how many skill runs the eval case gets. Without it, it gets 3.
   - `role`: for an eval case with role runs. `name` names the role, `quality-reviewer`,
-    `doc-reviewer`, `fact-checker`, `fix-validator` or `implementer`. `runs` says how many role
-    runs the eval case gets. Without it, it gets 3. More keys set more of what a run gives the
-    role (TR-47). Without them, a reviewer starts with no acceptance test files. An eval case
-    fails to load when it sets a key `role` doesn't have, or a key for a role a run doesn't give
-    that input to.
+    `doc-reviewer`, `fact-checker`, `fix-validator`, `implementer`, `planner` or
+    `plan-reviewer`. `runs` says how many role runs the eval case gets. Without it, it gets 3.
+    More keys set more of what a run, the review command or the plan command gives the role
+    (TR-47). Without them, a reviewer starts with no acceptance test files. An eval case fails to
+    load when it sets a key `role` doesn't have, or a key for a role none of them gives that input
+    to.
 
     A role run of the implementer is the implementer's first start in a run, before any review. So
     an eval case for the implementer fails to load when it has no `issue.md`. Its role run clones
@@ -52,6 +53,16 @@ An eval case is a folder `cases/<case>/`. It holds:
     starts the implementer with `issue.md` as the run's issue. The repo is a project as the
     factory takes one, which meets `plugin/skills/standards/project-contract.md`, so the
     implementer's `make check` runs as in a run.
+
+    A role run of the planner or the plan reviewer starts the role as the planning loop does, on
+    a PR that changes a draft blueprint. Its eval case sets `blueprint`, `issues` and
+    `pull_requests`, and `issue_number` when it has `issue.md`. With no `issue.md`, the role
+    starts as for a PR that names no issue. A role run of the planner starts it in its own copy of
+    the PR's head branch, and ends with its first result. Its judges also see the diff of what it
+    changed in its copy (TD-423-1). A role run of the plan reviewer starts it in a copy of the
+    head branch with the planner's changes written in, not committed. Its message holds the PR's
+    changes since the head branch branched off `main`, with the planner's changes. It ends with
+    its first review.
     - `acceptance_test_files`: the paths of the run's acceptance test files in the eval case's
       repo. For the implementer, each is in `base/`.
     - `findings_to_check`: for the fact checker, the round's findings it checks. The fact checker
@@ -62,10 +73,19 @@ An eval case is a folder `cases/<case>/`. It holds:
       no finding to check, or when one has another label or mark, isn't a finding in its
       reviewer's result schema, or has an `id` that isn't a run's finding ID, that another finding
       to check has, or that's from another round.
-    - `issues`: for the fact checker, each issue its issue tool hands back, in place of the
-      project's issues on GitHub (TD-61). Each has the fields of `IssueDetails`, the issue
-      tool's answer, in `src/software_factory/github/issue_details.py`. The issue tool answers
-      that the repo has no such issue for any other number.
+    - `issues`: for the fact checker, the planner or the plan reviewer, each issue its issue tool
+      hands back, in place of the project's issues on GitHub (TD-61). Each has the fields of
+      `IssueDetails`, the issue tool's answer, in `src/software_factory/github/issue_details.py`.
+      The issue tool answers that the repo has no such issue for any other number.
+    - `pull_requests`: for the planner or the plan reviewer, each PR its PR tool hands back, in
+      place of the project's PRs on GitHub (TD-61). Each has the fields of `PullRequestDetails`,
+      the PR tool's answer, in `src/software_factory/github/pull_request_details.py`. The PR tool
+      answers that the repo has no such PR for any other number.
+    - `blueprint`: for the planner or the plan reviewer, the path of the blueprint the PR
+      changes, from the repo's root. An eval case of either role fails to load without it.
+    - `issue_number`: for the planner or the plan reviewer, the number of the PR's issue, whose
+      body is `issue.md`. An eval case of either role fails to load when it has `issue.md` and
+      no `issue_number`, or `issue_number` and no `issue.md`.
     - `findings_to_validate`: for the fix validator, the findings whose answers it checks. It
       gets them in ID order, whatever order the list has. Each has `id`, `reviewer`, which is
       `quality-reviewer` or `doc-reviewer`, and the fields of a finding in that reviewer's
@@ -95,15 +115,21 @@ An eval case is a folder `cases/<case>/`. It holds:
   branch that's checked out. The review diff is from `main` to that branch's last commit. For a
   role run of the implementer, the script builds only `base/`, on `main`, and leaves `main` checked
   out, since the implementer makes the change. Its role run fails when another branch is checked
-  out. An eval
-  case with skill runs sources `../../add-claude-md.sh` before its first commit, with the script's
-  arguments, which adds `project-claude.md` as the repo's CLAUDE.md. An ablation run's script
-  gets `--ablation`, and its repo gets no CLAUDE.md (TD-57).
+  out. For a role run of the planner or the plan reviewer, the script leaves `main` as the PR's
+  base branch, and the PR's head branch checked out, with the draft blueprint committed on it.
+  For the plan reviewer, it also leaves the planner's changes in the working tree, not
+  committed. The role run fails when `main` is checked out, or no branch is, or the repo has no
+  `main`.
+  An eval case with skill runs sources `../../add-claude-md.sh` before its first commit, with the
+  script's arguments, which adds `project-claude.md` as the repo's CLAUDE.md. An ablation run's
+  script gets `--ablation`, and its repo gets no CLAUDE.md (TD-57).
 - `files/`: the input files.
 - `prompt.md`: for skill runs, the task exactly as a user would type it, with no front matter.
-- `issue.md`: for role runs, the body of the run's issue, when it has one. The role gets it as a
-  run gives the role the body of the run's issue, but with no issue number, since an eval case has
-  none. An eval case for the implementer always has one, since it's the task the implementer does.
+- `issue.md`: for role runs, the body of the run's issue, when it has one. For the planner or the
+  plan reviewer, it's the body of the PR's issue, which the role gets with `issue_number`. Any
+  other role gets it as a run gives the role the body of the run's issue, but with no issue
+  number, since its eval case sets none. An eval case for the implementer always has one, since
+  it's the task the implementer does.
 - `graders/skill/` and `graders/role/`: the graders of each kind of run (TD-51), one grader a file.
   See "Graders" below.
 - `STATUS.md`: only in an eval case that still fails some runs. It says how the last run went and
@@ -118,8 +144,8 @@ The files of an eval case cite IDs that aren't this repo's, so the ignore list i
 A grader is a file with front matter between two `---` lines, then a body. Each is a statement
 about the result that's true or false.
 
-A role run's grader is `type: llm`, with no other key, and its body is the statement. TD-42 says
-what its judges see, and TD-46 what the eval run's summary keeps of it.
+A role run's grader is `type: llm`, with no other key, and its body is the statement. TD-42 and
+TD-423-1 say what its judges see, and TD-46 and TD-423-1 what the eval run's summary keeps of it.
 
 A skill run's grader is one of these types:
 
@@ -321,7 +347,7 @@ to them, build the image from the checkout first with `tools/build-sfe.sh`.
 These are real, billed model runs. A run's test passes when the run passed every grader. An
 ablation run's test passes whatever its graders say, since ablation runs don't decide whether an
 eval case passes. When the eval run ends, its summary, `summary.json`, and the transcripts are in
-`scratch/<start time>/`, which git ignores. The summary holds what TD-45 and TD-46 say, and for
+`scratch/<start time>/`, which git ignores. The summary holds what TD-45, TD-46 and TD-423-1 say, and for
 each run of each eval case, its number, whether it passed and what it and its judges cost. Each
 eval case's kind of run has one record, with its runs in order of their number, whatever order
 they finished in. With ablation runs, it holds how many passed each way (TR-45).

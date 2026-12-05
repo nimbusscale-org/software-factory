@@ -64,8 +64,9 @@ class RoleRun:
     cost_usd: float | None
     turns: int | None
     duration_ms: int | None
-    # The implementer's diff that its judges see (TD-42). None for another role, when
-    # the implementer never started, and when the diff couldn't be read.
+    # The diff of what the implementer or the planner changed, which its judges see
+    # (TD-42, TD-423-1). None for another role, when the role never started, and when
+    # the diff couldn't be read.
     diff: str | None = None
 
 
