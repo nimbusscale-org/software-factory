@@ -24,6 +24,7 @@ OPUS = "claude-opus-5-5"
 # The factory plugin in the SFE, from the same commit as this code (AD-14).
 FACTORY_PLUGIN = Path("/factory/plugin")
 STANDARDS_SKILL = "software-factory:standards"
+CHECK_DOCS_SCRIPT = FACTORY_PLUGIN / "skills" / "standards" / "check_docs.py"
 
 # Meets AD-7 for the shell, and TD-7 for commits.
 DENIED_COMMANDS = ("Bash(gh:*)", "Bash(git push:*)", "Bash(git commit:*)")

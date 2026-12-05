@@ -20,6 +20,7 @@ from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
 from software_factory.roles.fix_validator import fix_validator
 from software_factory.roles.implementer import implementer
 from software_factory.roles.plan_reviewer import plan_reviewer
+from software_factory.roles.planner import planner
 from software_factory.roles.quality_reviewer import (
     UNCOMMITTED_CHANGES,
     quality_reviewer,
@@ -57,6 +58,9 @@ def role_views() -> dict[str, str]:
         ),
         "fact-checker.view.md": role_view(fact_checker((), fake_issue_tool(()))),
         "fix-validator.view.md": role_view(fix_validator(())),
+        "planner.view.md": role_view(
+            planner(fake_issue_tool(()), fake_pull_request_tool(()))
+        ),
         "plan-reviewer.view.md": role_view(
             plan_reviewer(fake_issue_tool(()), fake_pull_request_tool(()))
         ),

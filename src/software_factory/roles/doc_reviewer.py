@@ -2,7 +2,7 @@ from typing import Literal
 
 from software_factory.config import factory_config
 from software_factory.roles.definition import (
-    FACTORY_PLUGIN,
+    CHECK_DOCS_SCRIPT,
     OPUS,
     ResultModel,
     RoleDefinition,
@@ -16,9 +16,6 @@ from software_factory.roles.quality_reviewer import (
 DOC_REVIEWER = "doc reviewer"
 
 SUB_ISSUE_PLACEHOLDER = "{{sub_issue}}"
-
-# The prompt gives this path in the command it runs, so the two have to match.
-CHECK_DOCS_SCRIPT = FACTORY_PLUGIN / "skills" / "standards" / "check_docs.py"
 
 # No tool that edits, since the reviewer only reads and reports (TR-36).
 DOC_REVIEWER_TOOLS = ("Read", "Grep", "Glob", "Bash")
