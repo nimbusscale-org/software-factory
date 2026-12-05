@@ -1,6 +1,8 @@
 """Tests of a run's checks of the implementer's answers to its last round's important
 findings, by the fix validator."""
 
+import json
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from software_factory.loop.conftest import (
@@ -230,3 +232,33 @@ def test_answer_still_not_accepted_becomes_a_finding_to_check(
     assert STILL_SKIPS_AGAIN in waits
     # FR-440-6: the finding it accepted isn't one to check.
     assert "R1-2" not in waits
+
+
+def test_run_folder_keeps_what_each_check_handed_back(
+    remote: Path, tmp_path: Path
+) -> None:
+    roles = ScriptedQuery(
+        [
+            *first_round(),
+            implementer_turn({"TILES.md": "Dealt tiles\n"}, "Deal to every player"),
+            fix_validator_turn({"R1-1": STILL_SKIPS, "R1-2": None}),
+            implementer_turn({"TILES.md": "Dealt to all\n"}, "Deal to all 4 players"),
+            fix_validator_turn({"R1-1": None}),
+        ]
+    )
+    review_list = tmp_path / "reviews.jsonl"
+    run_services = services(fake_github(), roles, remote, tmp_path / "home")
+
+    start_run(replace(run_services, review_list=review_list), rounds=1)
+
+    assert not roles.turns
+    entries = [json.loads(line) for line in review_list.read_text().splitlines()]
+    checks = [e for e in entries if e.get("checker") == FIX_VALIDATOR]
+    # FR-448-2: a line for each check, with the verdicts it handed back.
+    assert [
+        [(v["finding_id"], v["accepted"], v["reason"]) for v in c["result"]["verdicts"]]
+        for c in checks
+    ] == [
+        [("R1-1", False, STILL_SKIPS), ("R1-2", True, ACCEPTED)],
+        [("R1-1", True, ACCEPTED)],
+    ]
