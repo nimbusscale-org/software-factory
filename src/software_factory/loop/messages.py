@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -73,6 +74,8 @@ def implementer_message(issue: TaskIssue) -> str:
     return f"The task issue is issue #{issue.number}. Its body:\n\n{issue.body}"
 
 
+BACKTICK_RUN = re.compile(r"`+")
+
 FLAGGED_INTRO = (
     "The comment check checked each code comment your work on the issue added or"
     " changed, and flagged the comments below. Each flag is advice. Change each"
@@ -94,12 +97,18 @@ def flagged_text(comment: FlaggedComment) -> str:
         if comment.start == comment.end
         else f"lines {comment.start} to {comment.end}"
     )
-    # Tags, not a code fence, since the comment can hold a fence of its own.
     return (
         f"### `{comment.path}`, {lines}\n\n"
-        f"<comment>\n{comment.text}\n</comment>\n\n"
+        f"{fenced(comment.text)}\n\n"
         f"**What breaks the rule:**\n\n{block_quote(comment.breaks)}"
     )
+
+
+def fenced(text: str) -> str:
+    # Longer than any run of backticks in the text, so nothing in the text can end it.
+    longest = max((len(run) for run in BACKTICK_RUN.findall(text)), default=0)
+    fence = "`" * max(3, longest + 1)
+    return f"{fence}\n{text}\n{fence}"
 
 
 @dataclass(frozen=True)

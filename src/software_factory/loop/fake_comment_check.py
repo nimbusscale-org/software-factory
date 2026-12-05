@@ -19,6 +19,5 @@ NO_FLAG: JsonValue = {
 def flagging_no_comment(
     *, prompt: str, options: ClaudeAgentOptions
 ) -> AsyncIterator[Message]:
-    """A call of the comment check that flags no comment."""
     transport = ReplayTransport([result_message(structured_output=NO_FLAG)])
     return query(prompt=prompt, options=options, transport=transport)

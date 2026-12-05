@@ -78,7 +78,8 @@ class ImplementerResult(ResultModel):
     declined: list[DeclinedFinding] = Field(
         description=(
             "Each finding in the last message you got that you declined. Covers only"
-            " that message. Empty for your first result, and when you fixed every"
+            " that message. Empty for your first result, for your answer to the"
+            " comment check, whose flags aren't findings, and when you fixed every"
             " finding."
         )
     )
