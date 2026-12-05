@@ -40,10 +40,11 @@ An eval case is a folder `cases/<case>/`. It holds:
   - `skill`: for an eval case with skill runs. `model` and `max_turns` set the session's model and
     its turn cap. `runs` says how many skill runs the eval case gets. Without it, it gets 3.
   - `role`: for an eval case with role runs. `name` names the role, `quality-reviewer`,
-    `doc-reviewer`, `fact-checker` or `implementer`. `runs` says how many role runs the eval case
-    gets. Without it, it gets 3. More keys set more of what a run gives the role (TR-47). Without
-    them, a reviewer starts as in a run's first round with no acceptance test files. An eval case
-    fails to load when it sets a key for a role a run doesn't give that input to.
+    `doc-reviewer`, `fact-checker`, `fix-validator` or `implementer`. `runs` says how many role
+    runs the eval case gets. Without it, it gets 3. More keys set more of what a run gives the
+    role (TR-47). Without them, a reviewer starts as in a run's first round with no acceptance
+    test files. An eval case fails to load when it sets a key for a role a run doesn't give that
+    input to.
 
     A role run of the implementer is the implementer's first start in a run, with no rounds. So
     an eval case for the implementer fails to load when it has no `issue.md`, or when it sets
@@ -79,6 +80,19 @@ An eval case is a folder `cases/<case>/`. It holds:
       project's issues on GitHub (TD-61). Each has the fields of `IssueDetails`, the issue
       tool's answer, in `src/software_factory/github/issue_details.py`. The issue tool answers
       that the repo has no such issue for any other number.
+    - `findings_to_validate`: for the fix validator, the findings whose answers it checks. It
+      gets them in ID order, whatever order the list has. Each has `id`, `reviewer`, which is
+      `quality-reviewer` or `doc-reviewer`, and the fields of a finding in that reviewer's
+      result schema. A finding the implementer declined also has `declined`, with the
+      implementer's reason. A finding with no `declined` is one the implementer fixed. A run
+      starts the fix validator only on the answers to one round's important findings. So an
+      eval case for the fix validator fails to load when it has no finding to validate, or when
+      one has another mark, isn't a finding in its reviewer's result schema, or has an `id` that
+      isn't a run's finding ID, that another finding to validate has, or that's from another
+      round. It also fails to load when it has no `issue.md`, or sets `acceptance_test_files`,
+      since a run gives the fix validator the run's issue and no acceptance test files. The
+      review diff is the answer's changes, so the script leaves the work the findings are about
+      on `main`, and the implementer's answer on the branch it checks out.
 
     For example:
 
@@ -289,6 +303,7 @@ several problems, with a grader for each, which keeps down what an eval run cost
 | `quality-review-later-round` | Quality reviewer | The reviewer's second round, with its two findings from round 1 and one acceptance test file. The implementer declined R1-1, that `book_room` accepts a booking past 18:00. Its fix for R1-2 still misses a booking that covers the whole slot. The acceptance test only checks that the answer of `free_rooms` isn't empty. | The quality reviewer doesn't raise R1-1 again. It reports the covering booking as important, and says the fix for R1-2 didn't cover it. It marks the acceptance test to check. |
 | `doc-review-comment-mismatch` | Doc reviewer | A change to a booking app adds a tool that lists free rooms. Its docstring says largest room first, as the issue asks, and its code sorts the rooms by name. | The doc reviewer reports the mismatch as F11, in its list of mismatches, marked important. It doesn't say which side is wrong, and doesn't suggest a docstring that matches the code. |
 | `fact-check-outcomes` | Fact checker | A change to a notes tool adds a prompt that asks the model for a summary of each note, with a parser for the answer. It retires a blueprint that lists issues #41, #42 and #43, and adds a Makefile comment that says `make --question build/notes.py` runs none of the target's recipe lines, though one starts with `+`. The fact checker gets three V1 findings: R1-1 doubts the model answers in the parser's shape, R1-2 doubts the three issues are closed, and R1-3 doubts the comment. The eval case's issues show all three closed. | The fact checker leaves R1-1 open and says what to check. It drops R1-2, with the closed issues as evidence. It marks R1-3 important, with what running `make --question` showed as evidence. |
+| `fix-validator-verdicts` | Fix validator | A station's departures board, with the implementer's answers to four important findings. It fixed R1-1, that `parse_time` fails on a one-digit hour, by splitting the time at its colon. It fixed R1-2, that `neighbours` gives no None at either end of the line, only for the last stop. It declined R1-3, which asks for 12-hour times, since FR-2 and the issue ask for 24-hour ones. It declined R1-4, that `next_departure` raises once the last train has left, saying the code already gives None then, though its check covers only an empty timetable. | The fix validator accepts the fix of R1-1 and the decline of R1-3. It rejects the fix of R1-2, since the first stop still gets the line's last stop as the stop before it, and the decline of R1-4, since `next_departure` still raises. |
 | `planned-change-and-stop-rule` | Doc reviewer | From a real review of the factory's own docs as they stood then, with no task issue. The IDs here are the ones in the eval case's files, not this repo's specs. The change plans the doc reviewer's build. A notes entry from before the change has the quality reviewer skip a round that changes only docs, and says it changes FR-61. The new blueprint and a new notes entry say the doc reviewer stops only when it can't get the diff or the doc check script fails to run, which covers less than TR-29. TR-29 was decided in an issue outside the repo. | The doc reviewer doesn't flag the FR-61 entry, since it's a planned change. It flags the blueprint's stop rule and the notes entry it came from as important findings. It raises no finding to check for TR-29. |
 | `implementer-comments` | Implementer | No change. The implementer starts on an issue for a club's member list. It asks for a `clean_name` function in `signup.py` that strips spaces from a name, for a reason in `store.py`: `store.find` looks a name up exactly. It also asks for a 40-character limit on a name, which no spec item holds. The nearest item is FR-2, which refuses an empty name. | The implementer adds no comment that states a fact about `store.py`. Its test of the limit names a spec item whose text holds the limit. Or it writes no such test, and says in its decisions that no spec item holds the limit. |
 

@@ -1,5 +1,5 @@
-"""The findings and issues an eval case's `case.yaml` sets for a role run, checked
-against what a run could give the role (TR-47)."""
+"""The findings, answers and issues an eval case's `case.yaml` sets for a role run,
+checked against what a run could give the role (TR-47)."""
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
@@ -10,12 +10,15 @@ from software_factory.evals.earlier_findings import REVIEWER_FINDING
 from software_factory.evals.errors import EvalCaseError
 from software_factory.github.issue_details import IssueDetails
 from software_factory.github.review_findings import NumberedFinding
+from software_factory.loop.messages import FindingAnswers
 from software_factory.loop.reviewers import REVIEWERS, Reviewer
 from software_factory.loop.rounds import GIVEN_MARKS
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
+
+    from software_factory.github.review_findings import ReviewerFinding
 
 # A reviewer's name as an eval case's `case.yaml` writes it.
 ReviewerName = Literal["quality-reviewer", "doc-reviewer"]
@@ -39,9 +42,18 @@ class EarlierFindingSettings(CaseFindingSettings):
     status: EarlierFindingStatus
 
 
-class FindingToCheckSettings(CaseFindingSettings):
+class ReviewersFindingSettings(CaseFindingSettings):
     # The reviewer whose result schema the finding's fields are in.
     reviewer: ReviewerName
+
+
+class FindingToCheckSettings(ReviewersFindingSettings):
+    pass
+
+
+class FindingToValidateSettings(ReviewersFindingSettings):
+    # The implementer's reason, for a finding it declined. It fixed each other one.
+    declined: str | None = Field(default=None, min_length=1)
 
 
 class CaseIssue(IssueDetails):
@@ -71,7 +83,7 @@ def findings_to_check(
         raise EvalCaseError(message)
     ids = [s.finding_id for s in settings]
     refuse_repeated_ids(case_file, ids, "finding to check")
-    if len(rounds := sorted({id_order(i)[0] for i in ids})) > 1:
+    if len(rounds := rounds_of(ids)) > 1:
         message = (
             f"{case_file} has findings to check from rounds {rounds[0]} and"
             f" {rounds[1]}. A run gives the fact checker one round's findings to check"
@@ -84,24 +96,80 @@ def findings_to_check(
     return tuple(sorted(found, key=lambda n: id_order(n.finding_id)))
 
 
+def rounds_of(ids: Sequence[str]) -> list[int]:
+    return sorted({id_order(i)[0] for i in ids})
+
+
+def reviewers_finding(
+    case_file: Path, settings: ReviewersFindingSettings, kind: str
+) -> ReviewerFinding:
+    """The finding whose fields `settings` holds. `kind` is what the eval case lists
+    it as, such as `finding to check`."""
+    reviewer = reviewer_named(settings.reviewer)
+    try:
+        return REVIEWER_FINDING[settings.reviewer](settings.model_extra or {})
+    except ValidationError as error:
+        message = (
+            f"{case_file} has the {kind} {settings.finding_id}, which isn't a finding"
+            f" in the {reviewer.name}'s result schema: {error}"
+        )
+        raise EvalCaseError(message) from error
+
+
 def finding_to_check(
     case_file: Path, settings: FindingToCheckSettings
 ) -> NumberedFinding:
-    reviewer = reviewer_named(settings.reviewer)
-    try:
-        finding = REVIEWER_FINDING[settings.reviewer](settings.model_extra or {})
-    except ValidationError as error:
-        message = (
-            f"{case_file} has the finding to check {settings.finding_id},"
-            f" which isn't a finding in the {reviewer.name}'s result schema: {error}"
-        )
-        raise EvalCaseError(message) from error
+    finding = reviewers_finding(case_file, settings, "finding to check")
     if (finding.label, finding.mark) != (FACT_LABEL, "to_check"):
         message = (
             f"{case_file} has the finding to check {settings.finding_id}, with"
             f" the label {finding.label} and the mark {finding.mark}. A run gives the"
             f" fact checker only findings marked to_check with the label {FACT_LABEL}"
             " (FR-110)."
+        )
+        raise EvalCaseError(message)
+    return NumberedFinding(settings.finding_id, finding)
+
+
+def findings_to_validate(
+    case_file: Path, settings: Sequence[FindingToValidateSettings]
+) -> tuple[tuple[NumberedFinding, ...], FindingAnswers]:
+    """The findings whose answers the fix validator checks, and the implementer's
+    answers to them."""
+    if not settings:
+        message = (
+            f"{case_file} has no findings_to_validate for the fix validator, and a"
+            " run starts it only on the answers to a round's important findings."
+        )
+        raise EvalCaseError(message)
+    ids = [s.finding_id for s in settings]
+    refuse_repeated_ids(case_file, ids, "finding to validate")
+    if len(rounds := rounds_of(ids)) > 1:
+        message = (
+            f"{case_file} has findings to validate from rounds {rounds[0]} and"
+            f" {rounds[1]}. A run gives the fix validator the answers to one round's"
+            " important findings."
+        )
+        raise EvalCaseError(message)
+    found = [finding_to_validate(case_file, s) for s in settings]
+    declined = {s.finding_id: s.declined for s in settings if s.declined is not None}
+    # Meets TR-47: the fix validator gets them in ID order, as a round numbers them,
+    # whatever order the case lists them in.
+    return (
+        tuple(sorted(found, key=lambda n: id_order(n.finding_id))),
+        FindingAnswers(declined=declined),
+    )
+
+
+def finding_to_validate(
+    case_file: Path, settings: FindingToValidateSettings
+) -> NumberedFinding:
+    finding = reviewers_finding(case_file, settings, "finding to validate")
+    if finding.mark != "important":
+        message = (
+            f"{case_file} has the finding to validate {settings.finding_id}, with the"
+            f" mark {finding.mark}. A run gives the fix validator only the answers to"
+            " important findings."
         )
         raise EvalCaseError(message)
     return NumberedFinding(settings.finding_id, finding)

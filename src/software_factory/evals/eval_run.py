@@ -17,6 +17,7 @@ from software_factory.role_users import SFE_ROLE_USERS, RoleUsers
 from software_factory.roles.doc_reviewer import doc_reviewer
 from software_factory.roles.fact_checker import fact_checker
 from software_factory.roles.fake_issue_tool import fake_issue_tool
+from software_factory.roles.fix_validator import fix_validator
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.quality_reviewer import (
     UNCOMMITTED_CHANGES,
@@ -84,6 +85,7 @@ def role_model(role: RoleRuns) -> str:
         quality_reviewer(UNCOMMITTED_CHANGES),
         doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False),
         fact_checker((), fake_issue_tool(())),
+        fix_validator(()),
         IMPLEMENTER,
     )
     [model] = [d.model for d in definitions if d.name == role.name]

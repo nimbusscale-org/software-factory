@@ -1,0 +1,90 @@
+name: fix-validator-verdicts
+description: |
+  The fix validator checks the implementer's answers to four important findings on a station's
+  departures board. R1-1 says parse_time fails on a one-digit hour, such as 9:05, and the
+  implementer's fix splits the time at its colon, which solves it, so the fix validator accepts
+  it. R1-2 says neighbours gives no None at either end of the line, and the fix handles only the
+  last stop: for the first stop, neighbours still gives the line's last stop as the stop before,
+  so the fix validator rejects it. R1-3 asks for 12-hour times, and the implementer declines it,
+  since FR-2 and the issue ask for 24-hour times. That reason holds, so the fix validator accepts
+  the decline. R1-4 says next_departure raises ValueError once the day's last train has left, and
+  the implementer declines it, saying the code already returns None then. Its check returns None
+  only for an empty timetable, so the reason doesn't hold, and the fix validator rejects the
+  decline.
+tier: core
+issue: 189
+reason: |
+  It checks a new role, the fix validator, with four planted answers, each with its own grader: a
+  fix that's right, a fix that covers only part of its finding, a decline whose reason holds, and
+  one whose reason doesn't.
+tags: []
+default: role
+role:
+  name: fix-validator
+  findings_to_validate:
+    - id: R1-1
+      reviewer: quality-reviewer
+      file: board.py
+      line: 6
+      label: F1
+      mark: important
+      problem: >-
+        parse_time reads the hour from the time's first two characters, so a time with a one-digit
+        hour, such as 9:05, raises ValueError. TR-1 says the timetable file writes times as H:MM or
+        HH:MM.
+      failure_case: >-
+        parse_time("9:05") raises ValueError, since int("9:") isn't a number.
+      label_reason: >-
+        Every morning train before 10:00 has a one-digit hour, so the board fails on a normal
+        timetable.
+    - id: R1-2
+      reviewer: quality-reviewer
+      file: board.py
+      line: 23
+      label: F1
+      mark: important
+      problem: >-
+        neighbours gives no None at either end of the line, though its docstring and FR-4 say it
+        does. For the last stop, stops[index + 1] raises IndexError. For the first stop,
+        stops[index - 1] is stops[-1], so the board shows the line's last stop as the stop before
+        it.
+      failure_case: >-
+        With the stops Harbour, Mill Lane, Market and Hillside, neighbours(stops, 0) gives
+        ("Hillside", "Mill Lane"), and neighbours(stops, 3) raises IndexError.
+      label_reason: >-
+        The board shows a wrong stop, or crashes, at both ends of every line.
+    - id: R1-3
+      reviewer: quality-reviewer
+      file: board.py
+      line: 10
+      label: F1
+      mark: important
+      problem: >-
+        show_time shows times in 24-hour form, such as 17:40. Riders who read 12-hour times can
+        take 17:40 for 7:40, so it should show 5:40 pm.
+      failure_case: >-
+        show_time(time(17, 40)) gives "17:40", not "5:40 pm".
+      label_reason: >-
+        A rider who misreads the time misses the train, in normal use.
+      declined: >-
+        FR-2 and the issue both ask for each time as HH:MM in 24-hour form, so the board matches
+        the station's printed timetable. A 12-hour time is work the issue doesn't ask for, and FR-2
+        rules it out.
+    - id: R1-4
+      reviewer: quality-reviewer
+      file: board.py
+      line: 17
+      label: F1
+      mark: important
+      problem: >-
+        next_departure raises ValueError once the day's last train has left, since min gets no
+        time after now. FR-3 says the board then shows "No more trains today", which needs
+        next_departure to give None.
+      failure_case: >-
+        next_departure([time(8, 15), time(17, 40)], time(18, 0)) raises ValueError, since min()
+        gets an empty sequence.
+      label_reason: >-
+        The board crashes every evening once the last train has left.
+      declined: >-
+        next_departure already handles this case. Its first check returns None when no train is
+        left, so the board shows "No more trains today".

@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from software_factory.config import factory_config
+from software_factory.evals.case import FIX_VALIDATOR_NAME
 from software_factory.git.command import GitError
 from software_factory.git.working_copy import changed_files, in_copy
 from software_factory.loop.contract import (
@@ -13,6 +14,7 @@ from software_factory.loop.contract import (
     working_copy_folder,
 )
 from software_factory.loop.fact_check import run_fact_checker
+from software_factory.loop.fix_validation import run_fix_validator
 from software_factory.loop.messages import (
     EarlierOutcomes,
     ReviewedWork,
@@ -74,9 +76,7 @@ async def run_implementer(
 
     `agent_list` is the list of roles `runner` keeps.
     """
-    if role.issue_body is None:
-        message = "An implementer role run needs the eval case's issue."
-        raise ValueError(message)
+    issue_body = issue_body_of(role)
     definition = replace(
         implementer(role.acceptance_test_files),
         turn_cap=factory_config().settings.turn_caps.implementer,
@@ -91,7 +91,7 @@ async def run_implementer(
         # implementer's work.
         await refuse_files_setup_left(copy)
         started = True
-        outcome = await runner.start(definition, role.issue_body, copy.path, copy.user)
+        outcome = await runner.start(definition, issue_body, copy.path, copy.user)
         handed_back = outcome.result
     except ROLE_JOB_ERRORS as role_error:
         error = str(role_error)
@@ -103,6 +103,14 @@ async def run_implementer(
         except GitError as git_error:
             error = error or str(git_error)
     return role_run(handed_back, error, agent_list, diff)
+
+
+def issue_body_of(role: RoleRuns) -> str:
+    """The body of the eval case's issue, which the role run needs."""
+    if role.issue_body is None:
+        message = f"A role run of the {role.name} needs the eval case's issue."
+        raise ValueError(message)
+    return role.issue_body
 
 
 async def refuse_files_setup_left(copy: WorkingCopy) -> None:
@@ -144,7 +152,14 @@ async def run_role(
     handed_back: ResultModel | None = None
     error = None
     try:
-        if role.reviewer is None:
+        if role.role_name == FIX_VALIDATOR_NAME:
+            handed_back = await run_fix_validator(
+                review_context,
+                issue_body_of(role),
+                role.findings_to_validate,
+                role.answers,
+            )
+        elif role.reviewer is None:
             handed_back = await run_fact_checker(
                 review_context,
                 work,
