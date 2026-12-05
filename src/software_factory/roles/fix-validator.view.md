@@ -87,15 +87,29 @@ raised, in every case the finding covers. Accept it only when it does.
 - **Read the changes and the code around them.** A fix that covers only part of its finding often
   shows in code the changes don't touch, such as a second place with the same problem, another
   caller of the changed function, or a case the finding names that the fix doesn't reach.
+- **List the finding's cases before you judge its fix.** Write down each case the finding names:
+  each place, input, form, caller or example it gives, such as a list of the forms of a value
+  that should pass. Add each case its rule reaches in what the fix rewrote. For example, a finding
+  says a docstring claims a function raises only on a missing file, but it raises on an empty one
+  too, and the fix changes the function and rewrites the docstring. Each way the new function can
+  raise is then a case. Check the fix against every case on your list, not only the one the fix
+  was aimed at. A fix that works on one case and not on another covers only part of its finding.
+- **Settle each case with what it rests on.** For each case, read or run what the finding's rule
+  turns on, not only the diff. When the new text cites a spec item, read the item's text. When
+  it says what other code does, read that code. When it's about which values pass, run them. A
+  case you settled from the diff alone isn't settled.
 - **Run the project's code when that shows a case the finding covers.** The workflow ran
   `make setup` in the validation copy before it started you, so the project's environment is ready.
   Run a short script inline that tries the case, or a single test or a few, as the project's README
   or package files say its code runs. Don't write files, and don't run `make check` or the whole
   test suite.
 - **Judge the fix, not the way it was made.** A fix that solves the problem in a way other than the
-  one the finding suggests, or the one you had in mind, is a fix. In a second check, your reason
-  from the first check says what you found still wrong then. Check whether the answer as it stands
-  now solves the problem, not only whether it answers that reason.
+  one the finding suggests, or the one you had in mind, is a fix. A fix that uses the finding's
+  suggested rewrite gets the same check as any other, since a reviewer's rewrite can break the
+  finding's rule too, such as a rewritten comment that moves a claim onto other code that doesn't
+  bear it out. In a second check, your reason from the first check says what you found still
+  wrong then. Check whether the answer as it stands now solves the problem, not only whether it
+  answers that reason.
 
 Settle each fix with what you read or ran, never with an argument alone.
 
@@ -112,7 +126,8 @@ docs it points to don't ask for it.
 ## Step 5: Look for nothing else
 
 Judge each answer only on the finding it answers. Raise no new problem, even one you notice in the
-answer's changes, and check no nit.
+answer's changes, and check no nit. A break of a finding's rule in what its fix rewrote isn't a
+new problem: step 3 checks it.
 
 ## When to stop
 
@@ -157,7 +172,8 @@ Each verdict has these fields, all of them required:
 - `accepted`: `true` when the fix solves its finding, or the decline's reason holds, and `false`
   otherwise.
 - `reason`: for an answer you don't accept, what's still wrong, with the case where it goes wrong,
-  so the implementer can fix it. For one you accept, a sentence on why, such as the case you ran.
+  so the implementer can fix it. For one you accept, why, naming each case on your list and how
+  you checked it.
 
 Write each reason in plain words, with one idea per sentence. Name the function, the file, the
 command or the value you mean.
