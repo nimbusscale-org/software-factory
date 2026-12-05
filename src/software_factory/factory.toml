@@ -73,9 +73,6 @@ description = "The factory may take this issue."
 
 # The factory's default for each setting. A project's settings file can set any of them.
 
-[settings]
-rounds = 2
-
 # The most turns each role may take each time the workflow starts or resumes it.
 [settings.turn_caps]
 implementer = 100

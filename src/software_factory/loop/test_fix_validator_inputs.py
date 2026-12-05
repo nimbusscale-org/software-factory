@@ -1,13 +1,11 @@
 """Tests of what `run_fix_validator` gives the fix validator."""
 
 import asyncio
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from software_factory.config import factory_config
 from software_factory.conftest import run_git
 from software_factory.fake_role_users import FAKE_ROLE_USERS
-from software_factory.git.command import CommitId
 from software_factory.loop.conftest import SeenReviewCopies
 from software_factory.loop.fix_validation import run_fix_validator
 from software_factory.loop.messages import FindingAnswers
@@ -66,21 +64,17 @@ def test_each_finding_gets_its_own_answer(tmp_path: Path) -> None:
     assert DECLINE_REASON in declined_part
 
 
-def test_validation_copy_has_one_commit_when_the_diff_shows_earlier_work(
-    tmp_path: Path,
-) -> None:
+def test_validation_copy_has_one_commit(tmp_path: Path) -> None:
     repo, diff = project(tmp_path, PASSING_MAKEFILE)
-    first = CommitId(run_git("rev-list", "--max-parents=0", "HEAD", cwd=repo).strip())
     seen = SeenReviewCopies(tmp_path / "seen")
     seen.folder.mkdir()
     roles = ScriptedQuery(
         [fix_validator_turn(["R1-1"], lambda cwd: seen.keep(cwd, "validation"))]
     )
-    with_earlier_work = replace(diff, earlier_work_start=first)
 
     asyncio.run(
         run_fix_validator(
-            review_context(roles, repo, with_earlier_work),
+            review_context(roles, repo, diff),
             ISSUE_BODY,
             [important("R1-1")],
             FindingAnswers(),

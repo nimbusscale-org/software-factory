@@ -16,13 +16,10 @@ from software_factory.evals.graders import (
 )
 from software_factory.evals.role_inputs import (
     CaseIssue,
-    EarlierFinding,
-    EarlierFindingSettings,
     FindingToCheckSettings,
     FindingToValidateSettings,
     ReviewerName,
     case_issues,
-    earlier_findings,
     findings_to_check,
     findings_to_validate,
     reviewer_named,
@@ -71,20 +68,18 @@ class SkillSettings(CaseFileModel):
 class RoleSettings(CaseFileModel):
     name: RoleName
     runs: int = Field(default=3, ge=1)
-    earlier_findings: list[EarlierFindingSettings] = []
     acceptance_test_files: list[str] = []
     findings_to_check: list[FindingToCheckSettings] = []
     issues: list[CaseIssue] = []
     findings_to_validate: list[FindingToValidateSettings] = []
 
 
-# The keys of `role` that set an input a run gives only the fact checker, only a
-# reviewer, or only the fix validator.
+# The keys of `role` that set an input a run gives only the fact checker, or only the
+# fix validator.
 FACT_CHECKER_KEYS = ("findings_to_check", "issues")
-REVIEWER_KEYS = ("earlier_findings",)
 FIX_VALIDATOR_KEYS = ("findings_to_validate",)
 # A run gives the fix validator no acceptance test files either (TR-439-1).
-NOT_FOR_FIX_VALIDATOR = (*FACT_CHECKER_KEYS, *REVIEWER_KEYS, "acceptance_test_files")
+NOT_FOR_FIX_VALIDATOR = (*FACT_CHECKER_KEYS, "acceptance_test_files")
 
 
 class CaseFile(CaseFileModel):
@@ -120,9 +115,6 @@ class RoleRuns:
     # implementer or the fix validator.
     issue_body: str | None
     graders: tuple[RoleGrader, ...]
-    # The reviewer's own findings from the run's earlier rounds. Empty for a role that
-    # isn't a reviewer.
-    earlier_findings: tuple[EarlierFinding, ...]
     # Paths in the eval case's repo.
     acceptance_test_files: tuple[str, ...]
     # The round's findings the fact checker checks. Empty for another role.
@@ -268,19 +260,14 @@ def role_runs(folder: Path, settings: RoleSettings | None) -> RoleRuns | None:
     case_file = folder / CASE_FILE
     name = settings.name
     reviewer = None
-    earlier: tuple[EarlierFinding, ...] = ()
     to_check: tuple[NumberedFinding, ...] = ()
     issues: tuple[IssueDetails, ...] = ()
     to_validate: tuple[NumberedFinding, ...] = ()
     answers = FindingAnswers()
     if name == IMPLEMENTER_NAME:
         # An implementer role run is the implementer's first start in a run, which
-        # has the run's issue and no earlier findings (TR-47).
-        refuse_keys_not_for(
-            folder,
-            settings,
-            (*REVIEWER_KEYS, *FACT_CHECKER_KEYS, *FIX_VALIDATOR_KEYS),
-        )
+        # has the run's issue (TR-47).
+        refuse_keys_not_for(folder, settings, (*FACT_CHECKER_KEYS, *FIX_VALIDATOR_KEYS))
         refuse_no_issue(folder, name)
     elif name == FIX_VALIDATOR_NAME:
         refuse_keys_not_for(folder, settings, NOT_FOR_FIX_VALIDATOR)
@@ -289,20 +276,18 @@ def role_runs(folder: Path, settings: RoleSettings | None) -> RoleRuns | None:
             case_file, settings.findings_to_validate
         )
     elif name == FACT_CHECKER_NAME:
-        refuse_keys_not_for(folder, settings, (*REVIEWER_KEYS, *FIX_VALIDATOR_KEYS))
+        refuse_keys_not_for(folder, settings, FIX_VALIDATOR_KEYS)
         to_check = findings_to_check(case_file, settings.findings_to_check)
         issues = case_issues(case_file, settings.issues)
     else:
         refuse_keys_not_for(folder, settings, (*FACT_CHECKER_KEYS, *FIX_VALIDATOR_KEYS))
         reviewer = reviewer_named(name)
-        earlier = earlier_findings(case_file, name, reviewer, settings.earlier_findings)
     return RoleRuns(
         reviewer=reviewer,
         role_name=name,
         runs=settings.runs,
         issue_body=issue.read_text(encoding="utf-8") if issue.is_file() else None,
         graders=read_role_graders(graders),
-        earlier_findings=earlier,
         acceptance_test_files=tuple(settings.acceptance_test_files),
         findings_to_check=to_check,
         issues=issues,

@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 from software_factory.github.review_findings import MARK_NAMES, where, with_article
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping, Sequence
+    from collections.abc import Mapping, Sequence
 
     from software_factory.github.review_findings import NumberedFinding
 
@@ -71,46 +71,29 @@ class ReviewedWork:
     acceptance_files: Sequence[str] = ()
 
 
-@dataclass(frozen=True)
-class EarlierOutcomes:
-    """What became of the findings from a run's earlier rounds, by finding ID."""
-
-    # The ones the workflow gave the implementer.
-    given_ids: Collection[str]
-    # The ones the implementer declined.
-    declined_ids: Collection[str]
-    # The ones the fact checker made dropped candidates.
-    dropped_ids: Collection[str]
-
-
 def reviewer_message(
     work: ReviewedWork,
-    earlier: Sequence[NumberedFinding],
-    outcomes: EarlierOutcomes,
     *,
     checks_passed: bool,
+    earlier: Sequence[NumberedFinding] = (),
 ) -> str:
-    """The message that starts a reviewer (TR-21, TR-26).
+    """The message that starts a reviewer (TR-21, TR-26, TR-406-3).
 
-    `earlier` holds the reviewer's own findings from the run's earlier rounds.
     `checks_passed` says whether the check step passed on the work the reviewer
     reviews (FR-162, FR-164). When it's True, the message says which checks passed
-    (TR-21).
+    (TR-21). `earlier` holds the reviewer's own findings from its first review of the
+    same work, and the message leaves them out when it's empty.
     """
-    earlier_text = (
-        "\n\n".join(
-            finding_text(n, earlier_mark(n.finding_id, outcomes)) for n in earlier
+    parts = [work_text(work)]
+    if checks_passed:
+        parts.append(checks_text(work))
+    if earlier:
+        earlier_text = "\n\n".join(finding_text(n, mark="") for n in earlier)
+        parts.append(
+            "Your findings from your first review:\n\n"
+            f"<earlier_findings>\n{earlier_text}\n</earlier_findings>"
         )
-        if earlier
-        else "None."
-    )
-    checks = f"{checks_text(work)}\n\n" if checks_passed else ""
-    return (
-        f"{work_text(work)}\n\n"
-        f"{checks}"
-        "The findings from earlier rounds:\n\n"
-        f"<earlier_findings>\n{earlier_text}\n</earlier_findings>\n"
-    )
+    return "\n\n".join(parts) + "\n"
 
 
 def checks_text(work: ReviewedWork) -> str:
@@ -253,21 +236,6 @@ def work_text(work: ReviewedWork) -> str:
             f"<acceptance_test_files>\n{files_text}\n</acceptance_test_files>"
         )
     return issue_text
-
-
-def earlier_mark(finding_id: str, outcomes: EarlierOutcomes) -> str:
-    """What the heading of an earlier finding adds after the finding's mark."""
-    # Checked before TR-20's case, which leaves a dropped finding out, since the
-    # implementer didn't get it either. The fact checker's evidence stays out (TR-54).
-    if finding_id in outcomes.dropped_ids:
-        return ", dropped by the fact checker"
-    if finding_id in outcomes.declined_ids:
-        # The implementer's reason stays out (TR-10).
-        return ", declined by the implementer"
-    if finding_id not in outcomes.given_ids:
-        # Meets TR-20.
-        return ", not given to the implementer"
-    return ""
 
 
 def finding_text(numbered: NumberedFinding, mark: str) -> str:

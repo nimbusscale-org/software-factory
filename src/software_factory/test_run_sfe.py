@@ -181,13 +181,13 @@ def test_runs_folder_can_start_from_the_home_folder(
 def test_records_the_factory_version_and_the_command(
     tmp_path: Path, main_version: str
 ) -> None:
-    run_sfe(tmp_path, "", "example-org/example-repo", "1", "--rounds", "3")
+    run_sfe(tmp_path, "", "example-org/example-repo", "1")
 
     folder = run_folder(tmp_path / "data" / "software-factory" / "runs")
     run = json.loads((folder / "run.json").read_text())
     # FR-44.
     assert run["factory_version"] == main_version
-    assert run["arguments"] == ["example-org/example-repo", "1", "--rounds", "3"]
+    assert run["arguments"] == ["example-org/example-repo", "1"]
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", run["started_at"])
     # FR-45: without a checkout, the run folder holds no changes.
     assert not (folder / "factory-changes.diff").exists()

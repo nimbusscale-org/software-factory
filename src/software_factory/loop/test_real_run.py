@@ -115,7 +115,7 @@ def shared() -> Iterator[Path]:
 
 def commit_project(author: Path) -> None:
     (author / "software-factory.toml").write_text(
-        "rounds = 1\n\n[turn_caps]\nimplementer = 30\nquality_reviewer = 30\n"
+        "[turn_caps]\nimplementer = 30\nquality_reviewer = 30\n"
         "doc_reviewer = 30\n"
     )
     run_git("add", "--all", cwd=author)
@@ -136,7 +136,7 @@ def run_on_project(remote: Path, shared: Path) -> ReadingQuery:
         factory_version=FACTORY_VERSION,
         run_folder_name=RUN_FOLDER,
     )
-    request = RunRequest(repo=REPO, issue_number=7, rounds=None, started_at=STARTED)
+    request = RunRequest(repo=REPO, issue_number=7, started_at=STARTED)
 
     pull_request = asyncio.run(run(request, services))
 

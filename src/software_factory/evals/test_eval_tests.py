@@ -155,7 +155,7 @@ def test_markers_pick_each_run_of_the_eval_cases_without_calling_claude() -> Non
     cases = find_cases(REPO_ROOT / "evals" / "cases")
     tagged = [c for c in cases if "terms" in c.tags]
     doc_reviewed = [c for c in cases if c.role and c.role.role_name == "doc-reviewer"]
-    [one] = [c for c in cases if c.name == "quality-review-later-round"]
+    [one] = [c for c in cases if c.name == "quality-review-marks"]
 
     default = collected("-m", "default", "--ablation")
     roles = collected("-m", "role")

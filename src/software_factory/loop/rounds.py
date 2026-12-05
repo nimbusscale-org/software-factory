@@ -13,7 +13,6 @@ from software_factory.loop.fact_check import (
 )
 from software_factory.loop.fix_checks import AnsweredRound, validate_fixes
 from software_factory.loop.messages import (
-    EarlierOutcomes,
     ReviewedWork,
     findings_message,
     reviewer_message,
@@ -47,8 +46,12 @@ class NothingToReviewError(Exception):
     """The implementer's work changed no file."""
 
 
+# The number in the ID of each finding of the run's round (TD-12).
+ROUND_NUMBER = 1
+
+
 async def work_and_rounds(context: RunContext) -> RunRecord:
-    """Runs the implementer on the issue (FR-2), then the rounds.
+    """Runs the implementer on the issue (FR-2), then the run's round (FR-441-1).
 
     Commits each of the implementer's results (TD-8), and runs the check step on each
     commit (FR-162).
@@ -59,10 +62,9 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         turn_cap=context.settings.turn_caps.implementer,
     )
     copy = context.working_copy
-    # The first review diff starts after the acceptance test files, since they
-    # aren't the implementer's work (TR-3).
+    # The review diff starts after the acceptance test files, since they aren't the
+    # implementer's work (TR-3).
     work_start = await head(copy)
-    diff_start = work_start
     outcome = await context.runner.start(
         implementer_role, context.issue.body, copy.path, copy.user
     )
@@ -76,35 +78,26 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         )
         raise NothingToReviewError(message)
     outcome = await checked(context, implementer_role, outcome, kept)
-    last_answered: AnsweredRound | None = None
-    # Meets FR-8 and FR-10.
-    for round_number in range(1, context.settings.rounds + 1):
-        # Meets TD-28 and TD-63.
-        earlier_work_start = None if round_number == 1 else work_start
-        diff = await review_diff(copy, diff_start, earlier_work_start)
-        # Meets TR-4 in the rounds after this one.
-        diff_start = diff.end
-        findings = await review(context, round_number, diff, kept)
-        given = findings_to_give(findings)
-        # Meets FR-107.
-        if not given:
-            last_answered = None
-            break
+    # Meets FR-8.
+    diff = await review_diff(copy, work_start)
+    findings = await review(context, diff, kept)
+    given = findings_to_give(findings)
+    if given:
         kept.give(given)
         important = [n for n in given if n.finding.mark == "important"]
-        last_answered = AnsweredRound(round_number, diff.end, important)
         # Meets TD-3.
         outcome = await context.runner.resume(
             outcome, implementer_role, findings_message(given), copy.path
         )
-        # Meets TR-5. The check step doesn't run again, since the work it passed is
-        # the same.
-        if await keep_result(copy, taken, outcome.result, kept) is None:
-            break
-        outcome = await checked(context, implementer_role, outcome, kept)
-    if last_answered is not None:
+        # An answer that changes no file, such as one that declines each finding,
+        # leaves the work the check step passed on.
+        if await keep_result(copy, taken, outcome.result, kept) is not None:
+            outcome = await checked(context, implementer_role, outcome, kept)
         outcome = await validate_fixes(
-            context, ImplementerSession(implementer_role, outcome), kept, last_answered
+            context,
+            ImplementerSession(implementer_role, outcome),
+            kept,
+            AnsweredRound(ROUND_NUMBER, diff.end, important),
         )
     return RunRecord(
         issue=context.issue,
@@ -160,20 +153,14 @@ def reviewed_work(context: RunContext) -> ReviewedWork:
 
 
 async def review(
-    context: RunContext, round_number: int, diff: ReviewDiff, kept: Kept
+    context: RunContext, diff: ReviewDiff, kept: Kept
 ) -> list[NumberedFinding]:
     """Runs the round's review, with every reviewer, then the fact checker when a
     finding needs it, and keeps the round's findings with the fact checker's marks.
     Hands back the ones FR-113 counts as findings."""
-    outcomes = EarlierOutcomes(kept.given, set(kept.declined), kept.dropped)
-    work = reviewed_work(context)
-
-    def message(reviewer: str) -> str:
-        # Meets TR-21: only the reviewer's own findings from earlier rounds. The check
-        # step passed on the work before the round started (FR-162, FR-164).
-        own = [n for n in kept.findings if n.finding.reviewer == reviewer]
-        return reviewer_message(work, own, outcomes, checks_passed=True)
-
+    # Meets TR-21. The check step passed on the work before the round started
+    # (FR-162, FR-164).
+    message = reviewer_message(reviewed_work(context), checks_passed=True)
     async with reading_repo(context.working_copy) as repo:
         review_context = ReviewContext(
             context.runner,
@@ -186,10 +173,10 @@ async def review(
         findings = await run_reviewers(
             review_context,
             REVIEWERS,
-            message,
-            lambda reviews: keep_reviews(context.review_list, round_number, reviews),
+            lambda _: message,
+            lambda reviews: keep_reviews(context.review_list, ROUND_NUMBER, reviews),
         )
-        checked = await check_facts(context, round_number, review_context, findings)
+        checked = await check_facts(context, review_context, findings)
     kept.findings.extend(checked.findings)
     kept.dropped.update(checked.dropped)
     return checked.counted()
@@ -197,17 +184,11 @@ async def review(
 
 async def check_facts(
     context: RunContext,
-    round_number: int,
     review_context: ReviewContext,
     findings: list[NumberedFinding],
 ) -> FactChecked:
     """Runs the fact checker on the round's findings that FR-110 has it check, when
-    the round has any, and applies its result to the round's findings (FR-113).
-
-    Only the round's own findings are checked, not one the fact checker left open in
-    an earlier round. A fact it couldn't find out needs the owner, and a later round
-    wouldn't change that.
-    """
+    the round has any, and applies its result to the round's findings (FR-113)."""
     given = findings_to_fact_check(findings)
     if not given:
         return FactChecked(findings, frozenset())
@@ -215,5 +196,5 @@ async def check_facts(
         review_context, reviewed_work(context), given, context.issue_tool
     )
     # Meets FR-63.
-    add_entry(context.review_list, check_entry(round_number, result, given))
+    add_entry(context.review_list, check_entry(ROUND_NUMBER, result, given))
     return apply_fact_check(findings, result)

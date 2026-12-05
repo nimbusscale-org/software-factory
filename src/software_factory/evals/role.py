@@ -15,11 +15,7 @@ from software_factory.loop.contract import (
 )
 from software_factory.loop.fact_check import run_fact_checker
 from software_factory.loop.fix_validation import run_fix_validator
-from software_factory.loop.messages import (
-    EarlierOutcomes,
-    ReviewedWork,
-    reviewer_message,
-)
+from software_factory.loop.messages import ReviewedWork, reviewer_message
 from software_factory.loop.reviewers import review_in_copy
 from software_factory.role_users import RoleCommandError
 from software_factory.roles.agent_list import AgentListEntry
@@ -168,7 +164,8 @@ async def run_role(
                 fake_issue_tool(role.issues),
             )
         else:
-            message = reviewer_message_for(role, work)
+            # An eval runs no check step on its case's repo.
+            message = reviewer_message(work, checks_passed=False)
             await review_in_copy(
                 review_context, role.reviewer, lambda _: message, ended
             )
@@ -201,19 +198,6 @@ def role_run(
         turns=None if entry is None else entry.turns,
         duration_ms=None if entry is None else entry.duration_ms,
         diff=diff,
-    )
-
-
-def reviewer_message_for(role: RoleRuns, work: ReviewedWork) -> str:
-    earlier = role.earlier_findings
-    outcomes = EarlierOutcomes(
-        given_ids={e.numbered.finding_id for e in earlier if e.status == "given"},
-        declined_ids={e.numbered.finding_id for e in earlier if e.status == "declined"},
-        dropped_ids=(),
-    )
-    # An eval runs no check step on its case's repo.
-    return reviewer_message(
-        work, [e.numbered for e in earlier], outcomes, checks_passed=False
     )
 
 

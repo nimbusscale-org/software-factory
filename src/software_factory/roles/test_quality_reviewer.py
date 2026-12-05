@@ -99,8 +99,8 @@ def test_dropped_candidate_takes_only_the_two_reasons() -> None:
     schema = QualityReviewerResult.model_json_schema()
 
     dropped_as = schema["$defs"]["DroppedCandidate"]["properties"]["dropped_as"]
-    # FR-82, FR-83, FR-84.
-    assert dropped_as["enum"] == ["false_claim", "older_note", "earlier_finding"]
+    # FR-82, FR-84.
+    assert dropped_as["enum"] == ["false_claim", "older_note"]
 
 
 @pytest.mark.parametrize(

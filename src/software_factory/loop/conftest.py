@@ -14,6 +14,7 @@ from software_factory.github.fake_github import REPO, FakeGitHub, FakeIssue
 from software_factory.loop.run import RunRequest, Services, run
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fact_checker import FACT_CHECKER
+from software_factory.roles.fix_validator import FIX_VALIDATOR
 from software_factory.roles.fake_agent_sdk import (
     AT_ONCE,
     RoleTurn,
@@ -273,6 +274,28 @@ def open_fact_check_turn(finding_id: str, what_to_check: str) -> RoleTurn:
     return RoleTurn(FACT_CHECKER, turn)
 
 
+def accepting_fix_validator_turn(finding_ids: Sequence[str]) -> RoleTurn:
+    """The fix validator accepts the implementer's answer to each finding in
+    `finding_ids`."""
+
+    def turn(_: Path) -> list[RawMessage]:
+        result: dict[str, JsonValue] = {
+            "status": "done",
+            "reason": "Accepted each answer.",
+            "verdicts": [
+                {
+                    "finding_id": finding_id,
+                    "accepted": True,
+                    "reason": "The answer solves the finding's problem.",
+                }
+                for finding_id in finding_ids
+            ],
+        }
+        return [result_message(structured_output=result)]
+
+    return RoleTurn(FIX_VALIDATOR, turn)
+
+
 PASSING_MAKEFILE = "setup:\n\t@true\n\ncheck:\n\t@true\n\ntest:\n\t@true\n"
 
 
@@ -349,10 +372,8 @@ def services(
     )
 
 
-def start_run(services: Services, rounds: int | None = None) -> PullRequest:
-    request = RunRequest(
-        repo=REPO, issue_number=ISSUE_NUMBER, rounds=rounds, started_at=STARTED
-    )
+def start_run(services: Services) -> PullRequest:
+    request = RunRequest(repo=REPO, issue_number=ISSUE_NUMBER, started_at=STARTED)
     return asyncio.run(run(request, services))
 
 

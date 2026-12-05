@@ -49,11 +49,10 @@ thrown away when the run ends.
   It tags the image with its factory version, which is the commit's short ID, and as `latest`.
   Building `HEAD` refuses a checkout with changes not committed.
 - `bash tools/run-sfe.sh <owner/name> <issue number>` runs the implementation loop on one issue of
-  a project in a new SFE, and opens a PR for its work. `--rounds <number>` after the issue number
-  sets the number of rounds for this run. `--factory <path>` before the repo mounts a checkout of
-  this repo at `/factory` in place of the image's copy, to try a change before building an image.
-  A change to the Python packages still needs a new image. `--image <image>` before the repo runs
-  another image, such as `software-factory-sfe:<version>`.
+  a project in a new SFE, and opens a PR for its work. `--factory <path>` before the repo mounts a
+  checkout of this repo at `/factory` in place of the image's copy, to try a change before building
+  an image. A change to the Python packages still needs a new image. `--image <image>` before the
+  repo runs another image, such as `software-factory-sfe:<version>`.
 - `bash tools/run-sfe.sh --review <owner/name> <PR number>` runs every reviewer on a PR made
   outside a run, in a new SFE, and the fact checker on the reviews' findings to check. It prints
   the findings for the PR's author to fix or decline, and each finding to check the fact checker
@@ -115,14 +114,12 @@ runs `tools/test-in-sfe.sh` on Haiku. The Claude Code token comes from the repo 
 
 ## A project's settings
 
-A project can set the number of rounds, each role's turn cap, and the paths the doc check and the
-test check leave out, in `software-factory.toml`, at the root of its repo. The `[settings]` table in `src/software_factory/factory.toml` lists each
-setting and the factory's default for it. A run reads the file from the project's default branch,
+A project can set each role's turn cap, and the paths the doc check and the test check leave out,
+in `software-factory.toml`, at the root of its repo. The `[settings]` table in
+`src/software_factory/factory.toml` lists each setting and the factory's default for it. A run reads the file from the project's default branch,
 and uses the default for each setting the file leaves out. For example:
 
 ```toml
-rounds = 2
-
 [turn_caps]
 implementer = 60
 

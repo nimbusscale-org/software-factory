@@ -5,11 +5,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from software_factory.evals.errors import EvalCaseError
-from software_factory.evals.test_earlier_findings import (
-    earlier,
-    labeled,
-    load_role_case,
-)
+from software_factory.evals.test_role_case import labeled, load_role_case
 from software_factory.loop.conftest import doc_to_check, finding
 
 if TYPE_CHECKING:
@@ -41,7 +37,7 @@ def quality_to_check(problem: str) -> JsonValue:
 
 def test_fact_checker_gets_its_findings_to_check_in_id_order(tmp_path: Path) -> None:
     role = load_role_case(
-        tmp_path / "later-round",
+        tmp_path / "role-case",
         {
             "name": "fact-checker",
             "findings_to_check": [
@@ -72,16 +68,6 @@ def test_fact_checker_gets_its_findings_to_check_in_id_order(tmp_path: Path) -> 
         (
             {"name": "fact-checker", "issues": [ISSUE]},
             r"has no findings_to_check for the fact checker",
-        ),
-        (
-            {
-                "name": "fact-checker",
-                "findings_to_check": [
-                    to_check("R1-1", "doc-reviewer", doc_to_check("Is #12 closed?"))
-                ],
-                "earlier_findings": [earlier("R1-2", "given", finding("nit", "V."))],
-            },
-            r"has earlier_findings for the role fact-checker, and a run doesn't give",
         ),
         (
             {
@@ -157,7 +143,6 @@ def test_fact_checker_gets_its_findings_to_check_in_id_order(tmp_path: Path) -> 
     ],
     ids=[
         "no findings to check",
-        "earlier findings for the fact checker",
         "findings to check for a reviewer",
         "issues for a reviewer",
         "not a finding to check labeled V1",
@@ -173,4 +158,4 @@ def test_fact_checker_case_whose_inputs_a_run_couldnt_give_fails_to_load(
 ) -> None:
     # TR-47: an eval case can't set an input a run couldn't give the role.
     with pytest.raises(EvalCaseError, match=error):
-        load_role_case(tmp_path / "later-round", role)
+        load_role_case(tmp_path / "role-case", role)

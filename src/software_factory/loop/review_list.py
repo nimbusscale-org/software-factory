@@ -94,7 +94,7 @@ def add_entry(
     review_list: Path | None, entry: ReviewListEntry | CheckListEntry
 ) -> None:
     """Adds the entry to the end of the list, one JSON object a line, so a run that
-    stops partway keeps the reviews and checks of its earlier rounds.
+    stops partway keeps the reviews and checks it made before it stopped.
 
     Does nothing when `review_list` is None, which keeps no list.
     """

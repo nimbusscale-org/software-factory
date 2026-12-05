@@ -56,7 +56,7 @@ The targets get neither the GitHub token nor the Claude Code token in their envi
 ## The settings file
 
 A project sets any setting the factory offers in `software-factory.toml`, at the repo's root, such
-as the number of rounds or the doc check's ignore list. A project that sets nothing needs no
+as a role's turn cap or the doc check's ignore list. A project that sets nothing needs no
 settings file, and gets the factory's default for each setting. The factory refuses a run when a
 setting isn't valid.
 

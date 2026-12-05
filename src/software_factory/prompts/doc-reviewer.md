@@ -40,16 +40,8 @@ that changed since an earlier review. To compare a rewritten paragraph, old agai
 `git diff --word-diff HEAD` on its file.
 
 `HEAD` is the commit the target is made on. So where `reviewing.md` names the branch the change
-will merge into, use `HEAD`, apart from telling whether the change caused a problem, which the next
-paragraph covers. A file the target didn't touch reads as it stands at `HEAD`. For a file it did
-touch, the diff shows what it held.
-
-Also run `git diff HEAD~1 HEAD`. In a run's round after its first, the repo has two commits, and
-this shows the run's earlier work: the changes the implementer made before the target. Don't review
-the earlier work. It only tells you whether the change caused a problem you find. A problem the
-earlier work added, made worse or exposed again was caused by the change, as the rubric's "From a
-label to a mark" says. Otherwise the repo has one commit, and git says `HEAD~1` is an unknown
-revision. Then there's no earlier work, and that's no reason to stop.
+will merge into, use `HEAD`. A file the target didn't touch reads as it stands at `HEAD`. For a
+file it did touch, the diff shows what it held.
 
 Then run the doc check script on the same target:
 
@@ -138,22 +130,13 @@ step 3 says, not V1. Where a blueprint and a spec disagree, the spec wins. So th
 fact, even when the spec item's own source is outside the repo, and the implementer fixes the
 blueprint.
 
-## Step 5: Drop what an earlier round raised
+## Step 5: Merge candidates, and check your first review's findings
 
 First, merge candidates that are the same problem at the same place.
 
-You may be given your findings from earlier rounds. When one of them makes the same point as a
-candidate:
-
-- **Marked as declined:** drop it.
-- **Marked as not given to the implementer:** drop it. Nobody was asked to fix it, and the owner
-  already has it.
-- **Marked as dropped by the fact checker:** drop it. The fact checker checks a V1 finding against
-  the facts outside the repo. It already found out this one's fact, and dropped it, since the fact
-  showed its claim is false or that it's only a note about a problem older than the change. Accept
-  that, and don't raise it again.
-- **Not marked:** check whether the change since fixed it. If the problem is still there, keep it,
-  and say in the finding that the earlier fix didn't cover it.
+You may be given your findings from your first review of the same work. When one of them makes the
+same point as a candidate, check whether the change since fixed it. If the problem is still there,
+keep it, and say in the finding that the earlier fix didn't cover it.
 
 ## Step 6: Label and mark each finding
 
@@ -261,14 +244,12 @@ Each dropped candidate has these fields, all of them required:
 
 - `file` and `line`, as for a finding.
 - `problem`: what the candidate claimed.
-- `label`: the label it got, such as `D1` or `N6`. For one you drop in step 5, the earlier
-  finding's label.
-- `dropped_as`: `"false_claim"` for D1, `"older_note"` for a note about a problem that was there
-  before the change, or `"earlier_finding"` for one you drop in step 5. These are the only three
-  reasons to drop a candidate. When none fits, the candidate is a finding.
+- `label`: the label it got, such as `D1` or `N6`.
+- `dropped_as`: `"false_claim"` for D1, or `"older_note"` for a note about a problem that was there
+  before the change. These are the only two reasons to drop a candidate. When neither fits, the
+  candidate is a finding.
 - `reason`: why it was dropped. For D1, give the proof the rubric asks for, such as the doc's text,
-  quoted. For an older note, say where the problem was before the change. For an earlier finding,
-  give its ID and its mark.
+  quoted. For an older note, say where the problem was before the change.
 
 Write each text field in plain words, with one idea per sentence. Name the item ID, the term or
 the comment you mean. Give the concrete case, such as "a builder reading the requirement alone would

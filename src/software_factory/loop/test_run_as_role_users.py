@@ -213,7 +213,7 @@ def test_each_role_reaches_only_its_own_copy(
             "Makefile": MAKEFILE,
             ".gitignore": f"{SETUP_USER}\n",
             "software-factory.toml": (
-                "rounds = 1\n\n[turn_caps]\nimplementer = 30\nquality_reviewer = 30\n"
+                "[turn_caps]\nimplementer = 30\nquality_reviewer = 30\n"
                 "doc_reviewer = 30\n"
             ),
         },
@@ -229,7 +229,7 @@ def test_each_role_reaches_only_its_own_copy(
         factory_version=FACTORY_VERSION,
         run_folder_name=RUN_FOLDER,
     )
-    request = RunRequest(repo=REPO, issue_number=7, rounds=None, started_at=STARTED)
+    request = RunRequest(repo=REPO, issue_number=7, started_at=STARTED)
 
     asyncio.run(run(request, services))
 

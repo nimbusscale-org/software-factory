@@ -41,7 +41,7 @@ def test_working_copy_that_isnt_removed_keeps_the_runs_pr(
     github = fake_github()
 
     with pytest.raises(WorkingCopyLeftError) as left:
-        start_run(services(github, roles, remote, tmp_path / "home"), rounds=1)
+        start_run(services(github, roles, remote, tmp_path / "home"))
 
     # Bug: a working copy that couldn't be removed made a run that opened its PR say
     # the run didn't start.

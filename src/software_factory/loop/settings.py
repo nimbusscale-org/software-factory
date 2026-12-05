@@ -23,14 +23,6 @@ class SettingsError(Exception):
     """
 
 
-class CommandSettingsError(Exception):
-    """A setting the run was started with isn't valid (FR-26).
-
-    The message says why, in words for whoever started the run. It's apart from
-    SettingsError, since a run refused for it leaves the issue as it is (FR-123).
-    """
-
-
 async def settings_file_at(
     repo: Path, commit: CommitId, user: RoleUser | None = None
 ) -> str | None:
@@ -46,34 +38,13 @@ async def settings_file_at(
         raise SettingsError(message) from error
 
 
-def run_settings(settings_file: str | None, command_rounds: int | None) -> Settings:
-    """The settings for a run, from the command, else the project, else the factory.
+def project_settings(settings_file: str | None) -> Settings:
+    """The settings from the project, else the factory. Meets TR-14 for the project's
+    settings.
 
     `settings_file` is the text of the project's settings file, or None when the
-    project has none. `command_rounds` is the number of rounds the command sets, or
-    None when it sets none (FR-32). This doesn't check `command_rounds`, so check it
-    with check_command_settings first.
+    project has none.
     """
-    settings = project_settings(settings_file)
-    if command_rounds is None:
-        return settings
-    return settings.model_copy(update={"rounds": command_rounds})
-
-
-def check_command_settings(command_rounds: int | None) -> None:
-    """Raises CommandSettingsError when a setting the command sets isn't valid.
-
-    `command_rounds` is as run_settings takes it.
-    """
-    if command_rounds is not None and command_rounds < 1:
-        message = (
-            f"A run needs at least 1 round, and the command sets {command_rounds}."
-        )
-        raise CommandSettingsError(message)
-
-
-def project_settings(settings_file: str | None) -> Settings:
-    """Meets TR-14 for the project's settings."""
     defaults = factory_config().settings
     if settings_file is None:
         return defaults

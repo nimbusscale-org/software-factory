@@ -16,11 +16,10 @@ if TYPE_CHECKING:
 
     from software_factory.role_users import RoleUser
 
-# The review copy's commits are only there to show the review diff, and the run's
-# earlier work (TD-28). So they have a fixed author, and turn off signing and every
-# hook, which have nothing to check here. They then work on a machine with no git
-# identity or signing key, and the machine's git identity stays out of the review copy
-# (TR-21). The author is set through these variables, not git config. Git sets them for
+# The review copy's commit is only there to show the review diff (TD-28). So it has a
+# fixed author, and turns off signing and every hook, which have nothing to check here.
+# It then works on a machine with no git identity or signing key, and the machine's git
+# identity stays out of the review copy (TR-21). The author is set through these variables, not git config. Git sets them for
 # the hooks it runs, and they win over config, so code run from a hook would otherwise
 # commit as the hook's author.
 BASE_COMMIT_AUTHOR = {
@@ -30,7 +29,6 @@ BASE_COMMIT_AUTHOR = {
     "GIT_COMMITTER_EMAIL": "factory@localhost",
 }
 REVIEW_DIFF_BASE_MESSAGE = "base"
-EARLIER_WORK_BASE_MESSAGE = "before the run's earlier work"
 
 
 def base_commit(message: str) -> tuple[str, ...]:
@@ -49,18 +47,11 @@ ADD_EVERY_FILE = ("add", "--all", "--force")
 class ReviewDiff:
     start: CommitId
     end: CommitId
-    # The commit the run's earlier work starts from, so that work runs from it to
-    # `start`, or None when the review copy shows no earlier work (TD-28).
-    earlier_work_start: CommitId | None = None
 
 
-async def review_diff(
-    working_copy: WorkingCopy,
-    start: CommitId,
-    earlier_work_start: CommitId | None = None,
-) -> ReviewDiff:
+async def review_diff(working_copy: WorkingCopy, start: CommitId) -> ReviewDiff:
     """The review diff from `start` to the working copy's last commit."""
-    return ReviewDiff(start, await head(working_copy), earlier_work_start)
+    return ReviewDiff(start, await head(working_copy))
 
 
 @asynccontextmanager
@@ -78,10 +69,6 @@ async def review_copy(
     shared = False
     try:
         await git("init", "--quiet", cwd=path)
-        if diff.earlier_work_start is not None:
-            await commit_files(
-                repo, diff.earlier_work_start, path, EARLIER_WORK_BASE_MESSAGE
-            )
         await commit_files(repo, diff.start, path, REVIEW_DIFF_BASE_MESSAGE)
         await write_files(repo, diff.end, path)
         # Staged, so `git diff HEAD` shows the files the review diff adds. Left

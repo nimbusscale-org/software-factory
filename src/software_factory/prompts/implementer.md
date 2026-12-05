@@ -114,7 +114,7 @@ finding whose answer it still doesn't accept goes to the owner, with its reason.
 ## Before you hand back a result
 
 Before you hand back a result with `status` set to `"done"`, check each comment your work since
-your last result added, changed or left wrong. That covers your first result, the result after each
+your last result added, changed or left wrong. That covers your first result, the result after the
 round's findings and the result after the workflow's checks failed. A stopped result goes back at
 once, as "When to stop" says. The fixes in your last result go into the PR with no
 review after them, so check them as closely as your first change. Check three things:

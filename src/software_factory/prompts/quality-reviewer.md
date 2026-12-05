@@ -44,13 +44,6 @@ the changes not yet committed, run `git diff HEAD`. For a range, such as `main..
 `git diff` on that range, as written. Review the whole target, not only the parts that changed
 since an earlier review.
 
-When the target is the changes not yet committed, also run `git diff HEAD~1 HEAD`. In a run's
-round after its first, the repo has two commits, and this shows the run's earlier work: the changes
-the implementer made before the target. Don't review the earlier work. It only tells you whether
-the change caused a problem you find, as the rubric's "From a label to a mark" says. Otherwise the
-repo has one commit, and git says `HEAD~1` is an unknown revision. Then there's no earlier work,
-and that's no reason to stop.
-
 Three forms of command need permission, so never write them: `@{upstream}` or `@{u}` next to `..`
 or `...`, commands grouped in parentheses, and shell variables such as `$?`.
 
@@ -124,20 +117,9 @@ Then, for each candidate:
    don't run `make check` or the whole test suite, since you only need what settles the claim. An
    argument about how the values relate isn't enough to drop a candidate as D1. The rubric says
    what proof D1 needs.
-2. **Drop it if an earlier round already raised it.** You may be given the findings from earlier
-   rounds. When one of them makes the same point:
-   - **Marked as declined:** drop it.
-   - **Marked as not given to the implementer:** drop it. Nobody was asked to fix it, and the
-     owner already has it.
-   - **Marked as dropped by the fact checker:** drop it. The fact checker checks a V1 finding
-     against the facts outside the repo. It already found out this one's fact, and dropped it,
-     since the fact showed its claim is false or that it's only a note about a problem older than
-     the change. Accept that, and don't raise it again.
-   - **Not marked:** check whether the change since fixed it. If the problem is still there, keep
-     it, and say in the finding that the earlier fix didn't cover it.
-3. **Label it.** Go down the rubric's table, and give it the first of your labels that fits. A D
+2. **Label it.** Go down the rubric's table, and give it the first of your labels that fits. A D
    label fits only when it clearly fits. When you're unsure, keep going down the table.
-4. **Mark it.** Give it the mark the rubric's "From a label to a mark" gives its label. Only D1
+3. **Mark it.** Give it the mark the rubric's "From a label to a mark" gives its label. Only D1
    and a note about an older problem drop a candidate. A note about code the change added is a
    nit, even when it seems too small or too unlikely to matter. The one exception is a finding
    about an acceptance test file whose mark doesn't drop it: mark it `"to_check"` in place of that
@@ -145,8 +127,7 @@ Then, for each candidate:
    drops it is still dropped.
 
 A candidate whose label or mark drops it still goes in your result, in the list of dropped
-candidates, with the reason. So does one you drop in step 2. Don't leave any candidate out of your
-result.
+candidates, with the reason. Don't leave any candidate out of your result.
 
 ## When to stop
 
@@ -203,14 +184,13 @@ Each dropped candidate has these fields, all of them required:
 
 - `file` and `line`, as for a finding.
 - `problem`: what the candidate claimed.
-- `label`: the label it got, such as `D1` or `N1`. For one you drop in step 2, the earlier
-  finding's label.
-- `dropped_as`: `"false_claim"` for D1, `"older_note"` for a note about a problem that was there
-  before the change, or `"earlier_finding"` for one you drop in step 2. These are the only three
-  reasons to drop a candidate. When none fits, the candidate is a finding.
+- `label`: the label it got, such as `D1` or `N1`.
+- `dropped_as`: `"false_claim"` for D1, or `"older_note"` for a note about a problem that was there
+  before the change. These are the only two reasons to drop a candidate. When neither fits, the
+  candidate is a finding.
 - `reason`: why it was dropped. For D1, give the proof the rubric asks for: the check in the code
   that refuses the failure case, or the run that shows it doesn't fail. For an older note, say
-  where the problem was before the change. For an earlier finding, give its ID and its mark.
+  where the problem was before the change.
 
 Write `problem`, `failure_case`, `label_reason` and `reason` in plain words, with one idea per
 sentence. Name the function or value you mean. Give the concrete case, such as "a trip of 15 days

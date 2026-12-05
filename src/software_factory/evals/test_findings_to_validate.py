@@ -7,8 +7,8 @@ import pytest
 from software_factory.evals.case import load_case
 from software_factory.evals.errors import EvalCaseError
 from software_factory.evals.test_case import PLACE_FILES, ROLE_GRADER, write_case
-from software_factory.evals.test_earlier_findings import earlier, role_case_yaml
 from software_factory.evals.test_findings_to_check import quality_to_check, to_check
+from software_factory.evals.test_role_case import role_case_yaml
 from software_factory.loop.conftest import doc_finding, finding
 
 if TYPE_CHECKING:
@@ -88,14 +88,6 @@ IMPORTANT = to_validate("R1-1", finding("important", "Off by one."))
             {
                 "name": "fix-validator",
                 "findings_to_validate": [IMPORTANT],
-                "earlier_findings": [earlier("R1-2", "given", finding("nit", "V."))],
-            },
-            r"has earlier_findings for the role fix-validator, and a run doesn't give",
-        ),
-        (
-            {
-                "name": "fix-validator",
-                "findings_to_validate": [IMPORTANT],
                 "findings_to_check": [
                     to_check("R1-2", "quality-reviewer", quality_to_check("200?"))
                 ],
@@ -163,7 +155,6 @@ IMPORTANT = to_validate("R1-1", finding("important", "Off by one."))
     ],
     ids=[
         "no findings to validate",
-        "earlier findings for the fix validator",
         "findings to check for the fix validator",
         "acceptance test files for the fix validator",
         "findings to validate for a reviewer",
