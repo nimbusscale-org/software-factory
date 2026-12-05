@@ -46,9 +46,9 @@ item is. The text also shows what the item said when the issue was written. If t
 before the work starts, the two differ, and the spec wins.
 
 Before you write Do, sort each behavior the work adds or changes with the questions in "Which doc
-a fact goes in" in `project-docs.md`. A change to an agent's instructions, such as a skill or a
-prompt, counts, since what the agent does is behavior. Each one whose home is a spec gets an item
-in the issue: the item already in the spec, or a new one that the work writes into the spec.
+a fact goes in" in `project-docs.md`, including what an agent that's part of the app does, as
+question 2 there says. Each one whose home is a spec gets an item in the issue: the item already
+in the spec, or a new one that the work writes into the spec.
 
 *Why:* a run builds what its issue says, and its reviewers check the change against the specs.
 When the issue carries no item for a new behavior, the run writes none, and the review has nothing
