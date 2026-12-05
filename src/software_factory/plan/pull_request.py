@@ -14,7 +14,9 @@ query ReadPullRequestToPlan($owner: String!, $name: String!, $number: Int!) {
 }
 """
 
-ISSUE_LINE = re.compile(r"(?:Closes|Part of) #(\d+)")
+# GitHub takes a closing keyword such as `Closes` in uppercase too, so the match
+# ignores case.
+ISSUE_LINE = re.compile(r"(?:Closes|Part of) #(\d+)", re.IGNORECASE)
 
 
 class PullRequestToPlan(Reply):

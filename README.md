@@ -62,10 +62,8 @@ thrown away when the run ends.
   number runs only that reviewer, `quality-reviewer` or `doc-reviewer`, to check one reviewer on a
   real PR. It still posts its comment, which names only that reviewer.
 - `bash tools/run-sfe.sh --plan <owner/name> <PR number>` has the planner finish the draft
-  blueprint a PR changes, in a new SFE, with the plan reviewer and the doc reviewer checking it.
-  It ends without planning when the PR changes no blueprint, a `.md` file in `docs/blueprints/`,
-  or more than one. When it ends, it prints whether the blueprint is ready, with the planner's
-  questions or the plan reviewer's reason when it isn't. Its run folder is named like
+  blueprint a PR changes, in a new SFE (FR-406-1). It ends without planning in the cases FR-406-2
+  and FR-406-31 give, and says how it ended (FR-406-25). Its run folder is named like
   `20261127T143000Z-plan-nimbusscale-dust-law-5`.
 - `bash tools/test-in-sfe.sh` runs the tests that call Claude in an SFE, with this checkout
   mounted at `/factory`. `tools/check-code.sh` leaves those tests out. The tests of a whole run use

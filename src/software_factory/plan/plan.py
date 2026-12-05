@@ -71,12 +71,10 @@ class PlanServices:
     graphql: GraphQL
     runner: RoleRunner
     remote: Callable[[Repo], Remote]
-    # A folder the planner's copy goes in.
     home: Path
-    # The run folder's list of the planner's and the plan reviewer's results
-    # (FR-406-27), or None to keep no list.
+    # The run folder's planning list (FR-406-27), or None to keep no list.
     planning_list: Path | None = None
-    # The users the planner and the plan reviewer run as (TD-32).
+    # Meets TD-32.
     role_users: RoleUsers = SFE_ROLE_USERS
 
 
@@ -85,7 +83,7 @@ class Plan:
     outcome: PlanningOutcome
 
     def printed(self) -> str:
-        """What the plan command prints when it ends (FR-406-25)."""
+        """What the plan command prints when the planning loop ends (FR-406-25)."""
         match self.outcome:
             case BlueprintReady():
                 return f"{READY}\n"
@@ -153,10 +151,17 @@ async def read_start(
     """Reads the project's settings and the blueprint the PR changes, from a clone of
     the remote.
 
-    Raises PlanEndedError when the PR changes no blueprint or more than one (FR-406-2).
+    Raises PlanEndedError when the PR's head branch isn't in the repo, or when the PR
+    changes no blueprint or more than one (FR-406-2).
     """
     head = f"refs/heads/{pull_request.head_ref_name}"
     async with bare_clone(remote) as clone:
+        if not await git("for-each-ref", "--format=%(refname)", head, cwd=clone):
+            message = (
+                f"The PR's head branch, {pull_request.head_ref_name}, isn't in the"
+                " repo, such as for a PR from a fork. So the planner can't work on it."
+            )
+            raise PlanEndedError(message)
         start = await fork_point(
             clone, pull_request.base_ref_name, pull_request.head_ref_name
         )
