@@ -16,23 +16,28 @@ from software_factory.evals.graders import (
 )
 from software_factory.evals.role_inputs import (
     CaseIssue,
+    CasePullRequest,
     FindingToCheckSettings,
     FindingToValidateSettings,
     ReviewerName,
     case_issues,
+    case_pull_requests,
     findings_to_check,
     findings_to_validate,
+    planning_issue,
+    read_issue,
     reviewer_named,
 )
 from software_factory.loop.messages import FindingAnswers
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
     from pathlib import Path
 
     from software_factory.github.issue_details import IssueDetails
+    from software_factory.github.pull_request_details import PullRequestDetails
     from software_factory.github.review_findings import NumberedFinding
     from software_factory.loop.reviewers import Reviewer
+    from software_factory.roles.planner import PullRequestIssue
 
 CASE_FILE = "case.yaml"
 PLACE_FILES = "place-files.sh"
@@ -49,10 +54,18 @@ CORE: Final = "core"
 # The tag of an eval case that passed as often in its ablation runs (TR-45).
 REGRESSION = "regression"
 # A role's name as an eval case's `case.yaml` writes it.
-RoleName = Literal[ReviewerName, "fact-checker", "fix-validator", "implementer"]
-FACT_CHECKER_NAME: Final = "fact-checker"
+RoleName = Literal[
+    ReviewerName,
+    "fact-checker",
+    "fix-validator",
+    "implementer",
+    "planner",
+    "plan-reviewer",
+]
 FIX_VALIDATOR_NAME: Final = "fix-validator"
 IMPLEMENTER_NAME: Final = "implementer"
+PLANNER_NAME: Final = "planner"
+PLAN_REVIEWER_NAME: Final = "plan-reviewer"
 
 
 class CaseFileModel(BaseModel):
@@ -72,14 +85,28 @@ class RoleSettings(CaseFileModel):
     findings_to_check: list[FindingToCheckSettings] = []
     issues: list[CaseIssue] = []
     findings_to_validate: list[FindingToValidateSettings] = []
+    # The path of the blueprint the PR changes, from the repo's root.
+    blueprint: str | None = Field(default=None, min_length=1)
+    # The number of the issue whose body is the eval case's issue.md.
+    issue_number: int | None = Field(default=None, ge=1)
+    pull_requests: list[CasePullRequest] = []
 
 
-# The keys of `role` that set an input a run gives only the fact checker, or only the
-# fix validator.
-FACT_CHECKER_KEYS = ("findings_to_check", "issues")
-FIX_VALIDATOR_KEYS = ("findings_to_validate",)
-# A run gives the fix validator no acceptance test files either (TR-439-1).
-NOT_FOR_FIX_VALIDATOR = (*FACT_CHECKER_KEYS, "acceptance_test_files")
+# The keys of `role` that set an input a run gives the role, for each role (TR-47).
+WITH_ACCEPTANCE_TEST_FILES = ("acceptance_test_files",)
+PLANNING_INPUTS = ("blueprint", "issue_number", "issues", "pull_requests")
+ROLE_INPUTS: dict[RoleName, tuple[str, ...]] = {
+    "quality-reviewer": WITH_ACCEPTANCE_TEST_FILES,
+    "doc-reviewer": WITH_ACCEPTANCE_TEST_FILES,
+    "implementer": WITH_ACCEPTANCE_TEST_FILES,
+    "fact-checker": (*WITH_ACCEPTANCE_TEST_FILES, "findings_to_check", "issues"),
+    # No acceptance test files (TR-439-1).
+    "fix-validator": ("findings_to_validate",),
+    "planner": PLANNING_INPUTS,
+    "plan-reviewer": PLANNING_INPUTS,
+}
+# The keys of `role` that aren't an input.
+ROLE_RUN_KEYS = ("name", "runs")
 
 
 class CaseFile(CaseFileModel):
@@ -111,21 +138,29 @@ class RoleRuns:
     reviewer: Reviewer | None
     role_name: RoleName
     runs: int
-    # The body of the run's issue, or None when it has none. Never None for the
-    # implementer or the fix validator.
+    # The body of the run's issue, or for the planner and the plan reviewer, of the
+    # PR's issue. None when there's none. Never None for the implementer or the fix
+    # validator.
     issue_body: str | None
     graders: tuple[RoleGrader, ...]
     # Paths in the eval case's repo.
     acceptance_test_files: tuple[str, ...]
     # The round's findings the fact checker checks. Empty for another role.
     findings_to_check: tuple[NumberedFinding, ...]
-    # The issues the fact checker's issue tool hands back (TD-61). Empty for another
-    # role.
+    # The issues the issue tool of the fact checker, the planner or the plan reviewer
+    # hands back (TD-61). Empty for another role.
     issues: tuple[IssueDetails, ...]
     # The findings whose answers the fix validator checks, in ID order, and the
     # implementer's answers to them. Empty for another role.
     findings_to_validate: tuple[NumberedFinding, ...]
     answers: FindingAnswers
+    # For the planner and the plan reviewer, the path of the blueprint the PR changes,
+    # and the PR's issue, or None when the PR names none. None for another role.
+    blueprint: str | None
+    pull_request_issue: PullRequestIssue | None
+    # The PRs the PR tool of the planner or the plan reviewer hands back (TD-61).
+    # Empty for another role.
+    pull_requests: tuple[PullRequestDetails, ...]
 
     @property
     def name(self) -> str:
@@ -259,40 +294,43 @@ def role_runs(folder: Path, settings: RoleSettings | None) -> RoleRuns | None:
         return None
     case_file = folder / CASE_FILE
     name = settings.name
+    refuse_keys_not_for(folder, settings)
+    issue_body = read_issue(issue)
     reviewer = None
     to_check: tuple[NumberedFinding, ...] = ()
-    issues: tuple[IssueDetails, ...] = ()
     to_validate: tuple[NumberedFinding, ...] = ()
     answers = FindingAnswers()
-    if name == IMPLEMENTER_NAME:
-        # An implementer role run is the implementer's first start in a run, which
-        # has the run's issue (TR-47).
-        refuse_keys_not_for(folder, settings, (*FACT_CHECKER_KEYS, *FIX_VALIDATOR_KEYS))
-        refuse_no_issue(folder, name)
-    elif name == FIX_VALIDATOR_NAME:
-        refuse_keys_not_for(folder, settings, NOT_FOR_FIX_VALIDATOR)
-        refuse_no_issue(folder, name)
-        to_validate, answers = findings_to_validate(
-            case_file, settings.findings_to_validate
-        )
-    elif name == FACT_CHECKER_NAME:
-        refuse_keys_not_for(folder, settings, FIX_VALIDATOR_KEYS)
-        to_check = findings_to_check(case_file, settings.findings_to_check)
-        issues = case_issues(case_file, settings.issues)
-    else:
-        refuse_keys_not_for(folder, settings, (*FACT_CHECKER_KEYS, *FIX_VALIDATOR_KEYS))
-        reviewer = reviewer_named(name)
+    pull_request_issue = None
+    match name:
+        case "implementer":
+            # An implementer role run is the implementer's first start in a run,
+            # which has the run's issue (TR-47).
+            refuse_no_issue(folder, name)
+        case "fix-validator":
+            refuse_no_issue(folder, name)
+            to_validate, answers = findings_to_validate(
+                case_file, settings.findings_to_validate
+            )
+        case "fact-checker":
+            to_check = findings_to_check(case_file, settings.findings_to_check)
+        case "planner" | "plan-reviewer":
+            pull_request_issue = planning_issue(case_file, settings, issue)
+        case _:
+            reviewer = reviewer_named(name)
     return RoleRuns(
         reviewer=reviewer,
         role_name=name,
         runs=settings.runs,
-        issue_body=issue.read_text(encoding="utf-8") if issue.is_file() else None,
+        issue_body=issue_body,
         graders=read_role_graders(graders),
         acceptance_test_files=tuple(settings.acceptance_test_files),
         findings_to_check=to_check,
-        issues=issues,
+        issues=case_issues(case_file, settings.issues),
         findings_to_validate=to_validate,
         answers=answers,
+        blueprint=settings.blueprint,
+        pull_request_issue=pull_request_issue,
+        pull_requests=case_pull_requests(case_file, settings.pull_requests),
     )
 
 
@@ -306,12 +344,12 @@ def refuse_no_issue(folder: Path, name: RoleName) -> None:
         raise EvalCaseError(message)
 
 
-def refuse_keys_not_for(
-    folder: Path, settings: RoleSettings, keys: Sequence[str]
-) -> None:
-    """Refuses each of `keys` the eval case's `role` sets, since a run doesn't give
-    that input to the role (TR-47)."""
-    if given := [k for k in keys if k in settings.model_fields_set]:
+def refuse_keys_not_for(folder: Path, settings: RoleSettings) -> None:
+    """Refuses each key the eval case's `role` sets for an input a run doesn't give
+    the role (TR-47)."""
+    taken = {*ROLE_RUN_KEYS, *ROLE_INPUTS[settings.name]}
+    set_keys = settings.model_fields_set - taken
+    if given := [k for k in RoleSettings.model_fields if k in set_keys]:
         message = (
             f"{folder / CASE_FILE} has {given[0]} for the role {settings.name}, and a"
             " run doesn't give that role that input."

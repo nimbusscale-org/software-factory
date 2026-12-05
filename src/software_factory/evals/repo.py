@@ -56,6 +56,35 @@ async def case_repo(case: EvalCase) -> AsyncIterator[CaseRepo]:
         await asyncio.to_thread(shutil.rmtree, path, ignore_errors=True)
 
 
+@dataclass(frozen=True)
+class PlanningRepo:
+    path: Path
+    # The PR's head branch, which the eval case's script leaves checked out. `main` is
+    # the PR's base branch.
+    head_branch: str
+
+
+@asynccontextmanager
+async def planning_repo(case: EvalCase) -> AsyncIterator[PlanningRepo]:
+    """The eval case's repo, which holds the PR's base branch and head branch, in a new
+    folder that's removed when the block ends."""
+    path = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix="planning-eval-"))
+    try:
+        await place_files(case, path)
+        # `HEAD` when no branch is checked out.
+        branch = await git("rev-parse", "--abbrev-ref", "HEAD", cwd=path)
+        if branch in (MAIN, "HEAD"):
+            message = (
+                f"{case.place_files} left {branch} checked out. For the planner or the"
+                f" plan reviewer, it leaves {MAIN} as the PR's base branch, and the"
+                " PR's head branch checked out."
+            )
+            raise EvalCaseError(message)
+        yield PlanningRepo(path, branch)
+    finally:
+        await asyncio.to_thread(shutil.rmtree, path, ignore_errors=True)
+
+
 @asynccontextmanager
 async def implementer_working_copy(
     case: EvalCase, user: RoleUser

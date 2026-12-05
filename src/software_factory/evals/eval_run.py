@@ -5,8 +5,13 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from software_factory.config import factory_config
-from software_factory.evals.case import IMPLEMENTER_NAME
+from software_factory.evals.case import (
+    IMPLEMENTER_NAME,
+    PLAN_REVIEWER_NAME,
+    PLANNER_NAME,
+)
 from software_factory.evals.judge import JUDGE_MODEL, judge_grader
+from software_factory.evals.planning_role import run_planning_role
 from software_factory.evals.repo import case_repo, implementer_working_copy
 from software_factory.evals.role import run_implementer, run_role
 from software_factory.evals.summary import EvalRunSummary, RoleRunRecord
@@ -17,8 +22,11 @@ from software_factory.role_users import SFE_ROLE_USERS, RoleUsers
 from software_factory.roles.doc_reviewer import doc_reviewer
 from software_factory.roles.fact_checker import fact_checker
 from software_factory.roles.fake_issue_tool import fake_issue_tool
+from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
 from software_factory.roles.fix_validator import fix_validator
 from software_factory.roles.implementer import IMPLEMENTER
+from software_factory.roles.plan_reviewer import plan_reviewer
+from software_factory.roles.planner import planner
 from software_factory.roles.quality_reviewer import (
     UNCOMMITTED_CHANGES,
     quality_reviewer,
@@ -81,12 +89,15 @@ def eval_run_summary(environment: Mapping[str, str]) -> EvalRunSummary:
 
 def role_model(role: RoleRuns) -> str:
     """The model of the role that does the eval case's role runs."""
+    no_issues, no_pull_requests = fake_issue_tool(()), fake_pull_request_tool(())
     definitions = (
         quality_reviewer(UNCOMMITTED_CHANGES),
         doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False),
-        fact_checker((), fake_issue_tool(())),
+        fact_checker((), no_issues),
         fix_validator(()),
         IMPLEMENTER,
+        planner(no_issues, no_pull_requests),
+        plan_reviewer(no_issues, no_pull_requests),
     )
     [model] = [d.model for d in definitions if d.name == role.name]
     return model
@@ -108,6 +119,10 @@ async def run_role_run(
             case, services.role_users.implementer
         ) as copy:
             role_run = await run_implementer(role, runner, copy, agent_list)
+    elif role.role_name in (PLANNER_NAME, PLAN_REVIEWER_NAME):
+        role_run = await run_planning_role(
+            case, runner, services.role_users, agent_list
+        )
     else:
         async with case_repo(case) as repo:
             review_context = ReviewContext(

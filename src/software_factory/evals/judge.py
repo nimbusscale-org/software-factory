@@ -31,7 +31,7 @@ ROLE_JUDGE_INSTRUCTIONS = (
     " JSON, in <result> tags. Decide from the result alone whether the statement is"
     " true of it." + VERDICT_INSTRUCTIONS
 )
-IMPLEMENTER_JUDGE_INSTRUCTIONS = (
+WORK_JUDGE_INSTRUCTIONS = (
     "You judge one grader in an eval of an agent. The message holds the grader, a"
     " statement about the agent's work, in <grader> tags, the agent's result, as JSON,"
     " in <result> tags, and the diff of what the agent changed in the repo it worked"
@@ -79,10 +79,9 @@ async def judge_grader(
     query: Query, grader: RoleGrader, result: JsonValue, diff: str | None = None
 ) -> JudgedGrader:
     """Asks the judges whether the grader holds for the role's result, and for the
-    implementer's diff `diff`, or for the result alone when `diff` is None."""
-    instructions = (
-        ROLE_JUDGE_INSTRUCTIONS if diff is None else IMPLEMENTER_JUDGE_INSTRUCTIONS
-    )
+    diff `diff` of what the role changed, or for the result alone when `diff` is
+    None."""
+    instructions = ROLE_JUDGE_INSTRUCTIONS if diff is None else WORK_JUDGE_INSTRUCTIONS
     verdicts = await ask_judges(query, instructions, judge_prompt(grader, result, diff))
     record = GraderRecord(
         file=grader.file,
@@ -94,7 +93,7 @@ async def judge_grader(
 
 
 def judge_prompt(grader: RoleGrader, result: JsonValue, diff: str | None) -> str:
-    """Meets TD-42."""
+    """Meets TD-42 and TD-423-1."""
     prompt = (
         f"<grader>\n{grader.statement}\n</grader>\n\n"
         f"<result>\n{json.dumps(result, indent=2)}\n</result>\n"

@@ -1,5 +1,5 @@
-"""The findings, answers and issues an eval case's `case.yaml` sets for a role run,
-checked against what a run could give the role (TR-47)."""
+"""The findings, answers, issues and PRs an eval case's `case.yaml` sets for a role
+run, checked against what a run could give the role (TR-47)."""
 
 from typing import TYPE_CHECKING, Literal
 
@@ -8,14 +8,17 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from software_factory.evals.errors import EvalCaseError
 from software_factory.evals.reviewer_findings import REVIEWER_FINDING
 from software_factory.github.issue_details import IssueDetails
+from software_factory.github.pull_request_details import PullRequestDetails
 from software_factory.github.review_findings import NumberedFinding
 from software_factory.loop.messages import FindingAnswers
 from software_factory.loop.reviewers import REVIEWERS, Reviewer
+from software_factory.roles.planner import PullRequestIssue
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
+    from software_factory.evals.case import RoleSettings
     from software_factory.github.review_findings import ReviewerFinding
 
 # A reviewer's name as an eval case's `case.yaml` writes it.
@@ -48,6 +51,10 @@ class FindingToValidateSettings(ReviewersFindingSettings):
 
 
 class CaseIssue(IssueDetails):
+    model_config = ConfigDict(extra="forbid")
+
+
+class CasePullRequest(PullRequestDetails):
     model_config = ConfigDict(extra="forbid")
 
 
@@ -163,11 +170,61 @@ def finding_to_validate(
 def case_issues(
     case_file: Path, issues: Sequence[CaseIssue]
 ) -> tuple[IssueDetails, ...]:
-    numbers = [i.number for i in issues]
-    if repeated := sorted({n for n in numbers if numbers.count(n) > 1}):
-        message = f"{case_file} has more than one issue with the number {repeated[0]}."
-        raise EvalCaseError(message)
+    refuse_repeated_numbers(case_file, [i.number for i in issues], "issue")
     return tuple(issues)
+
+
+def case_pull_requests(
+    case_file: Path, pull_requests: Sequence[CasePullRequest]
+) -> tuple[PullRequestDetails, ...]:
+    refuse_repeated_numbers(case_file, [p.number for p in pull_requests], "PR")
+    return tuple(pull_requests)
+
+
+def read_issue(issue: Path) -> str | None:
+    """The text of the eval case's issue file at `issue`, or None when it has none."""
+    return issue.read_text(encoding="utf-8") if issue.is_file() else None
+
+
+def planning_issue(
+    case_file: Path, settings: RoleSettings, issue: Path
+) -> PullRequestIssue | None:
+    """The PR's issue that the planning loop gives the planner or the plan reviewer,
+    whose body is in the issue file at `issue`, or None when the PR names none (TR-47,
+    TD-406-5).
+
+    Raises EvalCaseError when the eval case lacks the blueprint the loop starts the
+    role on, or sets only one of the issue's number and body.
+    """
+    if settings.blueprint is None:
+        message = (
+            f"{case_file} has no blueprint for the role {settings.name}, and the"
+            " planning loop starts that role on the blueprint the PR changes."
+        )
+        raise EvalCaseError(message)
+    body = read_issue(issue)
+    if body is None:
+        if settings.issue_number is not None:
+            message = (
+                f"{case_file} has issue_number for the role {settings.name}, and the"
+                f" eval case has no {issue.name} with that issue's body."
+            )
+            raise EvalCaseError(message)
+        return None
+    if settings.issue_number is None:
+        message = (
+            f"{case_file} has no issue_number for the role {settings.name}, and the"
+            f" eval case has {issue.name}. The planning loop gives that role the PR's"
+            " issue with its number."
+        )
+        raise EvalCaseError(message)
+    return PullRequestIssue(number=settings.issue_number, body=body)
+
+
+def refuse_repeated_numbers(case_file: Path, numbers: Sequence[int], kind: str) -> None:
+    if repeated := sorted({n for n in numbers if numbers.count(n) > 1}):
+        message = f"{case_file} has more than one {kind} with the number {repeated[0]}."
+        raise EvalCaseError(message)
 
 
 def id_order(finding_id: str) -> tuple[int, int]:

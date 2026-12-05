@@ -318,3 +318,26 @@ def test_every_eval_case_in_the_repo_builds_an_ablation_repo_with_no_claude_md(
 
     # TD-57: each eval case's script passes its arguments on to add-claude-md.sh.
     assert [c.name for c in cases if (tmp_path / c.name / "CLAUDE.md").exists()] == []
+
+
+@pytest.mark.parametrize("name", ["planner", "plan-reviewer"])
+def test_planning_case_with_an_issue_number_and_no_issue_is_refused(
+    tmp_path: Path, name: str
+) -> None:
+    case_yaml = (
+        "name: tiles\ndescription: D.\ntier: extended\ntags: []\ndefault: role\n"
+        f"role: {{name: {name}, runs: 1, blueprint: docs/blueprints/tiles.md,"
+        " issue_number: 12}\n"
+    )
+    folder = write_case(
+        tmp_path / "tiles",
+        {
+            "place-files.sh": PLACE_FILES,
+            "case.yaml": case_yaml,
+            "graders/role/01-settles.md": ROLE_GRADER,
+        },
+    )
+
+    # TR-47: the planning loop gives the role the issue's number only with its body.
+    with pytest.raises(EvalCaseError, match=f"issue_number for the role {name}"):
+        load_case(folder)
