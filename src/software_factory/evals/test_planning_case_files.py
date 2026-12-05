@@ -42,7 +42,7 @@ def test_planning_case_with_an_issue_number_and_no_issue_is_refused(
         issue=False,
     )
 
-    # TR-47: the planning loop gives the role the issue's body with its number.
+    # TR-47: a case can't give the role the issue's number without its body.
     with pytest.raises(EvalCaseError, match="issue_number"):
         load_case(folder)
 
@@ -74,8 +74,8 @@ def test_plan_reviewer_gets_a_file_the_planner_deleted_as_deleted(
         number=ISSUE_NUMBER, body=(folder / "issue.md").read_text(encoding="utf-8")
     )
     diff = review_diff(case, tmp_path)
-    # TR-47: the plan reviewer gets the planner's changes as the planning loop gives
-    # them, a deleted file included.
+    # TR-47: the plan reviewer's message and copy show a file the planner deleted as
+    # deleted.
     assert "deleted file mode 100644\nindex" in diff
     assert call.prompt == first_review_message(issue, BLUEPRINT, diff)
     [copy] = seen.copies

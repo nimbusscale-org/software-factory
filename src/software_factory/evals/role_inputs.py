@@ -189,9 +189,9 @@ def refuse_repeated_numbers(case_file: Path, numbers: Sequence[int], kind: str) 
 def refuse_planning_case_without_its_start(
     case_file: Path, issue: Path, settings: RoleSettings
 ) -> None:
-    """Refuses an eval case of the planner or the plan reviewer that lacks an input the
-    planning loop starts the role with, or that has the issue's number without its body
-    (TR-47). `issue` is the path of the eval case's issue.md."""
+    """Refuses an eval case of the planner or the plan reviewer that has no
+    `blueprint`, or has only one of issue.md and `issue_number` (TR-47). `issue` is the
+    path of the eval case's issue.md."""
     if settings.blueprint is None:
         message = (
             f"{case_file} has no blueprint for the role {settings.name}, and the"

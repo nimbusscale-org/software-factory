@@ -59,8 +59,7 @@ async def case_repo(case: EvalCase) -> AsyncIterator[CaseRepo]:
 @dataclass(frozen=True)
 class PullRequestRepo:
     path: Path
-    # The PR's head branch, which the eval case's script leaves checked out. Its base
-    # branch is `main`.
+    # The PR's head branch, the branch checked out in `path`. Its base branch is `main`.
     head_branch: str
 
 

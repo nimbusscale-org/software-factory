@@ -297,8 +297,6 @@ def role_runs(folder: Path, settings: RoleSettings | None) -> RoleRuns | None:
     answers = FindingAnswers()
     match name:
         case "implementer":
-            # An implementer role run is the implementer's first start in a run, which
-            # has the run's issue (TR-47).
             refuse_no_issue(folder, name)
         case "fix-validator":
             refuse_no_issue(folder, name)
@@ -339,7 +337,7 @@ def refuse_no_issue(folder: Path, name: RoleName) -> None:
 
 
 def refuse_keys_not_for(folder: Path, settings: RoleSettings) -> None:
-    """Refuses each key the eval case's `role` sets for an input a run doesn't give the
+    """Refuses each key the eval case's `role` sets that ROLE_INPUTS doesn't give the
     role (TR-47)."""
     taken = {*ROLE_RUN_KEYS, *ROLE_INPUTS[settings.name]}
     set_keys = settings.model_fields_set

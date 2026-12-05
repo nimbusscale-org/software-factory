@@ -1,5 +1,4 @@
-"""Running the planner or the plan reviewer on an eval case once, as the planning loop
-starts it (TR-38, TR-47)."""
+"""Running the planner or the plan reviewer on an eval case once (TR-38, TR-47)."""
 
 import asyncio
 import shutil
@@ -42,7 +41,6 @@ DIFF_OPTIONS = ("--no-color", "--no-ext-diff", "--no-textconv")
 @dataclass(frozen=True)
 class PlanningRoleContext:
     runner: RoleRunner
-    # The list of roles `runner` keeps.
     agent_list: Path
     role_users: RoleUsers
 
