@@ -229,7 +229,8 @@ def test_eval_run_is_copied_into_scratch(tmp_path: Path) -> None:
     )
     # TD-45: a checkout with no changes not committed.
     assert "changes=0" in (tmp_path / "docker-run").read_text().splitlines()
-    # TD-483-1: the summary and its transcripts are under the same name, the start time.
+    # TD-483-1: the summary and its transcripts are in one scratch folder, named by the
+    # start time, so accepting the eval run keeps them under the same name.
     assert scratch.name == started.replace("-", "").replace(":", "")
     assert json.loads((scratch / "summary.json").read_text()) == {"eval_cases": []}
     transcripts = scratch / "transcripts" / "quality-reviewer" / "skips-last-item"
