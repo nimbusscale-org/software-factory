@@ -42,7 +42,7 @@ def free_rooms(bookings: list[Booking], start: datetime, end: datetime) -> str:
 def next_booking(bookings: list[Booking], member: str, now: datetime) -> str:
     """The member's next booking that hasn't started yet."""
     # `book` keeps the bookings sorted by start, the earliest first.
-    upcoming = [b for b in bookings if b.member == member and b.start >= now]
+    upcoming = [b for b in bookings if b.member == member and b.start > now]
     if not upcoming:
         return f"{member} has no booking coming up."
     booking = min(upcoming, key=lambda b: b.start)
