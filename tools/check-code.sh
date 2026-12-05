@@ -49,7 +49,7 @@ run python plugin/skills/standards/check_tests.py
 
 # pytest exits with 5 when it finds no tests, which isn't a failed test.
 status=0
-run pytest src || status=$?
+run pytest -n auto src || status=$?
 if ((status != 0 && status != 5)); then
   exit "$status"
 fi
