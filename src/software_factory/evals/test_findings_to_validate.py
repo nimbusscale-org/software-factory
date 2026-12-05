@@ -7,8 +7,12 @@ import pytest
 from software_factory.evals.case import load_case
 from software_factory.evals.errors import EvalCaseError
 from software_factory.evals.test_case import PLACE_FILES, ROLE_GRADER, write_case
-from software_factory.evals.test_earlier_findings import earlier, role_case_yaml
-from software_factory.evals.test_findings_to_check import quality_to_check, to_check
+from software_factory.evals.test_findings_to_check import (
+    labeled,
+    quality_to_check,
+    role_case_yaml,
+    to_check,
+)
 from software_factory.loop.conftest import doc_finding, finding
 
 if TYPE_CHECKING:
@@ -30,6 +34,11 @@ def to_validate(
     assert isinstance(fields, dict)
     answer = {} if declined is None else {"declined": declined}
     return {"id": finding_id, "reviewer": reviewer, **fields, **answer}
+
+
+def without(fields: JsonValue, key: str) -> JsonValue:
+    assert isinstance(fields, dict)
+    return {k: v for k, v in fields.items() if k != key}
 
 
 def load_fix_validator_case(
@@ -88,14 +97,6 @@ IMPORTANT = to_validate("R1-1", finding("important", "Off by one."))
             {
                 "name": "fix-validator",
                 "findings_to_validate": [IMPORTANT],
-                "earlier_findings": [earlier("R1-2", "given", finding("nit", "V."))],
-            },
-            r"has earlier_findings for the role fix-validator, and a run doesn't give",
-        ),
-        (
-            {
-                "name": "fix-validator",
-                "findings_to_validate": [IMPORTANT],
                 "findings_to_check": [
                     to_check("R1-2", "quality-reviewer", quality_to_check("200?"))
                 ],
@@ -147,6 +148,22 @@ IMPORTANT = to_validate("R1-1", finding("important", "Off by one."))
             r"finding to validate R1-1, which isn't a finding in the doc reviewer's",
         ),
         (
+            {
+                "name": "fix-validator",
+                "findings_to_validate": [
+                    to_validate(
+                        "R1-1",
+                        without(
+                            labeled(doc_finding("important", "Vague."), "V1"),
+                            "rewrite_reason",
+                        ),
+                        "doc-reviewer",
+                    )
+                ],
+            },
+            r"1 validation error for DocFinding\nrewrite_reason",
+        ),
+        (
             {"name": "fix-validator", "findings_to_validate": [IMPORTANT, IMPORTANT]},
             r"more than one finding to validate with the ID R1-1",
         ),
@@ -163,7 +180,6 @@ IMPORTANT = to_validate("R1-1", finding("important", "Off by one."))
     ],
     ids=[
         "no findings to validate",
-        "earlier findings for the fix validator",
         "findings to check for the fix validator",
         "acceptance test files for the fix validator",
         "findings to validate for a reviewer",
@@ -171,6 +187,7 @@ IMPORTANT = to_validate("R1-1", finding("important", "Off by one."))
         "findings to validate for the implementer",
         "not an important finding",
         "fields of another reviewer's finding",
+        "V1 doc finding lacks a field",
         "repeated ID",
         "two rounds",
     ],

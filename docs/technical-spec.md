@@ -744,7 +744,7 @@ as a whole.
 **TR-47.** When an eval does a role run, the eval shall start the role with the inputs its eval case
 sets, from among the inputs a run gives that role, in the form a run gives them.
 
-*Why:* what a role decides depends on what it's given when it starts, such as earlier findings or
+*Why:* what a role decides depends on what it's given when it starts, such as findings to check or
 the names of acceptance test files. An eval can check a decision only when its eval case can set
 up what leads to it.
 
