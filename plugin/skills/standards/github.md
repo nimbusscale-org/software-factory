@@ -436,7 +436,8 @@ didn't get.
 When the blueprint isn't ready because the planner has questions for the owner, or the plan
 reviewer didn't pass the PR's changes, take each question or reason to the owner. Add each answer
 to the body of the PR's issue, as "The owner's decisions" says. Then run the plan command again.
-When it aborted, or ended without planning, fix what its reason names, then run it again.
+When it aborted, or ended without planning, take its reason to the owner, and run it again once
+the cause is fixed.
 
 *Why:* the planner counts a choice as settled only where the docs, the factory's standards or the
 owner's decisions in an issue settle it. An answer in a comment on the PR, or only in the session,
