@@ -15,6 +15,7 @@ from software_factory.loop.command import (
     factory_home,
     workflow_github_token,
 )
+from software_factory.loop.planning import PlanningAborted
 from software_factory.loop.run import github_remote
 from software_factory.plan.plan import (
     NOT_READY,
@@ -66,4 +67,6 @@ def main() -> None:
     except PlanEndedError as error:
         # Meets FR-406-25.
         sys.exit(f"{NOT_READY} {error}")
+    if isinstance(plan.outcome, PlanningAborted):
+        sys.exit(plan.printed())
     sys.stdout.write(plan.printed())

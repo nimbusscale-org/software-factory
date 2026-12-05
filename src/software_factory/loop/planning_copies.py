@@ -1,5 +1,5 @@
-"""The planner's copy and the plan reviewer's copy of the PR's head branch, and the
-repo the doc reviewer's review copy is made from.
+"""The planner's copy and the plan reviewer's copy of the PR's head branch, the repo
+the doc reviewer's review copy is made from, and the push of the planner's changes.
 
 Each copy belongs to its role's user (TD-32), and every git command in it runs as that
 user (TD-33). Neither copy gets the project setup, since TR-406-1 and TR-406-2 give
@@ -16,12 +16,13 @@ from typing import TYPE_CHECKING
 
 from software_factory.git.command import CommitId, git
 from software_factory.git.review_copy import BASE_COMMIT_AUTHOR, ReviewDiff
-from software_factory.git.working_copy import bundle_from
+from software_factory.git.working_copy import bundle_from, commit_as
 from software_factory.role_users import remove_as, run_as, share_folder, share_tree
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
+    from software_factory.git.working_copy import Remote
     from software_factory.role_users import RoleUser
 
 
@@ -160,6 +161,34 @@ async def doc_review_repo(
             extra_env=BASE_COMMIT_AUTHOR,
         )
         yield repo, ReviewDiff(start, CommitId(end))
+
+
+PLANNER_COMMIT_MESSAGE = "Have the planner work on the draft blueprint"
+
+
+async def push_planner_changes(
+    clone: Path, planner: RoleCopy, branch: str, remote: Remote
+) -> None:
+    """Commits the planner's changes in its copy as its user, brings the commit into
+    `branch` of the bare clone at `clone`, and pushes that branch to the remote. Pushes
+    nothing when the planner changed nothing.
+    """
+    if await commit_as(planner.path, planner.user, PLANNER_COMMIT_MESSAGE) is None:
+        return
+    ref = f"refs/heads/{branch}"
+    # Git refuses to fetch from a repo another user owns, so the planner's user hands
+    # the commit over in a bundle.
+    bundle = await run_as(
+        planner.user,
+        *("git", "-C", str(planner.path), "bundle", "create", "--quiet", "-", ref),
+    )
+    with tempfile.TemporaryDirectory(prefix="planner-commit-") as folder:
+        bundle_file = Path(folder) / "changes.bundle"
+        await asyncio.to_thread(bundle_file.write_bytes, bundle)
+        await git("fetch", "--quiet", "--", str(bundle_file), f"{ref}:{ref}", cwd=clone)
+    # The workflow pushes from its own clone, since the push needs the GitHub token
+    # (AD-7).
+    await git("push", "--quiet", "--", remote.url, ref, cwd=clone, token=remote.token)
 
 
 async def planner_changes(planner: RoleCopy) -> tuple[list[str], list[str]]:

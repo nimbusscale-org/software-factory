@@ -3,14 +3,15 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from software_factory.git.command import GitError, git
+from software_factory.git.command import git
 from software_factory.git.working_copy import bare_clone
-from software_factory.github.api import GitHubError
 from software_factory.github.issue import read_issue
 from software_factory.loop.planning import (
+    JOB_ABORTING_ERRORS,
     BlueprintNotPassed,
     BlueprintReady,
     PlannerQuestions,
+    PlanningAborted,
     PlanningContext,
     plan_blueprint,
 )
@@ -21,12 +22,10 @@ from software_factory.loop.settings import (
     settings_file_at,
 )
 from software_factory.plan.pull_request import read_pull_request_to_plan
-from software_factory.role_users import SFE_ROLE_USERS, RoleCommandError, RoleUsers
+from software_factory.role_users import SFE_ROLE_USERS, RoleUsers
 from software_factory.roles.issue_tool import github_issue_tool
 from software_factory.roles.planner import PullRequestIssue
 from software_factory.roles.pull_request_tool import github_pull_request_tool
-from software_factory.roles.run import RoleFailedError
-from software_factory.roles.transcripts import TranscriptError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -40,14 +39,7 @@ if TYPE_CHECKING:
     from software_factory.roles.run import RoleRunner
 
 # Meets FR-406-24 and FR-406-31.
-PLAN_ENDING_ERRORS = (
-    GitHubError,
-    GitError,
-    SettingsError,
-    RoleFailedError,
-    RoleCommandError,
-    TranscriptError,
-)
+PLAN_ENDING_ERRORS = (*JOB_ABORTING_ERRORS, SettingsError)
 
 BLUEPRINTS_FOLDER = "docs/blueprints/"
 
@@ -56,8 +48,8 @@ NOT_READY = "The blueprint isn't ready."
 
 
 class PlanEndedError(Exception):
-    """The plan command ended without planning, or a job in it aborted. The message
-    says why."""
+    """The plan command ended without planning, or a job in it aborted before the
+    planner handed back a result. The message says why."""
 
 
 @dataclass(frozen=True)
@@ -101,6 +93,10 @@ class Plan:
                     f"{NOT_READY} The plan reviewer didn't pass the PR's changes the"
                     f" second time it reviewed them. Its reason:\n\n{reason}\n"
                 )
+            case PlanningAborted(reason=reason):
+                return (
+                    f"{NOT_READY} The plan command aborted. Its reason:\n\n{reason}\n"
+                )
 
 
 @dataclass(frozen=True)
@@ -116,8 +112,8 @@ async def plan_pull_request(request: PlanRequest, services: PlanServices) -> Pla
     """Has the planning loop finish the draft blueprint the PR changes, and hands back
     how it ended.
 
-    Raises PlanEndedError when the plan command ends without planning, or when a job
-    aborts.
+    Raises PlanEndedError when the plan command ends before the planning loop hands
+    back how it ended.
     """
     try:
         pull_request = await read_pull_request_to_plan(

@@ -16,6 +16,7 @@ from software_factory.loop.conftest import (
 from software_factory.loop.planning import (
     BlueprintNotPassed,
     BlueprintReady,
+    PlanningAborted,
     PlanningContext,
     PlanningOutcome,
     plan_blueprint,
@@ -31,7 +32,7 @@ from software_factory.roles.fake_issue_tool import fake_issue_tool
 from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
 from software_factory.roles.plan_reviewer import PLAN_REVIEWER
 from software_factory.roles.planner import PLANNER, PullRequestIssue
-from software_factory.roles.run import RoleFailedError, RoleRunner
+from software_factory.roles.run import RoleRunner
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -340,6 +341,8 @@ def test_planner_answer_that_doesnt_answer_each_doc_finding_aborts_its_job(
         ]
     )
 
+    outcome = plan(roles, pull_request_remote, tmp_path / "home")
+
     # FR-406-12, FR-406-24.
-    with pytest.raises(RoleFailedError):
-        plan(roles, pull_request_remote, tmp_path / "home")
+    assert isinstance(outcome, PlanningAborted)
+    assert "D1-1" in outcome.reason
