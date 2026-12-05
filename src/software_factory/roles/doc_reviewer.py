@@ -11,7 +11,6 @@ from software_factory.roles.definition import (
 from software_factory.roles.quality_reviewer import (
     DroppedCandidate,
     reviewer_prompt,
-    without_top_comment,
 )
 
 DOC_REVIEWER = "doc reviewer"
@@ -137,6 +136,6 @@ def fill_sub_issue(template: str, *, has_parent_issue: bool) -> str:
         raise ValueError(message)
     section = ""
     if has_parent_issue:
-        section = without_top_comment(read_prompt("doc-reviewer-sub-issue.md"))
+        section = read_prompt("doc-reviewer-sub-issue.md")
         section = section.rstrip("\n") + "\n\n"
     return template.replace(placeholder, section)

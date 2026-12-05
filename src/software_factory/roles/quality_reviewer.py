@@ -1,4 +1,3 @@
-import re
 from typing import Literal
 
 from software_factory.config import factory_config
@@ -62,21 +61,8 @@ def reviewer_prompt(file_name: str, review_target: str) -> str:
     return prompt + "\n" + review_rubric()
 
 
-TOP_COMMENT = re.compile(r"\A<!--.*?-->\n+", re.DOTALL)
-
-
 def review_rubric() -> str:
-    """The review rubric, without its top comment."""
-    return without_top_comment(read_prompt("review-rubric.md"))
-
-
-def without_top_comment(prompt: str) -> str:
-    """The prompt, without the comment at its top, if it has one.
-
-    The comment is for whoever changes what it names, not for the model that gets the
-    prompt.
-    """
-    return TOP_COMMENT.sub("", prompt, count=1)
+    return read_prompt("review-rubric.md")
 
 
 def fill_review_target(template: str, review_target: str) -> str:

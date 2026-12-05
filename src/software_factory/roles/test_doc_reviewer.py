@@ -97,7 +97,7 @@ def test_prompt_ends_with_the_review_rubric() -> None:
     # TD-34.
     assert prompt.endswith(rubric[rubric.index("# Review rubric\n") :])
     assert "review-rubric.md" not in prompt
-    # TD-34: the prompt leaves out the rubric's top comment.
+    # TR-464-1.
     assert "<!--" not in prompt
 
 

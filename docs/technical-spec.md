@@ -240,11 +240,18 @@ role no less effective or the owner accepts the loss.
 for more runs. The factory puts results ahead of cost (AD-8), so a cheaper choice is taken only once
 its effect on results is known and acceptable.
 
-**TD-26.** Every role gets all of the factory standards. This meets TR-21, TR-22 and TR-50.
+**TD-26.** Every role gets all of the factory standards. This meets TR-21, TR-22, TR-50 and
+TR-439-1.
 
 *Why:* reading the standards and comparing its work against them helps a role's consistency and
 quality, and nothing so far shows that having all of them hurts. Each role's prompt says which ones
 to read for its task, but the task may need more.
+
+**TR-464-1.** The factory shall leave the comment at the top of a prompt file out of the prompt it
+gives a model.
+
+*Why:* the comment lists the spec items the prompt restates, for whoever changes one of them. It
+isn't an instruction for the model.
 
 **TD-35.** The implementer can start explore agents, which search the working copy and hand back
 what they found. This meets TR-36.
@@ -609,7 +616,7 @@ version ends in `-local`. This meets FR-92.
 code it ran. FR-45 keeps those changes.
 
 **TD-32.** Each role runs as a Linux user of its own in the SFE, and the workflow as another. This
-meets AD-7, TR-21, TR-22 and TR-50.
+meets AD-7, TR-21, TR-22, TR-50 and TR-439-1.
 
 *Why:* a role's shell can run any command its tool permissions allow. The operating system's file
 and process permissions are what stop it reading or changing what isn't its own, such as the
