@@ -381,8 +381,9 @@ evals/accept-eval-run.sh evals/scratch/<start time>
 ```
 
 It moves the summary to `results/<start time>/`, which is committed (TD-44), and the transcripts to
-`transcripts/<start time>/`, which git ignores (TD-48). An eval case's baseline is its newest kept
-summary, the newest one in `results/` that has the eval case.
+`${XDG_DATA_HOME:-~/.local/share}/software-factory/eval-transcripts/<start time>/`, outside the
+checkout (TD-483-1). It refuses to move either one over a folder that's already there. An eval
+case's baseline is its newest kept summary, the newest one in `results/` that has the eval case.
 
 ## The comment check's test set
 
