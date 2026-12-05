@@ -491,6 +491,10 @@ implementer didn't get.
 **FR-30.** The comment on a run's PR (FR-89) shall list each of the run's findings to check, with
 what to check.
 
+**FR-448-1.** The comment on a run's PR (FR-89) shall list each important finding the fix validator
+checked, apart from one that FR-440-6 makes a finding to check, with whether its last check
+accepted the implementer's answer, and its reason.
+
 **FR-73.** Where a run has acceptance test files, the comment on the run's PR (FR-89) shall list
 each acceptance test file the implementer changed.
 
@@ -570,6 +574,12 @@ from each check, with the ID of each finding and the reviewer it came from.
 
 *Why:* the owner uses the reviews to tune the reviewers and for evals, and to see what each
 review found.
+
+**FR-448-2.** The factory shall keep in the run folder of each run what the fix validator handed
+back from each check.
+
+*Why:* the PR shows only each finding's last verdict (FR-448-1). The owner tunes the fix validator
+from both checks.
 
 ## F-SEC-7. Reviewing a PR outside a run
 

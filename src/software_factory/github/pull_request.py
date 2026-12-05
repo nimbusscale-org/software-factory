@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from software_factory.github.review_findings import NumberedFinding
+    from software_factory.github.review_findings import FixVerdict, NumberedFinding
     from software_factory.roles.implementer import DeclinedFinding, ImplementerResult
 
 READ_REPO = """
@@ -238,8 +238,27 @@ def review_comment(record: RunRecord) -> str:
         f"The factory's reviewers, {record.reviewers}, reviewed the run's work in each"
         " round.\n\n"
         + findings_comment(record.findings, record.given)
+        + fix_verdicts_comment(record.findings)
         + acceptance_comment(record)
     )
+
+
+def fix_verdicts_comment(findings: Sequence[NumberedFinding]) -> str:
+    """Meets FR-448-1 and FR-62."""
+    lines = [
+        f"- **{n.finding_id}**, from the {n.finding.reviewer}, {where(n.finding)}:"
+        f" {indent(n.finding.problem)}\n\n"
+        f"  {verdict_text(n.finding.fix_verdict)}"
+        for n in findings
+        if n.finding.mark == "important" and n.finding.fix_verdict is not None
+    ]
+    heading = "The fix validator's verdicts"
+    return f"\n## {heading}\n\n" + ("\n".join(lines) if lines else NONE) + "\n"
+
+
+def verdict_text(verdict: FixVerdict) -> str:
+    said = "Accepted" if verdict.accepted else "Not accepted"
+    return f"{said}: {indent(verdict.reason)}"
 
 
 def acceptance_comment(record: RunRecord) -> str:

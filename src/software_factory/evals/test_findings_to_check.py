@@ -3,19 +3,19 @@
 from typing import TYPE_CHECKING
 
 import pytest
+import yaml
 
+from software_factory.evals.case import load_case
 from software_factory.evals.errors import EvalCaseError
-from software_factory.evals.test_earlier_findings import (
-    earlier,
-    labeled,
-    load_role_case,
-)
+from software_factory.evals.test_case import PLACE_FILES, ROLE_GRADER, write_case
 from software_factory.loop.conftest import doc_to_check, finding
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from pydantic import JsonValue
+
+    from software_factory.evals.case import RoleRuns
 
 ISSUE: dict[str, JsonValue] = {
     "number": 12,
@@ -26,6 +26,38 @@ ISSUE: dict[str, JsonValue] = {
     "parent": None,
     "sub_issues": [],
 }
+
+
+def role_case_yaml(role: dict[str, JsonValue]) -> str:
+    return yaml.safe_dump(
+        {
+            "name": "role-case",
+            "description": "D.",
+            "tier": "extended",
+            "tags": [],
+            "default": "role",
+            "role": role,
+        }
+    )
+
+
+def load_role_case(folder: Path, role: dict[str, JsonValue]) -> RoleRuns:
+    write_case(
+        folder,
+        {
+            "case.yaml": role_case_yaml(role),
+            "place-files.sh": PLACE_FILES,
+            "graders/role/01.md": ROLE_GRADER,
+        },
+    )
+    case = load_case(folder)
+    assert case.role is not None
+    return case.role
+
+
+def labeled(fields: JsonValue, label: str) -> JsonValue:
+    assert isinstance(fields, dict)
+    return fields | {"label": label}
 
 
 def to_check(finding_id: str, reviewer: str, fields: JsonValue) -> JsonValue:
@@ -41,7 +73,7 @@ def quality_to_check(problem: str) -> JsonValue:
 
 def test_fact_checker_gets_its_findings_to_check_in_id_order(tmp_path: Path) -> None:
     role = load_role_case(
-        tmp_path / "later-round",
+        tmp_path / "fact-check",
         {
             "name": "fact-checker",
             "findings_to_check": [
@@ -72,16 +104,6 @@ def test_fact_checker_gets_its_findings_to_check_in_id_order(tmp_path: Path) -> 
         (
             {"name": "fact-checker", "issues": [ISSUE]},
             r"has no findings_to_check for the fact checker",
-        ),
-        (
-            {
-                "name": "fact-checker",
-                "findings_to_check": [
-                    to_check("R1-1", "doc-reviewer", doc_to_check("Is #12 closed?"))
-                ],
-                "earlier_findings": [earlier("R1-2", "given", finding("nit", "V."))],
-            },
-            r"has earlier_findings for the role fact-checker, and a run doesn't give",
         ),
         (
             {
@@ -157,7 +179,6 @@ def test_fact_checker_gets_its_findings_to_check_in_id_order(tmp_path: Path) -> 
     ],
     ids=[
         "no findings to check",
-        "earlier findings for the fact checker",
         "findings to check for a reviewer",
         "issues for a reviewer",
         "not a finding to check labeled V1",
@@ -173,4 +194,4 @@ def test_fact_checker_case_whose_inputs_a_run_couldnt_give_fails_to_load(
 ) -> None:
     # TR-47: an eval case can't set an input a run couldn't give the role.
     with pytest.raises(EvalCaseError, match=error):
-        load_role_case(tmp_path / "later-round", role)
+        load_role_case(tmp_path / "fact-check", role)

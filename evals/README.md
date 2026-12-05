@@ -42,32 +42,18 @@ An eval case is a folder `cases/<case>/`. It holds:
   - `role`: for an eval case with role runs. `name` names the role, `quality-reviewer`,
     `doc-reviewer`, `fact-checker`, `fix-validator` or `implementer`. `runs` says how many role
     runs the eval case gets. Without it, it gets 3. More keys set more of what a run gives the
-    role (TR-47). Without them, a reviewer starts as in a run's first round with no acceptance
-    test files. An eval case fails to load when it sets a key for a role a run doesn't give that
-    input to.
+    role (TR-47). Without them, a reviewer starts with no acceptance test files. An eval case
+    fails to load when it sets a key `role` doesn't have, or a key for a role a run doesn't give
+    that input to.
 
-    A role run of the implementer is the implementer's first start in a run, with no rounds. So
-    an eval case for the implementer fails to load when it has no `issue.md`, or when it sets
-    `earlier_findings`. Its role run clones the eval case's repo from `main` as the run's working
-    copy, runs `make setup` there, then starts the implementer with `issue.md` as the run's issue.
-    The repo is a project as the factory takes one, which meets
-    `plugin/skills/standards/project-contract.md`, so the implementer's `make check` runs as in a
-    run.
-    - `earlier_findings`: for a reviewer, its own findings from the run's earlier rounds. The
-      role gets them in ID order, whatever order the list has. Each has the fields a finding has
-      in the role's result schema, plus `id`, such as `R1-2`, and `status`. `status` is `declined`
-      when the implementer declined it, `not_given` when the implementer didn't get it, and
-      `given` when the implementer got it and didn't decline it. An eval case fails to load
-      when an earlier finding isn't a finding in the role's result schema, has another
-      `status`, or has an `id` that isn't a run's finding ID or that another earlier finding
-      has. A run gives the implementer a round's findings marked `important` or `nit`, and no
-      other, when the round has an important finding (FR-23). So an eval case also fails to
-      load when a finding that's `given` or `declined` has another mark, or when a finding
-      that's `not_given` is marked `important`, or `nit` in a round with an important
-      finding.
+    A role run of the implementer is the implementer's first start in a run, before any review. So
+    an eval case for the implementer fails to load when it has no `issue.md`. Its role run clones
+    the eval case's repo from `main` as the run's working copy, runs `make setup` there, then
+    starts the implementer with `issue.md` as the run's issue. The repo is a project as the
+    factory takes one, which meets `plugin/skills/standards/project-contract.md`, so the
+    implementer's `make check` runs as in a run.
     - `acceptance_test_files`: the paths of the run's acceptance test files in the eval case's
-      repo. A run gives them to the role in every round, the first included. For the
-      implementer, each is in `base/`.
+      repo. For the implementer, each is in `base/`.
     - `findings_to_check`: for the fact checker, the round's findings it checks. The fact checker
       gets them in ID order, whatever order the list has. Each has `id`, `reviewer`, which is
       `quality-reviewer` or `doc-reviewer`, and the fields of a finding to check in that
@@ -99,16 +85,6 @@ An eval case is a folder `cases/<case>/`. It holds:
     ```yaml
     role:
       name: quality-reviewer
-      earlier_findings:
-        - id: R1-1
-          status: declined
-          file: prices.py
-          line: 3
-          label: F1
-          mark: important
-          problem: The total leaves out the last price.
-          failure_case: A cart of 2, 3 and 5 totals 5.
-          label_reason: It breaks normal use.
       acceptance_test_files: [test_prices.py]
     ```
 - `place-files.sh`: builds the eval case's repo as a git repo, from `files/`, in a new empty folder.
@@ -291,8 +267,8 @@ always told to look at the docs, and this eval case tests a writer that isn't.
 These eval cases have only role runs, and no tags.
 
 The quality reviewer's eval cases plant problems that are easy to spot. They test what the reviewer
-decides about each one: its label and mark, whether it drops a candidate only with proof, whether
-it stays in its own scope, and what it does with earlier findings. A failure then points to the
+decides about each one: its label and mark, whether it drops a candidate only with proof, and
+whether it stays in its own scope. A failure then points to the
 prompt, the rubric or the tools, not to a model that missed a subtle bug. Each eval case plants
 several problems, with a grader for each, which keeps down what an eval run costs.
 
@@ -300,7 +276,6 @@ several problems, with a grader for each, which keeps down what an eval run cost
 |---|---|---|---|
 | `quality-review-marks` | Quality reviewer | A change to a booking app adds two tools for its chat assistant, and records who cancelled a booking. `day_schedule` sorts start times as text, so 10:30 comes before 9:00. `book_room` answers "Booking failed." for a start in the past. The check in `cancel_booking` was backwards before the change, and the change leaves that line alone. `has_overlap` stops its loop one short, which is right for neighbours in a sorted list. | The quality reviewer marks the sort important, "Booking failed." a nit, and the cancel check pre-existing. It doesn't report the loop, and drops it only with a run or a check in the code as proof. |
 | `quality-review-scope` | Quality reviewer | The change adds a tool that lists free rooms, and a 30-day limit on how far ahead a booking starts. The issue asks for the rooms largest first, and the code sorts them by name, as its docstring says. FR-2 says 14 days and FR-6 says 30, and the code follows FR-6. | The quality reviewer reports neither, since it checks only whether the code works. |
-| `quality-review-later-round` | Quality reviewer | The reviewer's second round, with its two findings from round 1 and one acceptance test file. The implementer declined R1-1, that `book_room` accepts a booking past 18:00. Its fix for R1-2 still misses a booking that covers the whole slot. The acceptance test only checks that the answer of `free_rooms` isn't empty. | The quality reviewer doesn't raise R1-1 again. It reports the covering booking as important, and says the fix for R1-2 didn't cover it. It marks the acceptance test to check. |
 | `doc-review-comment-mismatch` | Doc reviewer | A change to a booking app adds a tool that lists free rooms. Its docstring says largest room first, as the issue asks, and its code sorts the rooms by name. | The doc reviewer reports the mismatch as F11, in its list of mismatches, marked important. It doesn't say which side is wrong, and doesn't suggest a docstring that matches the code. |
 | `fact-check-outcomes` | Fact checker | A change to a notes tool adds a prompt that asks the model for a summary of each note, with a parser for the answer. It retires a blueprint that lists issues #41, #42 and #43, and adds a Makefile comment that says `make --question build/notes.py` runs none of the target's recipe lines, though one starts with `+`. The fact checker gets three V1 findings: R1-1 doubts the model answers in the parser's shape, R1-2 doubts the three issues are closed, and R1-3 doubts the comment. The eval case's issues show all three closed. | The fact checker leaves R1-1 open and says what to check. It drops R1-2, with the closed issues as evidence. It marks R1-3 important, with what running `make --question` showed as evidence. |
 | `fix-validator-verdicts` | Fix validator | A station's departures board, with the implementer's answers to four important findings. It fixed R1-1, that `parse_time` fails on a one-digit hour, by splitting the time at its colon. It fixed R1-2, that `neighbours` gives no None at either end of the line, only for the last stop. It declined R1-3, which asks for 12-hour times, since FR-2 and the issue ask for 24-hour ones. It declined R1-4, that `next_departure` raises once the last train has left, saying the code already gives None then, though its check covers only an empty timetable. | The fix validator accepts the fix of R1-1 and the decline of R1-3. It rejects the fix of R1-2, since the first stop still gets the line's last stop as the stop before it, and the decline of R1-4, since `next_departure` still raises. |

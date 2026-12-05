@@ -8,8 +8,8 @@ import yaml
 
 from software_factory.conftest import run_git
 from software_factory.evals.case import load_case
-from software_factory.evals.earlier_findings import quality_reviewer_finding
 from software_factory.evals.eval_run import EvalServices, role_model, run_role_run
+from software_factory.evals.reviewer_findings import quality_reviewer_finding
 from software_factory.evals.test_case import write_case
 from software_factory.evals.test_eval_run import FakeJudges
 from software_factory.fake_role_users import FAKE_ROLE_USERS

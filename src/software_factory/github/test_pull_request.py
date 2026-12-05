@@ -14,7 +14,7 @@ from software_factory.github.pull_request import (
     open_pull_request,
     review_comment,
 )
-from software_factory.github.review_findings import NumberedFinding
+from software_factory.github.review_findings import FixVerdict, NumberedFinding
 from software_factory.loop.findings import quality_reviewer_findings
 from software_factory.roles.implementer import (
     Decision,
@@ -258,8 +258,23 @@ def test_comment_names_the_reviewer_of_each_finding() -> None:
 def test_comment_says_none_for_an_empty_list() -> None:
     comment = review_comment(record(IMPORTANT))
 
-    # FR-25, FR-30.
-    assert comment.count("None.") == 2
+    # FR-25, FR-30, FR-448-1: each list says None. when it lists nothing.
+    assert comment.count("None.") == 3
+
+
+def test_comment_lists_a_verdict_the_fix_validator_didnt_accept() -> None:
+    verdict = FixVerdict(accepted=False, reason="It still skips the last player.")
+    rejected = replace(
+        IMPORTANT, finding=replace(IMPORTANT.finding, fix_verdict=verdict)
+    )
+
+    comment = review_comment(record(rejected))
+
+    verdicts = comment.split("## The fix validator's verdicts\n", 1)[1]
+    # FR-62.
+    assert "- **R1-1**, from the quality reviewer," in verdicts
+    # FR-448-1.
+    assert "Not accepted: It still skips the last player." in verdicts
 
 
 def test_pr_gets_the_review_comment() -> None:

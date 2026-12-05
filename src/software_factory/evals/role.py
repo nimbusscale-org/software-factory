@@ -168,7 +168,7 @@ async def run_role(
                 fake_issue_tool(role.issues),
             )
         else:
-            message = reviewer_message_for(role, work)
+            message = reviewer_message_for(work)
             await review_in_copy(
                 review_context, role.reviewer, lambda _: message, ended
             )
@@ -204,17 +204,10 @@ def role_run(
     )
 
 
-def reviewer_message_for(role: RoleRuns, work: ReviewedWork) -> str:
-    earlier = role.earlier_findings
-    outcomes = EarlierOutcomes(
-        given_ids={e.numbered.finding_id for e in earlier if e.status == "given"},
-        declined_ids={e.numbered.finding_id for e in earlier if e.status == "declined"},
-        dropped_ids=(),
-    )
+def reviewer_message_for(work: ReviewedWork) -> str:
+    no_earlier = EarlierOutcomes(given_ids=(), declined_ids=(), dropped_ids=())
     # An eval runs no check step on its case's repo.
-    return reviewer_message(
-        work, [e.numbered for e in earlier], outcomes, checks_passed=False
-    )
+    return reviewer_message(work, [], no_earlier, checks_passed=False)
 
 
 def last_entry(agent_list: Path) -> AgentListEntry | None:
