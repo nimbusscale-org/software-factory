@@ -96,7 +96,8 @@ async def bundle_of(remote: Remote, user: RoleUser) -> AsyncIterator[Path]:
 async def bare_clone(remote: Remote) -> AsyncIterator[Path]:
     """A bare clone of every branch of the remote, in a folder of the workflow's own.
 
-    The workflow clones the remote, since the clone needs the GitHub token (AD-7).
+    The workflow clones the remote, since the clone needs the GitHub token (AD-7). It
+    clones every branch, so a run sees the issue's acceptance branch (FR-67).
     """
     with tempfile.TemporaryDirectory(prefix="clone-") as clone_folder:
         clone = Path(clone_folder) / "repo.git"

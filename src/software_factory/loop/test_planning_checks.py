@@ -12,6 +12,7 @@ from software_factory.loop.conftest import (
     push_files_to,
 )
 from software_factory.loop.planning import (
+    PlannerQuestions,
     PlanningContext,
     PlanningOutcome,
     plan_blueprint,
@@ -63,6 +64,16 @@ def finished(answers: Sequence[JsonValue] = ()) -> dict[str, JsonValue]:
         "reason": "",
         "questions": [],
         "blueprint": {"decisions": []},
+        "answers": list(answers),
+    }
+
+
+def questions(answers: Sequence[JsonValue] = ()) -> dict[str, JsonValue]:
+    return {
+        "status": "questions",
+        "reason": "",
+        "questions": ["Which map draws the routes?"],
+        "blueprint": None,
         "answers": list(answers),
     }
 
@@ -174,15 +185,9 @@ def test_planner_copy_holds_only_the_head_branch(
     pull_request_remote: Path, tmp_path: Path
 ) -> None:
     seen = SeenReviewCopies(tmp_path / "seen")
-
-    asked: dict[str, JsonValue] = {
-        "status": "questions",
-        "reason": "",
-        "questions": ["Which map draws the routes?"],
-        "blueprint": None,
-        "answers": [],
-    }
-    roles = ScriptedQuery([planner_turn(asked, lambda cwd: seen.keep(cwd, "plan"))])
+    roles = ScriptedQuery(
+        [planner_turn(questions(), lambda cwd: seen.keep(cwd, "plan"))]
+    )
 
     plan(roles, pull_request_remote, tmp_path / "home")
 
@@ -239,3 +244,57 @@ def test_plan_reviewer_copy_and_diff_hold_a_file_the_planner_adds_and_one_it_del
     # as the head branch holds it before them.
     shown = run_git("show", f"HEAD:{BLUEPRINT}", cwd=first_copy)
     assert shown == DRAFT.rstrip("\n")
+
+
+def test_planner_questions_in_answer_to_findings_keep_each_finding_it_declined(
+    pull_request_remote: Path, tmp_path: Path
+) -> None:
+    reason = "The issue asks for routes on every map."
+    roles = ScriptedQuery(
+        [
+            planner_turn(finished()),
+            reviewer_turn(review([IMPORTANT_FINDING])),
+            planner_turn(questions([answer("P1-1", taken=False, reason=reason)])),
+        ]
+    )
+
+    outcome = plan(roles, pull_request_remote, tmp_path / "home")
+
+    assert isinstance(outcome, PlannerQuestions)
+    # FR-406-22.
+    [declined] = outcome.declined
+    assert IMPORTANT in declined.text
+    assert declined.reason == reason
+
+
+def test_plan_reviewer_copy_keeps_the_mode_of_each_file_the_planner_changes(
+    author: Path, pull_request_remote: Path, tmp_path: Path
+) -> None:
+    script = "tools/draw-routes.sh"
+    run_git("switch", "--quiet", HEAD_BRANCH, cwd=author)
+    (author / "tools").mkdir()
+    (author / script).write_text("#!/bin/sh\n", encoding="utf-8")
+    (author / script).chmod(0o755)
+    run_git("add", "--all", cwd=author)
+    run_git("commit", "--quiet", "--message", "Add the script", cwd=author)
+    run_git("push", "--quiet", "origin", HEAD_BRANCH, cwd=author)
+
+    def finish(cwd: Path) -> None:
+        (cwd / script).write_text("#!/bin/sh\necho routes\n", encoding="utf-8")
+        (cwd / "docs/latest.md").symlink_to("blueprints/routes.md")
+
+    seen = SeenReviewCopies(tmp_path / "seen")
+    roles = ScriptedQuery(
+        [planner_turn(finished(), finish), reviewer_turn(review(), seen)]
+    )
+
+    plan(roles, pull_request_remote, tmp_path / "home")
+
+    [message] = roles.prompts_of(PLAN_REVIEWER)
+    [copy] = seen.copies
+    # TR-406-2: the copy holds the planner's changes and no other, so a file keeps its
+    # mode, and a symlink stays a symlink.
+    assert (copy / script).stat().st_mode & 0o111
+    assert (copy / "docs/latest.md").is_symlink()
+    assert "old mode" not in message
+    assert "new file mode 120000" in message

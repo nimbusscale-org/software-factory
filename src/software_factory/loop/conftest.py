@@ -167,7 +167,8 @@ def doc_to_check(problem: str) -> JsonValue:
 
 @dataclass
 class SeenReviewCopies:
-    """A copy of each folder a role ran in, such as a reviewer's review copy."""
+    """A copy of each folder a role ran in, such as a reviewer's review copy, since the
+    run removes them."""
 
     folder: Path
     copies: list[Path] = field(default_factory=list)

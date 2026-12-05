@@ -1,8 +1,8 @@
 """The planner's copy and the plan reviewer's copy of the PR's head branch.
 
 Each copy belongs to its role's user (TD-32), and every git command in it runs as that
-user (TD-33). Neither copy gets the project setup, since neither role runs the
-project's code.
+user (TD-33). Neither copy gets the project setup, since TR-406-1 and TR-406-2 give
+neither role a way to run the project's code.
 """
 
 import asyncio
@@ -131,21 +131,27 @@ async def planner_changes(planner: RoleCopy) -> tuple[list[str], list[str]]:
 
 
 async def write_files(planner: RoleCopy, reviewer: RoleCopy, files: list[str]) -> None:
-    """Copies `files` from the planner's copy into the plan reviewer's.
+    """Copies `files` from the planner's copy into the plan reviewer's, each with its
+    mode, and a symlink as a symlink, so the diff shows no change the planner didn't
+    make.
 
-    `branch_copy` gives other users no access to a copy, so the planner's user reads
-    each file, and the plan reviewer's user writes it, from a folder the workflow
+    `branch_copy` gives other users no access to a copy, so the planner's user archives
+    the files, and the plan reviewer's user unpacks them, from a folder the workflow
     shares with its group.
     """
+    if not files:
+        return
+    archive = await run_as(
+        planner.user,
+        *("tar", "--create", "--file=-", f"--directory={planner.path}", "--"),
+        *files,
+    )
     with tempfile.TemporaryDirectory(prefix="planner-changes-") as staging_folder:
         staging = Path(staging_folder)
-        for number, file in enumerate(files):
-            text = await run_as(planner.user, "cat", "--", str(planner.path / file))
-            await asyncio.to_thread((staging / str(number)).write_bytes, text)
+        await asyncio.to_thread((staging / "changes.tar").write_bytes, archive)
         await asyncio.to_thread(share_tree, staging, reviewer.user)
-        for number, file in enumerate(files):
-            await run_as(
-                reviewer.user,
-                *("install", "-D", "--mode=644", "--"),
-                *(str(staging / str(number)), str(reviewer.path / file)),
-            )
+        await run_as(
+            reviewer.user,
+            *("tar", "--extract", f"--file={staging / 'changes.tar'}"),
+            f"--directory={reviewer.path}",
+        )

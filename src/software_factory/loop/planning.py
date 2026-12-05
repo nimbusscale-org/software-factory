@@ -1,6 +1,6 @@
 """The planning loop: the planner finishes the PR's draft blueprint, the plan reviewer
-reviews the PR's changes up to twice, and the planner answers each review's
-findings."""
+reviews the PR's changes up to twice, and the planner answers the findings of each
+review that doesn't send the PR's changes to the owner."""
 
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
@@ -134,18 +134,19 @@ async def plan_blueprint(context: PlanningContext) -> PlanningOutcome:
 
 
 async def reviewed(session: PlannerSession, reviewer: PlanReviewer) -> PlanningOutcome:
-    """Has the plan reviewer review the PR's changes, and the planner answer each
-    review's findings. A second review follows only when the planner answers the
-    first review's findings with the blueprint as finished."""
+    """Has the plan reviewer review the PR's changes, and the planner answer the
+    findings of each review that doesn't send the PR's changes to the owner. A second
+    review follows only when the planner answers the first review's findings with the
+    blueprint as finished."""
     first = await reviewer.first_review()
     given = numbered(1, first.findings)
     # Meets FR-406-11, with nits too, and FR-406-16.
     if not given:
         return BlueprintReady(session.decisions, declined=[], not_given=[])
     answered = await session.answer(plan_findings_message(given))
+    declined = answer_check(given, answered)
     if answered.blueprint is None:
-        return session.questions(answered, declined=[])
-    declined = declined_findings(PLAN_REVIEWER, given, answered.answers)
+        return session.questions(answered, declined=declined)
     # Meets FR-406-13.
     second = await reviewer.second_review(given, answered)
     later = numbered(2, second.findings)
@@ -163,11 +164,28 @@ async def reviewed(session: PlannerSession, reviewer: PlanReviewer) -> PlanningO
     # (FR-406-17).
     if later:
         answered = await session.answer(plan_findings_message(later))
+        declined += answer_check(later, answered)
         if answered.blueprint is None:
             return session.questions(answered, declined=declined)
-        declined += declined_findings(PLAN_REVIEWER, later, answered.answers)
     # Meets FR-406-17.
     return BlueprintReady(session.decisions, declined=declined, not_given=[])
+
+
+def answer_check(
+    given: Sequence[PlanFinding], answered: PlannerResult
+) -> list[DeclinedFinding]:
+    """The findings in `given` that the planner's `answered` result declines.
+
+    Raises RoleFailedError when the result's answers break FR-406-12.
+    """
+    return declined_findings(
+        PLAN_REVIEWER,
+        given,
+        answered.answers,
+        # A result with questions ends the loop (FR-406-6), so it may leave findings
+        # unanswered.
+        each_answered=answered.blueprint is not None,
+    )
 
 
 @dataclass

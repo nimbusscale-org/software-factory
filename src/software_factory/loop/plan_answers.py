@@ -36,28 +36,36 @@ class NotGivenFinding:
 
 
 def declined_findings(
-    reviewer: str, given: Sequence[PlanFinding], answers: Sequence[FindingAnswer]
+    reviewer: str,
+    given: Sequence[PlanFinding],
+    answers: Sequence[FindingAnswer],
+    *,
+    each_answered: bool = True,
 ) -> list[DeclinedFinding]:
     """Each of the `reviewer`'s findings in `given` that the planner's `answers`
     decline, with its reason.
 
-    Raises RoleFailedError when the answers don't answer each finding in `given` once,
-    answer a finding not in `given`, or decline an important finding with no reason
-    (FR-406-12).
+    Raises RoleFailedError when the answers answer a finding more than once, answer a
+    finding not in `given`, or decline an important finding with no reason
+    (FR-406-12). When `each_answered` is True, it also raises when they leave out a
+    finding in `given`.
     """
     counts = Counter(answer.finding_id for answer in answers)
     given_ids = {n.finding_id for n in given}
     by_id = {answer.finding_id: answer for answer in answers}
     problems = []
     left_out = [n.finding_id for n in given if n.finding_id not in counts]
-    if left_out:
+    if each_answered and left_out:
         problems.append(f"it left out {', '.join(left_out)}")
     twice = [finding_id for finding_id, count in counts.items() if count > 1]
     if twice:
         problems.append(f"it answered {', '.join(twice)} more than once")
     not_got = [finding_id for finding_id in counts if finding_id not in given_ids]
     if not_got:
-        problems.append(f"it answered {', '.join(not_got)}, which it didn't get")
+        problems.append(
+            f"it answered {', '.join(not_got)}, which the message it answered didn't"
+            " give it"
+        )
     no_reason = [
         n.finding_id
         for n in given
@@ -80,5 +88,5 @@ def declined_findings(
             reviewer, n.finding_id, plan_finding_text(n), by_id[n.finding_id].reason
         )
         for n in given
-        if not by_id[n.finding_id].taken
+        if n.finding_id in by_id and not by_id[n.finding_id].taken
     ]
