@@ -68,7 +68,7 @@ def finished(answers: Sequence[JsonValue] = ()) -> dict[str, JsonValue]:
         "status": "finished",
         "reason": "",
         "questions": [],
-        "blueprint": {"decisions": []},
+        "decisions": [],
         "answers": list(answers),
     }
 
@@ -78,7 +78,7 @@ def questions(answers: Sequence[JsonValue] = ()) -> dict[str, JsonValue]:
         "status": "questions",
         "reason": "",
         "questions": ["Which map draws the routes?"],
-        "blueprint": None,
+        "decisions": [],
         "answers": list(answers),
     }
 
@@ -235,7 +235,7 @@ def test_plan_reviewer_copy_and_diff_hold_a_file_the_planner_adds_and_one_it_del
     # FR-406-5: the planner's changes aren't committed, so `git show` gives each file
     # as the head branch holds it before them.
     shown = run_git("show", f"HEAD:{BLUEPRINT}", cwd=first_copy)
-    assert shown == DRAFT
+    assert shown == DRAFT.rstrip("\n")
     # TR-406-3: each of the doc reviewer's review copies holds the planner's changes
     # as they stand, with each file it added or deleted.
     first_doc_copy, second_doc_copy = doc_seen.copies

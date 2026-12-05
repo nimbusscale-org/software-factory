@@ -54,9 +54,7 @@ def main_version(tmp_path: Path) -> str:
     commit_file(seed, "README.md", "The factory.\n")
     run_git("clone", "--quiet", "--bare", str(seed), "origin.git", cwd=tmp_path)
     run_git("clone", "--quiet", "origin.git", "factory-repo", cwd=tmp_path)
-    version = run_git(
-        "rev-parse", "--short=12", "HEAD", cwd=tmp_path / "factory-repo"
-    ).strip()
+    version = run_git("rev-parse", "--short=12", "HEAD", cwd=tmp_path / "factory-repo")
     (tmp_path / "image-version").write_text(f"{version}\n")
     return version
 
@@ -66,7 +64,7 @@ def push_to_main(tmp_path: Path) -> str:
     run_git("clone", "--quiet", "origin.git", "pusher", cwd=tmp_path)
     commit_file(tmp_path / "pusher", "CHANGES.md", "A change.\n")
     run_git("push", "--quiet", "origin", "main", cwd=tmp_path / "pusher")
-    return run_git("rev-parse", "--short=12", "HEAD", cwd=tmp_path / "pusher").strip()
+    return run_git("rev-parse", "--short=12", "HEAD", cwd=tmp_path / "pusher")
 
 
 def built_versions(tmp_path: Path) -> list[str]:
@@ -217,7 +215,7 @@ def test_keeps_the_factory_checkouts_changes(tmp_path: Path) -> None:
     changed_files = re.findall(r"^diff --git a/(\S+)", changes, re.MULTILINE)
     assert sorted(changed_files) == ["README.md", "new.py"]
     # FR-44, TD-24, TD-25.
-    commit = run_git("rev-parse", "--short=12", "HEAD", cwd=factory).strip()
+    commit = run_git("rev-parse", "--short=12", "HEAD", cwd=factory)
     assert json.loads((folder / "run.json").read_text())["factory_version"] == (
         f"{commit}-local"
     )

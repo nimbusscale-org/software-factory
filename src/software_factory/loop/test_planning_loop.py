@@ -90,7 +90,7 @@ def finished(
         "status": "finished",
         "reason": "",
         "questions": [],
-        "blueprint": {"decisions": list(decisions)},
+        "decisions": list(decisions),
         "answers": list(answers),
     }
 
@@ -100,7 +100,7 @@ def questions(*asked: str) -> dict[str, JsonValue]:
         "status": "questions",
         "reason": "",
         "questions": list(asked),
-        "blueprint": None,
+        "decisions": [],
         "answers": [],
     }
 
@@ -356,4 +356,4 @@ def test_planner_result_with_a_failed_tool_call_ends_the_loop_and_is_pushed(
     assert "GitHub didn't answer." in outcome.reason
     # FR-406-32.
     pushed = run_git("show", f"{HEAD_BRANCH}:{BLUEPRINT}", cwd=pull_request_remote)
-    assert pushed == FINISHED
+    assert pushed == FINISHED.rstrip("\n")

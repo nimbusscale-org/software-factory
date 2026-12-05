@@ -86,7 +86,7 @@ def finished(
         "status": "finished",
         "reason": "",
         "questions": [],
-        "blueprint": {"decisions": list(decisions)},
+        "decisions": list(decisions),
         "answers": list(answers),
     }
 

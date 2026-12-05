@@ -78,8 +78,7 @@ class PlanningEnd:
     """What the comment that FR-406-18 calls for lists, whichever way the loop ends
     (FR-406-22, FR-406-33, FR-406-34)."""
 
-    # The decisions of the planner's last `finished` result, or empty when it handed
-    # back none.
+    # The decisions of the planner's last result.
     decisions: list[BlueprintDecision]
     declined: list[DeclinedFinding]
     not_given: list[NotGivenFinding]
@@ -172,7 +171,7 @@ async def planning_jobs(
     changes reviewed when it hands back the blueprint as finished."""
     context = session.context
     result = await session.answer(planner_message(context.blueprint, context.issue))
-    if result.blueprint is None:
+    if result.status == "questions":
         return session.questions(result, findings)
     async with plan_review_copy(
         clone, context.head_branch, context.role_users.plan_reviewer
@@ -230,7 +229,7 @@ async def reviewed(
         return findings.ready(session)
     answered = await session.answer(plan_findings_message(given))
     findings.declined += answer_check(given, answered)
-    if answered.blueprint is None:
+    if answered.status == "questions":
         return session.questions(answered, findings)
     # Meets FR-406-13.
     changes = await reviewer.planner_changes()
@@ -257,7 +256,7 @@ async def reviewed(
     if later_given:
         answered = await session.answer(plan_findings_message(later_given))
         findings.declined += answer_check(later_given, answered)
-        if answered.blueprint is None:
+        if answered.status == "questions":
             return session.questions(answered, findings)
     # Meets FR-406-17.
     return findings.ready(session)
@@ -275,7 +274,7 @@ def answer_check(
         answered.answers,
         # A result with questions ends the loop (FR-406-6), so it may leave findings
         # unanswered.
-        each_answered=answered.blueprint is not None,
+        each_answered=answered.status == "finished",
     )
 
 
@@ -303,7 +302,7 @@ class PlannerSession:
     context: PlanningContext
     copy: RoleCopy
     outcome: RoleOutcome[PlannerResult] | None = None
-    # The decisions of the planner's last `finished` result.
+    # The decisions of the planner's last result.
     decisions: list[BlueprintDecision] = field(default_factory=list)
     # Whether the planner has handed back a result, including one that aborts its
     # job (FR-406-32).
@@ -324,13 +323,11 @@ class PlannerSession:
             self.outcome = await context.runner.resume(
                 self.outcome, role, message, self.copy.path
             )
-        result = self.outcome.result
-        if result.blueprint is not None:
-            self.decisions = list(result.blueprint.decisions)
-        return result
+        return self.outcome.result
 
     def keep_result(self, result: PlannerResult) -> None:
         self.handed_back = True
+        self.decisions = list(result.decisions)
         # Meets FR-406-27.
         add_planning_entry(self.context.planning_list, PLANNER, result)
 

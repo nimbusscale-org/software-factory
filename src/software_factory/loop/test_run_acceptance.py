@@ -83,7 +83,7 @@ def test_run_takes_the_acceptance_tests_into_its_first_commit(
     )
     # TR-3: the acceptance test files aren't the implementer's work.
     [quality_copy] = seen.copies
-    assert run_git("diff", "HEAD", "--name-only", cwd=quality_copy) == "TILES.md\n"
+    assert run_git("diff", "HEAD", "--name-only", cwd=quality_copy) == "TILES.md"
 
 
 def test_comment_says_none_when_the_implementer_changed_no_acceptance_test(
@@ -162,10 +162,10 @@ def test_implementers_changes_to_acceptance_test_files_are_put_back_and_listed(
     first, *work = run_branch_commits(remote)
     # FR-68: each file is as the run's first commit has it, in every commit after it.
     for commit in work:
-        assert run_git("diff", "--name-only", first, commit, cwd=remote) == "TILES.md\n"
+        assert run_git("diff", "--name-only", first, commit, cwd=remote) == "TILES.md"
     # TR-3: the review diff holds none of the implementer's changes to them.
     [quality_copy] = seen.copies
-    assert run_git("diff", "HEAD", "--name-only", cwd=quality_copy) == "TILES.md\n"
+    assert run_git("diff", "HEAD", "--name-only", cwd=quality_copy) == "TILES.md"
     [opened] = github.pull_requests
     [comment] = github.comments[opened.id]
     # FR-73: from each of the implementer's results, in the order of the files.
@@ -252,7 +252,7 @@ def test_run_that_ends_without_a_pr_puts_back_the_acceptance_test_files(
 
     first, left = run_branch_commits(remote)
     # FR-68: the changes no result holds leave the file as the first commit has it.
-    assert run_git("diff", "--name-only", first, left, cwd=remote) == "TILES.md\n"
+    assert run_git("diff", "--name-only", first, left, cwd=remote) == "TILES.md"
     [comment] = issue_comments(github)
     # FR-103.
     assert "the run put each one back as its first commit has it:" in comment

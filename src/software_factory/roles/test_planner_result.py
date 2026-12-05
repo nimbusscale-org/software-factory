@@ -36,7 +36,7 @@ def questions(*asked: str) -> dict[str, JsonValue]:
         "status": "questions",
         "reason": "",
         "questions": list(asked),
-        "blueprint": None,
+        "decisions": [],
         "answers": [],
     }
 
@@ -48,7 +48,7 @@ def finished(
         "status": "finished",
         "reason": "",
         "questions": [],
-        "blueprint": {"decisions": decisions},
+        "decisions": decisions,
         "answers": answers,
     }
 
@@ -99,8 +99,7 @@ def test_planner_hands_back_the_blueprint_as_finished_with_its_decisions() -> No
     # FR-406-4, FR-406-33: each decision on an open point, with the text it's about
     # and what was unclear.
     assert result.status == "finished"
-    assert result.blueprint is not None
-    [decision] = result.blueprint.decisions
+    [decision] = result.decisions
     assert decision.about == "Cache each tile for a while."
     assert decision.unclear == "How long a tile stays in the cache."
     assert decision.decision.startswith("A day")
@@ -121,10 +120,6 @@ def test_planner_answers_each_finding_it_got() -> None:
     "result",
     [
         pytest.param(questions(), id="questions-with-none"),
-        pytest.param(
-            {**questions(QUESTION), "blueprint": {"decisions": []}}, id="both"
-        ),
-        pytest.param({**finished([], []), "blueprint": None}, id="finished-with-none"),
         pytest.param({**finished([], []), "questions": [QUESTION]}, id="finished-too"),
     ],
 )

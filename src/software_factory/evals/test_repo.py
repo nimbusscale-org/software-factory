@@ -57,7 +57,7 @@ def test_building_the_repo_from_a_git_hook_leaves_the_hooks_repo_alone(
 
     # Bug: run from a git hook, the script's git commands changed the hook's repo,
     # set core.bare there, and made its commits and branch there.
-    assert run_git("rev-parse", "HEAD", cwd=hooks_repo).strip() == before
+    assert run_git("rev-parse", "HEAD", cwd=hooks_repo) == before
     assert run_git("branch", "--list", "total", cwd=hooks_repo) == ""
-    assert run_git("config", "--get", "core.bare", cwd=hooks_repo) == "false\n"
+    assert run_git("config", "--get", "core.bare", cwd=hooks_repo) == "false"
     assert log.split("\n") == ["Add the total", "Add the shop"]

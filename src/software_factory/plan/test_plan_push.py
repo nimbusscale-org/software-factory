@@ -68,7 +68,7 @@ def test_planners_changes_are_pushed_to_the_head_branch(
 
     assert isinstance(plan.outcome, BlueprintReady)
     # FR-406-32: the planner's changes go on top of the head branch as it was.
-    assert head_file(remote, BLUEPRINT) == FINISHED
+    assert head_file(remote, BLUEPRINT) == FINISHED.rstrip("\n")
     run_git("merge-base", "--is-ancestor", before, head_commit(remote), cwd=remote)
 
 
@@ -84,7 +84,7 @@ def test_planners_changes_are_pushed_when_it_has_questions(
 
     assert isinstance(plan.outcome, PlannerQuestions)
     # FR-406-32.
-    assert head_file(remote, BLUEPRINT) == FINISHED
+    assert head_file(remote, BLUEPRINT) == FINISHED.rstrip("\n")
 
 
 def test_push_that_fails_aborts_the_plan(
@@ -111,6 +111,6 @@ def test_push_that_fails_aborts_the_plan(
     assert isinstance(plan.outcome, PlanningAborted)
     assert plan.outcome.reason.strip()
     assert [head_commit(remote)] == others
-    assert head_file(remote, BLUEPRINT) == DRAFT
+    assert head_file(remote, BLUEPRINT) == DRAFT.rstrip("\n")
     # FR-406-25.
     assert "The blueprint isn't ready." in plan.printed()

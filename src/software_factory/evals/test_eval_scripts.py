@@ -127,7 +127,7 @@ def test_eval_run_records_the_factory_code_it_ran(tmp_path: Path) -> None:
     run_script(checkout / "evals" / "run-evals.sh", "core", environment=environment)
 
     docker_run = (tmp_path / "docker-run").read_text().splitlines()
-    commit = run_git("rev-parse", "HEAD", cwd=checkout).strip()
+    commit = run_git("rev-parse", "HEAD", cwd=checkout)
     # TD-45.
     assert f"commit={commit}" in docker_run
     assert "changes=1" in docker_run

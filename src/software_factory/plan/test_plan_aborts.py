@@ -48,7 +48,7 @@ def test_planner_that_stops_ends_the_plan_and_says_why(
     assert STOP_REASON in printed
     # FR-406-32.
     pushed = run_git("show", f"refs/heads/{HEAD_BRANCH}:{BLUEPRINT}", cwd=remote)
-    assert pushed == FINISHED
+    assert pushed == FINISHED.rstrip("\n")
 
 
 def test_abort_after_a_review_keeps_what_the_plan_had(

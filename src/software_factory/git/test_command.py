@@ -18,7 +18,7 @@ def test_git_works_in_cwd_when_git_dir_points_elsewhere(
     run_git("init", "--quiet", str(tmp_path / "repo"), cwd=tmp_path)
     monkeypatch.setenv("GIT_DIR", str(tmp_path / "other" / ".git"))
 
-    git_dir = asyncio.run(git("rev-parse", "--absolute-git-dir", cwd=tmp_path / "repo"))
+    git_dir = run_git("rev-parse", "--absolute-git-dir", cwd=tmp_path / "repo")
 
     # Bug: git run from the pre-commit hook worked in the hook's repo, since git sets
     # GIT_DIR for its hooks.
@@ -29,7 +29,7 @@ def test_git_never_waits_for_a_username(tmp_path: Path) -> None:
     show = "alias.show-prompt=!printenv GIT_TERMINAL_PROMPT"
 
     # Bug: git could wait for a username that no one at the terminal would type.
-    assert asyncio.run(git("-c", show, "show-prompt", cwd=tmp_path)) == "0"
+    assert run_git("-c", show, "show-prompt", cwd=tmp_path) == "0"
 
 
 def test_git_gives_up_on_a_silent_server(tmp_path: Path) -> None:
@@ -108,4 +108,4 @@ def test_git_runs_without_the_workflows_github_token(
     show = 'alias.show-tokens=!echo "[$GH_TOKEN$GITHUB_TOKEN]"'
 
     # AD-7.
-    assert asyncio.run(git("-c", show, "show-tokens", cwd=tmp_path)) == "[]"
+    assert run_git("-c", show, "show-tokens", cwd=tmp_path) == "[]"
