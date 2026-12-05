@@ -58,8 +58,7 @@ class FactChecked:
     """A round's findings after the fact checker's check."""
 
     # In their order, each one the fact checker marked with its label and mark, and
-    # each one it made a dropped candidate as its review reported it, since the
-    # reviewer's later rounds get that one too (TR-54).
+    # each one it made a dropped candidate as its review reported it.
     findings: list[NumberedFinding]
     # The IDs of the ones it made dropped candidates.
     dropped: frozenset[str]

@@ -31,8 +31,7 @@ async def run_fix_validator(
     `review_context.diff` runs from the work the findings are about to the answer.
     """
     user = review_context.role_users.fix_validator
-    # One commit, even when the diff shows the run's earlier work (TD-439-3).
-    diff = replace(review_context.diff, earlier_work_start=None)
+    diff = review_context.diff
     message = fix_validator_message(
         issue,
         findings,

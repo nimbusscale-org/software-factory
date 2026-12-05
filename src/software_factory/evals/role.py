@@ -16,7 +16,6 @@ from software_factory.loop.contract import (
 from software_factory.loop.fact_check import run_fact_checker
 from software_factory.loop.fix_validation import run_fix_validator
 from software_factory.loop.messages import (
-    EarlierOutcomes,
     ReviewedWork,
     TaskIssue,
     implementer_message,
@@ -213,9 +212,8 @@ def role_run(
 
 
 def reviewer_message_for(work: ReviewedWork) -> str:
-    no_earlier = EarlierOutcomes(given_ids=(), declined_ids=(), dropped_ids=())
     # An eval runs no check step on its case's repo.
-    return reviewer_message(work, [], no_earlier, checks_passed=False)
+    return reviewer_message(work, checks_passed=False)
 
 
 def last_entry(agent_list: Path) -> AgentListEntry | None:

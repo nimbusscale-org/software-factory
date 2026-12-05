@@ -1,4 +1,4 @@
-<!-- Restates TD-27, FR-23, FR-25, FR-82, FR-83, FR-84, FR-110, FR-111, FR-112 and FR-113 for the reviewers, which can't read the factory's specs. -->
+<!-- Restates TD-27, FR-23, FR-25, FR-82, FR-84, FR-110, FR-111, FR-112 and FR-113 for the reviewers, which can't read the factory's specs. -->
 
 # Review rubric
 
@@ -290,12 +290,6 @@ problem. The change caused it when the problem is in a line the change adds or c
 change makes an older problem worse or exposes it again. A problem in an unchanged line that the
 change only fails to fix was there before the change.
 
-In a run's round after its first, the change is the run's work from all its rounds, not only the
-diff this round reviews. So a problem in the run's earlier work, from before that diff, counts as
-caused by the change, even when that diff doesn't touch it. Only a problem that was there before
-the run's work was there before the change. What you review is still what
-your prompt says. The run's earlier work only decides whether the change caused a problem.
-
 | Label | The change caused it | It was there before |
 |---|---|---|
 | A fix label | Important finding | Pre-existing finding |
@@ -309,6 +303,4 @@ implementer only in a round with an important finding, and otherwise waits in th
 If a doc note always went to the implementer, it would be no different from a fix.
 A note that turns out to matter moves to a fix label, and the route for notes stays the same.
 
-Among the labels, only D1 and a note about an older problem drop a candidate. Each reviewer's
-prompt also drops a candidate that an earlier round already raised, when that finding was declined
-or wasn't given to the implementer.
+Among the labels, only D1 and a note about an older problem drop a candidate.

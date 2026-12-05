@@ -23,7 +23,7 @@ def test_case_that_sets_no_inputs_starts_the_reviewer_with_none(
 
     [call] = roles.calls
     # TR-47.
-    assert "<earlier_findings>\nNone.\n</earlier_findings>" in call.prompt
+    assert "<earlier_findings>" not in call.prompt
     assert "<acceptance_test_files>" not in call.prompt
 
 

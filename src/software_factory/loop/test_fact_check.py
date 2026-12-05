@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING
 from software_factory.github.review_findings import NumberedFinding, ReviewerFinding
 from software_factory.loop.fact_check import apply_fact_check
 from software_factory.loop.messages import (
-    EarlierOutcomes,
     ReviewedWork,
     TaskIssue,
     findings_message,
@@ -179,17 +178,14 @@ def test_review_command_prints_the_evidence_with_a_marked_finding() -> None:
     ) in review.printed()
 
 
-def test_reviewers_later_rounds_get_no_evidence() -> None:
+def test_reviewers_earlier_findings_have_no_evidence() -> None:
     checked = counted_after(settled("R1-1", "F3", "important"))
 
     message = reviewer_message(
-        ReviewedWork(TaskIssue("Tiles.")),
-        checked,
-        EarlierOutcomes({"R1-1"}, (), ()),
-        checks_passed=True,
+        ReviewedWork(TaskIssue("Tiles.")), checks_passed=True, earlier=checked
     )
 
-    # TR-21: the evidence can quote a source a reviewer has no access to.
+    # FR-121.
     assert "R1-1" in message
     assert EVIDENCE not in message
 

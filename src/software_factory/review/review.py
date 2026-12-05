@@ -17,7 +17,6 @@ from software_factory.loop.fact_check import (
 )
 from software_factory.loop.messages import (
     FINDINGS_INTRO,
-    EarlierOutcomes,
     ReviewedWork,
     TaskIssue,
     block_quote,
@@ -189,7 +188,7 @@ def still_open_message(still_open: Sequence[OpenToCheck]) -> str:
     """Meets FR-117."""
     parts = [STILL_OPEN_INTRO]
     parts.extend(
-        finding_text(o.numbered, mark="")
+        finding_text(o.numbered)
         # Quoted, since the fact checker's text can hold headings of its own.
         + f"\n\n**What the fact checker tried:**\n\n{block_quote(o.check.tried)}"
         + f"\n\n**Why it's open:**\n\n{block_quote(o.check.why_open)}"
@@ -281,11 +280,8 @@ async def review_clone(
     work = ReviewedWork(
         None if closing is None else TaskIssue(closing.body, closing.number)
     )
-    # Meets TR-26: no earlier findings, as in a run's first round, and no check step
-    # passed, since the review command runs none.
-    message = reviewer_message(
-        work, [], EarlierOutcomes((), (), ()), checks_passed=False
-    )
+    # Meets TR-26: no check step passed, since the review command runs none.
+    message = reviewer_message(work, checks_passed=False)
     review_context = ReviewContext(
         services.runner,
         clone.path,

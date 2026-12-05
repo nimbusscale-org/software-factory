@@ -148,7 +148,6 @@ def test_reviewer_gets_the_body_of_the_issue_the_pr_closes(
     # TR-26.
     assert f"<issue>\n{ISSUE_BODY.strip()}\n</issue>" in prompt
     assert "I added the tiles" not in prompt
-    assert "<earlier_findings>\nNone.\n</earlier_findings>" in prompt
 
 
 @pytest.mark.parametrize("closes", [[], [ISSUE_NUMBER, 8]])
