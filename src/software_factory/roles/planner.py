@@ -138,6 +138,10 @@ def status_mismatch(result: PlannerResult) -> str | None:
     return None
 
 
+def planner_prompt() -> str:
+    return read_prompt("planner.md")
+
+
 def planner(
     issue_tool: WorkflowTool, pull_request_tool: WorkflowTool
 ) -> RoleDefinition[PlannerResult]:
@@ -145,7 +149,7 @@ def planner(
         name=PLANNER,
         model=OPUS,
         effort="high",
-        prompt=read_prompt("planner.md"),
+        prompt=planner_prompt(),
         tools=PLANNER_TOOLS,
         allowed_rules=PLANNER_ALLOWED_RULES,
         turn_cap=factory_config().settings.turn_caps.planner,

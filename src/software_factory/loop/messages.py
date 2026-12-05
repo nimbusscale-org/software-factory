@@ -104,11 +104,11 @@ def flagged_text(comment: FlaggedComment) -> str:
     )
 
 
-def fenced(text: str) -> str:
+def fenced(text: str, language: str = "") -> str:
     # Longer than any run of backticks in the text, so nothing in the text can end it.
     longest = max((len(run) for run in BACKTICK_RUN.findall(text)), default=0)
     fence = "`" * max(3, longest + 1)
-    return f"{fence}\n{text}\n{fence}"
+    return f"{fence}{language}\n{text}\n{fence}"
 
 
 @dataclass(frozen=True)
