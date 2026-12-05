@@ -83,7 +83,7 @@ def test_role_run_of_planners_core_case_starts_the_planner_on_its_draft(
             "status": "finished",
             "reason": "",
             "questions": [],
-            "blueprint": {"decisions": []},
+            "decisions": [],
             "answers": [],
         }
         return [result_message(structured_output=result)]
