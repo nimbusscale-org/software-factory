@@ -71,12 +71,14 @@ async def pull_request_repo(case: EvalCase) -> AsyncIterator[PullRequestRepo]:
     try:
         await place_files(case, path)
         branch = await git("rev-parse", "--abbrev-ref", "HEAD", cwd=path)
+        has_main = bool(await git("branch", "--list", MAIN, cwd=path))
         # `HEAD` when the script leaves no branch checked out.
-        if branch in (MAIN, "HEAD"):
+        if branch in (MAIN, "HEAD") or not has_main:
+            left = f"{branch} checked out" if has_main else f"no {MAIN}"
             message = (
-                f"{case.place_files} left {branch} checked out. For the planner or the"
-                f" plan reviewer, it leaves {MAIN} as the PR's base branch, and the"
-                " PR's head branch checked out."
+                f"{case.place_files} left {left}. For the planner or the plan"
+                f" reviewer, it leaves {MAIN} as the PR's base branch, and the PR's"
+                " head branch checked out."
             )
             raise EvalCaseError(message)
         yield PullRequestRepo(path, branch)

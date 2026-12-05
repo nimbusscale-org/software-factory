@@ -717,15 +717,16 @@ both are reasonable (FR-406-14).
 
 ## T-SEC-11. Evals
 
-**TR-38.** When an eval does a role run, the eval shall run the role as a run does, with the role's
-own model, effort, prompt, tools other than those TR-53 rules out, permission rules, turn cap and
-result schema, in the SFE.
+**TR-38.** When an eval does a role run, the eval shall run the role as a run, the review command
+or the plan command does, with the role's own model, effort, prompt, tools other than those TR-53
+rules out, permission rules, turn cap and result schema, in the SFE.
 
 *Why:* a change to any part of a role can change how it does its task, so the eval checks the role
 as a whole.
 
 **TR-47.** When an eval does a role run, the eval shall start the role with the inputs its eval case
-sets, from among the inputs a run gives that role, in the form a run gives them.
+sets, from among the inputs a run, the review command or the plan command gives that role, in the
+form it gives them.
 
 *Why:* what a role decides depends on what it's given when it starts, such as findings to check or
 the names of acceptance test files. An eval can check a decision only when its eval case can set

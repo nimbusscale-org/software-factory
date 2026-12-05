@@ -80,3 +80,26 @@ def test_plan_reviewer_gets_a_file_the_planner_deleted_as_deleted(
     assert call.prompt == first_review_message(issue, BLUEPRINT, diff)
     [copy] = seen.copies
     assert not (copy / SPEC).exists()
+
+
+def test_planning_case_whose_script_leaves_no_main_is_refused(tmp_path: Path) -> None:
+    folder = planning_case(
+        tmp_path,
+        {
+            "name": "plan-reviewer",
+            "runs": 1,
+            "blueprint": BLUEPRINT,
+            "issue_number": ISSUE_NUMBER,
+        },
+    )
+    script = folder / "place-files.sh"
+    with script.open("a", encoding="utf-8") as file:
+        file.write("git branch -q -m main master\n")
+    case = load_case(folder)
+    roles = ScriptedQuery([])
+
+    # Bug: a case whose repo had no `main` counted as a failed role run, not a broken
+    # eval case.
+    with pytest.raises(EvalCaseError, match="no main"):
+        run_case(case, roles, FakeJudges({}), tmp_path)
+    assert roles.calls == []

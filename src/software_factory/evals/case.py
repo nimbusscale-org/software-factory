@@ -90,7 +90,7 @@ class RoleSettings(CaseFileModel):
     pull_requests: list[CasePullRequest] = []
 
 
-# The keys of `role` that set an input a run gives the role, for each role (TR-47).
+# The keys of `role` that set an input the role is given, for each role (TR-47).
 PLANNING_INPUTS = ("blueprint", "issue_number", "issues", "pull_requests")
 ROLE_INPUTS: dict[RoleName, tuple[str, ...]] = {
     "quality-reviewer": ("acceptance_test_files",),
@@ -135,8 +135,9 @@ class RoleRuns:
     reviewer: Reviewer | None
     role_name: RoleName
     runs: int
-    # The body of the run's issue, or None when it has none. Never None for the
-    # implementer or the fix validator.
+    # The body of the run's issue, or of the PR's issue for the planner or the plan
+    # reviewer, or None when it has none. Never None for the implementer or the fix
+    # validator.
     issue_body: str | None
     graders: tuple[RoleGrader, ...]
     # Paths in the eval case's repo.
@@ -343,8 +344,8 @@ def refuse_keys_not_for(folder: Path, settings: RoleSettings) -> None:
     set_keys = settings.model_fields_set
     if given := [k for k in RoleSettings.model_fields if k in set_keys - taken]:
         message = (
-            f"{folder / CASE_FILE} has {given[0]} for the role {settings.name}, and a"
-            " run doesn't give that role that input."
+            f"{folder / CASE_FILE} has {given[0]} for the role {settings.name}, and"
+            " that role isn't given that input."
         )
         raise EvalCaseError(message)
 
