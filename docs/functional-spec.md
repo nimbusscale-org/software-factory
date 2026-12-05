@@ -188,8 +188,8 @@ turn caps.
 
 **FR-162.** When the implementer hands back a result, the factory shall run the check step on the
 result before any review of it and before the run's PR opens: the project checks, each acceptance
-test file on its own, the doc check script against the branch the run's PR merges into, and the
-test check script.
+test file on its own, the doc check script against the branch the run's PR merges into, the test
+check script, and the check of new spec items' IDs (FR-468-1).
 
 *Why:* otherwise work that fails a check costs a whole round of reviews before the implementer
 hears of the failure. After the last round, the step finds anything in the work that doesn't pass,
@@ -206,6 +206,10 @@ as failing on each broken rule the script reports, and on nothing it reports as 
 
 **FR-169.** When the test check script runs in the check step, the factory shall count the check
 step as failing on each test the script flags.
+
+**FR-468-1.** When the check step runs on one of the implementer's results, the factory shall check
+that each spec item the run's work adds has an ID made of its prefix, the run's issue number and a
+count.
 
 **FR-163.** When the check step fails on one of the implementer's results, the factory shall give
 the implementer what failed, with its output and none of a round's findings, as a try outside the

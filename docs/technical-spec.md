@@ -483,6 +483,12 @@ the web through web search and web fetch.
 written where every agent can read it, not in Claude Code's memory. It gets the issue's number,
 since each spec item it adds gets an ID that carries that number.
 
+**TD-468-1.** The check of FR-468-1 is the factory's own code, apart from the doc check script. It
+meets FR-468-1.
+
+*Why:* the doc check script is in the factory standards, which people's own sessions run too, and a
+session can add a spec item with no issue whose number its ID could carry.
+
 **TR-12.** When the implementer finishes the work the issue asks for, its changes in answer to a
 round's findings or to the findings that FR-440-4 gives it, or a try that FR-163 gives it, the
 implementer shall run the project's checks, and the checks the factory standards give for its
