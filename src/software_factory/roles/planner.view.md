@@ -280,12 +280,12 @@ later message is a whole result, and replaces the one before. Every field is req
 - `reason`: when `status` is `"stopped"`, which step you couldn't do and what failed. Empty
   otherwise.
 - `questions`: your questions for the owner. Empty unless `status` is `"questions"`.
-- `blueprint`: the blueprint as finished, or null unless `status` is `"finished"`. Your changes are
-  in your copy, not here. Its field:
-  - `decisions`: one for each open point you settled, and each technical decision you made, each
-    with `about`, the text of the blueprint or the docs that the point is in, quoted, `unclear`,
-    what that text left open, and `decision`, what you decided and why. Each result after a review
-    holds every decision as it stands, not only what changed.
+- `decisions`: one for each open point you settled, and each technical decision you made, each
+  with `about`, the text of the blueprint or the docs that the point is in, quoted, `unclear`, what
+  that text left open, and `decision`, what you decided and why. Your changes are in your copy, not
+  here. Each result holds every decision as it stands, whatever its `status`, not only what changed.
+  So a `"questions"` result holds each decision you made before the questions, such as one you
+  already wrote into the blueprint.
 - `answers`: one for each finding in the last message you got, each with `finding_id`, its ID as
   the message gave it, `taken`, true when you took it, and `reason`. The reason is empty only for a
   finding you took, or a nit you declined. Empty in your first result.
@@ -306,6 +306,7 @@ None.
     "$defs": {
       "BlueprintDecision": {
         "additionalProperties": false,
+        "description": "Holds what FR-406-33 lists for each decision.",
         "properties": {
           "about": {
             "title": "About",
@@ -351,24 +352,6 @@ None.
         ],
         "title": "FindingAnswer",
         "type": "object"
-      },
-      "FinishedBlueprint": {
-        "additionalProperties": false,
-        "description": "Its decisions hold what FR-406-33 lists for each one. The planner's changes are\nin its copy, not here.",
-        "properties": {
-          "decisions": {
-            "items": {
-              "$ref": "#/$defs/BlueprintDecision"
-            },
-            "title": "Decisions",
-            "type": "array"
-          }
-        },
-        "required": [
-          "decisions"
-        ],
-        "title": "FinishedBlueprint",
-        "type": "object"
       }
     },
     "additionalProperties": false,
@@ -393,15 +376,12 @@ None.
         "title": "Questions",
         "type": "array"
       },
-      "blueprint": {
-        "anyOf": [
-          {
-            "$ref": "#/$defs/FinishedBlueprint"
-          },
-          {
-            "type": "null"
-          }
-        ]
+      "decisions": {
+        "items": {
+          "$ref": "#/$defs/BlueprintDecision"
+        },
+        "title": "Decisions",
+        "type": "array"
       },
       "answers": {
         "items": {
@@ -415,7 +395,7 @@ None.
       "status",
       "reason",
       "questions",
-      "blueprint",
+      "decisions",
       "answers"
     ],
     "title": "PlannerResult",

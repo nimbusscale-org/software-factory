@@ -71,8 +71,7 @@ class PlanningEnd:
     """What the comment that FR-406-18 calls for lists, whichever way the loop ends
     (FR-406-22, FR-406-33, FR-406-34)."""
 
-    # The decisions of the planner's last `finished` result, or empty when it handed
-    # back none.
+    # The decisions of the planner's last result.
     decisions: list[BlueprintDecision]
     declined: list[DeclinedFinding]
     not_given: list[NotGivenFinding]
@@ -118,7 +117,7 @@ async def plan_blueprint(context: PlanningContext) -> PlanningOutcome:
             result = await session.answer(
                 planner_message(context.blueprint, context.issue)
             )
-            if result.blueprint is None:
+            if result.status == "questions":
                 return session.questions(result, declined=[], not_given=[])
             async with plan_review_copy(
                 clone, context.head_branch, users.plan_reviewer
@@ -148,7 +147,7 @@ async def reviewed(
         return BlueprintReady(session.decisions, declined=[], not_given=not_given)
     answered = await session.answer(plan_findings_message(given))
     declined = answer_check(given, answered)
-    if answered.blueprint is None:
+    if answered.status == "questions":
         return session.questions(answered, declined=declined, not_given=not_given)
     # Meets FR-406-13.
     changes = await reviewer.planner_changes()
@@ -173,7 +172,7 @@ async def reviewed(
     if later_given:
         answered = await session.answer(plan_findings_message(later_given))
         declined += answer_check(later_given, answered)
-        if answered.blueprint is None:
+        if answered.status == "questions":
             return session.questions(answered, declined=declined, not_given=not_given)
     # Meets FR-406-17.
     return BlueprintReady(session.decisions, declined=declined, not_given=not_given)
@@ -191,7 +190,7 @@ def answer_check(
         answered.answers,
         # A result with questions ends the loop (FR-406-6), so it may leave findings
         # unanswered.
-        each_answered=answered.blueprint is not None,
+        each_answered=answered.status == "finished",
     )
 
 
@@ -202,7 +201,7 @@ class PlannerSession:
     context: PlanningContext
     copy: RoleCopy
     outcome: RoleOutcome[PlannerResult] | None = None
-    # The decisions of the planner's last `finished` result.
+    # The decisions of the planner's last result.
     decisions: list[BlueprintDecision] = field(default_factory=list)
 
     async def answer(self, message: str) -> PlannerResult:
@@ -222,8 +221,7 @@ class PlannerSession:
         result = self.outcome.result
         # Meets FR-406-27.
         add_planning_entry(context.planning_list, PLANNER, result)
-        if result.blueprint is not None:
-            self.decisions = list(result.blueprint.decisions)
+        self.decisions = list(result.decisions)
         return result
 
     def questions(

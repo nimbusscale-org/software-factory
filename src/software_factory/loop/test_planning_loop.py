@@ -88,7 +88,7 @@ def finished(
         "status": "finished",
         "reason": "",
         "questions": [],
-        "blueprint": {"decisions": list(decisions)},
+        "decisions": list(decisions),
         "answers": list(answers),
     }
 
@@ -98,7 +98,7 @@ def questions(*asked: str) -> dict[str, JsonValue]:
         "status": "questions",
         "reason": "",
         "questions": list(asked),
-        "blueprint": None,
+        "decisions": [],
         "answers": [],
     }
 

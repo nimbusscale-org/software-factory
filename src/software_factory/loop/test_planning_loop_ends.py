@@ -87,7 +87,7 @@ def finished(
         "status": "finished",
         "reason": "",
         "questions": [],
-        "blueprint": {"decisions": list(decisions)},
+        "decisions": list(decisions),
         "answers": list(answers),
     }
 
@@ -97,7 +97,7 @@ def questions(*asked: str) -> dict[str, JsonValue]:
         "status": "questions",
         "reason": "",
         "questions": list(asked),
-        "blueprint": None,
+        "decisions": [],
         "answers": [],
     }
 
@@ -267,8 +267,6 @@ def test_planner_questions_after_a_review_end_the_loop(
     assert isinstance(outcome, PlannerQuestions)
     assert outcome.questions == [QUESTION]
     assert len(roles.prompts_of(PLAN_REVIEWER)) == 1
-    # FR-406-33: the decisions of the planner's last finished result.
-    assert [d.model_dump() for d in outcome.decisions] == [HOW_LONG]
 
 
 @pytest.mark.parametrize(

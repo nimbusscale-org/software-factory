@@ -126,7 +126,7 @@ def planner_result(
         "status": status,
         "reason": reason,
         "questions": list(questions),
-        "blueprint": {"decisions": [HOW_LONG]} if status == "finished" else None,
+        "decisions": [HOW_LONG],
         "answers": list(answers),
     }
 
