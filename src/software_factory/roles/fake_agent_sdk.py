@@ -14,6 +14,7 @@ from claude_agent_sdk import ClaudeAgentOptions, Message, ProcessError, Transpor
 
 from software_factory.roles.doc_reviewer import DOC_REVIEWER, doc_reviewer
 from software_factory.roles.fact_checker import FACT_CHECKER, fact_checker_prompt
+from software_factory.roles.fix_validator import FIX_VALIDATOR, fix_validator_prompt
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.quality_reviewer import (
     QUALITY_REVIEWER,
@@ -184,6 +185,7 @@ def role_name(options: ClaudeAgentOptions) -> str:
             ),
         ),
         (FACT_CHECKER, fact_checker_prompt()),
+        (FIX_VALIDATOR, fix_validator_prompt()),
     )
     system_prompt = options.system_prompt
     append = system_prompt.get("append") if isinstance(system_prompt, dict) else None

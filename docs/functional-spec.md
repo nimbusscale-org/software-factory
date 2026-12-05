@@ -34,6 +34,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Finding.** A problem that a reviewer or the plan reviewer reports in a review.
 - **Finding label.** The factory's name for the kind of problem a finding is.
 - **Finding to check.** A finding marked as one to check (FR-82).
+- **Fix validator.** The agent that checks the implementer's answers to a round's important
+  findings.
 - **Implementation phase.** The phase of a run that does the work the issue asks for: the
   implementer's work, the rounds, and opening the PR.
 - **Implementer.** The agent that makes a run's changes and handles the findings.
@@ -490,8 +492,9 @@ reviewer or the plan reviewer it came from.
 away from the machine that holds the run folder.
 
 **FR-121.** The factory shall give the finding labels the fact checker gives, and what the fact
-checker ran or read and what that showed, only in what it gives the implementer, in what the review
-command prints and in the run folder (FR-63), not in any comment it posts.
+checker ran or read and what that showed, only in what it gives the implementer and the fix
+validator, in what the review command prints and in the run folder (FR-63), not in any comment it
+posts.
 
 *Why:* no one looks for them on GitHub. They're used from the run folder, to check how the agents
 behave.

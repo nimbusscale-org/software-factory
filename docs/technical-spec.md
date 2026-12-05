@@ -32,6 +32,8 @@ in the how-to doc for that setting.
 - **SFE.** The container a run, or a use of the review command or the plan command, happens in.
 - **Skill run.** One time an eval starts a Claude Code session on an eval case's prompt, in the
   eval case's repo.
+- **Validation copy.** The copy of the implementer's answered work that the fix validator works
+  in.
 - **Workflow.** The code that carries out runs, the review command and the plan command.
 - **Working copy.** The checkout of the project's repo that a run works in.
 
@@ -382,6 +384,58 @@ environment to run.
 
 **TR-52.** When the project setup fails in the fact checker's check copy, the fact checker's job
 shall abort.
+
+**TD-439-1.** The fix validator is a role of its own, apart from the reviewers and the fact
+checker. This meets TR-439-1.
+
+*Why:* it reads the implementer's reason for each decline, to judge whether the reason holds. The
+author's reasons sway a review, so TR-21 and TR-50 keep them from the reviewers and the fact
+checker.
+
+**TR-439-1.** The fix validator shall have access only to the body of the run's issue, the docs and
+code as they stand after the answer it checks, that answer's changes, the findings it checks, with
+what the fact checker ran or read and what that showed for each one the fact checker marked, the
+implementer's answer to each, its own reason for each from its first check when it checks a second
+time, and the factory standards.
+
+*Why:* a decline's reason can be that the issue doesn't ask for the work, so it reads the issue's
+body. It reads all the docs and code, since a fix that covers only part of its finding often shows
+in code the answer's changes don't touch. It gets no account from the implementer of how it fixed a
+finding, since it judges a fix from the code.
+
+**TD-439-2.** The fix validator works in a validation copy of its own. This meets TR-439-1.
+
+*Why:* the reason TD-23 gives for a review copy of its own holds for the validation copy.
+
+**TD-439-3.** Each validation copy is a git repo with one commit of the factory's own, which holds
+the docs and code as they stood before the answer it checks, with the answer's changes not yet
+committed. This meets TR-439-1.
+
+*Why:* the implementer's commit messages stay out of the validation copy, as TD-28 keeps them out of
+a review copy.
+
+**TR-439-2.** When the fix validator's check starts, its validation copy shall hold the environment
+the project setup builds.
+
+*Why:* the fix validator runs the project's code to check a fix, and the code needs its environment
+to run.
+
+**TR-439-3.** When the project setup fails in the fix validator's validation copy, the fix
+validator's job shall abort.
+
+**TR-439-4.** The fix validator shall start each check in a new session.
+
+*Why:* in a resumed session it would remember how it expected a finding to be fixed, and may reject
+a fix that works but isn't the one it had in mind. Its second check still gets its reasons from the
+first (TR-439-1), but not the thinking behind them.
+
+**TR-439-5.** When the fix validator's result doesn't say, exactly once for each finding it was
+given, whether it accepts the implementer's answer to it, the fix validator's job shall abort.
+
+*Why:* a finding with no verdict would reach the PR with nothing having checked its answer.
+
+**TR-439-6.** When the fix validator's result gives a verdict for a finding it wasn't given, the
+fix validator's job shall abort.
 
 **TD-60.** The fact checker reads the project's issues through the issue tool, which runs in the
 workflow's process. This meets TR-50 and AD-7.

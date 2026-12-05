@@ -1,10 +1,10 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from software_factory.github.review_findings import MARK_NAMES, where, with_article
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
+    from collections.abc import Collection, Mapping, Sequence
 
     from software_factory.github.review_findings import NumberedFinding
 
@@ -33,10 +33,10 @@ def findings_message(
 
 
 def fact_check_text(numbered: NumberedFinding) -> str:
-    """What the fact checker found out about the finding (FR-114), or empty when it
-    didn't settle the finding.
+    """What the fact checker found out about the finding (FR-114, TR-439-1), or empty
+    when it didn't settle the finding.
 
-    Only the implementer gets it, not the reviewer's later rounds. The reason TR-54
+    FR-121 says who gets it, and a reviewer's later rounds don't. The reason TR-54
     gives for leaving out a dropped finding's evidence holds for this one too.
     """
     check = numbered.finding.fact_check
@@ -153,6 +153,53 @@ def fact_checker_message(
         "The findings to check:\n\n"
         f"<findings_to_check>\n{findings_text}\n</findings_to_check>\n"
     )
+
+
+@dataclass(frozen=True)
+class FindingAnswers:
+    """The implementer's answers to the findings the fix validator checks, and the
+    fix validator's own reasons from its first check, by finding ID."""
+
+    # The reason for each finding the implementer declined. It fixed each other one.
+    declined: Mapping[str, str] = field(default_factory=dict)
+    # Empty in a first check.
+    earlier_reasons: Mapping[str, str] = field(default_factory=dict)
+
+
+def fix_validator_message(
+    issue_body: str, findings: Sequence[NumberedFinding], answers: FindingAnswers
+) -> str:
+    """The message that starts the fix validator on the answers to `findings`.
+
+    Of a finding the implementer fixed, it says only that it was fixed, with no
+    account of how (TR-439-1).
+    """
+    findings_text = "\n\n".join(
+        finding_text(n, mark="") + fact_check_text(n) + answer_text(n, answers)
+        for n in findings
+    )
+    return (
+        f"{work_text(ReviewedWork(issue_body))}\n\n"
+        "The findings to validate, each with the implementer's answer:\n\n"
+        f"<findings_to_validate>\n{findings_text}\n</findings_to_validate>\n"
+    )
+
+
+def answer_text(numbered: NumberedFinding, answers: FindingAnswers) -> str:
+    """The part of the fix validator's message that gives the implementer's answer to
+    the finding, and the fix validator's reason from its first check, if it has one."""
+    reason = answers.declined.get(numbered.finding_id)
+    if reason is None:
+        text = "\n\n**The implementer's answer:** Fixed."
+    else:
+        text = (
+            "\n\n**The implementer's answer:** Declined, with this reason:"
+            f"\n\n{block_quote(reason)}"
+        )
+    earlier = answers.earlier_reasons.get(numbered.finding_id)
+    if earlier is not None:
+        text += f"\n\n**Your reason from your first check:**\n\n{block_quote(earlier)}"
+    return text
 
 
 def work_text(work: ReviewedWork) -> str:

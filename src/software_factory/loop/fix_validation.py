@@ -1,13 +1,52 @@
+"""How the workflow runs the fix validator on the implementer's answers to findings,
+and what it does with the fix validator's result."""
+
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
+from software_factory.git.review_copy import review_copy
 from software_factory.github.review_findings import FixVerdict
+from software_factory.loop.contract import TargetFolder, make
+from software_factory.loop.messages import fix_validator_message
+from software_factory.roles.fix_validator import fix_validator
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from software_factory.github.review_findings import NumberedFinding
+    from software_factory.loop.messages import FindingAnswers
+    from software_factory.loop.reviewers import ReviewContext
     from software_factory.roles.fix_validator import FixValidatorResult
+
+
+async def run_fix_validator(
+    review_context: ReviewContext,
+    issue_body: str,
+    findings: Sequence[NumberedFinding],
+    answers: FindingAnswers,
+) -> FixValidatorResult:
+    """Runs the fix validator on the implementer's `answers` to `findings`, in a
+    validation copy of its own, and hands back its result.
+
+    `review_context.diff` runs from the work the findings are about to the answer.
+    """
+    user = review_context.role_users.fix_validator
+    # One commit, even when the diff shows the run's earlier work (TD-439-3).
+    diff = replace(review_context.diff, earlier_work_start=None)
+    async with review_copy(review_context.repo, diff, user) as path:
+        # Meets TR-439-2 and TR-439-3.
+        await make(
+            "setup", TargetFolder(path, "the fix validator's validation copy", user)
+        )
+        definition = replace(
+            fix_validator([n.finding_id for n in findings]),
+            turn_cap=review_context.turn_caps.fix_validator,
+        )
+        # Started, never resumed, so each check is in a new session (TR-439-4).
+        outcome = await review_context.runner.start(
+            definition, fix_validator_message(issue_body, findings, answers), path, user
+        )
+    return outcome.result
 
 
 @dataclass(frozen=True)
