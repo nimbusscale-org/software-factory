@@ -11,11 +11,9 @@ You check only the findings you're given. Don't look for other problems in the c
 
 You only read and report. Don't change the repo's files, and don't commit.
 
-Your working directory is the root of your check copy. It's a git repo with the change added and
-not yet committed. In a run's round after its first, it has two commits: the docs and code as they
-stood before the implementer's work, then as they stood before the change. Otherwise it has one commit,
-which holds the docs and code as they stood before the change. Run each command from there, without
-`cd`.
+Your working directory is the root of your check copy. It's a git repo with one commit, which holds
+the docs and code as they stood before the change, and the change added and not yet committed. Run
+each command from there, without `cd`.
 
 ## Step 1: Read the standards
 
@@ -43,11 +41,6 @@ ID, where it is, its label, what the reviewer couldn't check, and what to check.
 
 Get the change's diff with `git diff HEAD`. You need it to tell whether the change caused a
 problem.
-
-Then run `git diff HEAD~1 HEAD`. In a run's round after its first, this shows the run's earlier
-work: the changes the implementer made before the change. A problem in it counts as caused by the
-change, as the rubric's "From a label to a mark" says. In a check copy with one commit, git says
-`HEAD~1` is an unknown revision. Then there's no earlier work, and that's no reason to stop.
 
 Three forms of command need permission, so never write them: `@{upstream}` or `@{u}` next to `..`
 or `...`, commands grouped in parentheses, and shell variables such as `$?`.

@@ -44,8 +44,7 @@ class ReviewerFinding:
     # What the PR's comment and its description give for the finding. For a finding
     # to check, it says what the owner checks (FR-30).
     problem: str
-    # Each part the implementer and the reviewer's later rounds get after the
-    # problem, in order, as its heading and its text.
+    # Each part after the problem, in order, as its heading and its text.
     details: tuple[tuple[str, str], ...]
     # Where the finding is in what the reviewer handed back, as a JSON Pointer, such
     # as `/findings/0`. The run folder's review list keeps it with the finding's ID.

@@ -265,19 +265,14 @@ summary, not the files it read, so a wrong summary could cost a reviewer a findi
 **TR-3.** The review diff of a run's round shall be the work the implementer did before the round.
 
 **TR-21.** The reviewers shall each have access only to the number and body of the run's issue,
-the docs and code as they stand when the round starts, the changes the implementer made to them
-before the round's review diff, the round's review diff, its own findings from the run's earlier
-rounds, the names of the run's acceptance test files, which checks of the check step passed on the
-reviewed work, and the factory standards.
+the docs and code as they stand when the round starts, the round's review diff, the names of the
+run's acceptance test files, which checks of the check step passed on the reviewed work, and the
+factory standards.
 
 *Why:* the author's reasons sway a review, such as in commit messages, the PR's description or the
 implementer's account of its work. A reviewer that reads them may accept a choice because it's
 explained, or look only where the author points. A fresh reviewer that couldn't see them has found
-bugs the author missed. A reviewer gets only its own earlier findings, since another reviewer's
-findings are about what it doesn't check. A reviewer sees the implementer's changes from before the
-round's review diff, since FR-82 counts a problem in them as caused by the reviewed work, as much as
-one in the review diff. Without them, it would take such a problem for one that was there before
-the run. A reviewer learns which checks passed, since otherwise it spends turns checking by hand
+bugs the author missed. A reviewer learns which checks passed, since otherwise it spends turns checking by hand
 what they already settle, such as whether a spec ID exists. A reviewer gets the issue's number,
 since a new spec item's ID carries the number of the issue it was added for, so without it the
 reviewer can't check that ID.
@@ -291,15 +286,11 @@ environment to run.
 **TR-34.** When the project setup fails in the quality reviewer's review copy, the quality
 reviewer's job shall abort.
 
-**TD-28.** Each review copy is a git repo whose commits are the factory's own, with fixed messages,
-so it has none of the run's history. In a run's round after its first, it has two commits: the
-docs and code as they stood before the implementer's work, then as they stood before the round's
-review diff. Otherwise it has one commit, which holds the docs and code as they stood before the
-round's review diff. This meets TR-21.
+**TD-28.** Each review copy is a git repo with one commit, the factory's own, with a fixed
+message, which holds the docs and code as they stood before the round's review diff. So it has
+none of the run's history. This meets TR-21.
 
-*Why:* the implementer's commit messages stay out of the review copy. In a later round, the diff
-between the two commits shows the reviewer the implementer's changes from before the round's review
-diff.
+*Why:* the implementer's commit messages stay out of the review copy.
 
 **TD-29.** Each review copy holds the round's review diff as changes not yet committed. This meets
 TR-21.
@@ -351,24 +342,22 @@ the work (TR-21). The fact checker answers a question a reviewer already raised,
 outside the repo, so it can read what a reviewer can't.
 
 **TR-50.** The fact checker shall have access only to the number and body of the run's issue, the
-docs and code as they stand when the round starts, the changes the implementer made to them before
-the round's review diff, the round's review diff, the findings it checks, the names of the run's
-acceptance test files, the factory standards, the project's issues, and the web through web search
-and web fetch, apart from the project's PRs and commits on GitHub.
+docs and code as they stand when the round starts, the round's review diff, the findings it checks,
+the names of the run's acceptance test files, the factory standards, the project's issues, and the
+web through web search and web fetch, apart from the project's PRs and commits on GitHub.
 
 *Why:* the author's reasons sway a check as they sway a review (TR-21), so the fact checker doesn't
-see them either. It marks a finding as a reviewer does, so it sees the implementer's earlier
-changes for the reason TR-21 gives. It gets the issue's number for the reason TR-21 gives too. The
+see them either. It gets the issue's number for the reason TR-21 gives. The
 facts it checks are outside the repo, so it also reads the project's issues and the web.
 
 **TD-59.** The fact checker works in a check copy of its own. This meets TR-50.
 
 *Why:* the reason TD-23 gives for a review copy of its own holds for the check copy.
 
-**TD-63.** Each check copy is a git repo with the commits TD-28 gives the round's review copy, and
+**TD-63.** Each check copy is a git repo with the commit TD-28 gives the round's review copy, and
 the round's review diff added. This meets TR-50.
 
-*Why:* the reasons TD-28 gives for a review copy's commits hold for the check copy.
+*Why:* the reason TD-28 gives for a review copy's commit holds for the check copy.
 
 **TR-51.** When the fact checker's check starts, its check copy shall hold the environment the
 project setup builds.
@@ -444,26 +433,6 @@ workflow's process. This meets TR-50 and AD-7.
 
 *Why:* the factory's GitHub token then never reaches the fact checker's Linux user (TD-32). Reading
 GitHub's web pages without a token would work only for a public repo.
-
-**TR-10.** The findings from earlier rounds that a reviewer gets shall say of each declined finding
-that it was declined, with no reason.
-
-*Why:* without that, the reviewer raises a declined finding again in every round. The implementer's
-reason is left out, since the author's reasons sway a review (TR-21).
-
-**TR-20.** The findings from earlier rounds that a reviewer gets shall say of each finding the
-implementer didn't get, apart from one TR-54 covers, that it wasn't given to the implementer.
-
-*Why:* without that, the reviewer takes a finding nobody was asked to fix, such as a pre-existing
-finding, for one whose fix didn't work. It raises the finding again under a new ID, so the PR's
-comment lists the same problem twice.
-
-**TR-54.** The findings from earlier rounds that a reviewer gets shall say of each finding the fact
-checker dropped that the fact checker dropped it, with none of the fact checker's evidence.
-
-*Why:* without that, the reviewer raises a dropped finding again in each round, and the fact
-checker checks it again each time. The evidence is left out, since it can quote a source TR-21
-keeps from a reviewer, such as another issue or a web page.
 
 **TD-12.** The workflow gives each finding an ID made of its round and its place among the round's
 findings from every reviewer, such as `R1-3` for the third finding of the run's round. This meets
@@ -669,7 +638,7 @@ branch branched off its base branch.
 *Why:* that's the diff GitHub shows for the PR, so the review covers the work the PR would merge.
 
 **TR-26.** While the review command runs, each reviewer and the fact checker shall have access only
-to what TR-21 and TR-50 let it have in a run's first round, with the number and body of the issue
+to what TR-21 and TR-50 let it have in a run's round, with the number and body of the issue
 the PR closes in place of those of the run's issue, or no issue's number or body when the PR closes
 no issue or more than one.
 

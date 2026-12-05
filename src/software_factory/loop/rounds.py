@@ -13,7 +13,6 @@ from software_factory.loop.fact_check import (
 )
 from software_factory.loop.fix_checks import AnsweredRound, validate_fixes
 from software_factory.loop.messages import (
-    EarlierOutcomes,
     ReviewedWork,
     findings_message,
     implementer_message,
@@ -161,14 +160,9 @@ async def review(
     """Runs the round's review, with every reviewer, then the fact checker when a
     finding needs it, and keeps the round's findings with the fact checker's marks.
     Hands back the ones FR-113 counts as findings."""
-    outcomes = EarlierOutcomes(kept.given, set(kept.declined), kept.dropped)
-    work = reviewed_work(context)
-
-    def message(reviewer: str) -> str:
-        # Meets TR-21: only the reviewer's own findings from earlier rounds. The check
-        # step passed on the work before the round started (FR-162, FR-164).
-        own = [n for n in kept.findings if n.finding.reviewer == reviewer]
-        return reviewer_message(work, own, outcomes, checks_passed=True)
+    # Meets TR-21. The check step passed on the work before the round started (FR-162,
+    # FR-164).
+    message = reviewer_message(reviewed_work(context), checks_passed=True)
 
     async with reading_repo(context.working_copy) as repo:
         review_context = ReviewContext(
@@ -182,7 +176,7 @@ async def review(
         findings = await run_reviewers(
             review_context,
             REVIEWERS,
-            message,
+            lambda _: message,
             lambda reviews: keep_reviews(context.review_list, round_number, reviews),
         )
         checked = await check_facts(context, round_number, review_context, findings)

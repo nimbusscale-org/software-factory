@@ -63,10 +63,10 @@ def task_issue(context: RunContext) -> TaskIssue:
 
 @dataclass
 class Kept:
-    """What a run keeps from its rounds, for the reviews after them and for its PR."""
+    """What a run keeps from its round and the implementer's answers to it."""
 
-    # As `FactChecked.findings` holds them, for every round, with the fix validator's
-    # last verdict on each one it checked, and the mark FR-440-6 gives.
+    # As `FactChecked.findings` holds them, with the fix validator's last verdict on
+    # each one it checked, and the mark FR-440-6 gives.
     findings: list[NumberedFinding] = field(default_factory=list)
     # Each finding whose last answer from the implementer is a decline, by its ID
     # (TD-5).

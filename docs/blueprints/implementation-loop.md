@@ -61,7 +61,7 @@ flowchart TD
       without committing them.
    3. **Review.** The workflow starts the quality reviewer in a new session, in the review copy.
       It gives the reviewer the issue's body, the review diff, and the findings from
-      earlier rounds, with each declined finding marked as declined and no reason (TR-21, TR-10).
+      earlier rounds, with each declined finding marked as declined and no reason (TR-21).
       It names the changes not yet committed as the review target in the reviewer's prompt,
       which "The quality reviewer's prompt" below describes. The reviewer reviews them, then
       hands back the findings and the dropped candidates in its result schema. When the review is done, the workflow
@@ -203,7 +203,7 @@ checks each candidate against the code, then labels it. It changes the skill in 
   copy (TD-28, TD-29). Run by hand, the same prompt can review another target, such as a branch against
   `main`.
 - **It doesn't read GitHub** (AD-7). The workflow gives it the issue's body and the earlier
-  findings, with each declined finding marked (TR-21, TR-10), in place of the skill's script that
+  findings, with each declined finding marked (TR-21), in place of the skill's script that
   reads them from the PR. So the rubric has no label for work handed to another issue, since the
   reviewer can't read that issue.
 - **Its rubric works for any project.** The labels that hang on one project, such as the threat

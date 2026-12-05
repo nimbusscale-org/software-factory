@@ -96,7 +96,6 @@ def test_run_with_an_important_finding(remote: Path, tmp_path: Path) -> None:
     assert "R1-3" not in implementer_prompts[1]
     # TR-21.
     assert ISSUE_BODY.strip() in reviewer_prompt
-    assert "<earlier_findings>\nNone.\n</earlier_findings>" in reviewer_prompt
     # FR-33.
     assert "factory version `0123456789ab`" in opened.body
     # FR-16.

@@ -247,9 +247,9 @@ writes its docs without the pointer. Nothing adds the pointer back once that sub
 is accepted because the reviewer can check only what's false when the work lands. When a sub-issue
 needs another sub-issue's doc change, a blocked-by link on the sub-issue avoids the gap.
 
-**FR-82.** Where neither FR-71 nor FR-83 applies, the reviewers shall each mark each problem they
-find, or make it a dropped candidate, as this table shows, from the kind of problem its finding label names and whether the reviewed work
-caused it.
+**FR-82.** Where FR-71 doesn't apply, the reviewers shall each mark each problem they find, or
+make it a dropped candidate, as this table shows, from the kind of problem its finding label names
+and whether the reviewed work caused it.
 
 | The finding label names | The work added the problem, made it worse or exposed it again | The problem was there before, and the work left it as it was |
 |---|---|---|
@@ -264,10 +264,6 @@ that was there before the work, the reviewers shall each mark it as a finding to
 *Why:* the implementer can't change an acceptance test, so only the owner can fix one. A minor
 problem that was there before the work is still dropped, since it isn't worth stopping the issue
 for.
-
-**FR-83.** When a reviewer finds a problem that one of its findings from an earlier round of the
-run already reported, and that finding was declined or wasn't given to the implementer, the
-reviewer shall make it a dropped candidate, not a finding.
 
 **FR-84.** The reviewers shall each hand back each of their dropped candidates, with the reason it
 was dropped.

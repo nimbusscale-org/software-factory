@@ -437,8 +437,8 @@ no settings of its own, so the parts about them go:
 > **FR-124.** When the factory refuses a run, the factory shall post a comment on the issue that
 > gives the reason FR-122 calls for.
 
-In F-SEC-3, delete FR-83, and the items on the number of rounds, on starting the next round and on
-the run's last round. Add, in place of the item on the number of rounds:
+In F-SEC-3, delete the items on dropping a problem that an earlier round's finding raised, on the
+number of rounds, on starting the next round and on the run's last round. Add, in place of the item on the number of rounds:
 
 > **FR-P5-1.** The factory shall give each run one round.
 >
@@ -468,8 +468,8 @@ changes only code still has docs for it to check." FR-113's Scenario becomes:
 > *Scenario:* Given a run where the only finding is a finding to check, when the fact checker marks
 > it important, then the implementer gets it, and the fix validator checks its answer.
 
-In T-SEC-4, delete TR-10, TR-20 and TR-54, and the items on a later round's review diff, on an
-answer that changes no file, and on a reviewer's new session in each round. Change TR-3, TR-21,
+In T-SEC-4, delete the items on the marks of a reviewer's earlier findings, on a later round's
+review diff, on an answer that changes no file, and on a reviewer's new session in each round. Change TR-3, TR-21,
 TR-50 and TD-28 in place:
 
 > **TR-3.** The review diff of a run's round shall be the work the implementer did before the
