@@ -20,7 +20,9 @@ Ask these questions in order, and stop at the first yes.
 2. **Is it about something other than what the app does and how it's built?** For example, how
    to do one task, a record of something tried and measured, or who the project is for. It
    doesn't go in a spec or a blueprint. Its home is somewhere else, such as a skill, a research
-   doc or a README.
+   doc or a README. An agent the app ships or starts to do its work isn't one of these, even when
+   its instructions are a skill. Its instructions, such as a skill, an agent definition or a
+   prompt, are code, and what the agent does is what the app does. Go on to the next questions.
 3. **Is it a plan for how to build something,** such as the order to build the parts in? It's a
    blueprint.
 4. **Is it a quirk of an outside service,** such as an API that returns an empty list where you'd

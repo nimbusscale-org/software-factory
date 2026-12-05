@@ -351,8 +351,10 @@ tasks read different parts of it.
   one test, so an entry the requirements already cover adds nothing. An entry that tests something
   no requirement states is a missing requirement, so write the requirement. A rule for how all
   tests are written, such as "a fix comes with a test that fails without it", is a code standard.
-- **Keeps out** process, statuses and merge rules. Those are in the workflow's code and its role
-  prompts.
+- **Keeps out** the process the project's own work goes through, such as its statuses and merge
+  rules. Those are in the factory's workflow code and its role prompts. When running such a
+  process is what the app does, such as an app that merges the PRs it opens, the process is the
+  app's behavior, and the specs hold it like any other.
 - **Keeps out commands and pointers,** such as the command that says work is done, or "settings
   are in `settings.json`". A choice behind a pointer can still be a decision, such as keeping
   settings in a config file versioned with the code. Commands and pointers have their home
