@@ -22,6 +22,8 @@ in the how-to doc for that setting.
   comments.
 - **Judge.** One model call that decides whether a grader holds.
 - **PR tool.** The tool the workflow gives a role to read the project's PRs, with their comments.
+- **Prompt file.** A file of the factory's own that holds a prompt the workflow gives a model, or a
+  part of one.
 - **Result schema.** The shape of a role's result.
 - **Review copy.** The copy of the reviewed work that a reviewer works in.
 - **Review diff.** The part of the reviewed work that the reviewers review (TR-3, TR-25, TR-406-3).
@@ -239,11 +241,18 @@ role no less effective or the owner accepts the loss.
 for more runs. The factory puts results ahead of cost (AD-8), so a cheaper choice is taken only once
 its effect on results is known and acceptable.
 
-**TD-26.** Every role gets all of the factory standards. This meets TR-21, TR-22 and TR-50.
+**TD-26.** Every role gets all of the factory standards. This meets TR-21, TR-22, TR-50 and
+TR-439-1.
 
 *Why:* reading the standards and comparing its work against them helps a role's consistency and
 quality, and nothing so far shows that having all of them hurts. Each role's prompt says which ones
 to read for its task, but the task may need more.
+
+**TR-464-1.** The factory shall leave the comment at the top of a prompt file out of the prompt it
+gives a model.
+
+*Why:* the comment lists the spec items the prompt restates, for whoever changes one of them. It
+isn't an instruction for the model.
 
 **TD-35.** The implementer can start explore agents, which search the working copy and hand back
 what they found. This meets TR-36.
@@ -255,11 +264,11 @@ summary, not the files it read, so a wrong summary could cost a reviewer a findi
 
 **TR-3.** The review diff of a run's round shall be the work the implementer did before the round.
 
-**TR-21.** The reviewers shall each have access only to the body of the run's issue, the docs and
-code as they stand when the round starts, the changes the implementer made to them before the
-round's review diff, the round's review diff, its own findings from the run's earlier rounds, the
-names of the run's acceptance test files, which checks of the check step passed on the reviewed
-work, and the factory standards.
+**TR-21.** The reviewers shall each have access only to the number and body of the run's issue,
+the docs and code as they stand when the round starts, the changes the implementer made to them
+before the round's review diff, the round's review diff, its own findings from the run's earlier
+rounds, the names of the run's acceptance test files, which checks of the check step passed on the
+reviewed work, and the factory standards.
 
 *Why:* the author's reasons sway a review, such as in commit messages, the PR's description or the
 implementer's account of its work. A reviewer that reads them may accept a choice because it's
@@ -269,7 +278,9 @@ findings are about what it doesn't check. A reviewer sees the implementer's chan
 round's review diff, since FR-82 counts a problem in them as caused by the reviewed work, as much as
 one in the review diff. Without them, it would take such a problem for one that was there before
 the run. A reviewer learns which checks passed, since otherwise it spends turns checking by hand
-what they already settle, such as whether a spec ID exists.
+what they already settle, such as whether a spec ID exists. A reviewer gets the issue's number,
+since a new spec item's ID carries the number of the issue it was added for, so without it the
+reviewer can't check that ID.
 
 **TR-23.** When the quality reviewer's review starts, its review copy shall hold the environment the
 project setup builds.
@@ -339,16 +350,16 @@ FR-110.
 the work (TR-21). The fact checker answers a question a reviewer already raised, from sources
 outside the repo, so it can read what a reviewer can't.
 
-**TR-50.** The fact checker shall have access only to the body of the run's issue, the docs and
-code as they stand when the round starts, the changes the implementer made to them before the
-round's review diff, the round's review diff, the findings it checks, the names of the run's
+**TR-50.** The fact checker shall have access only to the number and body of the run's issue, the
+docs and code as they stand when the round starts, the changes the implementer made to them before
+the round's review diff, the round's review diff, the findings it checks, the names of the run's
 acceptance test files, the factory standards, the project's issues, and the web through web search
 and web fetch, apart from the project's PRs and commits on GitHub.
 
 *Why:* the author's reasons sway a check as they sway a review (TR-21), so the fact checker doesn't
 see them either. It marks a finding as a reviewer does, so it sees the implementer's earlier
-changes for the reason TR-21 gives. The facts it checks are outside the repo, so it also reads the
-project's issues and the web.
+changes for the reason TR-21 gives. It gets the issue's number for the reason TR-21 gives too. The
+facts it checks are outside the repo, so it also reads the project's issues and the web.
 
 **TD-59.** The fact checker works in a check copy of its own. This meets TR-50.
 
@@ -375,16 +386,24 @@ checker. This meets FR-440-1.
 author's reasons sway a review, so TR-21 and TR-50 keep them from the reviewers and the fact
 checker.
 
-**TR-439-1.** The fix validator shall have access only to the body of the run's issue, the docs and
-code as they stand after the answer it checks, that answer's changes, the findings it checks, with
-what the fact checker ran or read and what that showed for each one the fact checker marked, the
-implementer's answer to each, its own reason for each from its first check when it checks a second
-time, and the factory standards.
+**TR-439-1.** The fix validator shall have access only to the number and body of the run's issue,
+the docs and code as they stand after the answer it checks, that answer's changes, the findings it
+checks, with what the fact checker ran or read and what that showed for each one the fact checker
+marked, the implementer's answer to each, its own reason for each from its first check when it
+checks a second time, and the factory standards.
 
 *Why:* a decline's reason can be that the issue doesn't ask for the work, so it reads the issue's
-body. It reads all the docs and code, since a fix that covers only part of its finding often shows
-in code the answer's changes don't touch. It gets no account from the implementer of how it fixed a
-finding, since it judges a fix from the code.
+body. It gets the issue's number for the reason TR-21 gives. It reads all the docs and code, since a
+fix that covers only part of its finding often shows in code the answer's changes don't touch. It
+gets no account from the implementer of how it fixed a finding, since it judges a fix from the
+code.
+
+**TR-467-1.** When the implementer's answer that the fix validator checks changes no file, the fix
+validator's message shall say that the answer changed no file.
+
+*Why:* an answer that changes no file, such as one that only declines findings, has an empty diff.
+Without the message saying so, the fix validator takes the empty diff for one it couldn't get, and
+stops (TR-31).
 
 **TD-439-2.** The fix validator works in a validation copy of its own. This meets TR-439-1.
 
@@ -455,13 +474,14 @@ finding wherever it appears: in the implementer's message, the fix validator's a
 doesn't say which reviewer a finding came from, since the implementer has no need to know. It has
 no letter before the number, so it can't be taken for a finding label.
 
-**TR-22.** The implementer shall have access only to the body of the run's issue, the working copy,
-the factory standards, the findings the workflow gives it, with the fix validator's reason for each
-one FR-440-4 gives it, what failed in the check step with its output (FR-163), and the web through
-web search and web fetch.
+**TR-22.** The implementer shall have access only to the number and body of the run's issue, the
+working copy, the factory standards, the findings the workflow gives it, with the fix validator's
+reason for each one FR-440-4 gives it, what failed in the check step with its output (FR-163), and
+the web through web search and web fetch.
 
 *Why:* an agent in a run is short-lived and may work on any machine, so anything it needs has to be
-written where every agent can read it, not in Claude Code's memory.
+written where every agent can read it, not in Claude Code's memory. It gets the issue's number,
+since each spec item it adds gets an ID that carries that number.
 
 **TR-12.** When the implementer finishes the work the issue asks for, its changes in answer to a
 round's findings or to the findings that FR-440-4 gives it, or a try that FR-163 gives it, the
@@ -591,7 +611,7 @@ version ends in `-local`. This meets FR-92.
 code it ran. FR-45 keeps those changes.
 
 **TD-32.** Each role runs as a Linux user of its own in the SFE, and the workflow as another. This
-meets AD-7, TR-21, TR-22 and TR-50.
+meets AD-7, TR-21, TR-22, TR-50 and TR-439-1.
 
 *Why:* a role's shell can run any command its tool permissions allow. The operating system's file
 and process permissions are what stop it reading or changing what isn't its own, such as the
@@ -643,36 +663,36 @@ branch branched off its base branch.
 *Why:* that's the diff GitHub shows for the PR, so the review covers the work the PR would merge.
 
 **TR-26.** While the review command runs, each reviewer and the fact checker shall have access only
-to what TR-21 and TR-50 let it have in a run's first round, with the body of the issue the PR
-closes in place of the body of the run's issue, or no issue's body when the PR closes no issue or
-more than one.
+to what TR-21 and TR-50 let it have in a run's first round, with the number and body of the issue
+the PR closes in place of those of the run's issue, or no issue's number or body when the PR closes
+no issue or more than one.
 
 ## T-SEC-14. The plan command
 
-**TR-406-1.** The planner shall have access only to the body of the issue the PR closes or is part
-of, a copy of the PR's head branch with its git history, the findings the workflow gives it
-(FR-406-11), the factory standards, the project's issues and PRs on GitHub with their comments,
-without changing them, and the web through web search and web fetch.
+**TR-406-1.** The planner shall have access only to the number and body of the issue the PR closes
+or is part of, a copy of the PR's head branch with its git history, the findings the workflow
+gives it (FR-406-11), the factory standards, the project's issues and PRs on GitHub with their
+comments, without changing them, and the web through web search and web fetch.
 
 *Why:* the planner decides how the blueprint fits the whole project, so it reads the owner's
 decisions in the project's issues (FR-406-5), what was tried, such as a PR or a commit that tried
 an approach, and what's coming, such as an open issue that builds on this one.
 
-**TR-406-2.** The plan reviewer shall have access only to the body of the issue the PR closes or is
-part of, a copy of the PR's head branch with the planner's changes and its git history, the PR's
-changes since its head branch branched off its base branch, the planner's answers to its findings,
-the factory standards, the project's issues and PRs on GitHub with their comments, without changing
-them, and the web through web search and web fetch.
+**TR-406-2.** The plan reviewer shall have access only to the number and body of the issue the PR
+closes or is part of, a copy of the PR's head branch with the planner's changes and its git
+history, the PR's changes since its head branch branched off its base branch, the planner's answers
+to its findings, the factory standards, the project's issues and PRs on GitHub with their comments,
+without changing them, and the web through web search and web fetch.
 
 *Why:* the plan reviewer decides which choices go to the owner, so it reads the owner's decisions in
 the project's issues (FR-406-5), and what was tried, such as a PR or a commit that tried an
 approach. It reads the web to suggest other approaches, such as a library function that already
 does what the blueprint would have built.
 
-**TR-406-3.** While the plan command runs, the doc reviewer shall have access only to the body of
-the issue the PR closes or is part of, the docs and code on the PR's head branch with the planner's
-changes, the PR's changes since its head branch branched off its base branch as its review diff,
-its own findings from its first review, and the factory standards.
+**TR-406-3.** While the plan command runs, the doc reviewer shall have access only to the number
+and body of the issue the PR closes or is part of, the docs and code on the PR's head branch with
+the planner's changes, the PR's changes since its head branch branched off its base branch as its
+review diff, its own findings from its first review, and the factory standards.
 
 *Why:* the planner's answers hold its reasons, which sway a review as the implementer's do (TR-21).
 
@@ -701,7 +721,7 @@ finding questions.
 
 **TD-406-5.** The issue the PR closes or is part of is the one that the first line of the PR's
 description names after `Closes` or `Part of`. With no such line, the planner, the plan reviewer
-and the doc reviewer get no issue's body. This meets TR-406-1, TR-406-2 and TR-406-3.
+and the doc reviewer get no issue's number or body. This meets TR-406-1, TR-406-2 and TR-406-3.
 
 *Why:* the GitHub standards have a PR's description name its issue on its first line, with
 `Closes` or `Part of`, and a draft blueprint's PR often does only part of its issue's work.

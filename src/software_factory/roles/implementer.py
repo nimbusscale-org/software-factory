@@ -11,7 +11,6 @@ from software_factory.roles.definition import (
     read_prompt,
 )
 from software_factory.roles.explore import EXPLORE, EXPLORE_AGENT
-from software_factory.roles.quality_reviewer import without_top_comment
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -149,7 +148,7 @@ IMPLEMENTER = RoleDefinition(
     name="implementer",
     model=OPUS,
     effort="high",
-    prompt=without_top_comment(read_prompt("implementer.md")),
+    prompt=read_prompt("implementer.md"),
     # Agent starts explore agents, which find where the change goes and what code it
     # touches (TD-35).
     tools=(*IMPLEMENTER_TOOLS, "Agent"),

@@ -20,7 +20,7 @@ from software_factory.github.review_findings import (
 from software_factory.loop.conftest import SeenReviewCopies
 from software_factory.loop.contract import ContractError
 from software_factory.loop.fix_validation import run_fix_validator
-from software_factory.loop.messages import FindingAnswers
+from software_factory.loop.messages import FindingAnswers, TaskIssue
 from software_factory.loop.reviewers import ReviewContext
 from software_factory.roles.definition import OPUS
 from software_factory.roles.fake_agent_sdk import (
@@ -131,7 +131,7 @@ def validate(
     return asyncio.run(
         run_fix_validator(
             review_context,
-            ISSUE_BODY,
+            TaskIssue(ISSUE_BODY),
             findings,
             answers or FindingAnswers(),
         )

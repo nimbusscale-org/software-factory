@@ -89,7 +89,7 @@ def test_run_with_an_important_finding(remote: Path, tmp_path: Path) -> None:
     implementer_prompts = roles.prompts_of(IMPLEMENTER.name)
     [reviewer_prompt] = roles.prompts_of(QUALITY_REVIEWER)
     # TR-22.
-    assert implementer_prompts[0] == ISSUE_BODY
+    assert ISSUE_BODY in implementer_prompts[0]
     # FR-23.
     assert "R1-1" in implementer_prompts[1]
     assert "R1-2" in implementer_prompts[1]
