@@ -151,7 +151,7 @@ def test_commit_with_no_changes_hands_back_none(remote: Path, tmp_path: Path) ->
         async with started(remote, tmp_path / "work") as copy:
             return await commit(copy, "Nothing")
 
-    # TR-5.
+    # TR-35: a commit with nothing to commit hands back None.
     assert asyncio.run(run()) is None
 
 

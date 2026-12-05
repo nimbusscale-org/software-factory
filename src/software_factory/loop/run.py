@@ -36,10 +36,8 @@ from software_factory.loop.contract import ContractError, check_contract
 from software_factory.loop.rounds import NothingToReviewError, work_and_rounds
 from software_factory.loop.run_context import RunContext
 from software_factory.loop.settings import (
-    CommandSettingsError,
     SettingsError,
-    check_command_settings,
-    run_settings,
+    project_settings,
     settings_file_at,
 )
 from software_factory.loop.work_on_github import with_work_on_github
@@ -104,8 +102,6 @@ class RunEndedError(Exception):
 class RunRequest:
     repo: Repo
     issue_number: int
-    # The number of rounds the command sets, or None when it sets none.
-    rounds: int | None
     started_at: datetime
 
 
@@ -137,11 +133,6 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
     without a PR, OpenedPullRequestError when it ends after opening one, and
     WorkingCopyLeftError when its working copy isn't removed after any of these.
     """
-    try:
-        check_command_settings(request.rounds)
-    except CommandSettingsError as error:
-        # The issue stays as it is (FR-123).
-        raise RunRefusedError(str(error)) from error
     try:
         issue = await read_issue(services.graphql, request.repo, request.issue_number)
     except GitHubError as error:
@@ -240,7 +231,7 @@ async def admission(
     Raises RunRefusedError when one refuses the run.
     """
     try:
-        settings = run_settings(await read_settings_file(copy), request.rounds)
+        settings = project_settings(await read_settings_file(copy))
         acceptance = await acceptance_tests(copy, request.issue_number)
         await check_contract(copy)
         await check_default_branch_docs(copy, services.factory_plugin)

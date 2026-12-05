@@ -36,7 +36,7 @@ flowchart TD
 ```
 
 1. **Start.** The owner calls the command with a project's repo and an issue number (FR-1). The
-   workflow reads the project's settings after setup, from the run branch (FR-32, FR-6), as
+   workflow reads the project's settings after setup, from the run branch (FR-6), as
    "Settings" below says.
 2. **Read the issue.** The workflow reads the issue's body from GitHub, and moves the issue to In
    development, as "The board" below says.
@@ -51,16 +51,16 @@ flowchart TD
 5. **Commit.** The workflow checks the result against the implementer's result schema (TR-1). It
    commits, with the message from the result (TD-7, TD-9, TD-8).
 6. **The rounds.** The first round starts when the work is committed (FR-8). Each round has
-   these steps, and the next round starts when one ends and rounds are left (FR-10):
+   these steps, and the next round starts when one ends and rounds are left:
    1. **Review diff.** The workflow builds the round's review diff. In the first round, it's
       everything from where the run branch started to the latest commit (TR-3). In a later round,
-      it's from the commit the previous round reviewed to the latest commit (TR-4).
+      it's from the commit the previous round reviewed to the latest commit.
    2. **Review copy.** The workflow builds the round's review copy (TD-28, TD-29) in a new folder. It
       copies in the files as they stood at the commit the review diff starts from, commits them
       with a plain message such as "base", and then copies in the files at the latest commit
       without committing them.
-   3. **Review.** The workflow starts the quality reviewer in a new session, in the review copy
-      (TR-6). It gives the reviewer the issue's body, the review diff, and the findings from
+   3. **Review.** The workflow starts the quality reviewer in a new session, in the review copy.
+      It gives the reviewer the issue's body, the review diff, and the findings from
       earlier rounds, with each declined finding marked as declined and no reason (TR-21, TR-10).
       It names the changes not yet committed as the review target in the reviewer's prompt,
       which "The quality reviewer's prompt" below describes. The reviewer reviews them, then
@@ -69,12 +69,12 @@ flowchart TD
    4. **Check.** The workflow checks the reviewer's result against its result schema (TR-1).
       It gives each finding an ID with the round in it, such as `R2-F3` (TD-12).
       When the reviewer stopped because it couldn't get the review diff, the workflow ends the
-      run, as for a result that doesn't fit its schema. When FR-107 makes this round the run's
-      last, it ends here.
+      run, as for a result that doesn't fit its schema. When the round has no important
+      finding, it's the run's last, and it ends here.
    5. **Answer.** The workflow resumes the implementer's session (TD-3), and gives it the findings
       FR-23 calls for. The implementer
       fixes each finding or declines it with a reason (FR-9), checks its change (TR-12, TR-13), and
-      hands back its result. When its answer changes nothing, this round is the run's last (TR-5).
+      hands back its result. When its answer changes nothing, this round is the run's last.
    6. **Commit.** As in step 5.
 7. **The PR.** When the last round ends, the workflow pushes the run branch and opens the PR
    (FR-15). The PR's title is the issue's title. Its description holds `Closes #<number>`, which the
@@ -98,7 +98,7 @@ PR moves the issue to Needs attention, with a comment that gives the reason (FR-
 
 | | Implementer | Quality reviewer |
 |---|---|---|
-| Session | One for the whole run, resumed each round (TD-3) | A new one each round (TR-6) |
+| Session | One for the whole run, resumed each round (TD-3) | A new one each round |
 | Gets | The issue's body, then each round's important findings and nits | The issue's body, the review diff, earlier findings |
 | Can use | The working copy, web search and web fetch (TR-22) | The review copy (TD-28, TD-29) |
 | Changes | The working copy | Nothing |
@@ -173,7 +173,7 @@ config.
 
 ## Settings
 
-The factory has a default for every setting: the number of rounds is 2 (FR-32), and each role has a
+The factory has a default for every setting: the number of rounds is 2, and each role has a
 turn cap (FR-6), 100 turns for each role to start with. A turn cap counts each time a role is
 started or resumed, as the Agent SDK's `max_turns` option does. The command refuses a number of
 rounds below 1, and any setting that isn't valid (FR-26). A project can set any of them in a

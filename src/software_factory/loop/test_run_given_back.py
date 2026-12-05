@@ -93,7 +93,7 @@ def test_finding_fixed_after_its_decline_was_given_back_isnt_declined(
     )
     github = fake_github()
 
-    start_run(services(github, roles, remote, tmp_path / "home"), rounds=1)
+    start_run(services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
     given_back = roles.prompts_of(IMPLEMENTER.name)[2]
@@ -119,7 +119,7 @@ def test_second_check_gets_only_the_changes_of_the_answer_it_checks(
         ]
     )
 
-    start_run(services(fake_github(), roles, remote, tmp_path / "home"), rounds=1)
+    start_run(services(fake_github(), roles, remote, tmp_path / "home"))
 
     assert not roles.turns
     # TR-439-1: each check gets the changes of the answer it checks.
@@ -146,7 +146,7 @@ def test_answer_to_findings_given_back_gets_check_step_tries(
         ]
     )
 
-    start_run(services(fake_github(), roles, remote, tmp_path / "home"), rounds=1)
+    start_run(services(fake_github(), roles, remote, tmp_path / "home"))
 
     assert not roles.turns
     implementer_prompts = roles.prompts_of(IMPLEMENTER.name)

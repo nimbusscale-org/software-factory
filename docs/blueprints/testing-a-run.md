@@ -24,8 +24,8 @@ missing test then asks for more of them. In the check of the quality reviewer, t
 its 32 important findings. So the review rounds mostly ask the implementer for another test of the
 code it just wrote.
 
-The phases below make tests point back to the specs, cut the default rounds, try mutation testing
-as a check on the tests, and add acceptance tests that are written before the work.
+The phases below make tests point back to the specs, try mutation testing as a check on the tests,
+and add acceptance tests that are written before the work.
 
 ## The order
 
@@ -35,7 +35,7 @@ rules for writing acceptance tests.
 ```mermaid
 flowchart LR
     P1[1. Test standards] --> P4[4. Acceptance tests]
-    P2[2. Two rounds]
+    P2[2. The number of rounds]
     P3[3. Mutation spike]
 ```
 
@@ -49,7 +49,7 @@ The factory's own code follows them too.
 
 - **Each test names the rule it checks.** That's the ID of a spec item, such as an `FR`, `TR`,
   `TD` or `CS`, or the bug the test guards against. For example, FR-26 says the factory refuses a
-  run whose number of rounds isn't a whole number of at least 1. A test that passes 0 and checks
+  run when a setting the project sets isn't valid. A test that sets a turn cap of 0 and checks
   for the refusal names FR-26.
 - **A test with no rule to name isn't written.** A test that checks a helper returns the same list
   it returns today names nothing, so it isn't written.
@@ -75,16 +75,10 @@ Then:
   says who reads it. The repo's `CLAUDE.md` adds it to the doc map, and says to read it before
   writing or changing a test.
 
-## Phase 2. Two rounds by default
+## Phase 2. The number of rounds
 
-The factory's default number of rounds is 2. Round 1 reviews the work. Round 2 reviews only the
-fixes, as TR-4 has it.
-
-- FR-32 holds the default of 2.
-- Set `rounds = 2` in `factory.toml`, and change the tests that check the default.
-
-Why 2: Joe, "Maybe 2 rounds is fine, 1 for the fix and then 1 for reviewing the fixes." FR-32's
-Why gives the reason.
+Each run gets the number of rounds FR-458-1 gives it. This phase leaves the number as it is, and
+has no work of its own.
 
 ## Phase 3. A mutation testing spike
 
@@ -224,7 +218,7 @@ each project's `Makefile` would still need a change, so `check` knows what to do
 ### The spec changes
 
 The functional spec holds the new items: FR-65, FR-66, FR-67, FR-68, FR-69, FR-71, FR-73, FR-74,
-FR-103, FR-104, FR-107, FR-108 and FR-109. The tasks that build them also make these changes:
+FR-103, FR-104, FR-108 and FR-109. The tasks that build them also make these changes:
 
 - FR-102 has the init script say the new `Makefile`'s `test` target does nothing too.
 - In the standards' `project-contract.md`, add the `test` target, with the rules above.

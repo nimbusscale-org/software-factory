@@ -30,21 +30,16 @@ def sfe_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def test_command_reads_the_repo_issue_and_rounds() -> None:
+def test_command_reads_the_repo_and_issue() -> None:
     before = datetime.now(UTC)
 
-    request = parse_request(["example-org/example-repo", "7", "--rounds", "2"])
+    request = parse_request(["example-org/example-repo", "7"])
 
-    # FR-1, FR-32.
+    # FR-1.
     assert request.repo == Repo(owner="example-org", name="example-repo")
-    assert (request.issue_number, request.rounds) == (7, 2)
+    assert request.issue_number == 7
     # FR-87: the time the run started, which names its run branch.
     assert before <= request.started_at <= datetime.now(UTC)
-
-
-def test_command_without_rounds_leaves_them_to_the_settings() -> None:
-    # FR-32.
-    assert parse_request(["example-org/example-repo", "7"]).rounds is None
 
 
 def test_command_refuses_a_repo_that_isnt_owner_and_name() -> None:
@@ -72,7 +67,7 @@ def fake_run(
 @pytest.mark.parametrize(
     "case",
     [
-        (RunRefusedError("No rounds."), "The run didn't start. No rounds."),
+        (RunRefusedError("No issue."), "The run didn't start. No issue."),
         (RunEndedError("No result."), "The run ended without a PR. No result."),
         (
             OpenedPullRequestError(pull_request(), GitHubError("No comment.")),

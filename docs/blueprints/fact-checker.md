@@ -158,7 +158,7 @@ the role yet.
 - **Start it.** After a round's reviews, when any finding has a label whose kind is a possible
   problem that turns on a fact outside the repo (V1), run the fact checker on those findings,
   before the factory acts on any of the round's findings (FR-110). Apply its result with phase 1's
-  function. The check for the run's last round (FR-107) and the findings the implementer gets
+  function. The check for the run's last round and the findings the implementer gets
   (FR-23) then work on the findings with their new marks, as FR-113's scenario shows. When the
   fact checker's job aborts, the run ends (FR-80).
 - **The run's record.** Only the findings to check still open count for FR-29, FR-30, FR-76 and

@@ -26,8 +26,7 @@ in the how-to doc for that setting.
   part of one.
 - **Result schema.** The shape of a role's result.
 - **Review copy.** The copy of the reviewed work that a reviewer works in.
-- **Review diff.** The part of the reviewed work that the reviewers review (TR-3, TR-4, TR-25,
-  TR-406-3).
+- **Review diff.** The part of the reviewed work that the reviewers review (TR-3, TR-25, TR-406-3).
 - **Role.** An agent that the workflow starts to do one task in a run, in the review command or in
   the plan command, or that an eval starts in a role run to do that task.
 - **Role run.** One time an eval has a role do an eval case's task.
@@ -263,23 +262,7 @@ Claude Code's built-in Explore agents are how a session in a new repo finds wher
 the review diff, which tells it what changed and what to look at. An explore agent hands back a
 summary, not the files it read, so a wrong summary could cost a reviewer a finding.
 
-**TR-3.** While a run is in its first round, the review diff shall be the work the implementer did
-before that round.
-
-**TR-4.** While a run is in a round after its first, the review diff shall be the changes in the
-implementer's answer to the previous round's findings, and in each try that FR-163 gives it after
-that answer.
-
-*Why:* the first round reviews all the work, so what it doesn't flag needs no more review.
-
-**TR-5.** When the implementer's answer to a round's findings changes no file other than the
-acceptance test files that FR-68 puts back, the workflow shall make that round the run's last.
-
-**TR-6.** The reviewers shall each start every round in a new session.
-
-*Why:* each round's review looks at the work fresh. A reviewer still gets its earlier findings
-(TR-21), but not the thinking behind them. In a resumed session it would remember how it expected a
-finding to be fixed, and may reject a fix that works but isn't the one it had in mind.
+**TR-3.** The review diff of a run's round shall be the work the implementer did before the round.
 
 **TR-21.** The reviewers shall each have access only to the number and body of the run's issue,
 the docs and code as they stand when the round starts, the changes the implementer made to them
@@ -483,14 +466,13 @@ checker checks it again each time. The evidence is left out, since it can quote 
 keeps from a reviewer, such as another issue or a web page.
 
 **TD-12.** The workflow gives each finding an ID made of its round and its place among the round's
-findings from every reviewer, such as `R2-3` for the third finding of round 2. This meets FR-18,
-FR-63 and FR-76.
+findings from every reviewer, such as `R1-3` for the third finding of the run's round. This meets
+FR-18, FR-63 and FR-76.
 
-*Why:* a reviewer that numbers its own findings starts from 1 again each round, so the same ID
-names different findings in the earlier findings the reviewer gets and in the PR's list of
-declined findings. The workflow knows the round, so no agent has to keep count. The ID doesn't say
-which reviewer a finding came from, since the implementer has no need to know. It has no letter
-before the number, so it can't be taken for a finding label.
+*Why:* the workflow numbers the findings from every reviewer in one list, so each ID names one
+finding wherever it appears: in the implementer's message, the fix validator's and the PR. The ID
+doesn't say which reviewer a finding came from, since the implementer has no need to know. It has
+no letter before the number, so it can't be taken for a finding label.
 
 **TR-22.** The implementer shall have access only to the number and body of the run's issue, the
 working copy, the factory standards, the findings the workflow gives it, with the fix validator's
@@ -523,13 +505,13 @@ default. This meets TR-410-1.
 *Why:* on a Claude subscription, Claude Code keeps a session's prompt cache for 1 hour unless told
 otherwise. Writing to the 1-hour cache costs twice the input price, and writing to the 5-minute
 cache costs 1.25 times. Reading from either costs the same. A role that's never resumed, such as a
-reviewer (TR-6), makes its model calls seconds apart, so a 5-minute cache doesn't run out between
-them. In the runs measured on 2026-12-03, the 5-minute cache would have cut the reviewers' cost
-from $46 to $37, and it never ran out. The implementer is resumed after the reviewers work (TD-3),
-which can take longer than 5 minutes. When a cache runs out, the next call writes the session's
-whole context again. In the same runs, the implementer's 5-minute cache would have run out 10
-times, and its cost would have gone up. A role that relied on the default would leave its cache
-life implied, so each role says which one it uses.
+reviewer, which a run starts once (FR-458-1), makes its model calls seconds apart, so a 5-minute
+cache doesn't run out between them. In the runs measured on 2026-12-03, the 5-minute cache would
+have cut the reviewers' cost from $46 to $37, and it never ran out. The implementer is resumed
+after the reviewers work (TD-3), which can take longer than 5 minutes. When a cache runs out, the
+next call writes the session's whole context again. In the same runs, the implementer's 5-minute
+cache would have run out 10 times, and its cost would have gone up. A role that relied on the
+default would leave its cache life implied, so each role says which one it uses.
 
 **TD-443-1.** The comment check's calls use Sonnet. This meets FR-443-1 and FR-443-2.
 
@@ -562,7 +544,7 @@ This meets FR-15.
 *Why:* a commit needs no judgment, so the workflow's code makes it (AD-2).
 
 **TD-8.** The workflow makes the commits TD-7 calls for each time the implementer hands back its
-result. This meets TR-3 and TR-4.
+result. This meets TR-3.
 
 *Why:* each review diff is then the difference between two commits.
 
@@ -577,9 +559,9 @@ knows that history. A run that ends without a result has no message from the imp
 
 **TD-4.** The implementer's last result holds the text that FR-17, FR-19, FR-20, FR-21 and FR-74
 call for, which the workflow puts in the PR's description. So each of the implementer's results
-holds that text for its whole change so far, not just for its latest round.
+holds that text for its whole change so far, not just for its latest answer.
 
-*Why:* only the implementer knows what it changed. A later round can undo an earlier decision,
+*Why:* only the implementer knows what it changed. A later result can undo an earlier decision,
 settle a disagreement, or make an acceptance test the implementer thought was wrong pass, and only
 the implementer knows when it has.
 
@@ -716,7 +698,7 @@ review diff, its own findings from its first review, and the factory standards.
 
 **TR-406-4.** The doc reviewer shall start each review in the plan command in a new session.
 
-*Why:* the reason TR-6 gives for a round holds for a review in the plan command.
+*Why:* the reason TR-439-4 gives for the fix validator holds for a review in the plan command.
 
 **TD-406-1.** The plan reviewer's prompt holds its own guide to reviewing a plan, not the review
 rubric. This meets FR-406-10 and FR-406-14.
@@ -747,9 +729,9 @@ and the doc reviewer get no issue's number or body. This meets TR-406-1, TR-406-
 **TD-406-4.** The plan reviewer resumes its session for its second review. This meets FR-406-13
 and FR-406-14.
 
-*Why:* the second review checks the planner's answers to the plan reviewer's own findings. A
-reviewer starts each round in a new session so it doesn't hold out for the fix it had in mind
-(TR-6), but the plan reviewer reads the planner's reasons, and the planner's choice stands where
+*Why:* the second review checks the planner's answers to the plan reviewer's own findings. The
+doc reviewer starts each review in a new session so it doesn't hold out for the fix it had in mind
+(TR-406-4), but the plan reviewer reads the planner's reasons, and the planner's choice stands where
 both are reasonable (FR-406-14).
 
 ## T-SEC-11. Evals

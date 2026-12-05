@@ -325,7 +325,7 @@ your answer, not the files you read.
         "additionalProperties": false,
         "properties": {
           "item_id": {
-            "description": "The doc item's ID, such as `TR-6`.",
+            "description": "The doc item's ID, such as `TR-12`.",
             "title": "Item Id",
             "type": "string"
           },

@@ -10,7 +10,6 @@ from software_factory.loop.conftest import (
     doc_reviewer_turn,
     doc_to_check,
     fake_github,
-    finding,
     implementer_turn,
     open_fact_check_turn,
     quality_reviewer_turn,
@@ -44,11 +43,11 @@ def test_finding_the_fact_checker_leaves_open_holds_the_pr(
     review_list = tmp_path / "reviews.jsonl"
     run_services = services(github, roles, remote, tmp_path / "home")
 
-    start_run(replace(run_services, review_list=review_list), rounds=2)
+    start_run(replace(run_services, review_list=review_list))
 
     assert not roles.turns
-    # FR-112, FR-107: the finding stays a finding to check, so the round has no
-    # important finding, and it's the run's last.
+    # FR-112, FR-23: the finding stays a finding to check, so the round has no
+    # important finding, and the implementer gets none of its findings.
     assert len(roles.prompts_of(IMPLEMENTER.name)) == 1
     # FR-112, FR-29.
     assert board_status(github) == "Needs attention"
@@ -64,26 +63,3 @@ def test_finding_the_fact_checker_leaves_open_holds_the_pr(
     ]
     assert entries[2]["reviewers"] == {"R1-1": "doc reviewer"}
     assert entries[2]["result"]["still_open"][0]["what_to_check"] == WHAT_TO_CHECK
-
-
-def test_finding_left_open_is_not_checked_again_in_a_later_round(
-    remote: Path, tmp_path: Path
-) -> None:
-    roles = ScriptedQuery(
-        [
-            implementer_turn({SPEC: "# Functional spec\n\nDeal 7 tiles.\n"}, "Deal"),
-            quality_reviewer_turn([finding("important", "The deal skips a player.")]),
-            doc_reviewer_turn(DocReview(to_check=[doc_to_check(TO_CHECK)])),
-            open_fact_check_turn("R1-2", WHAT_TO_CHECK),
-            implementer_turn({"TILES.md": "Dealt tiles\n"}, "Deal to every player"),
-            quality_reviewer_turn([]),
-            doc_reviewer_turn(),
-        ]
-    )
-
-    start_run(services(fake_github(), roles, remote, tmp_path / "home"), rounds=2)
-
-    assert not roles.turns
-    # FR-110: only the findings a round's reviews report are checked, so round 2,
-    # whose reviews report none, starts no fact checker.
-    assert len(roles.prompts_of(FACT_CHECKER)) == 1

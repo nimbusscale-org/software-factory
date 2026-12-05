@@ -1,4 +1,4 @@
-"""Tests of a run's rounds with the fact checker."""
+"""Tests of a run's round with the fact checker."""
 
 from typing import TYPE_CHECKING
 
@@ -11,6 +11,7 @@ from software_factory.loop.conftest import (
     doc_reviewer_turn,
     doc_to_check,
     fake_github,
+    finding,
     implementer_turn,
     quality_reviewer_turn,
     services,
@@ -24,6 +25,8 @@ from software_factory.roles.fake_agent_sdk import (
     ScriptedQuery,
     result_message,
 )
+from software_factory.roles.fake_fix_validator import accepting_fix_validator_turn
+from software_factory.roles.fix_validator import FIX_VALIDATOR
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 
@@ -83,12 +86,11 @@ def test_finding_to_check_the_fact_checker_marks_important_goes_to_the_implement
             ),
             fact_checker_turn([settled("R1-1", "F6", "important")]),
             implementer_turn({SPEC: "# Functional spec\n\nDeal 9 tiles.\n"}, "Fix"),
-            quality_reviewer_turn([]),
-            doc_reviewer_turn(),
+            accepting_fix_validator_turn(["R1-1"]),
         ]
     )
 
-    start_run(services(fake_github(), roles, remote, tmp_path / "home"), rounds=2)
+    start_run(services(fake_github(), roles, remote, tmp_path / "home"))
 
     [prompt] = roles.prompts_of(FACT_CHECKER)
     # FR-110: the V1 finding, and not the V2 one, whose fact isn't outside the repo.
@@ -105,9 +107,10 @@ def test_finding_to_check_the_fact_checker_marks_important_goes_to_the_implement
     assert "### R1-1, an important finding" in answer_prompt
     # FR-114.
     assert EVIDENCE in answer_prompt
-    # FR-113: round 2 starts.
     assert not roles.turns
-    assert len(roles.prompts_of(QUALITY_REVIEWER)) == 2
+    [check_prompt] = roles.prompts_of(FIX_VALIDATOR)
+    # FR-113, FR-440-1: the fix validator checks the answer to it.
+    assert "R1-1" in check_prompt
 
 
 def test_finding_to_check_the_fact_checker_drops_doesnt_hold_the_pr(
@@ -123,10 +126,11 @@ def test_finding_to_check_the_fact_checker_drops_doesnt_hold_the_pr(
     )
     github = fake_github()
 
-    start_run(services(github, roles, remote, tmp_path / "home"), rounds=2)
+    start_run(services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    # FR-113, FR-107: the round has no important finding, so it's the run's last.
+    # FR-113, FR-23: the round has no important finding, so the implementer gets
+    # none of its findings.
     assert len(roles.prompts_of(IMPLEMENTER.name)) == 1
     # FR-113, FR-104: no finding to check is left, so the PR is ready for the owner.
     assert board_status(github) == "In review"
@@ -147,6 +151,31 @@ def test_fact_checker_that_stops_ends_the_run(remote: Path, tmp_path: Path) -> N
 
     # FR-80, TR-31.
     with pytest.raises(RunEndedError, match="The issue tool failed: a timeout"):
-        start_run(services(github, roles, remote, tmp_path / "home"), rounds=2)
+        start_run(services(github, roles, remote, tmp_path / "home"))
 
     assert not github.pull_requests
+
+
+def test_finding_the_fact_checker_drops_isnt_given_to_the_implementer(
+    remote: Path, tmp_path: Path
+) -> None:
+    roles = ScriptedQuery(
+        [
+            implementer_turn({SPEC: "# Functional spec\n\nDeal 7 tiles.\n"}, "Deal"),
+            quality_reviewer_turn([finding("important", "The deal skips a player.")]),
+            doc_reviewer_turn(DocReview(to_check=[doc_to_check(TO_CHECK)])),
+            fact_checker_turn([settled("R1-2", "D1", "dropped")]),
+            implementer_turn({"TILES.md": "Dealt tiles\n"}, "Deal to every player"),
+            accepting_fix_validator_turn(["R1-1"]),
+        ]
+    )
+
+    start_run(services(fake_github(), roles, remote, tmp_path / "home"))
+
+    assert not roles.turns
+    [_, answer_prompt] = roles.prompts_of(IMPLEMENTER.name)
+    # FR-113, FR-23: the dropped finding counts as a dropped candidate, so the
+    # implementer gets only the important finding.
+    assert "### R1-1, an important finding" in answer_prompt
+    assert "R1-2" not in answer_prompt
+    assert TO_CHECK not in answer_prompt

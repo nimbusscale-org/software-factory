@@ -31,13 +31,21 @@ def assert_refused_on_github(github: FakeGitHub, reason: str) -> None:
 @pytest.mark.parametrize(
     "case",
     [
-        ("rounds = 0\n", "rounds: Input should be greater than or equal to 1"),
-        ('rounds = "3"\n', "rounds: Input should be a valid integer"),
-        ("rounds = 2.0\n", "rounds: Input should be a valid integer"),
-        ("[turn_caps]\nimplementer = -1\n", "turn_caps.implementer: Input should"),
+        (
+            "[turn_caps]\nimplementer = 0\n",
+            "turn_caps.implementer: Input should be greater than or equal to 1",
+        ),
+        (
+            '[turn_caps]\nimplementer = "3"\n',
+            "turn_caps.implementer: Input should be a valid integer",
+        ),
+        (
+            "[turn_caps]\nimplementer = 2.0\n",
+            "turn_caps.implementer: Input should be a valid integer",
+        ),
         ('[check_docs]\nignore = "evals/"\n', "check_docs.ignore: Input should be"),
-        ("round = 2\n", "round: Extra inputs are not permitted"),
-        ("rounds = \n", "isn't valid TOML"),
+        ("turn_cap = 2\n", "turn_cap: Extra inputs are not permitted"),
+        ("[turn_caps]\nimplementer = \n", "isn't valid TOML"),
     ],
 )
 def test_setting_that_isnt_valid_refuses_the_run(
@@ -52,21 +60,6 @@ def test_setting_that_isnt_valid_refuses_the_run(
         start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
 
     assert_refused_on_github(github, str(refused.value))
-
-
-def test_fewer_than_1_round_from_the_command_refuses_the_run(
-    remote: Path, tmp_path: Path
-) -> None:
-    github = fake_github()
-
-    # FR-26.
-    with pytest.raises(RunRefusedError, match="at least 1 round"):
-        start_run(
-            services(github, ScriptedQuery([]), remote, tmp_path / "home"), rounds=0
-        )
-
-    # FR-123, FR-124: a setting the run was started with leaves the issue alone.
-    assert github.operations == []
 
 
 def test_issue_that_cant_be_read_refuses_the_run(remote: Path, tmp_path: Path) -> None:
@@ -86,7 +79,7 @@ def test_issue_that_cant_be_read_refuses_the_run(remote: Path, tmp_path: Path) -
 def test_github_failing_as_the_run_is_refused_still_gives_the_reason(
     remote: Path, author: Path, tmp_path: Path
 ) -> None:
-    push_settings(author, "rounds = 0\n")
+    push_settings(author, "[turn_caps]\nimplementer = 0\n")
     github = fake_github()
     github.broken.add("AddComment")
 
@@ -105,7 +98,7 @@ def test_settings_file_that_isnt_utf_8_refuses_the_run(
     remote: Path, author: Path, tmp_path: Path
 ) -> None:
     (author / "software-factory.toml").write_bytes(
-        "rounds = 2 # café\n".encode("latin-1")
+        "[turn_caps] # café\n".encode("latin-1")
     )
     run_git("add", "--all", cwd=author)
     run_git("commit", "--quiet", "--message", "Add the settings", cwd=author)

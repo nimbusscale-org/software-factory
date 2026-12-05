@@ -37,7 +37,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Fix validator.** The agent that checks the implementer's answers to a round's important
   findings.
 - **Implementation phase.** The phase of a run that does the work the issue asks for: the
-  implementer's work, the rounds, and opening the PR.
+  implementer's work, the round, and opening the PR.
 - **Implementer.** The agent that makes a run's changes and handles the findings.
 - **Important finding.** A finding marked as important (FR-82, FR-406-30).
 - **Init script.** The factory's script that sets up a project's repo for the factory.
@@ -84,8 +84,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 **FR-1.** When the owner gives the factory a project's repo and an issue number, the factory shall
 start a run on that issue.
 
-**FR-26.** When a setting the run was started with, or one the project sets, isn't valid, such as a
-number of rounds that isn't a whole number of at least 1, the factory shall refuse the run.
+**FR-26.** When a setting the project sets isn't valid, the factory shall refuse the run.
 
 **FR-35.** When a project has no functional spec or no technical spec, the factory shall refuse the
 run.
@@ -137,18 +136,14 @@ default branch, the factory shall refuse the run.
 **FR-122.** When the factory refuses a run, the factory shall give whoever started the run the
 reason, naming the files the reason is about up to a set number, with how many more there are.
 
-**FR-123.** When the factory refuses a run for any reason but a setting the run was started with
-that isn't valid, the factory shall show on the board that the issue needs the owner before work on
-it can go on.
+**FR-123.** When the factory refuses a run, the factory shall show on the board that the issue
+needs the owner before work on it can go on.
 
 *Why:* the owner doesn't watch every run start, such as runs a session starts while the owner is
-away, so a reason given only to whoever started the run is easy to miss. A setting the run was
-started with that isn't valid is a mistake by whoever started the run, not a problem with the
-issue.
+away, so a reason given only to whoever started the run is easy to miss.
 
-**FR-124.** When the factory refuses a run for any reason but a setting the run was started with
-that isn't valid, the factory shall post a comment on the issue that gives the reason FR-122 calls
-for.
+**FR-124.** When the factory refuses a run, the factory shall post a comment on the issue that
+gives the reason FR-122 calls for.
 
 **FR-125.** When the factory can't post the comment that FR-124 calls for, or can't show on the
 board what FR-123 calls for, the reason that FR-122 calls for shall say so, and why.
@@ -168,11 +163,15 @@ factory shall make the run's first commit hold the issue's acceptance test files
 *Why:* an author's own check of its work is thin, so a separate reviewer is the real check. That
 check is what lets the owner trust work no person watched.
 
-**FR-32.** The factory shall give a run the number of rounds the run was started with, else the
-number the project sets, else 2.
+**FR-458-1.** The factory shall give each run one round.
 
-*Why:* the first round reviews the work, and the second reviews the implementer's fixes. LLM
-code reviewers mostly find the same bugs as each other, so a third review adds little.
+*Why:* a second round's review costs a large share of a run. Most of the bugs in the code that it
+finds are fixes that don't fully answer their finding, and the fix validator checks for those
+(FR-440-1).
+
+*Accepted gap:* the fix validator doesn't look for new problems. A fix that answers its finding but
+breaks other code goes into the PR unreviewed, and so does a new code comment the implementer
+writes while fixing another finding. This is accepted for the reason the Why gives.
 
 **FR-6.** The factory shall give each agent it starts the turn cap the project sets for that agent,
 else the factory's default for it, each time it starts or resumes the agent.
@@ -217,7 +216,7 @@ a round's findings, and after its answer to the findings that FR-440-4 gives it.
 the factory shall end the run, with what failed and its output as the reason.
 
 **FR-8.** When the implementer's result for the work the issue asks for, or a try that FR-163 gives
-it after that result, passes the check step, the factory shall start the run's first round.
+it after that result, passes the check step, the factory shall start the run's round.
 
 **FR-443-1.** The comment check shall flag each code comment that states a fact about the rest of
 the system, as the factory standards define it.
@@ -225,9 +224,9 @@ the system, as the factory standards define it.
 **FR-443-2.** The comment check shall flag each code comment that cites a spec item whose text
 doesn't say what the comment says of it.
 
-**FR-61.** The factory shall have each reviewer review the run's work in every round.
+**FR-61.** The factory shall have each reviewer review the run's work in the run's round.
 
-*Why:* the doc reviewer checks code comments as well as the specs, so a round that changes only code
+*Why:* the doc reviewer checks code comments as well as the specs, so work that changes only code
 still has docs for it to check.
 
 **FR-167.** Where the run's issue has a parent issue, the doc reviewer shall raise work the run's
@@ -292,8 +291,8 @@ checker shall leave it a finding to check.
 finding or a nit, or makes it a dropped candidate, the factory shall count the finding as its review
 reported it with that mark, or as that review's dropped candidate, not as a finding to check.
 
-*Scenario:* Given a run with 2 rounds, where the only finding in round 1 is a finding to check,
-when the fact checker marks it important, then the implementer gets it, and round 2 starts.
+*Scenario:* Given a run where the only finding is a finding to check, when the fact checker marks
+it important, then the implementer gets it, and the fix validator checks its answer.
 
 **FR-114.** When a finding the fact checker marked is given to the implementer or printed by the
 review command, the finding shall come with what the fact checker ran or read to find out the fact,
@@ -306,8 +305,7 @@ reviewer's doubt.
 implementer only the round's important findings and nits, not its pre-existing findings.
 
 *Why:* a pre-existing finding is about code the issue didn't ask to change. Each fix of one widens
-the change and gives the next round more code to find problems in, so the rounds go on fixing
-things the issue never asked for.
+the change.
 
 **FR-9.** When the implementer gets findings from a round, the implementer shall fix each one or
 decline it with a reason.
@@ -363,12 +361,6 @@ the run's last commit has it.
 
 *Why:* a run commits every change in its copy of the repo, so the file would otherwise be committed
 with the run's work.
-
-**FR-107.** When no review in a round reports an important finding, the factory shall make that
-round the run's last.
-
-**FR-10.** While the run has rounds left, when a round ends, the factory shall start the next
-round.
 
 ## F-SEC-4. The board, the issue and the run branch
 

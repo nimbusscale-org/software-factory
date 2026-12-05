@@ -49,8 +49,12 @@ class NothingToReviewError(Exception):
     """The implementer's work changed no file."""
 
 
+# Meets FR-458-1.
+ROUND_NUMBER = 1
+
+
 async def work_and_rounds(context: RunContext) -> RunRecord:
-    """Runs the implementer on the issue (FR-2), then the rounds.
+    """Runs the implementer on the issue (FR-2), then the run's one round (FR-458-1).
 
     Commits each of the implementer's results (TD-8), and runs the check step on each
     commit (FR-162).
@@ -61,10 +65,9 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         turn_cap=context.settings.turn_caps.implementer,
     )
     copy = context.working_copy
-    # The first review diff starts after the acceptance test files, since they
-    # aren't the implementer's work (TR-3).
+    # The review diff starts after the acceptance test files, since they aren't the
+    # implementer's work (TR-3).
     work_start = await head(copy)
-    diff_start = work_start
     outcome = await context.runner.start(
         implementer_role, implementer_message(task_issue(context)), copy.path, copy.user
     )
@@ -78,35 +81,26 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         )
         raise NothingToReviewError(message)
     outcome = await checked(context, implementer_role, outcome, kept)
-    last_answered: AnsweredRound | None = None
-    # Meets FR-8 and FR-10.
-    for round_number in range(1, context.settings.rounds + 1):
-        # Meets TD-28 and TD-63.
-        earlier_work_start = None if round_number == 1 else work_start
-        diff = await review_diff(copy, diff_start, earlier_work_start)
-        # Meets TR-4 in the rounds after this one.
-        diff_start = diff.end
-        findings = await review(context, round_number, diff, kept)
-        given = findings_to_give(findings)
-        # Meets FR-107.
-        if not given:
-            last_answered = None
-            break
+    # Meets FR-8.
+    diff = await review_diff(copy, work_start)
+    findings = await review(context, ROUND_NUMBER, diff, kept)
+    given = findings_to_give(findings)
+    if given:
         kept.give(given)
-        important = [n for n in given if n.finding.mark == "important"]
-        last_answered = AnsweredRound(round_number, diff.end, important)
         # Meets TD-3.
         outcome = await context.runner.resume(
             outcome, implementer_role, findings_message(given), copy.path
         )
-        # Meets TR-5. The check step doesn't run again, since the work it passed is
-        # the same.
-        if await keep_result(copy, taken, outcome.result, kept) is None:
-            break
-        outcome = await checked(context, implementer_role, outcome, kept)
-    if last_answered is not None:
+        # An answer that changes no file, such as one that declines each finding,
+        # passed the check step already.
+        if await keep_result(copy, taken, outcome.result, kept) is not None:
+            outcome = await checked(context, implementer_role, outcome, kept)
+        important = [n for n in given if n.finding.mark == "important"]
         outcome = await validate_fixes(
-            context, ImplementerSession(implementer_role, outcome), kept, last_answered
+            context,
+            ImplementerSession(implementer_role, outcome),
+            kept,
+            AnsweredRound(ROUND_NUMBER, diff.end, important),
         )
     return RunRecord(
         issue=context.issue,
@@ -204,12 +198,7 @@ async def check_facts(
     findings: list[NumberedFinding],
 ) -> FactChecked:
     """Runs the fact checker on the round's findings that FR-110 has it check, when
-    the round has any, and applies its result to the round's findings (FR-113).
-
-    Only the round's own findings are checked, not one the fact checker left open in
-    an earlier round. A fact it couldn't find out needs the owner, and a later round
-    wouldn't change that.
-    """
+    the round has any, and applies its result to the round's findings (FR-113)."""
     given = findings_to_fact_check(findings)
     if not given:
         return FactChecked(findings, frozenset())
