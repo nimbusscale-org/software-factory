@@ -455,9 +455,10 @@ Change FR-23's Why in place. Its rule stays:
 > *Why:* a pre-existing finding is about code the issue didn't ask to change. Each fix of one widens
 > the change.
 
-Change FR-8, FR-61 and FR-113 in place:
+Change the item on starting the run's round, FR-61 and FR-113 in place. The item on starting the
+run's round becomes:
 
-> **FR-8.** When the implementer's result for the work the issue asks for, or a try that FR-163
+> When the implementer's result for the work the issue asks for, or a try that FR-163
 > gives it after that result, passes the check step, the factory shall start the run's round.
 >
 > **FR-61.** The factory shall have each reviewer review the run's work in the run's round.
@@ -626,7 +627,7 @@ Add to F-SEC-1, Terms, in its place by the alphabet:
 > - **Comment check.** The check the factory makes of the code comments, docstrings included, that
 >   the implementer added or changed in its work on the issue.
 
-In F-SEC-3, add after FR-8:
+In F-SEC-3, add after the item on starting the run's round:
 
 > **FR-443-1.** The comment check shall flag each code comment that states a fact about the rest
 > of the system, as the factory standards define it.
@@ -691,7 +692,8 @@ Change Implementation phase in place:
 > - **Implementation phase.** The phase of a run that does the work the issue asks for: the
 >   implementer's work, the comment check, the round, and opening the PR.
 
-In F-SEC-3, delete FR-8, and add FR-P8-1 in its place, before FR-443-1:
+In F-SEC-3, delete the item on starting the run's round, and add FR-P8-1 in its place, before
+FR-443-1:
 
 > **FR-P8-1.** When the implementer's result for the work the issue asks for, or a try that
 > FR-163 gives it after that result, passes the check step, the factory shall have the comment

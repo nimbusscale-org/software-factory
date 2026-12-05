@@ -37,7 +37,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Fix validator.** The agent that checks the implementer's answers to a round's important
   findings.
 - **Implementation phase.** The phase of a run that does the work the issue asks for: the
-  implementer's work, the round, and opening the PR.
+  implementer's work, the comment check, the round, and opening the PR.
 - **Implementer.** The agent that makes a run's changes and handles the findings.
 - **Important finding.** A finding marked as important (FR-82, FR-406-30).
 - **Init script.** The factory's script that sets up a project's repo for the factory.
@@ -213,20 +213,39 @@ count.
 
 **FR-163.** When the check step fails on one of the implementer's results, the factory shall give
 the implementer what failed, with its output and none of a round's findings, as a try outside the
-run's rounds, up to 2 tries after its result for the work the issue asks for, after each answer to
-a round's findings, and after its answer to the findings that FR-440-4 gives it.
+run's rounds, up to 2 tries after its result for the work the issue asks for, after its answer to
+the comment check, after each answer to a round's findings, and after its answer to the findings
+that FR-440-4 gives it.
 
 **FR-164.** When the check step still fails after the last try that FR-163 gives the implementer,
 the factory shall end the run, with what failed and its output as the reason.
 
-**FR-8.** When the implementer's result for the work the issue asks for, or a try that FR-163 gives
-it after that result, passes the check step, the factory shall start the run's round.
+**FR-444-1.** When the implementer's result for the work the issue asks for, or a try that FR-163
+gives it after that result, passes the check step, the factory shall have the comment check check
+each code comment the implementer added or changed in that work, other than a comment at the end of
+a line of code.
+
+*Why:* most of the important findings the doc reviewer raises in a round are code comments that
+break the factory standards. A check of one comment at a time is cheap, and finds most of them
+before the round.
 
 **FR-443-1.** The comment check shall flag each code comment that states a fact about the rest of
 the system, as the factory standards define it.
 
 **FR-443-2.** The comment check shall flag each code comment that cites a spec item whose text
 doesn't say what the comment says of it.
+
+**FR-444-4.** When the comment check flags a code comment, the factory shall give the implementer
+each code comment the comment check flagged, with what breaks the rule.
+
+**FR-444-5.** When the implementer gets the code comments the comment check flagged, the
+implementer shall change those it agrees need it, and give no reason for one it keeps.
+
+*Why:* nothing checks the implementer's answer to the comment check, so a reason would be read by
+no one. The commit after the answer shows which comments it changed.
+
+**FR-444-6.** When the comment check flags no code comment, or the implementer's answer to what it
+flagged passes the check step, the factory shall start the run's round.
 
 **FR-61.** The factory shall have each reviewer review the run's work in the run's round.
 
@@ -580,6 +599,11 @@ back from each check.
 
 *Why:* the PR shows only each finding's last verdict (FR-448-1). The owner tunes the fix validator
 from both checks.
+
+**FR-444-7.** The factory shall keep in the run folder of each run each code comment the comment
+check flagged, with what breaks the rule.
+
+*Why:* the owner tunes the comment check from what it flags.
 
 ## F-SEC-7. Reviewing a PR outside a run
 

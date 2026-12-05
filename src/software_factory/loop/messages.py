@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -7,6 +8,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from software_factory.github.review_findings import NumberedFinding
+    from software_factory.loop.comment_check import FlaggedComment
 
 FINDINGS_INTRO = (
     "The reviewers reviewed your change. Here are their findings. Fix each one,"
@@ -70,6 +72,43 @@ def implementer_message(issue: TaskIssue) -> str:
     if issue.number is None:
         return issue.body
     return f"The task issue is issue #{issue.number}. Its body:\n\n{issue.body}"
+
+
+BACKTICK_RUN = re.compile(r"`+")
+
+FLAGGED_INTRO = (
+    "The comment check checked each code comment your work on the issue added or"
+    " changed, and flagged the comments below. Each flag is advice. Change each"
+    " comment you agree needs it, and keep the rest as they are, with no reason."
+)
+
+
+def flagged_comments_message(flagged: Sequence[FlaggedComment]) -> str:
+    """The message that gives the implementer the comments the comment check flagged
+    (FR-444-4)."""
+    parts = [FLAGGED_INTRO]
+    parts.extend(flagged_text(comment) for comment in flagged)
+    return "\n\n".join(parts) + "\n"
+
+
+def flagged_text(comment: FlaggedComment) -> str:
+    lines = (
+        f"line {comment.start}"
+        if comment.start == comment.end
+        else f"lines {comment.start} to {comment.end}"
+    )
+    return (
+        f"### `{comment.path}`, {lines}\n\n"
+        f"{fenced(comment.text)}\n\n"
+        f"**What breaks the rule:**\n\n{block_quote(comment.breaks)}"
+    )
+
+
+def fenced(text: str) -> str:
+    # Longer than any run of backticks in the text, so nothing in the text can end it.
+    longest = max((len(run) for run in BACKTICK_RUN.findall(text)), default=0)
+    fence = "`" * max(3, longest + 1)
+    return f"{fence}\n{text}\n{fence}"
 
 
 @dataclass(frozen=True)
