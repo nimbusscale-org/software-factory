@@ -1,7 +1,7 @@
 ---
 status: active
 retired:
-issues: [438, 439, 440, 441, 442, 443, 444, 447, 448, 449, 458, 459]
+issues: [438, 439, 440, 441, 442, 443, 444, 447, 448, 449, 458, 459, 460]
 ---
 
 # One review round, with a fix validator and a comment check

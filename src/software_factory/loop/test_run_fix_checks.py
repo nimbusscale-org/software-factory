@@ -249,7 +249,7 @@ def test_run_folder_keeps_what_each_check_handed_back(
     review_list = tmp_path / "reviews.jsonl"
     run_services = services(fake_github(), roles, remote, tmp_path / "home")
 
-    start_run(replace(run_services, review_list=review_list), rounds=1)
+    start_run(replace(run_services, review_list=review_list))
 
     assert not roles.turns
     entries = [json.loads(line) for line in review_list.read_text().splitlines()]
