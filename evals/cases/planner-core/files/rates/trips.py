@@ -3,6 +3,7 @@ or `pack`, as docs/functional-spec.md says."""
 
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -99,8 +100,10 @@ def ask_model(prompt: str) -> str:
 
 
 def pack(name: str) -> None:
-    # The prompt's first line is a comment for whoever edits it, so the model doesn't get it.
-    instructions = PACKING_PROMPT.read_text(encoding="utf-8").split("\n", 1)[1]
+    # An HTML comment at the prompt's top is for whoever edits it, so the model doesn't get it.
+    instructions = re.sub(
+        r"\A<!--.*?-->\n", "", PACKING_PROMPT.read_text(encoding="utf-8"), flags=re.DOTALL
+    )
     try:
         print(ask_model(instructions + "\n" + "\n".join(shown(name))))
     except (urllib.error.URLError, TimeoutError) as error:
