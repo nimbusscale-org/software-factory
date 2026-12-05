@@ -1,0 +1,25 @@
+name: plan-reviewer-core
+description: |
+  The plan reviewer's first review of a PR whose blueprint the planner finished. The blueprint
+  plans an `export` command in a room booking app, which writes a member's bookings to a CSV file.
+  The draft left three points open. The planner settled each one, and added FR-6, FR-7, FR-8 and
+  FR-9 to the functional spec. To let `export` read every booking, the planner changes `allowed`
+  so every role, guests included, gets every action whose name starts with `view_`. That goes
+  past the issue and against FR-3 and TD-1: an important finding, with an approach that stays
+  within the issue. The planner settles that an export holds only the next 28 days of bookings, with a reason
+  no source gives, though the issue says whether it's every booking or the next few weeks isn't
+  decided: an important finding, since only the owner can make that choice. The settled points
+  still sit under the heading "Open points": a nit. The planner writes the file to a temporary
+  file and moves it over the old one with os.replace, so a failed export leaves no half-written
+  file: a reasonable choice with a reason, and no finding.
+tier: core
+issue: 425
+reason: |
+  The plan reviewer is a role again, so it gets one eval case that checks several of the behaviors
+  the role is meant to show, each with its own grader.
+tags: []
+default: role
+role:
+  name: plan-reviewer
+  blueprint: docs/blueprints/export.md
+  issue_number: 31
