@@ -45,6 +45,15 @@ List each item on its own, not a whole section by its section ID, so each one ca
 item is. The text also shows what the item said when the issue was written. If the spec changed
 before the work starts, the two differ, and the spec wins.
 
+Before you write Do, sort each behavior the work adds or changes with the questions in "Which doc
+a fact goes in" in `project-docs.md`, including what an agent that's part of the app does, as
+question 2 there says. Each one whose home is a spec gets an item in the issue: the item already
+in the spec, or a new one that the work writes into the spec.
+
+*Why:* a run builds what its issue says, and its reviewers check the change against the specs.
+When the issue carries no item for a new behavior, the run writes none, and the review has nothing
+to check the behavior against. The code then does things no spec says.
+
 A spec item the issue adds gets an ID made from the issue's number, such as `FR-346-1`, as "The
 fact is written down once" in `changing-items.md` says. The number is known only once the issue
 exists. So either create the issue first and write its new items into it after, or write them with
