@@ -58,9 +58,6 @@ def run_git(*args: str, cwd: Path) -> str:
 
 
 async def git_as_printed(args: Sequence[str], cwd: Path) -> str:
-    # Git sets GIT_DIR and the other variables in REPO_ENV_VARS for its hooks. So
-    # without dropping them, git run from a hook, such as one that runs the tests,
-    # works in the hook's repo.
     env = {
         name: value
         for name, value in os.environ.items()

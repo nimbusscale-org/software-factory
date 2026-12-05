@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from software_factory.roles.fake_agent_sdk import RawMessage
+    from software_factory.roles.workflow_tool import WorkflowTool
 
 HEAD_BRANCH = "blueprint-tile-cache"
 BLUEPRINT = "docs/blueprints/tile-cache.md"
@@ -164,7 +165,10 @@ def reviewer_turn(
 
 
 def plan(
-    roles: ScriptedQuery, remote: Path, home: Path, planning_list: Path | None = None
+    roles: ScriptedQuery,
+    remote: Path,
+    home: Path,
+    issue_tool: WorkflowTool | None = None,
 ) -> PlanningOutcome:
     context = PlanningContext(
         remote=Remote(str(remote)),
@@ -175,10 +179,9 @@ def plan(
         settings=project_settings(None),
         runner=RoleRunner(roles),
         role_users=FAKE_ROLE_USERS,
-        issue_tool=fake_issue_tool(()),
+        issue_tool=issue_tool or fake_issue_tool(()),
         pull_request_tool=fake_pull_request_tool(()),
         home=home,
-        planning_list=planning_list,
     )
     return asyncio.run(plan_blueprint(context))
 
@@ -331,3 +334,26 @@ def test_second_review_that_gives_no_verdict_aborts_the_plan_reviewers_job(
     # FR-406-14, FR-406-24.
     assert isinstance(outcome, PlanningAborted)
     assert "no verdict in its second review" in outcome.reason
+
+
+def test_planner_result_with_a_failed_tool_call_ends_the_loop_and_is_pushed(
+    pull_request_remote: Path, tmp_path: Path
+) -> None:
+    tool = fake_issue_tool(())
+
+    def play(cwd: Path) -> list[RawMessage]:
+        tool.failures.append(RuntimeError("GitHub didn't answer."))
+        (cwd / BLUEPRINT).write_text(FINISHED, encoding="utf-8")
+        result = finished([HOW_LONG])
+        return [result_message(structured_output=result, session_id=PLANNER_SESSION)]
+
+    roles = ScriptedQuery([RoleTurn(PLANNER, play)])
+
+    outcome = plan(roles, pull_request_remote, tmp_path / "home", tool)
+
+    # FR-406-24.
+    assert isinstance(outcome, PlanningAborted)
+    assert "GitHub didn't answer." in outcome.reason
+    # FR-406-32.
+    pushed = run_git("show", f"{HEAD_BRANCH}:{BLUEPRINT}", cwd=pull_request_remote)
+    assert pushed == FINISHED

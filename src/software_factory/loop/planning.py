@@ -29,7 +29,7 @@ from software_factory.loop.planning_copies import (
 from software_factory.loop.planning_list import add_planning_entry
 from software_factory.role_users import RoleCommandError
 from software_factory.roles.planner import PLANNER, planner, planner_message
-from software_factory.roles.run import ResultAbortsJobError, RoleFailedError
+from software_factory.roles.run import RoleFailedError
 from software_factory.roles.transcripts import TranscriptError
 
 if TYPE_CHECKING:
@@ -314,28 +314,25 @@ class PlannerSession:
         role = replace(
             planner(context.issue_tool, context.pull_request_tool),
             turn_cap=context.settings.turn_caps.planner,
+            handed_back=self.keep_result,
         )
-        try:
-            if self.outcome is None:
-                self.outcome = await context.runner.start(
-                    role, message, self.copy.path, self.copy.user
-                )
-            else:
-                self.outcome = await context.runner.resume(
-                    self.outcome, role, message, self.copy.path
-                )
-        except ResultAbortsJobError as error:
-            self.handed_back = True
-            # Meets FR-406-27.
-            add_planning_entry(context.planning_list, PLANNER, error.result)
-            raise
-        self.handed_back = True
+        if self.outcome is None:
+            self.outcome = await context.runner.start(
+                role, message, self.copy.path, self.copy.user
+            )
+        else:
+            self.outcome = await context.runner.resume(
+                self.outcome, role, message, self.copy.path
+            )
         result = self.outcome.result
-        # Meets FR-406-27.
-        add_planning_entry(context.planning_list, PLANNER, result)
         if result.blueprint is not None:
             self.decisions = list(result.blueprint.decisions)
         return result
+
+    def keep_result(self, result: PlannerResult) -> None:
+        self.handed_back = True
+        # Meets FR-406-27.
+        add_planning_entry(self.context.planning_list, PLANNER, result)
 
     def questions(
         self, result: PlannerResult, findings: LoopFindings

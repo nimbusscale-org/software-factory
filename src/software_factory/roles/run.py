@@ -15,7 +15,12 @@ from claude_agent_sdk import (
 from pydantic import ValidationError
 
 from software_factory.role_users import CLAUDE_AS_ROLE
-from software_factory.roles.agent_list import AgentListEntry, add_entry, model_uses
+from software_factory.roles.agent_list import (
+    AgentListEntry,
+    add_entry,
+    model_uses,
+    stopped_entry,
+)
 from software_factory.roles.definition import ResultModel, RoleDefinition, role_options
 from software_factory.roles.transcripts import (
     TRANSCRIPTS,
@@ -48,15 +53,6 @@ class RoleFailedError(Exception):
 
     The message says why, in words for the owner.
     """
-
-
-class ResultAbortsJobError(RoleFailedError):
-    """The role handed back `result`, which fits its result schema and aborts its
-    job."""
-
-    def __init__(self, reason: str, result: ResultModel) -> None:
-        super().__init__(reason)
-        self.result = result
 
 
 @dataclass(frozen=True)
@@ -182,6 +178,10 @@ class RoleRunner:
         transcript_error = await kept_transcript(
             store, call.user, streamed.mirror_errors
         )
+        # Ahead of the checks below, so a result whose job aborts is handed on too.
+        handed_back = fitting_result(call.definition, streamed)
+        if handed_back is not None:
+            call.definition.handed_back(handed_back)
         # Raised ahead of the role's own reasons, since a role whose tool failed may
         # still hand back a result, or stop because of the failure.
         raise_tool_failure(call.definition)
@@ -272,10 +272,34 @@ async def kept_transcript(
     return None
 
 
+def fitting_result[ResultT: ResultModel](
+    definition: RoleDefinition[ResultT], streamed: Streamed
+) -> ResultT | None:
+    """The result the role handed back, or None when it handed back none that fits
+    its result schema. A result whose job aborts counts too."""
+    try:
+        result_message = ended_with_result(definition.name, streamed)
+        return schema_result(definition, result_message)
+    except RoleFailedError:
+        return None
+
+
 def read_result[ResultT: ResultModel](
     definition: RoleDefinition[ResultT], result_message: ResultMessage
 ) -> ResultT:
-    """Checks the role's result against its result schema (TR-1)."""
+    """Checks the role's result against its result schema (TR-1), then whether it
+    aborts the role's job."""
+    result = schema_result(definition, result_message)
+    reason = definition.aborts_job(result)
+    if reason is not None:
+        raise RoleFailedError(reason)
+    return result
+
+
+def schema_result[ResultT: ResultModel](
+    definition: RoleDefinition[ResultT], result_message: ResultMessage
+) -> ResultT:
+    """The role's result, checked against its result schema (TR-1)."""
     name = definition.name
     if result_message.subtype == "error_max_turns":
         # Meets FR-81.
@@ -291,32 +315,10 @@ def read_result[ResultT: ResultModel](
         message = f"The {name} ended without handing back a result."
         raise RoleFailedError(message)
     try:
-        result = definition.result_model.model_validate(
-            result_message.structured_output
-        )
+        return definition.result_model.model_validate(result_message.structured_output)
     except ValidationError as error:
         message = f"The {name}'s result doesn't fit its result schema: {error}"
         raise RoleFailedError(message) from error
-    reason = definition.aborts_job(result)
-    if reason is not None:
-        raise ResultAbortsJobError(reason, result)
-    return result
-
-
-def stopped_entry(agent: str, *, resumed: bool, replies: int) -> AgentListEntry:
-    return AgentListEntry(
-        agent=agent,
-        resumed=resumed,
-        session_id=None,
-        ended="stopped_by_workflow",
-        error=None,
-        turns=None,
-        replies=replies,
-        cost_usd=None,
-        models=None,
-        duration_ms=None,
-        result=None,
-    )
 
 
 def agent_list_entry(
