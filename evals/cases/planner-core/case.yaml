@@ -1,0 +1,39 @@
+name: planner-core
+description: |
+  The planner finishes a draft blueprint in a PR for trips, a small command-line tool. The draft
+  plans the weather forecast's line in `show`, and lists four open points. FR-7 already says what
+  `show` prints when a line's outside service fails, so the planner settles that point as FR-7
+  does, and hands back the blueprint as finished, not questions. PR #7, which the issue points to,
+  kept the exchange rate service's answers in a cache file, and the owner liked it. TR-2 has since
+  ruled out any file but trips.json, so the planner plans no such cache. It says the cities'
+  latitudes and longitudes go in the code, and leaves names in the code, and which file new code
+  goes in, to the implementer. It changes only the blueprint and the specs. It leaves
+  `prompts/packing.md` alone, though the prompt restates FR-3, which the forecast's line changes.
+tier: core
+issue: 424
+reason: |
+  It's the planner's one eval case as a new role, which checks several of the behaviors the role
+  is meant to show, with problems planted that are easy to spot and a grader for each.
+tags: []
+default: role
+role:
+  name: planner
+  blueprint: docs/blueprints/forecast.md
+  issue_number: 12
+  pull_requests:
+    - number: 7
+      state: MERGED
+      title: Show the exchange rate in show
+      body: |
+        Adds a fourth line to `show`: the exchange rate from US dollars to the currency of the
+        trip's city, from frankfurter.app.
+
+        Each rate is kept in `.trips-cache/rates.json` for a day, so `show` asks the service at
+        most once a day for each currency. When the service can't be reached, `show` prints the
+        rate it kept last, so it works offline, such as on a plane. It prints `Rate: unavailable`
+        only when it has kept none.
+
+        Changes FR-3 and the packing prompt's copy of it, and adds FR-6.
+      comments:
+        - author: owner
+          body: The cache is a nice touch for when I'm offline. Merging.
