@@ -33,11 +33,12 @@ if TYPE_CHECKING:
 RUN_FOLDER = Path("/home/sfe/run")
 AGENT_LIST = "agents.jsonl"
 REVIEW_LIST = "reviews.jsonl"
+PLANNING_LIST = "planning.jsonl"
 FLAGGED_COMMENTS = "flagged-comments.jsonl"
 
 
 def factory_home() -> Path:
-    """The folder that holds each run's working copy."""
+    """The factory's folder in the user's data folder."""
     data_home = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share")
     return Path(data_home) / "software-factory"
 

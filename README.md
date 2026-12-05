@@ -61,6 +61,10 @@ thrown away when the run ends.
   like `20261127T143000Z-review-nimbusscale-dust-law-5`. `--reviewer <name>` after the PR's
   number runs only that reviewer, `quality-reviewer` or `doc-reviewer`, to check one reviewer on a
   real PR. It still posts its comment, which names only that reviewer.
+- `bash tools/run-sfe.sh --plan <owner/name> <PR number>` has the planner finish the draft
+  blueprint a PR changes, in a new SFE (FR-406-1). It ends without planning in the cases FR-406-2
+  and FR-406-31 give, and says how it ended (FR-406-25). Its run folder is named like
+  `20261127T143000Z-plan-nimbusscale-dust-law-5`.
 - `bash tools/test-in-sfe.sh` runs the tests that call Claude in an SFE, with this checkout
   mounted at `/factory`. `tools/check-code.sh` leaves those tests out. The tests of a whole run use
   Opus, or the model `FACTORY_TEST_MODEL` names, such as `claude-haiku-5-5`.
@@ -102,6 +106,8 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   comment's `path`, its first and last lines as `start` and `end`, counted from 1, its `text` as
   its file holds it, and `breaks`, which says each rule it breaks, with the words that break it.
   A run whose comment check flags no comment has no such file.
+- `planning.jsonl`, for the plan command, with a line for each result the planner and the plan
+  reviewer hand back: the `role`, and the `result` it handed back.
 - `run.json`, with the factory version, the image, the arguments and the time the run started.
 - `factory-changes.diff`, for a run with `--factory`, with the checkout's changes not committed,
   new files included. A PR's commits stay on GitHub under `refs/pull/<number>/head` after a squash
