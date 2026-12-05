@@ -8,6 +8,7 @@ from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.git.working_copy import Remote
 from software_factory.loop.conftest import (
     SeenReviewCopies,
+    doc_reviewer_turn,
     push_files,
     push_files_to,
 )
@@ -205,6 +206,7 @@ def test_first_review_with_no_finding_makes_the_blueprint_ready(
         [
             planner_turn(finished([HOW_LONG]), blueprint=FINISHED),
             reviewer_turn(review(), seen=seen),
+            doc_reviewer_turn(),
         ]
     )
 
@@ -241,8 +243,10 @@ def test_planner_gets_the_plan_reviewers_nit_when_it_raised_only_nits(
         [
             planner_turn(finished([HOW_LONG]), blueprint=FINISHED),
             reviewer_turn(review([finding(NIT, "nit")])),
+            doc_reviewer_turn(),
             planner_turn(finished([HOW_LONG], [answer("P1-1", taken=False)])),
             reviewer_turn(review(verdict="passed")),
+            doc_reviewer_turn(),
         ]
     )
 
@@ -268,6 +272,7 @@ def test_planner_answers_and_the_plan_reviewer_reviews_a_second_time(
         [
             planner_turn(finished([HOW_LONG]), blueprint=FINISHED),
             reviewer_turn(review([finding(IMPORTANT, "important")])),
+            doc_reviewer_turn(),
             planner_turn(
                 finished(
                     [HOW_LONG, DROPPED],
@@ -276,6 +281,7 @@ def test_planner_answers_and_the_plan_reviewer_reviews_a_second_time(
                 blueprint=ANSWERED,
             ),
             reviewer_turn(review(verdict="passed"), seen=seen),
+            doc_reviewer_turn(),
         ]
     )
 

@@ -1,6 +1,6 @@
 """The planning loop: the planner finishes the PR's draft blueprint, the plan reviewer
-reviews the PR's changes up to twice, and the planner answers the findings of each
-review that doesn't send the PR's changes to the owner."""
+and the doc reviewer review the PR's changes up to twice, and the planner answers the
+findings it gets from each review that doesn't send the PR's changes to the owner."""
 
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
@@ -11,36 +11,30 @@ from software_factory.loop.plan_answers import (
     NotGivenFinding,
     declined_findings,
 )
-from software_factory.loop.plan_messages import (
-    first_review_message,
-    numbered,
-    plan_finding_text,
-    plan_findings_message,
-    second_review_message,
+from software_factory.loop.plan_messages import numbered, plan_findings_message
+from software_factory.loop.plan_reviews import (
+    DocReviewer,
+    PlanReviewer,
+    ReviewFindings,
+    together,
 )
 from software_factory.loop.planning_copies import (
     branch_copy,
     fork_point,
     plan_review_copy,
-    with_planner_changes,
 )
 from software_factory.loop.planning_list import add_planning_entry
-from software_factory.roles.plan_reviewer import PLAN_REVIEWER, plan_reviewer
 from software_factory.roles.planner import PLANNER, planner, planner_message
-from software_factory.roles.run import RoleFailedError
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
     from software_factory.config import Settings
-    from software_factory.git.command import CommitId
     from software_factory.git.working_copy import Remote
-    from software_factory.loop.plan_messages import PlanFinding
+    from software_factory.loop.plan_messages import GivenFinding
     from software_factory.loop.planning_copies import RoleCopy
     from software_factory.role_users import RoleUsers
-    from software_factory.roles.definition import RoleDefinition
-    from software_factory.roles.plan_reviewer import PlanReviewerResult
     from software_factory.roles.planner import (
         BlueprintDecision,
         PlannerResult,
@@ -67,8 +61,8 @@ class PlanningContext:
     pull_request_tool: WorkflowTool
     # A folder the planner's copy goes in, in a folder of its own.
     home: Path
-    # The run folder's list of the planner's and the plan reviewer's results, or None
-    # to keep no list.
+    # The run folder's list of the planner's, the plan reviewer's and the doc
+    # reviewer's results, or None to keep no list.
     planning_list: Path | None = None
 
 
@@ -125,61 +119,74 @@ async def plan_blueprint(context: PlanningContext) -> PlanningOutcome:
                 planner_message(context.blueprint, context.issue)
             )
             if result.blueprint is None:
-                return session.questions(result, declined=[])
+                return session.questions(result, declined=[], not_given=[])
             async with plan_review_copy(
                 clone, context.head_branch, users.plan_reviewer
-            ) as review_copy:
-                reviewer = PlanReviewer(context, planner_copy, review_copy, start)
-                return await reviewed(session, reviewer)
+            ) as review_copy_path:
+                reviewer = PlanReviewer(context, planner_copy, review_copy_path, start)
+                doc_reviewer = DocReviewer(context, clone, start)
+                return await reviewed(session, reviewer, doc_reviewer)
 
 
-async def reviewed(session: PlannerSession, reviewer: PlanReviewer) -> PlanningOutcome:
-    """Has the plan reviewer review the PR's changes, and the planner answer the
-    findings of each review that doesn't send the PR's changes to the owner. A second
-    review follows only when the planner answers the first review's findings with the
-    blueprint as finished."""
-    first = await reviewer.first_review()
-    given = numbered(1, first.findings)
-    # Meets FR-406-11, with nits too, and FR-406-16.
+async def reviewed(
+    session: PlannerSession, reviewer: PlanReviewer, doc_reviewer: DocReviewer
+) -> PlanningOutcome:
+    """Has the plan reviewer and the doc reviewer review the PR's changes, and the
+    planner answer the findings it gets from each review that doesn't send the PR's
+    changes to the owner. A second review follows only when the planner answers the
+    first review's findings with the blueprint as finished."""
+    # Meets FR-406-9.
+    changes = await reviewer.planner_changes()
+    first_plan, first_doc = await together(
+        reviewer.first_review(changes.diff), doc_reviewer.review(1, changes.patch)
+    )
+    first = ReviewFindings(numbered(1, first_plan.findings), first_doc)
+    given = first.given()
+    not_given = first.not_given()
+    # Meets FR-406-16.
     if not given:
-        return BlueprintReady(session.decisions, declined=[], not_given=[])
+        return BlueprintReady(session.decisions, declined=[], not_given=not_given)
     answered = await session.answer(plan_findings_message(given))
     declined = answer_check(given, answered)
     if answered.blueprint is None:
-        return session.questions(answered, declined=declined)
+        return session.questions(answered, declined=declined, not_given=not_given)
     # Meets FR-406-13.
-    second = await reviewer.second_review(given, answered)
-    later = numbered(2, second.findings)
+    changes = await reviewer.planner_changes()
+    second, second_doc = await together(
+        reviewer.second_review(changes.diff, first.plan, answered),
+        doc_reviewer.review(2, changes.patch),
+    )
+    later = ReviewFindings(numbered(2, second.findings), second_doc)
     if second.verdict == "to_owner":
         # Meets FR-406-15, and FR-406-11, which gives the planner none of `later`.
         return BlueprintNotPassed(
             session.decisions,
             declined=declined,
-            not_given=[
-                NotGivenFinding(PLAN_REVIEWER, plan_finding_text(n)) for n in later
-            ],
+            not_given=not_given
+            + [NotGivenFinding(n.reviewer, n.text) for n in later.every()],
             reason=second.to_owner_reason or "",
         )
+    later_given = later.given()
+    not_given += later.not_given()
     # The planner answers the second review's findings, with no third review
     # (FR-406-17).
-    if later:
-        answered = await session.answer(plan_findings_message(later))
-        declined += answer_check(later, answered)
+    if later_given:
+        answered = await session.answer(plan_findings_message(later_given))
+        declined += answer_check(later_given, answered)
         if answered.blueprint is None:
-            return session.questions(answered, declined=declined)
+            return session.questions(answered, declined=declined, not_given=not_given)
     # Meets FR-406-17.
-    return BlueprintReady(session.decisions, declined=declined, not_given=[])
+    return BlueprintReady(session.decisions, declined=declined, not_given=not_given)
 
 
 def answer_check(
-    given: Sequence[PlanFinding], answered: PlannerResult
+    given: Sequence[GivenFinding], answered: PlannerResult
 ) -> list[DeclinedFinding]:
     """The findings in `given` that the planner's `answered` result declines.
 
     Raises RoleFailedError when the result's answers break FR-406-12.
     """
     return declined_findings(
-        PLAN_REVIEWER,
         given,
         answered.answers,
         # A result with questions ends the loop (FR-406-6), so it may leave findings
@@ -220,69 +227,15 @@ class PlannerSession:
         return result
 
     def questions(
-        self, result: PlannerResult, declined: list[DeclinedFinding]
+        self,
+        result: PlannerResult,
+        declined: list[DeclinedFinding],
+        not_given: list[NotGivenFinding],
     ) -> PlannerQuestions:
         """How the loop ends when the planner's `result` holds questions."""
         return PlannerQuestions(
             self.decisions,
             declined=declined,
-            not_given=[],
+            not_given=not_given,
             questions=list(result.questions),
-        )
-
-
-@dataclass
-class PlanReviewer:
-    context: PlanningContext
-    planner_copy: RoleCopy
-    copy: RoleCopy
-    # Where the PR's head branch branched off its base branch.
-    start: CommitId
-    outcome: RoleOutcome[PlanReviewerResult] | None = None
-
-    async def first_review(self) -> PlanReviewerResult:
-        context = self.context
-        diff = await with_planner_changes(self.planner_copy, self.copy, self.start)
-        message = first_review_message(context.issue, context.blueprint, diff)
-        self.outcome = await context.runner.start(
-            self.role(), message, self.copy.path, self.copy.user
-        )
-        result = self.kept(self.outcome.result)
-        if result.verdict is not None:
-            message = f"The {PLAN_REVIEWER} gave a verdict in its first review."
-            raise RoleFailedError(message)
-        return result
-
-    async def second_review(
-        self, given: Sequence[PlanFinding], answered: PlannerResult
-    ) -> PlanReviewerResult:
-        """Reviews the PR's changes after the planner's `answered` result, which
-        answers the first review's findings `given`."""
-        if self.outcome is None:
-            message = "The second review resumes the first one's session."
-            raise ValueError(message)
-        diff = await with_planner_changes(self.planner_copy, self.copy, self.start)
-        answers = {answer.finding_id: answer for answer in answered.answers}
-        message = second_review_message(diff, given, answers)
-        # Meets TD-406-4.
-        self.outcome = await self.context.runner.resume(
-            self.outcome, self.role(), message, self.copy.path
-        )
-        result = self.kept(self.outcome.result)
-        # Meets FR-406-14.
-        if result.verdict is None:
-            message = f"The {PLAN_REVIEWER} gave no verdict in its second review."
-            raise RoleFailedError(message)
-        return result
-
-    def kept(self, result: PlanReviewerResult) -> PlanReviewerResult:
-        """Hands back `result` once the run folder keeps it (FR-406-27)."""
-        add_planning_entry(self.context.planning_list, PLAN_REVIEWER, result)
-        return result
-
-    def role(self) -> RoleDefinition[PlanReviewerResult]:
-        context = self.context
-        return replace(
-            plan_reviewer(context.issue_tool, context.pull_request_tool),
-            turn_cap=context.settings.turn_caps.plan_reviewer,
         )

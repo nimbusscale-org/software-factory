@@ -5,14 +5,14 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from software_factory.loop.plan_messages import plan_finding_text
 from software_factory.roles.planner import PLANNER
 from software_factory.roles.run import RoleFailedError
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from software_factory.loop.plan_messages import PlanFinding
+    from software_factory.github.review_findings import Mark
+    from software_factory.loop.plan_messages import GivenFinding
     from software_factory.roles.planner import FindingAnswer
 
 
@@ -35,20 +35,22 @@ class NotGivenFinding:
     text: str
 
 
+# Meets FR-406-12.
+REASON_MARKS: frozenset[Mark] = frozenset({"important", "to_check"})
+
+
 def declined_findings(
-    reviewer: str,
-    given: Sequence[PlanFinding],
+    given: Sequence[GivenFinding],
     answers: Sequence[FindingAnswer],
     *,
     each_answered: bool = True,
 ) -> list[DeclinedFinding]:
-    """Each of the `reviewer`'s findings in `given` that the planner's `answers`
-    decline, with its reason.
+    """Each finding in `given` that the planner's `answers` decline, with its reason.
 
     Raises RoleFailedError when the answers answer a finding more than once, answer a
-    finding not in `given`, or decline an important finding with no reason
-    (FR-406-12). When `each_answered` is True, it also raises when they leave out a
-    finding in `given`.
+    finding not in `given`, or decline an important finding or a finding to check
+    with no reason (FR-406-12). When `each_answered` is True, it also raises when they
+    leave out a finding in `given`.
     """
     counts = Counter(answer.finding_id for answer in answers)
     given_ids = {n.finding_id for n in given}
@@ -69,7 +71,7 @@ def declined_findings(
     no_reason = [
         n.finding_id
         for n in given
-        if n.finding.mark == "important"
+        if n.mark in REASON_MARKS
         and n.finding_id in by_id
         and not by_id[n.finding_id].taken
         and not by_id[n.finding_id].reason.strip()
@@ -79,14 +81,12 @@ def declined_findings(
     if problems:
         message = (
             f"The {PLANNER}'s answer doesn't take or decline each finding it got once,"
-            " with a reason for each important finding it declines:"
-            f" {'; '.join(problems)}."
+            " with a reason for each important finding and each finding to check it"
+            f" declines: {'; '.join(problems)}."
         )
         raise RoleFailedError(message)
     return [
-        DeclinedFinding(
-            reviewer, n.finding_id, plan_finding_text(n), by_id[n.finding_id].reason
-        )
+        DeclinedFinding(n.reviewer, n.finding_id, n.text, by_id[n.finding_id].reason)
         for n in given
         if n.finding_id in by_id and not by_id[n.finding_id].taken
     ]

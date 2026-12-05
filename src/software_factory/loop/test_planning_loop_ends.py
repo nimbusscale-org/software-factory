@@ -9,6 +9,7 @@ from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.git.working_copy import Remote
 from software_factory.loop.conftest import (
     SeenReviewCopies,
+    doc_reviewer_turn,
     push_files,
     push_files_to,
 )
@@ -21,6 +22,7 @@ from software_factory.loop.planning import (
     plan_blueprint,
 )
 from software_factory.loop.settings import project_settings
+from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fake_agent_sdk import (
     RoleTurn,
     ScriptedQuery,
@@ -186,10 +188,12 @@ def test_findings_of_a_second_review_that_passed_go_to_the_planner_with_no_third
         [
             planner_turn(finished([HOW_LONG]), blueprint=FINISHED),
             reviewer_turn(review([finding(IMPORTANT, "important")])),
+            doc_reviewer_turn(),
             planner_turn(
                 finished([HOW_LONG], [answer("P1-1", taken=True)]), blueprint=ANSWERED
             ),
             reviewer_turn(review([finding(LATER_NIT, "nit")], verdict="passed")),
+            doc_reviewer_turn(),
             planner_turn(finished([HOW_LONG], [answer("P2-1", taken=True)])),
         ]
     )
@@ -213,6 +217,7 @@ def test_second_review_that_doesnt_pass_ends_the_loop(
         [
             planner_turn(finished([HOW_LONG]), blueprint=FINISHED),
             reviewer_turn(review([finding(IMPORTANT, "important")])),
+            doc_reviewer_turn(),
             planner_turn(
                 finished(
                     [HOW_LONG], [answer("P1-1", taken=False, reason=DECLINE_REASON)]
@@ -225,6 +230,7 @@ def test_second_review_that_doesnt_pass_ends_the_loop(
                     to_owner_reason=TO_OWNER,
                 )
             ),
+            doc_reviewer_turn(),
         ]
     )
 
@@ -250,6 +256,7 @@ def test_planner_questions_after_a_review_end_the_loop(
         [
             planner_turn(finished([HOW_LONG]), blueprint=FINISHED),
             reviewer_turn(review([finding(IMPORTANT, "important")])),
+            doc_reviewer_turn(),
             planner_turn(questions(QUESTION)),
         ]
     )
@@ -281,8 +288,10 @@ def test_planner_answer_that_doesnt_answer_each_finding_aborts_its_job(
         [
             planner_turn(finished([HOW_LONG]), blueprint=FINISHED),
             reviewer_turn(review([finding(IMPORTANT, "important")])),
+            doc_reviewer_turn(),
             planner_turn(finished([HOW_LONG], answers)),
             reviewer_turn(review(verdict="passed")),
+            doc_reviewer_turn(),
         ]
     )
 
@@ -306,8 +315,10 @@ def test_run_folder_keeps_each_result_the_planner_and_plan_reviewer_hand_back(
         [
             planner_turn(results["planned"], blueprint=FINISHED),
             reviewer_turn(results["first review"]),
+            doc_reviewer_turn(),
             planner_turn(results["answered"]),
             reviewer_turn(results["second review"]),
+            doc_reviewer_turn(),
         ]
     )
     planning_list = tmp_path / "planning.jsonl"
@@ -317,6 +328,7 @@ def test_run_folder_keeps_each_result_the_planner_and_plan_reviewer_hand_back(
     # FR-406-27.
     lines = planning_list.read_text(encoding="utf-8").splitlines()
     entries = [json.loads(line) for line in lines]
+    entries = [e for e in entries if e["role"] != DOC_REVIEWER]
     assert [e["role"] for e in entries] == [
         PLANNER,
         PLAN_REVIEWER,
