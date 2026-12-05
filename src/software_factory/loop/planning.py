@@ -306,7 +306,7 @@ class PlannerSession:
     # The decisions of the planner's last `finished` result.
     decisions: list[BlueprintDecision] = field(default_factory=list)
     # Whether the planner has handed back a result, including one that aborts its
-    # job, so the loop pushes its changes (FR-406-32).
+    # job (FR-406-32).
     handed_back: bool = False
 
     async def answer(self, message: str) -> PlannerResult:

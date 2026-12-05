@@ -192,6 +192,8 @@ async def commit_as(path: Path, user: RoleUser, message: str) -> CommitId | None
     # stage, so commit would then fail with nothing to commit.
     if not await git("diff", "--cached", "--name-only", cwd=path, user=user):
         return None
+    # Git runs as the role's user, with a clean environment, so the commit is given
+    # the workflow's identity.
     author = await identity("GIT_AUTHOR_IDENT")
     committer = await identity("GIT_COMMITTER_IDENT")
     await git(
@@ -216,11 +218,7 @@ IDENTITY = re.compile(r"(?P<name>.*) <(?P<email>[^>]*)> \d+ [+-]\d{4}")
 
 
 async def identity(variable: str) -> Identity:
-    """The workflow's git identity that `variable` names, such as GIT_AUTHOR_IDENT.
-
-    A commit in a role's copy runs as the role's user, with a clean environment, so
-    the identity has to be given to it.
-    """
+    """The workflow's git identity that `variable` names, such as GIT_AUTHOR_IDENT."""
     printed = await git("var", variable, cwd=Path(tempfile.gettempdir()))
     found = IDENTITY.fullmatch(printed)
     if found is None:

@@ -112,8 +112,8 @@ async def plan_pull_request(request: PlanRequest, services: PlanServices) -> Pla
     """Has the planning loop finish the draft blueprint the PR changes, and hands back
     how it ended.
 
-    Raises PlanEndedError when the plan command ends without planning, or when a job
-    aborts before the planner has handed back a result.
+    Raises PlanEndedError when the plan command ends before the planning loop hands
+    back how it ended.
     """
     try:
         pull_request = await read_pull_request_to_plan(
