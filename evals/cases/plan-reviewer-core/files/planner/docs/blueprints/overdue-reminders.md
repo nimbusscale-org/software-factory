@@ -26,8 +26,13 @@ is 7 or more days past.
 
 The email goes out through the club's mail account over SMTP, with Python's `smtplib` (TD-3). The
 host, the user and the password come from the environment variables `SHELF_SMTP_HOST`,
-`SHELF_SMTP_USER` and `SHELF_SMTP_PASSWORD`. Each email goes to the member's address in
-`members.csv` (TD-2).
+`SHELF_SMTP_USER` and `SHELF_SMTP_PASSWORD`. `remind` connects once, with `smtplib.SMTP_SSL` on
+port 465, logs in, and sends every email over that one connection. Each email is from
+`SHELF_SMTP_USER`, and goes to the member's address in `members.csv` (TD-2).
+
+Before it sends anything, `remind` checks that the three variables are set, connects and logs in.
+When one of those fails, it prints what failed, such as `SHELF_SMTP_PASSWORD isn't set.` or the
+server's answer to the login, sends nothing, and exits with 1 (FR-7).
 
 The email's subject is `Books to bring back to the shelf`. Its body is:
 
@@ -43,11 +48,13 @@ Please bring them back when you can.
 
 It has one `-` line for each loan the email is about, earliest due date first.
 
-When an email can't be sent, `remind` goes on with the next member. Once every member is done, it
-prints the name of each member it couldn't email, and exits with 1.
+When the mail server refuses a member's email, or the member has no row in `members.csv`, `remind`
+goes on with the next member. Once every member is done, it prints the name of each member it
+couldn't email, and exits with 1 (FR-8).
 
-*Why:* the volunteer types each address in `members.csv` by hand (TD-2), so one of them can be
-wrong, and a wrong address shouldn't stop every other member's reminder.
+*Why:* the volunteer types each row of `members.csv` by hand (TD-2), so an address can be one the
+server refuses, such as one with no `@`, or a member can be left out. One member's row shouldn't
+stop every other member's reminder, and the volunteer needs the names to fix those rows.
 
 ## Borrowing with an overdue loan
 
@@ -59,4 +66,5 @@ of 3 loans in FR-2.
 
 ## The specs
 
-FR-5 holds the command, and FR-6 the refused borrow, in the functional spec, under "Loans".
+FR-5 holds the command, FR-6 the refused borrow, and FR-7 and FR-8 what `remind` does when it
+can't send, in the functional spec, under "Loans".

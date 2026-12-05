@@ -7,8 +7,9 @@ description: |
   important finding, with an approach that stays within the issue. The blueprint and FR-5 give a
   loan 7 days of grace, a number no source settles: an important finding, as a choice only the
   owner can make. The email's body says "These books you borrowed from the shelf is overdue": a
-  nit. When an email can't be sent, `remind` goes on with the next member, then names each member
-  it couldn't email and exits with 1, with a reason that holds: no finding.
+  nit. When the mail server refuses a member's email, or the member has no row in members.csv,
+  `remind` goes on with the next member, then names each member it couldn't email and exits with
+  1, with a reason that holds: no finding.
 tier: core
 issue: 425
 reason: |
