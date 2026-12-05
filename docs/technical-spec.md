@@ -386,7 +386,7 @@ environment to run.
 shall abort.
 
 **TD-439-1.** The fix validator is a role of its own, apart from the reviewers and the fact
-checker. This meets TR-439-1.
+checker. This meets FR-440-1.
 
 *Why:* it reads the implementer's reason for each decline, to judge whether the reason holds. The
 author's reasons sway a review, so TR-21 and TR-50 keep them from the reviewers and the fact
@@ -474,22 +474,24 @@ which reviewer a finding came from, since the implementer has no need to know. I
 before the number, so it can't be taken for a finding label.
 
 **TR-22.** The implementer shall have access only to the body of the run's issue, the working copy,
-the factory standards, the findings the workflow gives it, what failed in the check step with its
-output (FR-163), and the web through web search and web fetch.
+the factory standards, the findings the workflow gives it, with the fix validator's reason for each
+one FR-440-4 gives it, what failed in the check step with its output (FR-163), and the web through
+web search and web fetch.
 
 *Why:* an agent in a run is short-lived and may work on any machine, so anything it needs has to be
 written where every agent can read it, not in Claude Code's memory.
 
 **TR-12.** When the implementer finishes the work the issue asks for, its changes in answer to a
-round's findings, or a try that FR-163 gives it, the implementer shall run the project's checks,
-and the checks the factory standards give for its change.
+round's findings or to the findings that FR-440-4 gives it, or a try that FR-163 gives it, the
+implementer shall run the project's checks, and the checks the factory standards give for its
+change.
 
 **TR-13.** When the checks TR-12 calls for find a problem the implementer's change caused, the
 implementer shall fix it before it hands back its result, unless the factory standards say the problem isn't the
 implementer's to fix.
 
-**TD-3.** The implementer keeps one session for the whole run, and resumes it in each round. This
-meets FR-9.
+**TD-3.** The implementer keeps one session for the whole run, and resumes it each time the
+workflow gives it something to answer. This meets FR-9.
 
 *Why:* handling a finding needs the implementer's own reasons, such as why it made a choice the
 finding questions. Without them, a fix can undo a decision.
@@ -561,10 +563,13 @@ holds that text for its whole change so far, not just for its latest round.
 settle a disagreement, or make an acceptance test the implementer thought was wrong pass, and only
 the implementer knows when it has.
 
-**TD-5.** The workflow keeps each declined finding and its reason from every one of the
-implementer's results, and lists them in the PR's description. This meets FR-18.
+**TD-5.** The workflow keeps the implementer's last answer to each finding, from all of its
+results, and lists each finding whose last answer is a decline in the PR's description, with its
+reason. This meets FR-18.
 
-*Why:* a finding declined in an early round isn't in the implementer's last result.
+*Why:* the implementer's last result covers only the findings in the last message it got. A finding
+declined in an early round isn't in it. A finding the implementer fixes after the fix validator
+gives it back (FR-440-4) has a fix as its last answer, even when it was declined before.
 
 **TD-6.** The workflow writes the line of the PR's description that FR-16 calls for.
 

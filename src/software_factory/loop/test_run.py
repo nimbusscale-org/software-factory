@@ -19,12 +19,44 @@ from software_factory.loop.conftest import (
     start_run,
 )
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
-from software_factory.roles.fake_agent_sdk import ScriptedQuery
+from software_factory.roles.fake_agent_sdk import (
+    RoleTurn,
+    ScriptedQuery,
+    result_message,
+)
+from software_factory.roles.fix_validator import FIX_VALIDATOR
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
+
+    from pydantic import JsonValue
+
+    from software_factory.roles.fake_agent_sdk import RawMessage
+
+
+def accepting_fix_validator_turn(finding_ids: Sequence[str]) -> RoleTurn:
+    """The fix validator accepts the implementer's answer to each finding in
+    `finding_ids`."""
+
+    def turn(_: Path) -> list[RawMessage]:
+        result: dict[str, JsonValue] = {
+            "status": "done",
+            "reason": "Accepted each answer.",
+            "verdicts": [
+                {
+                    "finding_id": finding_id,
+                    "accepted": True,
+                    "reason": "The answer solves the finding's problem.",
+                }
+                for finding_id in finding_ids
+            ],
+        }
+        return [result_message(structured_output=result)]
+
+    return RoleTurn(FIX_VALIDATOR, turn)
 
 
 def commit_messages(remote: Path) -> list[str]:
@@ -68,6 +100,7 @@ def test_run_with_an_important_finding_each_round(remote: Path, tmp_path: Path) 
             ),
             doc_reviewer_turn(),
             implementer_turn({"RULES.md": "Better rules\n"}, "Keep every turn"),
+            accepting_fix_validator_turn(["R2-1"]),
         ]
     )
     github = fake_github()
@@ -231,6 +264,7 @@ def test_answer_that_changes_nothing_ends_the_rounds(
                 "Nothing to commit",
                 declined=[("R1-1", "Every player gets tiles.")],
             ),
+            accepting_fix_validator_turn(["R1-1"]),
         ]
     )
     github = fake_github()
@@ -240,6 +274,9 @@ def test_answer_that_changes_nothing_ends_the_rounds(
     # TR-5.
     assert not roles.turns
     assert commit_messages(remote) == ["Add the tiles"]
+    # FR-440-1: the answer that ends the rounds is still checked.
+    [check] = roles.prompts_of(FIX_VALIDATOR)
+    assert "Every player gets tiles." in check
     # FR-18.
     [opened] = github.pull_requests
     assert "Every player gets tiles." in opened.body
@@ -261,6 +298,7 @@ def test_runs_the_rounds_and_turn_caps_the_project_sets(
             ),
             doc_reviewer_turn(),
             implementer_turn({"TILES.md": "Dealt tiles\n"}, "Deal to every player"),
+            accepting_fix_validator_turn(["R1-1"]),
         ]
     )
 
@@ -313,6 +351,7 @@ def test_project_with_no_settings_gets_2_rounds(remote: Path, tmp_path: Path) ->
                     implementer_turn({"TILES.md": f"Tiles {answer}\n"}, "Fix it"),
                 )
             ),
+            accepting_fix_validator_turn(["R2-1"]),
         ]
     )
 

@@ -107,8 +107,7 @@ async def open_pull_request(
     graphql: GraphQL, repo: Repo, record: RunRecord, factory_version: str
 ) -> PullRequest:
     """Opens the run's PR, posts its comment on the PR, and moves the issue on the
-    board. When a review reported a finding to check, it also posts a comment on the
-    issue.
+    board. When the run has a finding to check, it also posts a comment on the issue.
 
     The run branch has to be pushed first.
     """

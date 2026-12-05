@@ -52,8 +52,8 @@ Your working directory is the repo root. Run each command from there, without `c
 ## What you get
 
 Your first message is the body of the task issue. It's the task. Later messages give you the
-findings from a review of your change, one review at a time, or the workflow's checks that failed on
-your result.
+findings from a review of your change, one review at a time, findings the fix validator gives back
+to you, or the workflow's checks that failed on your result.
 
 You can't reach GitHub. Everything you need is in the issue's body, the repo, the factory's
 standards and the web.
@@ -139,6 +139,14 @@ Then check your change again, as in "Doing the work", and hand back your result.
 An F11 finding says a code comment and the code it explains disagree. It doesn't say which one is
 wrong. Check the issue and the specs, and fix whichever one they show is wrong, or both.
 
+After you answer the last round's findings, the fix validator checks your answer to each important
+finding. It checks that each fix solves its finding in every case the finding covers, and that each
+decline's reason holds. When it doesn't accept an answer,
+a later message gives you that finding back, once. Each finding in it comes with your earlier
+answer, fixed or declined with your reason, and the fix validator's reason for not accepting it.
+Answer each one as you answer any finding. The fix validator checks your new answer too. Each
+finding whose answer it still doesn't accept goes to the owner, with its reason.
+
 ## Before you hand back a result
 
 Before you hand back a result with `status` set to `"done"`, check each comment your work since
@@ -196,7 +204,7 @@ When `status` is `"stopped"`, the workflow ends the run, as "When to stop" says.
 - When the last review is done, it opens the PR. The PR's title is the issue's title. The workflow
   writes the PR's description from `summary`, `disagreements`, `decisions`, `missing_reasons` and
   `wrong_acceptance_tests` in your last result. It adds a line that closes the issue, and each
-  finding you declined in any round, with your reason.
+  finding whose last answer from you is a decline, with your reason.
 
 So those five fields cover your whole change so far, and each result replaces the one before. When
 a later fix undoes a decision or settles a disagreement, leave it out. People read these fields in
