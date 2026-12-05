@@ -213,7 +213,7 @@ def test_each_role_reaches_only_its_own_copy(
             "Makefile": MAKEFILE,
             ".gitignore": f"{SETUP_USER}\n",
             "software-factory.toml": (
-                "rounds = 1\n\n[turn_caps]\nimplementer = 30\nquality_reviewer = 30\n"
+                "[turn_caps]\nimplementer = 30\nquality_reviewer = 30\n"
                 "doc_reviewer = 30\n"
             ),
         },

@@ -47,7 +47,7 @@ class NothingToReviewError(Exception):
     """The implementer's work changed no file."""
 
 
-# A run has one round (FR-458-1).
+# Meets FR-458-1.
 ROUND_NUMBER = 1
 
 

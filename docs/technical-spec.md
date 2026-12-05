@@ -485,13 +485,13 @@ default. This meets TR-410-1.
 *Why:* on a Claude subscription, Claude Code keeps a session's prompt cache for 1 hour unless told
 otherwise. Writing to the 1-hour cache costs twice the input price, and writing to the 5-minute
 cache costs 1.25 times. Reading from either costs the same. A role that's never resumed, such as a
-reviewer, makes its model calls seconds apart, so a 5-minute cache doesn't run out between
-them. In the runs measured on 2026-12-03, the 5-minute cache would have cut the reviewers' cost
-from $46 to $37, and it never ran out. The implementer is resumed after the reviewers work (TD-3),
-which can take longer than 5 minutes. When a cache runs out, the next call writes the session's
-whole context again. In the same runs, the implementer's 5-minute cache would have run out 10
-times, and its cost would have gone up. A role that relied on the default would leave its cache
-life implied, so each role says which one it uses.
+reviewer, which a run starts once (FR-458-1), makes its model calls seconds apart, so a 5-minute
+cache doesn't run out between them. In the runs measured on 2026-12-03, the 5-minute cache would
+have cut the reviewers' cost from $46 to $37, and it never ran out. The implementer is resumed
+after the reviewers work (TD-3), which can take longer than 5 minutes. When a cache runs out, the
+next call writes the session's whole context again. In the same runs, the implementer's 5-minute
+cache would have run out 10 times, and its cost would have gone up. A role that relied on the
+default would leave its cache life implied, so each role says which one it uses.
 
 **TD-443-1.** The comment check's calls use Sonnet. This meets FR-443-1 and FR-443-2.
 
