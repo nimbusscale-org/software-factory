@@ -90,10 +90,8 @@ class FindingAnswer(ResultModel):
 
 
 class PlannerResult(ResultModel):
-    # A `stopped` result holds no questions, and `reason` says which step the planner
-    # couldn't do.
     status: Literal["questions", "finished", "stopped"]
-    # Empty unless `status` is `stopped`.
+    # Which step the planner couldn't do, when `status` is `stopped`. Empty otherwise.
     reason: str
     # Meets FR-406-6. Empty unless `status` is `questions`.
     questions: list[str]
