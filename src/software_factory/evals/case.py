@@ -19,12 +19,15 @@ from software_factory.evals.role_inputs import (
     EarlierFinding,
     EarlierFindingSettings,
     FindingToCheckSettings,
+    FindingToValidateSettings,
     ReviewerName,
     case_issues,
     earlier_findings,
     findings_to_check,
+    findings_to_validate,
     reviewer_named,
 )
+from software_factory.loop.messages import FindingAnswers
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -49,8 +52,9 @@ CORE: Final = "core"
 # The tag of an eval case that passed as often in its ablation runs (TR-45).
 REGRESSION = "regression"
 # A role's name as an eval case's `case.yaml` writes it.
-RoleName = Literal[ReviewerName, "fact-checker", "implementer"]
+RoleName = Literal[ReviewerName, "fact-checker", "fix-validator", "implementer"]
 FACT_CHECKER_NAME: Final = "fact-checker"
+FIX_VALIDATOR_NAME: Final = "fix-validator"
 IMPLEMENTER_NAME: Final = "implementer"
 
 
@@ -71,12 +75,16 @@ class RoleSettings(CaseFileModel):
     acceptance_test_files: list[str] = []
     findings_to_check: list[FindingToCheckSettings] = []
     issues: list[CaseIssue] = []
+    findings_to_validate: list[FindingToValidateSettings] = []
 
 
-# The keys of `role` that set an input a run gives only the fact checker, or only a
-# reviewer.
+# The keys of `role` that set an input a run gives only the fact checker, only a
+# reviewer, or only the fix validator.
 FACT_CHECKER_KEYS = ("findings_to_check", "issues")
 REVIEWER_KEYS = ("earlier_findings",)
+FIX_VALIDATOR_KEYS = ("findings_to_validate",)
+# A run gives the fix validator no acceptance test files either (TR-439-1).
+NOT_FOR_FIX_VALIDATOR = (*FACT_CHECKER_KEYS, *REVIEWER_KEYS, "acceptance_test_files")
 
 
 class CaseFile(CaseFileModel):
@@ -109,7 +117,7 @@ class RoleRuns:
     role_name: RoleName
     runs: int
     # The body of the run's issue, or None when it has none. Never None for the
-    # implementer.
+    # implementer or the fix validator.
     issue_body: str | None
     graders: tuple[RoleGrader, ...]
     # The reviewer's own findings from the run's earlier rounds. Empty for a role that
@@ -122,6 +130,10 @@ class RoleRuns:
     # The issues the fact checker's issue tool hands back (TD-61). Empty for another
     # role.
     issues: tuple[IssueDetails, ...]
+    # The findings whose answers the fix validator checks, in ID order, and the
+    # implementer's answers to them. Empty for another role.
+    findings_to_validate: tuple[NumberedFinding, ...]
+    answers: FindingAnswers
 
     @property
     def name(self) -> str:
@@ -259,22 +271,29 @@ def role_runs(folder: Path, settings: RoleSettings | None) -> RoleRuns | None:
     earlier: tuple[EarlierFinding, ...] = ()
     to_check: tuple[NumberedFinding, ...] = ()
     issues: tuple[IssueDetails, ...] = ()
+    to_validate: tuple[NumberedFinding, ...] = ()
+    answers = FindingAnswers()
     if name == IMPLEMENTER_NAME:
         # An implementer role run is the implementer's first start in a run, which
         # has the run's issue and no earlier findings (TR-47).
-        refuse_keys_not_for(folder, settings, (*REVIEWER_KEYS, *FACT_CHECKER_KEYS))
-        if not issue.is_file():
-            message = (
-                f"{case_file} has the role {name}, and the eval case has no"
-                f" {ISSUE_FILE}. A run starts the {name} with the run's issue."
-            )
-            raise EvalCaseError(message)
+        refuse_keys_not_for(
+            folder,
+            settings,
+            (*REVIEWER_KEYS, *FACT_CHECKER_KEYS, *FIX_VALIDATOR_KEYS),
+        )
+        refuse_no_issue(folder, name)
+    elif name == FIX_VALIDATOR_NAME:
+        refuse_keys_not_for(folder, settings, NOT_FOR_FIX_VALIDATOR)
+        refuse_no_issue(folder, name)
+        to_validate, answers = findings_to_validate(
+            case_file, settings.findings_to_validate
+        )
     elif name == FACT_CHECKER_NAME:
-        refuse_keys_not_for(folder, settings, REVIEWER_KEYS)
+        refuse_keys_not_for(folder, settings, (*REVIEWER_KEYS, *FIX_VALIDATOR_KEYS))
         to_check = findings_to_check(case_file, settings.findings_to_check)
         issues = case_issues(case_file, settings.issues)
     else:
-        refuse_keys_not_for(folder, settings, FACT_CHECKER_KEYS)
+        refuse_keys_not_for(folder, settings, (*FACT_CHECKER_KEYS, *FIX_VALIDATOR_KEYS))
         reviewer = reviewer_named(name)
         earlier = earlier_findings(case_file, name, reviewer, settings.earlier_findings)
     return RoleRuns(
@@ -287,7 +306,19 @@ def role_runs(folder: Path, settings: RoleSettings | None) -> RoleRuns | None:
         acceptance_test_files=tuple(settings.acceptance_test_files),
         findings_to_check=to_check,
         issues=issues,
+        findings_to_validate=to_validate,
+        answers=answers,
     )
+
+
+def refuse_no_issue(folder: Path, name: RoleName) -> None:
+    """Refuses an eval case for the role `name` that has no issue.md (TR-47)."""
+    if not (folder / ISSUE_FILE).is_file():
+        message = (
+            f"{folder / CASE_FILE} has the role {name}, and the eval case has no"
+            f" {ISSUE_FILE}. A run starts the {name} with the run's issue."
+        )
+        raise EvalCaseError(message)
 
 
 def refuse_keys_not_for(

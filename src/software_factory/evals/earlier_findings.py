@@ -1,5 +1,5 @@
-"""Turning the findings an eval case's `case.yaml` sets, earlier findings or findings to
-check, into the findings a run gives the role (TR-47)."""
+"""Turning the findings an eval case's `case.yaml` sets, such as earlier findings, into
+the findings a run gives the role (TR-47)."""
 
 from typing import TYPE_CHECKING
 
