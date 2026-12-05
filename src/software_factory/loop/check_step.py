@@ -20,6 +20,7 @@ from software_factory.loop.contract import (
     wait_for,
     working_copy_folder,
 )
+from software_factory.loop.new_item_ids import misnumbered_items
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -52,10 +53,13 @@ class CheckFailure:
 
 
 async def check_step(
-    working_copy: WorkingCopy, taken: TakenTests | None, factory_plugin: Path
+    working_copy: WorkingCopy,
+    taken: TakenTests | None,
+    factory_plugin: Path,
+    issue_number: int,
 ) -> list[CheckFailure]:
     """Each part of the check step that fails on the implementer's committed result
-    (FR-162).
+    (FR-162), in a run on the issue `issue_number`.
 
     It runs every part, so the implementer gets every failure at once.
     """
@@ -75,6 +79,9 @@ async def check_step(
     how = await failed_test_check(working_copy, factory_plugin)
     if how is not None:
         failures.append(CheckFailure("The test check", how))
+    how = await new_item_ids_failure(working_copy, issue_number)
+    if how is not None:
+        failures.append(CheckFailure("The check of new spec items' IDs", how))
     return failures
 
 
@@ -216,6 +223,26 @@ async def failed_test_check(
     # The flagged tests go with the failure, so the implementer can fix both in one try.
     failed = how_it_failed(TargetResult(ran.exit_code, ran.errors_end), [])
     return f"{failed}\n\n{flagged}" if flagged else failed
+
+
+async def new_item_ids_failure(
+    working_copy: WorkingCopy, issue_number: int
+) -> str | None:
+    """How the check of new spec items' IDs failed on the last commit, or None when it
+    passed (FR-468-1)."""
+    misnumbered = await misnumbered_items(working_copy, issue_number)
+    if not misnumbered:
+        return None
+    lines = [
+        f"{item.spec}: {item.item_id} should have an ID in the form {item.form}"
+        for item in misnumbered
+    ]
+    return (
+        "The run's work adds these spec items, and their IDs don't have the issue form"
+        f" for this run's issue, #{issue_number}: the item's prefix, the issue's number"
+        " and a count, as `changing-items.md` in the factory standards says. Each"
+        " line names a spec, an item's ID, and the form its ID should have:"
+    ) + fenced(lines, "items")
 
 
 @dataclass(frozen=True)

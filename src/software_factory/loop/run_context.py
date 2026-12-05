@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from software_factory.git.working_copy import commit
 from software_factory.loop.acceptance import put_back
 from software_factory.loop.check_step import (
+    CheckFailure,
     CheckStepError,
     check_step,
     ending_reason,
@@ -119,7 +120,13 @@ async def checked(
     Raises CheckStepError when the result still fails after the last try.
     """
     copy = context.working_copy
-    failures = await check_step(copy, context.taken, context.factory_plugin)
+
+    async def check() -> list[CheckFailure]:
+        return await check_step(
+            copy, context.taken, context.factory_plugin, context.issue.number
+        )
+
+    failures = await check()
     for _ in range(CHECK_STEP_TRIES):
         if not failures:
             return outcome
@@ -128,7 +135,7 @@ async def checked(
         )
         # A try that changes no file leaves the work the check step failed on.
         if await keep_result(copy, context.taken, outcome.result, kept) is not None:
-            failures = await check_step(copy, context.taken, context.factory_plugin)
+            failures = await check()
     if failures:
         raise CheckStepError(ending_reason(failures, CHECK_STEP_TRIES))
     return outcome
