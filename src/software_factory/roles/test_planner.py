@@ -74,7 +74,7 @@ def test_shell_refuses_every_other_command(command: str) -> None:
 
 def test_questions_that_are_all_blank_abort_the_job() -> None:
     result = PlannerResult(
-        status="questions", questions=["", "  "], blueprint=None, answers=[]
+        status="questions", reason="", questions=["", "  "], blueprint=None, answers=[]
     )
 
     # Bug: a result whose only question was blank ended the plan command with nothing

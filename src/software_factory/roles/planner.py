@@ -96,13 +96,24 @@ class FindingAnswer(ResultModel):
 
 class PlannerResult(ResultModel):
     # CS-8 keeps both `questions` and `blueprint`, so `status` says which one holds the
-    # result. The other one is empty.
-    status: Literal["questions", "finished"]
+    # result. The other one is empty. `stopped` holds neither, and `reason` says which
+    # step the planner couldn't do.
+    status: Literal["questions", "finished", "stopped"]
+    # Empty unless `status` is `stopped`.
+    reason: str
     # Meets FR-406-6.
     questions: list[str]
     blueprint: FinishedBlueprint | None
     # Empty in the planner's first result, which answers no review.
     answers: list[FindingAnswer]
+
+
+def aborts_job(result: PlannerResult) -> str | None:
+    """Why the planner's result aborts its job, or None when it doesn't."""
+    # Meets TR-31.
+    if result.status == "stopped":
+        return f"The {PLANNER} stopped, since it couldn't do a step: {result.reason}"
+    return status_mismatch(result)
 
 
 def status_mismatch(result: PlannerResult) -> str | None:
@@ -142,7 +153,7 @@ def planner(
         # Meets TD-410-1, since the planner resumes its session for each answer
         # (TD-406-3).
         prompt_cache_ttl="1h",
-        aborts_job=status_mismatch,
+        aborts_job=aborts_job,
         # Read issues and PRs, such as the owner's decisions in an issue, or a PR that
         # tried an approach (TD-406-2).
         workflow_tools=(issue_tool, pull_request_tool),
