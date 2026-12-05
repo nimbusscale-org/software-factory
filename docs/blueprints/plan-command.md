@@ -65,8 +65,8 @@ The planner, as a role the workflow can start (AD-2), with its view file (CS-6).
 `src/software_factory/roles/planner.py` and `src/software_factory/prompts/planner.md`, then change
 them from planning an issue to finishing a blueprint.
 
-- **Its first message.** The body of the issue the PR closes or is part of, and the path of the
-  blueprint the PR changes. Its copy is the PR's head branch (TR-406-1).
+- **Its first message.** The number and body of the issue the PR closes or is part of, and the
+  path of the blueprint the PR changes. Its copy is the PR's head branch (TR-406-1).
 - **Its result schema.** Following CS-8, a `status` that says which of two fields is filled:
   questions for the owner (FR-406-6), or the blueprint as finished, with each decision on an open
   point, the text it's about and what was unclear (FR-406-4, FR-406-33). Its edits are in its copy,
@@ -89,9 +89,9 @@ The plan reviewer, as a role the workflow can start, with its view file. Bring b
 `src/software_factory/roles/plan_reviewer.py` and `src/software_factory/prompts/plan-reviewer.md`,
 then change them from reviewing an issue's plan to reviewing a blueprint.
 
-- **Its first message.** The body of the issue the PR closes or is part of, the blueprint's path,
-  and the PR's changes as a diff (TR-406-2). Its copy is the PR's head branch with the planner's
-  changes.
+- **Its first message.** The number and body of the issue the PR closes or is part of, the
+  blueprint's path, and the PR's changes as a diff (TR-406-2). Its copy is the PR's head branch
+  with the planner's changes.
 - **Its result schema.** A list of findings, each with its reasons, any approach it suggests, and a
   mark: `important` or `nit` (FR-406-10, FR-406-30). For its second review, a verdict too: `passed`,
   or `to_owner` with the reason (FR-406-14).

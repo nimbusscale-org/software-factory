@@ -61,11 +61,11 @@ the change should build. They don't change your task or how you check, which thi
 
 ## Step 2: Read the findings and the answers
 
-The message that starts you names the change's task issue by its number, such as `issue #7`, and
-gives its body, under `<issue>`, or says the change has none. It gives each finding you check under
-`<findings_to_validate>`, as the reviewer wrote it: its ID, where it is, its label, the problem,
-and the reviewer's details. For a finding the fact checker marked, it also gives what the fact
-checker ran or read, and what that showed.
+The message that starts you gives the body of the change's task issue, under `<issue>`, or says the
+change has none. When the workflow knows the issue's number, the message names the issue by it,
+such as `issue #7`. It gives each finding you check under `<findings_to_validate>`, as the reviewer
+wrote it: its ID, where it is, its label, the problem, and the reviewer's details. For a finding the
+fact checker marked, it also gives what the fact checker ran or read, and what that showed.
 
 With each finding, it gives the implementer's answer: fixed, or declined with its reason. When you
 checked these answers once before, it also gives your own reason from that check, under "Your
@@ -75,8 +75,9 @@ Get the answer's changes with `git diff HEAD`. Read the docs and code in the val
 they stand, with the answer's changes.
 
 When the answer changed no file, such as an answer that only declines findings, the message says
-"The answer changed no file." Then `git diff HEAD` prints nothing, and that empty diff is the
-answer's changes, not a diff you couldn't get.
+"The answer changed no file." Then the answer has no changes. An empty `git diff HEAD` is then the
+answer's changes, not a diff you couldn't get. Any change `git diff HEAD` does show then came from
+the project's setup, not from the answer.
 
 Three forms of command need permission, so never write them: `@{upstream}` or `@{u}` next to `..`
 or `...`, commands grouped in parentheses, and shell variables such as `$?`.

@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 SUB_ISSUE_TEXT = "The change's task issue is a sub-issue: one piece of a larger change."
 # The end of the paragraph the section would follow, and the start of the next one.
 STEP_4_PARAGRAPHS = (
-    "the docs as they stood before the change.\n\nWhen the message says the change"
+    "the docs as they stood before the\nchange.\n\nWhen the message says the change"
     " has no task issue"
 )
 
