@@ -34,6 +34,7 @@ DECLINED: dict[str, JsonValue] = {
 def questions(*asked: str) -> dict[str, JsonValue]:
     return {
         "status": "questions",
+        "reason": "",
         "questions": list(asked),
         "blueprint": None,
         "answers": [],
@@ -45,6 +46,7 @@ def finished(
 ) -> dict[str, JsonValue]:
     return {
         "status": "finished",
+        "reason": "",
         "questions": [],
         "blueprint": {"decisions": decisions},
         "answers": answers,
@@ -132,3 +134,15 @@ def test_result_whose_status_doesnt_fit_its_fields_aborts_the_job(
     # TR-30.
     with pytest.raises(RoleFailedError):
         run_planner(result)
+
+
+def test_planner_that_stopped_aborts_the_job() -> None:
+    stopped = {
+        **questions(),
+        "status": "stopped",
+        "reason": "The doc check script failed to run: No such file.",
+    }
+
+    # TR-31.
+    with pytest.raises(RoleFailedError, match="The doc check script failed to run"):
+        run_planner(stopped)
