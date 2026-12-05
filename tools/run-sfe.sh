@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
-# Starts a run in a new SFE (AD-12), or a review of one PR with --review (FR-47).
+# Starts a run in a new SFE (AD-12), a review of one PR with --review (FR-47), or the planning of
+# one PR's draft blueprint with --plan (FR-406-1).
 #
 #   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] <owner/name> <issue number>
 #   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] --review <owner/name> <PR number> [--reviewer NAME]
+#   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] --plan <owner/name> <PR number>
 #
 # --factory mounts the checkout of the factory's repo at PATH at /factory, in place of the image's
 # copy, to try a change before building an image. --image picks the image. Without either, the SFE
 # runs software-factory-sfe:latest, which the script first builds from origin/main when the image
-# is from another commit. --review runs the review command in place of the
-# implementation loop's command. --entrypoint runs another command in the SFE, such as pytest.
+# is from another commit. --review runs the review command, and --plan the plan command, in place
+# of the implementation loop's command. --entrypoint runs another command in the SFE, such as
+# pytest.
 # --env NAME passes the variable NAME from this command's environment into the SFE, when it's set.
 # The other arguments go to the command the SFE runs.
 #
@@ -28,7 +31,8 @@ image=software-factory-sfe:latest
 chosen_image=""
 entrypoint=""
 other_entrypoint=""
-review=""
+# --review or --plan, when one of them picks the command the SFE runs.
+command_flag=""
 factory=""
 version=""
 docker_args=()
@@ -46,9 +50,9 @@ while (($# > 0)); do
       chosen_image=1
       shift 2
       ;;
-    --review)
-      review=1
-      entrypoint=/opt/sfe/venv/bin/review
+    --review | --plan)
+      command_flag="$1"
+      entrypoint="/opt/sfe/venv/bin/${1#--}"
       docker_args+=(--entrypoint "$entrypoint")
       shift
       ;;
@@ -70,8 +74,8 @@ done
 
 # Each sets the command the SFE runs, so with both, the run folder's name and the command would
 # disagree.
-if [[ -n "$review" && -n "$other_entrypoint" ]]; then
-  echo "Give --review or --entrypoint, not both." >&2
+if [[ -n "$command_flag" && -n "$other_entrypoint" ]]; then
+  echo "Give $command_flag or --entrypoint, not both." >&2
   exit 1
 fi
 
@@ -137,7 +141,7 @@ read -r started_at run_name < <(date -u '+%Y-%m-%dT%H:%M:%SZ %Y%m%dT%H%M%SZ')
 if [[ -n "$entrypoint" ]]; then
   run_name+="-$(basename "$entrypoint")"
 fi
-if [[ (-z "$entrypoint" || -n "$review") \
+if [[ (-z "$entrypoint" || -n "$command_flag") \
   && "${1:-}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && "${2:-}" =~ ^[0-9]+$ ]]; then
   run_name+="-${1%%/*}-${1#*/}-$2"
 fi

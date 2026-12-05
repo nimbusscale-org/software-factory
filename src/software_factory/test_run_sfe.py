@@ -233,19 +233,23 @@ def test_review_runs_the_review_command(tmp_path: Path) -> None:
     assert re.fullmatch(r"\d{8}T\d{6}Z-review-example-org-example-repo-5", folder.name)
 
 
-def test_review_with_another_entrypoint_is_refused(tmp_path: Path) -> None:
+@pytest.mark.parametrize("command_flag", ["--review", "--plan"])
+def test_command_flag_with_another_entrypoint_is_refused(
+    tmp_path: Path, command_flag: str
+) -> None:
     with pytest.raises(AssertionError, match="not both"):
         run_sfe(
             tmp_path,
             "",
-            "--review",
+            command_flag,
             "--entrypoint",
             "pytest",
             "example-org/example-repo",
             "5",
         )
 
-    # Bug: --review with --entrypoint ran pytest in a run folder named for the PR.
+    # Bug: a flag that picks a factory command, such as --review, with --entrypoint ran
+    # pytest in a run folder named for the PR.
     assert not (tmp_path / "data" / "software-factory" / "runs").exists()
 
 

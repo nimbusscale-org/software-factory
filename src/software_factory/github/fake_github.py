@@ -134,6 +134,7 @@ class FakeGitHub:
             "ReadRepo": self.read_repo,
             "CreatePullRequest": self.create_pull_request,
             "ReadPullRequest": self.read_pull_request,
+            "ReadPullRequestToPlan": self.read_pull_request_to_plan,
             "ReadPullRequestDetails": self.read_pull_request_details,
             "ReadPullRequestComments": self.read_pull_request_comments,
         }
@@ -252,6 +253,18 @@ class FakeGitHub:
             "url": f"https://github.com/{REPO}/pull/{pull_request.number}",
             "baseRefName": pull_request.base,
             "closingIssuesReferences": {"totalCount": len(closing), "nodes": nodes},
+        }
+        return {"repository": {"pullRequest": node}}
+
+    def read_pull_request_to_plan(
+        self, variables: Mapping[str, JsonValue]
+    ) -> JsonValue:
+        pull_request = self.pull_request_or_error(integer(variables, "number"))
+        node: dict[str, JsonValue] = {
+            "number": pull_request.number,
+            "baseRefName": pull_request.base,
+            "headRefName": pull_request.head,
+            "body": pull_request.body,
         }
         return {"repository": {"pullRequest": node}}
 
