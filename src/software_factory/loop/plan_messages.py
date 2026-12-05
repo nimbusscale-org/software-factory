@@ -48,8 +48,8 @@ def doc_numbered(
 
 @dataclass(frozen=True)
 class GivenFinding:
-    """A finding of the plan reviewer or the doc reviewer, as the planner gets it, or
-    would have got it."""
+    """A finding of the plan reviewer or the doc reviewer, with the text that
+    `plan_findings_message` gives for it."""
 
     reviewer: str
     finding_id: str

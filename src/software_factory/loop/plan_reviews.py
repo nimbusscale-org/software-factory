@@ -53,7 +53,7 @@ class ReviewFindings:
     doc: list[NumberedFinding]
 
     def every(self) -> list[GivenFinding]:
-        """Each finding, in the order the planner gets them."""
+        """Each finding, the plan reviewer's first."""
         return [*map(plan_given, self.plan), *map(doc_given, self.doc)]
 
     def given(self) -> list[GivenFinding]:
@@ -87,7 +87,8 @@ async def together[FirstT, SecondT](
             first_task = group.create_task(first)
             second_task = group.create_task(second)
     except ExceptionGroup as group_error:
-        # When both raise, the first one's error is enough to end the job.
+        # The first error alone, so the caller gets the coroutine's own error type,
+        # not a group.
         error = group_error.exceptions[0]
     else:
         return first_task.result(), second_task.result()
@@ -101,7 +102,7 @@ class PlannerChanges:
     """The PR's changes since its head branch branched off its base branch, with the
     planner's changes."""
 
-    # As the plan reviewer's message gives them.
+    # As `git diff` prints them, with no binary file's contents.
     diff: str
     # As a patch that `git apply` takes.
     patch: str
@@ -189,7 +190,6 @@ class DocReviewer:
         work = ReviewedWork(
             None if issue is None else TaskIssue(issue.body, issue.number)
         )
-        # The planning loop runs no check step on the PR's changes.
         message = reviewer_message(work, checks_passed=False, earlier=self.first)
         user = context.role_users.doc_reviewer
         async with (
