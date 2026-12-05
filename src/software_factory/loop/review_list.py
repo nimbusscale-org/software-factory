@@ -1,5 +1,5 @@
 """The run folder's list of each review and each fact check, and the ID of each
-finding in it (FR-63). It holds each fix validator's check too.
+finding in it (FR-63). It holds each fix validator's check too (FR-448-2).
 """
 
 from typing import TYPE_CHECKING
