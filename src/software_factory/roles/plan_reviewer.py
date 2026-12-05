@@ -73,8 +73,8 @@ def plan_review_aborts_job(result: PlanReviewerResult) -> str | None:
     """Why the plan reviewer's result aborts its job, or None when it doesn't: it
     stopped (TR-31), or it sends the PR's changes to the owner with no reason.
 
-    Without a reason, the comment on the PR would have none of the plan reviewer's
-    reasons to give (FR-406-21).
+    A `to_owner` verdict needs a reason, since FR-406-21 calls for the plan reviewer's
+    reasons when the PR's changes go to the owner.
     """
     if result.status == "stopped":
         return (
@@ -105,7 +105,7 @@ def plan_reviewer(
         allowed_rules=PLAN_REVIEWER_ALLOWED_RULES,
         turn_cap=factory_config().settings.turn_caps.plan_reviewer,
         result_model=PlanReviewerResult,
-        # Meets TD-410-1, for a role the workflow resumes (TD-406-4).
+        # Meets TD-410-1, since the plan reviewer resumes its session (TD-406-4).
         prompt_cache_ttl="1h",
         aborts_job=plan_review_aborts_job,
         # Read the project's issues and PRs (TD-406-2), such as the issue whose
