@@ -1,5 +1,6 @@
-<!-- Restates FR-6, FR-48, FR-49, FR-80, FR-81, FR-117 and TR-21 for projects, which can't read
-the factory's specs. -->
+<!-- Restates FR-6, FR-48, FR-49, FR-80, FR-81, FR-117, FR-406-1, FR-406-2, FR-406-5, FR-406-6,
+FR-406-15, FR-406-18, FR-406-19, FR-406-22, FR-406-25, FR-406-32, FR-406-33, FR-406-34, TD-406-5 and
+TR-21 for projects, which can't read the factory's specs. -->
 
 # GitHub work
 
@@ -8,8 +9,8 @@ issue holds, where an issue holds the owner's decisions, how an issue that follo
 recorded, what a parent issue is, how big an issue can be and how to split one, how an issue's
 title is written, how issues are linked, which issue type and labels an issue has, what the
 board's statuses mean, who moves an issue's status, how an issue is updated and closed, how a branch
-is named and that no agent deletes one on GitHub, how an issue's acceptance tests are pushed, and
-how a PR's title and description are written.
+is named and that no agent deletes one on GitHub, how an issue's acceptance tests are pushed, how a
+PR's title and description are written, and how a PR gets the factory's review or plan.
 
 ## A task issue
 
@@ -413,3 +414,31 @@ read, and what that showed. When you can't settle one, leave it for the owner, a
 same comment, by its ID, with what you tried.
 
 *Why:* the owner can make or approve what the fact checker can't, such as a call to Claude.
+
+## The factory's plan of a draft blueprint's PR
+
+A PR that changes one draft blueprint, and no other blueprint, can have the factory's planner
+finish the blueprint, with the plan command. The PR's description names its issue on its first
+line, as "A PR's title and description" says, since that's the issue whose body the planner gets.
+The agent that made the PR starts the plan command from a checkout of the factory's repo:
+
+```bash
+bash tools/run-sfe.sh --plan <owner/name> <PR number>
+```
+
+It takes several minutes, so run it in the background. When it ends, it prints whether the
+blueprint is ready, and why not when it isn't. Once the planner has handed back a result, the
+command pushes the planner's changes to the PR's branch, so pull them before you change the PR
+again. It also posts a comment on the PR that says whether the blueprint is ready, and lists the
+planner's decisions on the blueprint's open points, and the findings the planner declined or
+didn't get.
+
+When the blueprint isn't ready because the planner has questions for the owner, or the plan
+reviewer didn't pass the PR's changes, take each question or reason to the owner. Add each answer
+to the body of the PR's issue, as "The owner's decisions" says. Then run the plan command again.
+When it aborted, or ended without planning, take its reason to the owner, and run it again once
+the cause is fixed.
+
+*Why:* the planner counts a choice as settled only where the docs, the factory's standards or the
+owner's decisions in an issue settle it. An answer in a comment on the PR, or only in the session,
+isn't one of them, so the next plan would ask again.

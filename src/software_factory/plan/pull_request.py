@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 READ_PULL_REQUEST_TO_PLAN = """
 query ReadPullRequestToPlan($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
-    pullRequest(number: $number) { number baseRefName headRefName body }
+    pullRequest(number: $number) { id number baseRefName headRefName body }
   }
 }
 """
@@ -20,6 +20,8 @@ ISSUE_LINE = re.compile(r"(?:Closes|Part of) #(\d+)", re.IGNORECASE)
 
 
 class PullRequestToPlan(Reply):
+    # GitHub's node ID, which the API's mutations take.
+    id: str
     number: int
     base_ref_name: str
     head_ref_name: str
