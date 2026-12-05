@@ -1,11 +1,12 @@
 """The plan command's planning of one PR's draft blueprint (FR-406-1)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from software_factory.git.command import git
 from software_factory.git.working_copy import bare_clone
-from software_factory.github.issue import read_issue
+from software_factory.github.api import GitHubError
+from software_factory.github.issue import post_comment, read_issue
 from software_factory.loop.planning import (
     JOB_ABORTING_ERRORS,
     BlueprintNotPassed,
@@ -21,6 +22,7 @@ from software_factory.loop.settings import (
     project_settings,
     settings_file_at,
 )
+from software_factory.plan.comment import planning_lists
 from software_factory.plan.pull_request import read_pull_request_to_plan
 from software_factory.role_users import SFE_ROLE_USERS, RoleUsers
 from software_factory.roles.issue_tool import github_issue_tool
@@ -73,30 +75,49 @@ class PlanServices:
 @dataclass(frozen=True)
 class Plan:
     outcome: PlanningOutcome
+    # The comment the plan command posts on the PR (FR-406-18).
+    comment: str
+    # Why the comment couldn't be posted, or None when it was.
+    comment_error: str | None = None
 
     def printed(self) -> str:
         """What the plan command prints when the planning loop ends (FR-406-25)."""
-        match self.outcome:
-            case BlueprintReady():
-                return f"{READY}\n"
-            case PlannerQuestions(questions=questions):
-                listed = "\n\n".join(
-                    f"{place}. {question}"
-                    for place, question in enumerate(questions, start=1)
-                )
-                return (
-                    f"{NOT_READY} The planner has questions for the owner:\n\n"
-                    f"{listed}\n"
-                )
-            case BlueprintNotPassed(reason=reason):
-                return (
-                    f"{NOT_READY} The plan reviewer didn't pass the PR's changes the"
-                    f" second time it reviewed them. Its reason:\n\n{reason}\n"
-                )
-            case PlanningAborted(reason=reason):
-                return (
-                    f"{NOT_READY} The plan command aborted. Its reason:\n\n{reason}\n"
-                )
+        said = ending(self.outcome)
+        if self.comment_error is None:
+            return (
+                f"{said}\nThe planner's decisions and the reviews' findings are in a"
+                " comment on the PR.\n"
+            )
+        # Meets FR-406-23.
+        return (
+            f"{said}\nThe comment couldn't be posted on the PR: {self.comment_error}"
+            f"\n\nHere it is instead:\n\n{self.comment}"
+        )
+
+
+def plan_comment(outcome: PlanningOutcome) -> str:
+    """The comment that FR-406-18 calls for."""
+    return f"{ending(outcome)}\n{planning_lists(outcome)}"
+
+
+def ending(outcome: PlanningOutcome) -> str:
+    """Meets FR-406-19, FR-406-20, FR-406-21 and FR-406-25."""
+    match outcome:
+        case BlueprintReady():
+            return f"{READY}\n"
+        case PlannerQuestions(questions=questions):
+            listed = "\n\n".join(
+                f"{place}. {question}"
+                for place, question in enumerate(questions, start=1)
+            )
+            return f"{NOT_READY} The planner has questions for the owner:\n\n{listed}\n"
+        case BlueprintNotPassed(reason=reason):
+            return (
+                f"{NOT_READY} The plan reviewer didn't pass the PR's changes the"
+                f" second time it reviewed them. Its reason:\n\n{reason}\n"
+            )
+        case PlanningAborted(reason=reason):
+            return f"{NOT_READY} The plan command aborted. Its reason:\n\n{reason}\n"
 
 
 @dataclass(frozen=True)
@@ -109,8 +130,8 @@ class PullRequestStart:
 
 
 async def plan_pull_request(request: PlanRequest, services: PlanServices) -> Plan:
-    """Has the planning loop finish the draft blueprint the PR changes, and hands back
-    how it ended.
+    """Has the planning loop finish the draft blueprint the PR changes, posts the
+    plan's comment on the PR, and hands back how it ended.
 
     Raises PlanEndedError when the plan command ends before the planning loop hands
     back how it ended.
@@ -138,7 +159,13 @@ async def plan_pull_request(request: PlanRequest, services: PlanServices) -> Pla
         outcome = await plan_blueprint(context)
     except PLAN_ENDING_ERRORS as error:
         raise PlanEndedError(str(error)) from error
-    return Plan(outcome)
+    plan = Plan(outcome, plan_comment(outcome))
+    try:
+        # Meets FR-406-18.
+        await post_comment(services.graphql, pull_request.id, plan.comment)
+    except GitHubError as error:
+        return replace(plan, comment_error=str(error))
+    return plan
 
 
 async def read_start(

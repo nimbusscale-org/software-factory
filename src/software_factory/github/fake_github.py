@@ -261,6 +261,7 @@ class FakeGitHub:
     ) -> JsonValue:
         pull_request = self.pull_request_or_error(integer(variables, "number"))
         node: dict[str, JsonValue] = {
+            "id": pull_request.id,
             "number": pull_request.number,
             "baseRefName": pull_request.base,
             "headRefName": pull_request.head,
