@@ -181,20 +181,27 @@ async def changed_files(working_copy: WorkingCopy) -> list[str]:
 
 async def commit(working_copy: WorkingCopy, message: str) -> CommitId | None:
     """Commits every change in the working copy. Hands back None when there's none."""
-    await in_copy(working_copy, "add", "--all")
+    return await commit_as(working_copy.path, working_copy.user, message)
+
+
+async def commit_as(path: Path, user: RoleUser, message: str) -> CommitId | None:
+    """Commits every change in the role's copy at `path`, as the role's user `user`.
+    Hands back None when there's none."""
+    await git("add", "--all", cwd=path, user=user)
     # Not git status, which also lists changes inside a submodule that add doesn't
     # stage, so commit would then fail with nothing to commit.
-    if not await in_copy(working_copy, "diff", "--cached", "--name-only"):
+    if not await git("diff", "--cached", "--name-only", cwd=path, user=user):
         return None
     author = await identity("GIT_AUTHOR_IDENT")
     committer = await identity("GIT_COMMITTER_IDENT")
-    await in_copy(
-        working_copy,
+    await git(
         *("-c", f"user.name={committer.name}", "-c", f"user.email={committer.email}"),
         *("commit", "--quiet", f"--author={author.name} <{author.email}>"),
         *("--message", message),
+        cwd=path,
+        user=user,
     )
-    return await head(working_copy)
+    return CommitId(await git("rev-parse", "HEAD", cwd=path, user=user))
 
 
 @dataclass(frozen=True)
@@ -211,8 +218,8 @@ IDENTITY = re.compile(r"(?P<name>.*) <(?P<email>[^>]*)> \d+ [+-]\d{4}")
 async def identity(variable: str) -> Identity:
     """The workflow's git identity that `variable` names, such as GIT_AUTHOR_IDENT.
 
-    A commit in the working copy runs as the implementer's user, with a clean
-    environment, so the identity has to be given to it.
+    A commit in a role's copy runs as the role's user, with a clean environment, so the
+    identity has to be given to it.
     """
     printed = await git("var", variable, cwd=Path(tempfile.gettempdir()))
     found = IDENTITY.fullmatch(printed)

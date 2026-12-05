@@ -16,12 +16,13 @@ from typing import TYPE_CHECKING
 
 from software_factory.git.command import CommitId, git
 from software_factory.git.review_copy import BASE_COMMIT_AUTHOR, ReviewDiff
-from software_factory.git.working_copy import bundle_from
+from software_factory.git.working_copy import bundle_from, commit_as
 from software_factory.role_users import remove_as, run_as, share_folder, share_tree
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
+    from software_factory.git.working_copy import Remote
     from software_factory.role_users import RoleUser
 
 
@@ -160,6 +161,32 @@ async def doc_review_repo(
             extra_env=BASE_COMMIT_AUTHOR,
         )
         yield repo, ReviewDiff(start, CommitId(end))
+
+
+async def push_planner_changes(
+    clone: Path, planner: RoleCopy, remote: Remote, branch: str, message: str
+) -> CommitId | None:
+    """Commits the changes in the planner's copy as its user, with `message`, brings
+    the commit into the bare clone at `clone`, and pushes it to `branch` on the remote.
+    Hands back the commit, or None when the planner changed nothing, which pushes
+    nothing.
+
+    The push doesn't force, so it fails when someone pushed to `branch` after the clone.
+    """
+    commit = await commit_as(planner.path, planner.user, message)
+    if commit is None:
+        return None
+    # The bare clone reads the commit's objects through git's alternates file, so the
+    # push with the token runs none of the copy's config or hooks, which the planner's
+    # user can change (TD-33, AD-7).
+    alternates = clone / "objects" / "info" / "alternates"
+    await asyncio.to_thread(alternates.parent.mkdir, parents=True, exist_ok=True)
+    objects = planner.path / ".git" / "objects"
+    await asyncio.to_thread(alternates.write_text, f"{objects}\n")
+    ref = f"refs/heads/{branch}"
+    await git("update-ref", ref, commit, cwd=clone)
+    await git("push", "--quiet", "--", remote.url, ref, cwd=clone, token=remote.token)
+    return commit
 
 
 async def planner_changes(planner: RoleCopy) -> tuple[list[str], list[str]]:
