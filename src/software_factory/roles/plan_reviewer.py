@@ -77,9 +77,8 @@ def plan_review_aborts_job(result: PlanReviewerResult) -> str | None:
     reasons when the PR's changes go to the owner.
     """
     if result.status == "stopped":
-        return (
-            f"The {PLAN_REVIEWER} stopped, since it couldn't do a step: {result.reason}"
-        )
+        reason = result.reason.strip() or "it gave no reason."
+        return f"The {PLAN_REVIEWER} stopped, since it couldn't do a step: {reason}"
     if result.verdict == "to_owner" and not (result.to_owner_reason or "").strip():
         return (
             f"The {PLAN_REVIEWER} sent the PR's changes to the owner, and gave no"
