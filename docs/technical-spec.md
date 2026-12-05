@@ -871,6 +871,14 @@ on the implementer are in the work it leaves, so its judge sees that work too. T
 diff, not a file the grader names as in TD-52, since which files the implementer will change can't
 be known when the grader is written.
 
+**TD-423-1.** In a role run of the planner, the judge also sees the diff of what the planner changed
+in its copy, new files included, and the eval run's summary holds that diff. This meets TR-39 and
+TR-42.
+
+*Why:* the planner's result holds its decisions, not its edits, which stay in its copy. The
+behaviors an eval checks on the planner, such as FR-406-3 and FR-406-4, are in those edits. The
+summary keeps the diff for the reason TD-46 keeps what a judge read.
+
 **TD-52.** A skill run's judge sees a grader and the session's last message, or a file in the eval
 case's repo as the session left it, whichever the grader names, and not the transcript. This meets
 TR-42.
