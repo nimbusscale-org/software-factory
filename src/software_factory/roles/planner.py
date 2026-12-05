@@ -15,7 +15,6 @@ if TYPE_CHECKING:
 
 PLANNER = "planner"
 
-# The prompt gives this path in the command it runs, so the two have to match.
 CHECK_DOCS_SCRIPT = FACTORY_PLUGIN / "skills" / "standards" / "check_docs.py"
 
 PLANNER_TOOLS = (
@@ -49,7 +48,7 @@ PLANNER_ALLOWED_RULES = (
     # Show its own edits to the blueprint and the specs.
     "Bash(git diff:*)",
     "Bash(git status:*)",
-    # Run the doc check script on its edits, as the factory standards ask.
+    # Checks its edits to the blueprint and the specs with the doc check script.
     f"Bash(python3 {CHECK_DOCS_SCRIPT}:*)",
 )
 
@@ -112,7 +111,7 @@ def status_mismatch(result: PlannerResult) -> str | None:
     """Why the result's `status` doesn't fit its fields, or None when it does.
 
     Such a result doesn't say whether the planner hands back questions or the blueprint
-    as finished, so its job aborts.
+    as finished.
     """
     if result.status == "finished":
         if result.blueprint is None:
