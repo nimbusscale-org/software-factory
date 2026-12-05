@@ -27,7 +27,7 @@ Copy this checklist into your task list, and tick off each one once it holds:
 - [ ] The acceptance tests are on the issue's acceptance branch
 - [ ] The run has started, with fewer than 4 SFEs running
 - [ ] The run's outcome is handled
-- [ ] Each later issue your work changes has a comment that says what changes
+- [ ] Each later issue your merged work changes has a comment that says what changes
 - [ ] The issue orchestrator has your summary
 ```
 
@@ -55,16 +55,17 @@ works on your issue alone.
 When a comment on your issue changes what the run builds, such as a name that differs from the
 blueprint, write that change into the issue's Design before the run starts.
 
-*Why:* a run's reviewers see the issue's body but not its comments, as "The owner's decisions" in
-`github.md` says. A change left only in a comment reaches you, not the run.
+*Why:* a run's implementer and reviewers see the issue's body but not its comments. A change left
+only in a comment reaches you, not the run.
 
 ## The acceptance tests are on the issue's acceptance branch
 
 Write the issue's acceptance tests and push them, as "An issue's acceptance tests" in `github.md`
 says.
 
-Pick the names the tests call, following the blueprint and the code on the default branch, and
-write them in the issue's Design, so the implementer builds to them.
+Pick the names the tests call, following the blueprint, the code on the default branch, and any
+change a comment on your issue makes to them. Write them in the issue's Design, so the implementer
+builds to them.
 
 ## The run has started, with fewer than 4 SFEs running
 
@@ -112,10 +113,11 @@ at the same run.
 The run folder's `agents.jsonl` says how each role ended, and `transcripts/` holds what each role
 did.
 
-## Each later issue your work changes has a comment that says what changes
+## Each later issue your merged work changes has a comment that says what changes
 
-Post a comment on each issue on the list that hasn't run yet and that your issue's work changes.
-The comment says what changes for that issue, such as a name that differs from the blueprint.
+Once your issue's PR has merged, post a comment on each issue on the list that hasn't run yet and
+that your issue's work changes. The comment says what changes for that issue, such as a name that
+differs from the blueprint. When the PR hasn't merged, post none, since its work can still change.
 
 *Why:* a note that lives only in a session's context is easy to miss, and is lost when the session
 ends. The next run supervisor reads its issue anyway, so the note is there for it.
