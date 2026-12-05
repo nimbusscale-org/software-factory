@@ -13,7 +13,7 @@ from software_factory.loop.fix_validation import (
 from software_factory.loop.messages import FindingAnswers, given_back_message
 from software_factory.loop.review_list import add_entry, fix_check_entry
 from software_factory.loop.reviewers import ReviewContext
-from software_factory.loop.run_context import checked, keep_result
+from software_factory.loop.run_context import checked, keep_result, task_issue
 
 if TYPE_CHECKING:
     from software_factory.git.command import CommitId
@@ -123,7 +123,7 @@ async def fix_check(context: RunContext, kept: Kept, check: FixCheck) -> FixVali
             has_parent_issue=context.issue.parent is not None,
         )
         result = await run_fix_validator(
-            review_context, context.issue.body, check.findings, check.answers
+            review_context, task_issue(context), check.findings, check.answers
         )
     add_entry(
         context.review_list, fix_check_entry(check.round_number, result, check.findings)

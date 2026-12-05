@@ -19,6 +19,7 @@ from software_factory.loop.messages import (
     FINDINGS_INTRO,
     EarlierOutcomes,
     ReviewedWork,
+    TaskIssue,
     block_quote,
     finding_text,
     findings_message,
@@ -276,7 +277,10 @@ async def review_clone(
     """
     # Meets FR-99.
     settings = project_settings(await settings_file_at(clone.path, clone.diff.start))
-    work = ReviewedWork(pull_request.issue_body())
+    closing = pull_request.closing_issue()
+    work = ReviewedWork(
+        None if closing is None else TaskIssue(closing.body, closing.number)
+    )
     # Meets TR-26: no earlier findings, as in a run's first round, and no check step
     # passed, since the review command runs none.
     message = reviewer_message(

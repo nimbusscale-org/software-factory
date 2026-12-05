@@ -473,18 +473,19 @@ in place:
 > **TR-3.** The review diff of a run's round shall be the work the implementer did before the
 > round.
 >
-> **TR-21.** The reviewers shall each have access only to the body of the run's issue, the docs and
-> code as they stand when the round starts, the round's review diff, the names of the run's
-> acceptance test files, which checks of the check step passed on the reviewed work, and the
+> **TR-21.** The reviewers shall each have access only to the number and body of the run's issue,
+> the docs and code as they stand when the round starts, the round's review diff, the names of the
+> run's acceptance test files, which checks of the check step passed on the reviewed work, and the
 > factory standards.
 
 TR-21's Why loses its sentences about a reviewer's own earlier findings and about the implementer's
 changes from before the round's review diff. The rest stays.
 
-> **TR-50.** The fact checker shall have access only to the body of the run's issue, the docs and
-> code as they stand when the round starts, the round's review diff, the findings it checks, the
-> names of the run's acceptance test files, the factory standards, the project's issues, and the
-> web through web search and web fetch, apart from the project's PRs and commits on GitHub.
+> **TR-50.** The fact checker shall have access only to the number and body of the run's issue,
+> the docs and code as they stand when the round starts, the round's review diff, the findings it
+> checks, the names of the run's acceptance test files, the factory standards, the project's
+> issues, and the web through web search and web fetch, apart from the project's PRs and commits on
+> GitHub.
 
 TR-50's Why loses its sentence about the implementer's earlier changes.
 

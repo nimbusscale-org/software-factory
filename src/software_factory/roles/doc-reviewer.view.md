@@ -153,7 +153,8 @@ problem is missed.
 
 "Nothing was dropped" and "Nothing was added that the source didn't settle" in `reviewing.md`
 compare the change with its task and its source. The task is the body of the change's task issue,
-in the message that starts you. The source is that body and the docs as they stood before the
+in the message that starts you. When the workflow knows the issue's number, the message names the
+issue by it, such as `issue #7`. The source is that body and the docs as they stood before the
 change.
 
 The change's task issue is a sub-issue: one piece of a larger change. Other issues, which you can't

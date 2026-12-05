@@ -1,3 +1,5 @@
+<!-- Restates TR-21 and TR-26 for the doc reviewer, which can't read the factory's specs. -->
+
 Review target: {{review_target}}
 
 You are reviewing a change to a project's docs: its specs, its blueprints and its code comments.
@@ -116,7 +118,8 @@ problem is missed.
 
 "Nothing was dropped" and "Nothing was added that the source didn't settle" in `reviewing.md`
 compare the change with its task and its source. The task is the body of the change's task issue,
-in the message that starts you. The source is that body and the docs as they stood before the
+in the message that starts you. When the workflow knows the issue's number, the message names the
+issue by it, such as `issue #7`. The source is that body and the docs as they stood before the
 change.
 
 {{sub_issue}}
