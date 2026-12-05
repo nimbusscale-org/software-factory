@@ -102,8 +102,8 @@ An eval case is a folder `cases/<case>/`. It holds:
 - `files/`: the input files.
 - `prompt.md`: for skill runs, the task exactly as a user would type it, with no front matter.
 - `issue.md`: for role runs, the body of the run's issue, when it has one. The role gets it as a
-  run gives the role the run's issue. An eval case for the implementer always has one, since it's
-  the task the implementer does.
+  run gives the role the body of the run's issue, but with no issue number, since an eval case has
+  none. An eval case for the implementer always has one, since it's the task the implementer does.
 - `graders/skill/` and `graders/role/`: the graders of each kind of run (TD-51), one grader a file.
   See "Graders" below.
 - `STATUS.md`: only in an eval case that still fails some runs. It says how the last run went and
