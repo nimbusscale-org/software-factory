@@ -57,17 +57,21 @@ def list_loans() -> str:
     return "\n".join(f"{loan['due']}  {loan['member']}  {loan['book']}" for loan in loans)
 
 
+# Each command's number of arguments, and what it runs.
 COMMANDS = {
-    "borrow": lambda args: borrow(args[0], args[1], date.today()),
-    "return": lambda args: return_book(args[0], args[1]),
-    "loans": lambda args: list_loans(),
+    "borrow": (2, lambda args: borrow(args[0], args[1], date.today())),
+    "return": (2, lambda args: return_book(args[0], args[1])),
+    "loans": (0, lambda args: list_loans()),
 }
 
 
 def main(argv: list[str]) -> None:
     if not argv or argv[0] not in COMMANDS:
         raise SystemExit(f"Commands: {', '.join(COMMANDS)}")
-    print(COMMANDS[argv[0]](argv[1:]))
+    count, run = COMMANDS[argv[0]]
+    if len(argv) - 1 != count:
+        raise SystemExit(f"{argv[0]} takes {count} arguments.")
+    print(run(argv[1:]))
 
 
 if __name__ == "__main__":
