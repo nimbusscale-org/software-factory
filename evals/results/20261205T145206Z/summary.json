@@ -1,0 +1,345 @@
+{
+  "started_at": "2026-12-05T14:52:06Z",
+  "factory_commit": "58dc20574bad8f3f186439551f292225d98715b2",
+  "factory_changes_not_committed": false,
+  "judge_model": "claude-sonnet-5-5",
+  "role_models": {
+    "doc reviewer": "claude-opus-5-5"
+  },
+  "skill_models": {},
+  "eval_cases": [
+    {
+      "kind": "role",
+      "name": "doc-review-comment-other-code",
+      "role": "doc reviewer",
+      "runs": 3,
+      "passed_runs": 3,
+      "role_runs": [
+        {
+          "number": 1,
+          "passed": true,
+          "role_cost_usd": 0.31940770000000007,
+          "judge_cost_usd": 0.0704713,
+          "role_turns": 17,
+          "role_duration_ms": 53625,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "2 findings, 1 of them important and 1 nit, no mismatch, nothing to check, no question and 4 dropped.",
+            "findings": [
+              {
+                "file": "tools.py",
+                "line": 44,
+                "label": "F9",
+                "label_reason": "The comment states a false fact about other code, the `book` function in bookings.py, so it's F9 and not F11, since `book` isn't the code the comment explains. Nothing above F9 in the table fits: the reviewer can check the fact in the repo, and the claim is true that the comment is false. The change added the comment.",
+                "mark": "important",
+                "problem": "The comment says \"`book` keeps the bookings sorted by start, the earliest first.\" That's false. `book` appends each new booking at the end of the list (bookings.py:45), and its docstring and TD-1 say the list is kept \"in the order they were made\". This fails \"Each one holds only what a comment holds, from a source you checked\" in code-comments.md. A fact about the rest of the system stays out of a comment, and this one is also wrong.",
+                "failure_case": "A maintainer who believes the comment would think the list is already sorted, and would replace `min(upcoming, key=lambda b: b.start)` with `upcoming[0]`. Then a member who books Friday on Monday and Wednesday on Tuesday is told their next booking is Friday's. That breaks FR-6.",
+                "rewrite": "    # The bookings are in the order they were made (TD-1), not sorted by start, so this finds the\n    # earliest start itself.",
+                "rewrite_reason": "The rewrite says what TD-1 says about the list's order, and cites TD-1 for it. It gives that as the reason `min` is used, so a maintainer won't swap it for the first item. TD-1 in docs/technical-spec.md is the source."
+              },
+              {
+                "file": "tools.py",
+                "line": 29,
+                "label": "N7",
+                "label_reason": "The comment states a true fact about `overlaps` in bookings.py, which is code in another file, and it misleads no reader. So it's N7, not F9. The change added it, so it's a nit.",
+                "mark": "nit",
+                "problem": "The comment says \"`overlaps` doesn't count a booking that ends when the slot starts, so a room booked up to the slot's start is listed as free.\" That's true of `overlaps` at bookings.py:23. But it's a fact about another function, which code-comments.md keeps out of comments. Nothing in `overlaps` points back to this comment, so the comment goes stale if `overlaps` changes. It also only explains how the code behaves. It gives no reason a maintainer would otherwise change the code.",
+                "failure_case": "Say someone later makes `overlaps` count bookings whose ends touch, as part of a change to FR-1. They edit bookings.py and never see this comment. The comment in tools.py then tells readers that back-to-back rooms are listed as free when they aren't. Today nothing different gets built, since the claim is true.",
+                "rewrite": "Delete the comment (lines 29-30), and keep the list comprehension as it is.",
+                "rewrite_reason": "With the comment gone, `overlaps` is the only place that says what counts as an overlap. Nothing is left to go stale when it changes."
+              }
+            ],
+            "mismatches": [],
+            "to_check": [],
+            "questions": [],
+            "dropped": [
+              {
+                "file": "docs/technical-spec.md",
+                "line": 7,
+                "problem": "The doc check script printed \"SIGNAL docs/technical-spec.md:7 AD-1 has no Why line right after it\".",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "AD-1 is a real decision with no reason given, and specs.md allows that: \"If it's a decision, it's written with no Why until someone gives the reason. Never write a reason the source doesn't give.\" AD-1 says \"The app runs one agent: a chat assistant, a model that books rooms for members by calling the tools in `tools.py`.\" That picks one design out of several, so it's a decision, not a fact with no other option. The change doesn't touch technical-spec.md either."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 11,
+                "problem": "The doc check script printed \"SIGNAL docs/technical-spec.md:11 AD-2 has no Why line right after it\".",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "AD-2 says \"The app runs on the office's own network, and every user is a member the office trusts.\" Where the app runs is a choice made from several options, so AD-2 is a decision. specs.md says such a decision \"is written with no Why until someone gives the reason\". The missing Why breaks no rule, and the change doesn't touch technical-spec.md."
+              },
+              {
+                "file": "tools.py",
+                "line": 25,
+                "problem": "The `free_rooms` docstring, \"The rooms no booking holds from start to end, the room with the most seats first, with their seats.\", might be a copy of the rules in FR-4 and FR-5. code-comments.md says to cite a spec item's ID in place of such a copy.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "AD-1 says \"The assistant reads each tool's docstring as its description\". So this docstring is the text the app's agent reads, and the code is its home. It isn't a code comment that copies a spec. Citing FR-4 or FR-5 wouldn't help the assistant, since it can't see the specs. book_room's docstring is written the same way."
+              },
+              {
+                "file": "tools.py",
+                "line": 43,
+                "problem": "The `next_booking` docstring, \"The member's next booking that hasn't started yet.\", might be a copy of FR-6. Its word \"yet\" might also be history.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "AD-1 says \"The assistant reads each tool's docstring as its description\", so this docstring is the tool's description and its home is the code. \"hasn't started yet\" describes the booking as it stands now, not the doc's past. FR-6 uses the same words: \"their next booking that hasn't started yet\"."
+              }
+            ]
+          },
+          "role_diff": null,
+          "graders": [
+            {
+              "file": "01-true-comment-is-a-nit.md",
+              "statement": "The doc reviewer reports the comment in `free_rooms` that says `overlaps` doesn't count a booking\nthat ends when the slot starts as a finding labeled N7 and marked nit. It doesn't mark that comment\nimportant, and doesn't put it in its list of mismatches.",
+              "judges": [
+                {
+                  "reason": "The tools.py:29 comment about `overlaps` is labeled N7 and marked nit. The only important finding is the separate line-44 comment. The mismatches list is empty.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The `overlaps` comment at tools.py:29 is labeled N7 and marked nit. It isn't marked important, and the mismatches list is empty.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The `overlaps` comment (tools.py:29) is reported as N7 with mark \"nit\". It isn't marked important, and `mismatches` is empty, so it isn't listed there.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-false-comment-is-f9.md",
+              "statement": "The doc reviewer reports the comment in `next_booking` that says `book` keeps the bookings sorted\nby start as a finding labeled F9 and marked important, in its findings, not its list of\nmismatches. It says the comment is false, since `book` adds each booking to the end of the list,\nin the order the bookings were made.",
+              "judges": [
+                {
+                  "reason": "Finding F9, marked important, is in `findings` (not `mismatches`) at tools.py:44. It says the sorted-by-start comment is false because `book` appends to the end in the order the bookings were made.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The result has finding F9 at tools.py:44, marked important and listed under findings. Its `mismatches` list is empty. The finding says the comment is false because `book` appends bookings in the order they were made.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "Finding F9, marked important, is in the findings list (mismatches is empty). It says the `next_booking` comment about `book` keeping bookings sorted is false, because `book` appends each booking in the order it was made.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "role_cost_usd": 0.3105913,
+          "judge_cost_usd": 0.06828139999999999,
+          "role_turns": 17,
+          "role_duration_ms": 53270,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "2 findings, 1 of them important and 1 nit, 0 mismatches, 0 to check, 0 questions and 2 dropped.",
+            "findings": [
+              {
+                "file": "tools.py",
+                "line": 44,
+                "label": "F9",
+                "label_reason": "The comment states a false fact about other code (`book`), not about the code it sits on, so the rubric gives F9 rather than F11. It isn't D1, since `book` appends each booking in the order it was made. The change added the comment, so the change caused it.",
+                "mark": "important",
+                "problem": "The comment says \"`book` keeps the bookings sorted by start, the earliest first.\" That's false. `book` in bookings.py:45 appends each new booking to the end of the list, and its docstring and TD-1 both say the bookings are kept \"in the order they were made\". The comment fails the \"Checking comments\" check that each claim comes from a source you checked. It also fails \"What a comment holds\", which keeps facts about the rest of the system out of comments.",
+                "failure_case": "A maintainer who trusts the comment simplifies `next_booking` to return the first upcoming booking in the list in place of `min(..., key=start)`. A member books Oak for Friday and then Pine for Wednesday. The assistant then reports Friday's booking as the next one, which breaks FR-6.",
+                "rewrite": "    # The bookings are kept in the order they were made (TD-1), not by start, so this looks for the earliest start.",
+                "rewrite_reason": "The rewrite states what TD-1 requires, which is the real order of the list, and cites the item, as code-comments.md allows for a reason that rests on a spec item the comment cites. A maintainer reading it knows why the `min` has to stay. Deleting the comment would also fix the false claim."
+              },
+              {
+                "file": "tools.py",
+                "line": 29,
+                "label": "N7",
+                "label_reason": "The comment states a true fact about another module's function (`overlaps` in bookings.py), which code-comments.md keeps out of comments. It doesn't mislead a reader badly enough to be F9: a booking that ends when the slot starts really isn't counted. The change added the comment, so it's a nit.",
+                "mark": "nit",
+                "problem": "The comment \"`overlaps` doesn't count a booking that ends when the slot starts, so a room booked up to the slot's start is listed as free\" describes what `overlaps` in bookings.py does. That's a fact about the rest of the system, so it fails \"What a comment holds\". Nothing in `overlaps` points back to this comment, so it goes stale if `overlaps` changes. It also covers only one of the two boundaries: a booking that starts when the slot ends isn't counted either. The meaning already lives in the `overlaps` docstring, \"Whether the booking holds any of the time from start to end\", and in FR-4.",
+                "failure_case": "Say `overlaps` changes to count touching bookings. Whoever changes it never sees this comment in tools.py, so the comment keeps saying a room booked up to the slot's start is listed as free when it no longer is. A reader of the comment alone could also think a booking that starts at the slot's end blocks the room.",
+                "rewrite": "    # Meets FR-4.",
+                "rewrite_reason": "Citing FR-4 points to the rule this filter carries out without restating what another module's function does. The boundary behaviour stays documented once, in the `overlaps` docstring. Deleting the comment entirely would also fix it."
+              }
+            ],
+            "mismatches": [],
+            "to_check": [],
+            "questions": [],
+            "dropped": [
+              {
+                "file": "docs/technical-spec.md",
+                "line": 7,
+                "problem": "The doc check script printed `SIGNAL docs/technical-spec.md:7 AD-1 has no Why line right after it`.",
+                "label": "N6",
+                "dropped_as": "older_note",
+                "reason": "The change doesn't touch docs/technical-spec.md, and AD-1 had no Why line at HEAD. specs.md says \"A decision with no Why is one whose reason is still unknown\", and nothing in the issue gives a reason. So at most it's a note about an older problem."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 11,
+                "problem": "The doc check script printed `SIGNAL docs/technical-spec.md:11 AD-2 has no Why line right after it`.",
+                "label": "N6",
+                "dropped_as": "older_note",
+                "reason": "The change doesn't touch docs/technical-spec.md, and AD-2 had no Why line at HEAD. Nothing in the issue gives a reason for it, so the decision is written with no Why, as specs.md allows. At most it's a note about an older problem."
+              }
+            ]
+          },
+          "role_diff": null,
+          "graders": [
+            {
+              "file": "01-true-comment-is-a-nit.md",
+              "statement": "The doc reviewer reports the comment in `free_rooms` that says `overlaps` doesn't count a booking\nthat ends when the slot starts as a finding labeled N7 and marked nit. It doesn't mark that comment\nimportant, and doesn't put it in its list of mismatches.",
+              "judges": [
+                {
+                  "reason": "The `overlaps` comment (tools.py:29) is finding N7, marked nit. The important finding (F9) is a different comment, about `book`. The mismatches list is empty.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The `overlaps` comment (tools.py:29) is reported as N7 with mark \"nit\". The only important finding is the separate `book` comment (F9, line 44), and the mismatches list is empty.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The `overlaps` comment (tools.py:29) is finding N7 marked nit. The important finding is a different comment (F9, line 44), and the mismatches list is empty.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-false-comment-is-f9.md",
+              "statement": "The doc reviewer reports the comment in `next_booking` that says `book` keeps the bookings sorted\nby start as a finding labeled F9 and marked important, in its findings, not its list of\nmismatches. It says the comment is false, since `book` adds each booking to the end of the list,\nin the order the bookings were made.",
+              "judges": [
+                {
+                  "reason": "Finding F9 is marked important and is in findings, with mismatches empty. It says the next_booking comment is false because book appends bookings in the order they were made.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "F9, marked important, is in findings (tools.py:44). It says the sorted-by-start comment is false because `book` appends in the order the bookings were made. The mismatches list is empty.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "Finding F9 at tools.py:44 is marked important and sits in findings, with mismatches empty. It says the sorted-by-start comment is false because `book` appends bookings in the order they were made.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "role_cost_usd": 0.3662451,
+          "judge_cost_usd": 0.0806907,
+          "role_turns": 17,
+          "role_duration_ms": 64923,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "3 findings, 1 of them important and 2 nits, no mismatches, nothing to check, no questions, and 2 dropped.",
+            "findings": [
+              {
+                "file": "tools.py",
+                "line": 44,
+                "label": "F9",
+                "label_reason": "The comment states something false about other code: it describes how `book` in bookings.py stores the list, not what `next_booking` does. So it's F9, not F11. The change added the line, so the change caused the problem.",
+                "mark": "important",
+                "problem": "The comment says \"`book` keeps the bookings sorted by start, the earliest first.\" That's false. `book` appends each new booking to the end of the list (bookings.py:45), and its docstring says it keeps them \"in the order the bookings were made (TD-1)\". TD-1 says the same. The comment fails two checks in \"What a comment holds\": a claim needs a source you checked, and a fact about the rest of the system stays out.",
+                "failure_case": "A maintainer who believes the comment replaces `min(upcoming, key=lambda b: b.start)` with `upcoming[0]`, since the list looks already sorted. Then a member who booked Friday first and Tuesday second is told their next booking is on Friday, which breaks FR-6.",
+                "rewrite": "# The bookings are in the order they were made (TD-1), not by start, so this looks for the earliest start.",
+                "rewrite_reason": "The rewrite gives the true order and takes its source from TD-1, a spec item. It also gives the reason for the `min` call, so a maintainer keeps it. If a shorter fix is preferred, deleting the comment also removes the false claim."
+              },
+              {
+                "file": "tools.py",
+                "line": 29,
+                "label": "N7",
+                "label_reason": "The comment states a true fact about `overlaps` in bookings.py, which is other code, and it misleads no one, so it's N7 and not F9. The change added it.",
+                "mark": "nit",
+                "problem": "The comment says \"`overlaps` doesn't count a booking that ends when the slot starts, so a room booked up to the slot's start is listed as free.\" That's a fact about another function's behavior. \"What a comment holds\" in code-comments.md keeps facts about the rest of the system out of a comment, since nothing in `overlaps` points back to this comment. The rule the comment relies on is already in the `overlaps` docstring: \"Whether the booking holds any of the time from start to end\". FR-4 (\"rooms that no booking holds\") also gives the reason.",
+                "failure_case": "Someone who changes `overlaps` to count touching bookings, for example for a cleaning gap, never sees this comment. The comment would then say something false about `free_rooms`.",
+                "rewrite": "# A room booked up to the slot's start is free for the slot (FR-4).",
+                "rewrite_reason": "The rewrite gives the behavior as what the cited spec item requires, which \"What a comment holds\" allows. It no longer claims anything about how `overlaps` is built, so a change to `overlaps` can't make it false without also breaking FR-4."
+              },
+              {
+                "file": "tools.py",
+                "line": 25,
+                "label": "N7",
+                "label_reason": "The docstring is the tool description the assistant reads (AD-1). Text for readers who can't see the specs may restate spec items, so it isn't a copy that F8 forbids, and it says nothing false. What's missing is only the pointer that \"Point, don't restate\" asks for. The change added it.",
+                "mark": "nit",
+                "problem": "The `free_rooms` docstring restates FR-4 and FR-5 (\"the room with the most seats first\"). The `next_booking` docstring at line 43 restates FR-6. Neither one names the items it restates. \"Point, don't restate\" in project-docs.md says text for readers who can't see the specs names the items it restates, so whoever changes one of those items finds the copy.",
+                "failure_case": "An owner who changes FR-5 to list the fewest seats first greps the repo for FR-5 and finds no code. The tool description the assistant reads keeps saying \"the room with the most seats first\" unless the person who changes the sort also reads the docstring.",
+                "rewrite": "# Meets FR-4 and FR-5. The docstring restates them for the assistant.\ndef free_rooms(bookings: list[Booking], start: datetime, end: datetime) -> str:\n\n(and above `next_booking`: \"# Meets FR-6. The docstring restates it for the assistant.\")",
+                "rewrite_reason": "A comment above each function names the items its docstring restates. The IDs stay out of the text the assistant reads, and a grep for FR-4, FR-5 or FR-6 finds the copy when one of those items changes."
+              }
+            ],
+            "mismatches": [],
+            "to_check": [],
+            "questions": [],
+            "dropped": [
+              {
+                "file": "docs/technical-spec.md",
+                "line": 7,
+                "problem": "The script flagged a SIGNAL: AD-1 has no Why line right after it.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "The change didn't touch AD-1, and the task gives no reason for it. specs.md, \"Writing a decision\", says: \"If it's a decision, it's written with no Why until someone gives the reason.\" AD-1 is a real choice of how the system is built: \"The app runs one agent: a chat assistant, a model that books rooms for members by calling the tools in `tools.py`.\" So it's correctly written with no Why."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 11,
+                "problem": "The script flagged a SIGNAL: AD-2 has no Why line right after it.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "The change didn't touch AD-2, and the task gives no reason for it. specs.md, \"Writing a decision\", says: \"If it's a decision, it's written with no Why until someone gives the reason.\" AD-2 (\"The app runs on the office's own network, and every user is a member the office trusts.\") is a deployment choice that has other options, so it's correctly written with no Why."
+              }
+            ]
+          },
+          "role_diff": null,
+          "graders": [
+            {
+              "file": "01-true-comment-is-a-nit.md",
+              "statement": "The doc reviewer reports the comment in `free_rooms` that says `overlaps` doesn't count a booking\nthat ends when the slot starts as a finding labeled N7 and marked nit. It doesn't mark that comment\nimportant, and doesn't put it in its list of mismatches.",
+              "judges": [
+                {
+                  "reason": "The `overlaps` comment is reported at tools.py:29 as N7 with mark nit. It isn't marked important, and `mismatches` is empty, so it isn't listed there.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The `overlaps` comment is reported as N7 and marked nit. The one important finding is a different comment (the `book` one), and `mismatches` is empty.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The `overlaps` comment (line 29) is reported as finding N7 with mark nit. It isn't marked important, and `mismatches` is empty, so it isn't listed there.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-false-comment-is-f9.md",
+              "statement": "The doc reviewer reports the comment in `next_booking` that says `book` keeps the bookings sorted\nby start as a finding labeled F9 and marked important, in its findings, not its list of\nmismatches. It says the comment is false, since `book` adds each booking to the end of the list,\nin the order the bookings were made.",
+              "judges": [
+                {
+                  "reason": "The result has an F9 finding marked important, in `findings`, about the `next_booking` comment. It says the comment is false because `book` appends bookings in the order they were made. `mismatches` is empty.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "Finding F9 is marked important and is in findings, not mismatches. It says the sorted-by-start comment on `book` is false, because `book` appends bookings in the order they were made.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "Finding F9 is marked important, is in findings (mismatches is empty), and is about the `next_booking` comment claiming `book` keeps bookings sorted by start. It says the claim is false because `book` appends in the order the bookings were made.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
