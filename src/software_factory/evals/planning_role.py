@@ -14,7 +14,8 @@ from software_factory.evals.repo import MAIN, pull_request_repo
 from software_factory.evals.role import ROLE_JOB_ERRORS, role_run
 from software_factory.git.command import CommitId, git
 from software_factory.git.working_copy import Remote, bare_clone
-from software_factory.loop.planning import PlannerSession, PlanningContext, PlanReviewer
+from software_factory.loop.plan_reviews import PlanReviewer
+from software_factory.loop.planning import PlannerSession, PlanningContext
 from software_factory.loop.planning_copies import (
     branch_copy,
     fork_point,
@@ -146,7 +147,8 @@ async def run_plan_reviewer(
                 clone, context.head_branch, users.plan_reviewer
             ) as review_copy:
                 reviewer = PlanReviewer(context, planner_copy, review_copy, start)
-                handed_back = await reviewer.first_review()
+                changes = await reviewer.planner_changes()
+                handed_back = await reviewer.first_review(changes.diff)
     except ROLE_JOB_ERRORS as role_error:
         error = str(role_error)
     return role_run(handed_back, error, agent_list)
