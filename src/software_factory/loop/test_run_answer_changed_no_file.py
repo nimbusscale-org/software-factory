@@ -79,7 +79,7 @@ def test_fix_validator_is_told_when_the_answer_changed_no_file(
         ]
     )
 
-    start_run(services(fake_github(), roles, remote, tmp_path / "home"), rounds=1)
+    start_run(services(fake_github(), roles, remote, tmp_path / "home"))
 
     assert not roles.turns
     [prompt] = roles.prompts_of(FIX_VALIDATOR)
@@ -100,7 +100,7 @@ def test_second_check_is_told_when_the_second_answer_changed_no_file(
         ]
     )
 
-    start_run(services(fake_github(), roles, remote, tmp_path / "home"), rounds=1)
+    start_run(services(fake_github(), roles, remote, tmp_path / "home"))
 
     assert not roles.turns
     first_check, second_check = roles.prompts_of(FIX_VALIDATOR)

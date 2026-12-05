@@ -94,7 +94,7 @@ def test_each_role_in_a_run_gets_the_issues_number(
         ]
     )
 
-    start_run(services(fake_github(), roles, remote, tmp_path / "home"), rounds=1)
+    start_run(services(fake_github(), roles, remote, tmp_path / "home"))
 
     assert not roles.turns
     first_implementer_prompt = roles.prompts_of(IMPLEMENTER.name)[0]
