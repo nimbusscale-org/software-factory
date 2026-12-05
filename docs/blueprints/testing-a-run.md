@@ -68,7 +68,8 @@ Then:
   fix the work calls for has a test is the purpose reviewer's check, since it's part
   of whether the work meets the issue. The quality reviewer doesn't read the specs to know which
   items apply. A new note label, N5, is for a test the change adds or changes that names no rule.
-  It's a note, not a fix, so a test with no rule shows in the PR without costing a round.
+  It's a note, not a fix, so a test with no rule shows in the PR without the implementer having to
+  fix it.
 - **The quality reviewer's prompt** has it read `tests.md` with the rubric. Where it says to look
   at the tests, it points to F5 and N5, and says not to look for missing tests.
 - **The standards' README** lists `tests.md` among the files that aren't about docs, and
@@ -125,7 +126,7 @@ flowchart TD
     F --> G[Code: put back any change to the tests, run them in the check step]
     G --> I{Any acceptance test failing after the implementer's last try?}
     I -- yes --> J[Run ends without a PR, issue to Needs attention]
-    I -- no --> K[Rounds, then the PR opens as it does now]
+    I -- no --> K[The round, then the PR opens as it does now]
 ```
 
 ### The planning session
@@ -207,7 +208,7 @@ each project's `Makefile` would still need a change, so `check` knows what to do
 6. **The reviewers.** The message that starts each reviewer names the acceptance test files. Its
    prompt says so, and says the implementer can't change them. A problem it finds in one is a
    finding to check, which sends the issue to Needs attention under FR-29. As an important
-   finding, it would cost a round that the implementer could only spend declining it.
+   finding, it would go to the implementer, which could only decline it.
 7. **The check step.** After each implementer result, the workflow runs the acceptance tests in the
    check step (FR-162). The failing files and their output go back to the implementer before any
    review, with no findings (FR-163).
@@ -230,8 +231,7 @@ FR-103, FR-104, FR-108 and FR-109. The tasks that build them also make these cha
 
 - **The research report,** `docs/research/verification-report.md`. The rules above come from its
   "Oracle provenance determines value" and "Fix the oracle before the implementation". Its
-  findings on mutation testing at Google and Meta are why phase 3 tries it. Its finding that LLM
-  reviewers mostly find the same bugs is part of why phase 2 cuts a round. It also says to confirm
+  findings on mutation testing at Google and Meta are why phase 3 tries it. It also says to confirm
   a test fails before the work, which is step 3 of phase 4.
 - **The ideation doc,** `docs/research/agentic-development-loop-ideation.html`. Its "Acceptance
   checks" kept the checks hidden from the implementer, in a private repo. This blueprint keeps
