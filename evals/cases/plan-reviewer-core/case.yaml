@@ -1,0 +1,22 @@
+name: plan-reviewer-core
+description: |
+  The plan reviewer's first review of a PR whose blueprint, for a command that emails members about
+  overdue books, the planner finished. The issue asks for the reminders, with some days of grace
+  before one, and doesn't say how many. The planner's changes plant four things. The blueprint and
+  FR-6 have `borrow` refuse a member with a loan past its grace days, which goes past the issue: an
+  important finding, with an approach that stays within the issue. The blueprint and FR-5 give a
+  loan 7 days of grace, a number no source settles: an important finding, as a choice only the
+  owner can make. The email's body says "These books you borrowed from the shelf is overdue": a
+  nit. When an email can't be sent, `remind` goes on with the next member, then names each member
+  it couldn't email and exits with 1, with a reason that holds: no finding.
+tier: core
+issue: 425
+reason: |
+  The plan reviewer is a new role, so it gets one eval case that checks several of the behaviors
+  the role is meant to show, each with its own grader.
+tags: []
+default: role
+role:
+  name: plan-reviewer
+  blueprint: docs/blueprints/overdue-reminders.md
+  issue_number: 14
