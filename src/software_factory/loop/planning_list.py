@@ -1,5 +1,5 @@
-"""The run folder's list of the planner's and the plan reviewer's results
-(FR-406-27)."""
+"""The run folder's list of the planner's, the plan reviewer's and the doc reviewer's
+results (FR-406-27)."""
 
 from typing import TYPE_CHECKING
 

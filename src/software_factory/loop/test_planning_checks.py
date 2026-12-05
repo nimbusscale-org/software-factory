@@ -7,7 +7,10 @@ from software_factory.conftest import run_git
 from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.git.working_copy import Remote
 from software_factory.loop.conftest import (
+    DocReview,
     SeenReviewCopies,
+    doc_finding,
+    doc_reviewer_turn,
     push_files,
     push_files_to,
 )
@@ -18,6 +21,7 @@ from software_factory.loop.planning import (
     plan_blueprint,
 )
 from software_factory.loop.settings import project_settings
+from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fake_agent_sdk import (
     RoleTurn,
     ScriptedQuery,
@@ -152,6 +156,7 @@ def test_planner_answer_that_both_takes_and_declines_a_finding_aborts_its_job(
         [
             planner_turn(finished()),
             reviewer_turn(review([IMPORTANT_FINDING])),
+            doc_reviewer_turn(),
             planner_turn(finished(answers)),
         ]
     )
@@ -171,8 +176,10 @@ def test_second_review_that_gives_no_verdict_aborts_the_plan_reviewers_job(
         [
             planner_turn(finished()),
             reviewer_turn(review([IMPORTANT_FINDING])),
+            doc_reviewer_turn(),
             planner_turn(finished([answer("P1-1", taken=True)])),
             reviewer_turn(review()),
+            doc_reviewer_turn(),
         ]
     )
 
@@ -213,14 +220,17 @@ def test_plan_reviewer_copy_and_diff_hold_a_file_the_planner_adds_and_one_it_del
         (cwd / "README.md").write_text("Example repo\n", encoding="utf-8")
 
     seen = SeenReviewCopies(tmp_path / "seen")
+    doc_seen = SeenReviewCopies(tmp_path / "doc-seen")
     roles = ScriptedQuery(
         [
             planner_turn(finished(), finish),
             reviewer_turn(review([IMPORTANT_FINDING]), seen),
+            doc_reviewer_turn(seen=doc_seen),
             planner_turn(
                 finished([answer("P1-1", taken=True)]), keep_only_the_blueprint
             ),
             reviewer_turn(review(verdict="passed"), seen),
+            doc_reviewer_turn(seen=doc_seen),
         ]
     )
 
@@ -244,6 +254,14 @@ def test_plan_reviewer_copy_and_diff_hold_a_file_the_planner_adds_and_one_it_del
     # as the head branch holds it before them.
     shown = run_git("show", f"HEAD:{BLUEPRINT}", cwd=first_copy)
     assert shown == DRAFT.rstrip("\n")
+    # TR-406-3: each of the doc reviewer's review copies holds the planner's changes
+    # as they stand, with each file it added or deleted.
+    first_doc_copy, second_doc_copy = doc_seen.copies
+    assert (first_doc_copy / NEW_SPEC).read_text(encoding="utf-8") == NEW_SPEC_TEXT
+    assert not (first_doc_copy / "README.md").exists()
+    assert not (second_doc_copy / NEW_SPEC).exists()
+    assert (second_doc_copy / "README.md").exists()
+    assert "A route is drawn as a line." in run_git("diff", "HEAD", cwd=second_doc_copy)
 
 
 def test_planner_questions_in_answer_to_findings_keep_each_finding_it_declined(
@@ -254,6 +272,7 @@ def test_planner_questions_in_answer_to_findings_keep_each_finding_it_declined(
         [
             planner_turn(finished()),
             reviewer_turn(review([IMPORTANT_FINDING])),
+            doc_reviewer_turn(),
             planner_turn(questions([answer("P1-1", taken=False, reason=reason)])),
         ]
     )
@@ -265,6 +284,32 @@ def test_planner_questions_in_answer_to_findings_keep_each_finding_it_declined(
     [declined] = outcome.declined
     assert IMPORTANT in declined.text
     assert declined.reason == reason
+
+
+def test_planner_questions_in_answer_to_findings_keep_each_finding_it_didnt_get(
+    pull_request_remote: Path, tmp_path: Path
+) -> None:
+    pre_existing = "An older spec item cites an ID that no item has."
+    roles = ScriptedQuery(
+        [
+            planner_turn(finished()),
+            reviewer_turn(review([IMPORTANT_FINDING])),
+            doc_reviewer_turn(
+                DocReview(findings=[doc_finding("pre_existing", pre_existing)])
+            ),
+            planner_turn(questions()),
+        ]
+    )
+
+    outcome = plan(roles, pull_request_remote, tmp_path / "home")
+
+    assert isinstance(outcome, PlannerQuestions)
+    # FR-406-11.
+    assert pre_existing not in roles.prompts_of(PLANNER)[1]
+    # FR-406-34.
+    [not_given] = outcome.not_given
+    assert not_given.reviewer == DOC_REVIEWER
+    assert pre_existing in not_given.text
 
 
 def test_plan_reviewer_copy_keeps_the_mode_of_each_file_the_planner_changes(
@@ -284,8 +329,13 @@ def test_plan_reviewer_copy_keeps_the_mode_of_each_file_the_planner_changes(
         (cwd / "docs/latest.md").symlink_to("blueprints/routes.md")
 
     seen = SeenReviewCopies(tmp_path / "seen")
+    doc_seen = SeenReviewCopies(tmp_path / "doc-seen")
     roles = ScriptedQuery(
-        [planner_turn(finished(), finish), reviewer_turn(review(), seen)]
+        [
+            planner_turn(finished(), finish),
+            reviewer_turn(review(), seen),
+            doc_reviewer_turn(seen=doc_seen),
+        ]
     )
 
     plan(roles, pull_request_remote, tmp_path / "home")
@@ -298,3 +348,8 @@ def test_plan_reviewer_copy_keeps_the_mode_of_each_file_the_planner_changes(
     assert (copy / "docs/latest.md").is_symlink()
     assert "old mode" not in message
     assert "new file mode 120000" in message
+    # TR-406-3: so does the doc reviewer's review copy.
+    [doc_copy] = doc_seen.copies
+    assert (doc_copy / script).stat().st_mode & 0o111
+    assert (doc_copy / "docs/latest.md").is_symlink()
+    assert "echo routes" in (doc_copy / script).read_text(encoding="utf-8")

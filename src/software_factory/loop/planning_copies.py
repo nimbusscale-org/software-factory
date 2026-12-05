@@ -1,4 +1,5 @@
-"""The planner's copy and the plan reviewer's copy of the PR's head branch.
+"""The planner's copy and the plan reviewer's copy of the PR's head branch, and the
+repo the doc reviewer's review copy is made from.
 
 Each copy belongs to its role's user (TD-32), and every git command in it runs as that
 user (TD-33). Neither copy gets the project setup, since TR-406-1 and TR-406-2 give
@@ -14,6 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from software_factory.git.command import CommitId, git
+from software_factory.git.review_copy import BASE_COMMIT_AUTHOR, ReviewDiff
 from software_factory.git.working_copy import bundle_from
 from software_factory.role_users import remove_as, run_as, share_folder, share_tree
 
@@ -107,6 +109,58 @@ async def with_planner_changes(
         cwd=reviewer.path,
         user=reviewer.user,
     )
+
+
+async def staged_patch(reviewer: RoleCopy, start: CommitId) -> str:
+    """The diff from `start` to the files staged in the plan reviewer's copy, as a
+    patch that `git apply` takes, binary files too."""
+    return await git(
+        *("diff", "--cached", "--binary", "--no-color", "--no-ext-diff"),
+        *("--no-textconv", start),
+        cwd=reviewer.path,
+        user=reviewer.user,
+    )
+
+
+@asynccontextmanager
+async def doc_review_repo(
+    clone: Path, start: CommitId, patch: str
+) -> AsyncIterator[tuple[Path, ReviewDiff]]:
+    """A repo of the workflow's own, which reads the bare clone's commits through
+    git's alternates file, with a commit of `patch` applied to `start`. Hands back the
+    repo, and the review diff from `start` to that commit (TR-406-3).
+    """
+    with tempfile.TemporaryDirectory(prefix="doc-review-") as folder_name:
+        folder = Path(folder_name)
+        repo = folder / "repo"
+        await asyncio.to_thread(repo.mkdir)
+        await git("init", "--quiet", cwd=repo)
+        alternates = repo / ".git" / "objects" / "info" / "alternates"
+        await asyncio.to_thread(alternates.write_text, f"{clone / 'objects'}\n")
+        await git("read-tree", start, cwd=repo)
+        # Git refuses a patch with no change in it.
+        if patch.strip():
+            patch_file = folder / "changes.patch"
+            # Git apply refuses a patch whose last line has no newline.
+            await asyncio.to_thread(
+                patch_file.write_text, f"{patch}\n", encoding="utf-8"
+            )
+            # The workflow user's config could otherwise refuse the patch for its
+            # whitespace.
+            await git(
+                *("apply", "--cached", "--whitespace=nowarn", str(patch_file)),
+                cwd=repo,
+            )
+        tree = await git("write-tree", cwd=repo)
+        # With a fixed author and no signature, so the commit needs no git identity
+        # or signing key on the machine.
+        end = await git(
+            *("commit-tree", "--no-gpg-sign", tree, "-p", start),
+            *("-m", "The planner's changes"),
+            cwd=repo,
+            extra_env=BASE_COMMIT_AUTHOR,
+        )
+        yield repo, ReviewDiff(start, CommitId(end))
 
 
 async def planner_changes(planner: RoleCopy) -> tuple[list[str], list[str]]:
