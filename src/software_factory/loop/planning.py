@@ -230,7 +230,6 @@ class PlanReviewer:
             self.role(), message, self.copy.path, self.copy.user
         )
         result = self.kept(self.outcome.result)
-        # Only the second review gives a verdict (FR-406-14).
         if result.verdict is not None:
             message = f"The {PLAN_REVIEWER} gave a verdict in its first review."
             raise RoleFailedError(message)

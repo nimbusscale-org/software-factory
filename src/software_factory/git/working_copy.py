@@ -96,9 +96,7 @@ async def bundle_of(remote: Remote, user: RoleUser) -> AsyncIterator[Path]:
 async def bare_clone(remote: Remote) -> AsyncIterator[Path]:
     """A bare clone of every branch of the remote, in a folder of the workflow's own.
 
-    The workflow clones the remote, since the clone needs the GitHub token (AD-7). Git
-    refuses to clone a repo another user owns, so a role's user clones a bundle of it
-    instead.
+    The workflow clones the remote, since the clone needs the GitHub token (AD-7).
     """
     with tempfile.TemporaryDirectory(prefix="clone-") as clone_folder:
         clone = Path(clone_folder) / "repo.git"
@@ -116,7 +114,8 @@ async def bundle_from(
 ) -> AsyncIterator[Path]:
     """A bundle of `refs` in the bare clone at `clone`, which the role's user can read.
 
-    `refs` are as `git bundle create` takes them, such as `--all`.
+    `refs` are as `git bundle create` takes them, such as `--all`. Git refuses to clone
+    a repo another user owns, so a role's user clones the bundle instead of the clone.
     """
     with tempfile.TemporaryDirectory(prefix="bundle-") as bundle_folder:
         bundle = Path(bundle_folder) / "repo.bundle"

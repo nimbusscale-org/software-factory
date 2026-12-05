@@ -1,7 +1,4 @@
-"""The messages the planning loop gives the planner and the plan reviewer.
-
-Each one holds what the role's prompt says that message holds.
-"""
+"""The messages the planning loop gives the planner and the plan reviewer."""
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING

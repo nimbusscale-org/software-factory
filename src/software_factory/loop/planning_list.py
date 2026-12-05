@@ -22,8 +22,8 @@ class PlanningListEntry(BaseModel):
 def add_planning_entry(
     planning_list: Path | None, role: str, result: ResultModel
 ) -> None:
-    """Adds the entry to the end of the list, one JSON object a line, so a plan command
-    that stops partway keeps what the roles handed back before it stopped.
+    """Adds the entry to the end of the list, one JSON object a line, so the list keeps
+    each entry added before a stop partway.
 
     Does nothing when `planning_list` is None, which keeps no list.
     """

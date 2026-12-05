@@ -1,8 +1,8 @@
 """The planner's copy and the plan reviewer's copy of the PR's head branch.
 
 Each copy belongs to its role's user (TD-32), and every git command in it runs as that
-user, for the reason the working copy's do (TD-33). Neither copy gets the project
-setup, since neither role runs the project's code.
+user (TD-33). Neither copy gets the project setup, since neither role runs the
+project's code.
 """
 
 import asyncio
@@ -133,9 +133,9 @@ async def planner_changes(planner: RoleCopy) -> tuple[list[str], list[str]]:
 async def write_files(planner: RoleCopy, reviewer: RoleCopy, files: list[str]) -> None:
     """Copies `files` from the planner's copy into the plan reviewer's.
 
-    Each role's user can read only its own copy, so the planner's user reads each file,
-    and the plan reviewer's user writes it, from a folder the workflow shares with its
-    group.
+    `branch_copy` gives other users no access to a copy, so the planner's user reads
+    each file, and the plan reviewer's user writes it, from a folder the workflow
+    shares with its group.
     """
     with tempfile.TemporaryDirectory(prefix="planner-changes-") as staging_folder:
         staging = Path(staging_folder)
