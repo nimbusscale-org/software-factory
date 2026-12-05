@@ -353,3 +353,31 @@ def test_plan_reviewer_copy_keeps_the_mode_of_each_file_the_planner_changes(
     assert (doc_copy / script).stat().st_mode & 0o111
     assert (doc_copy / "docs/latest.md").is_symlink()
     assert "echo routes" in (doc_copy / script).read_text(encoding="utf-8")
+
+
+def test_doc_reviewer_copy_holds_a_binary_file_the_planner_adds_last(
+    pull_request_remote: Path, tmp_path: Path
+) -> None:
+    # Bytes that aren't UTF-8, with no newline at the end.
+    image = bytes(range(256)) * 4
+
+    def finish(cwd: Path) -> None:
+        (cwd / BLUEPRINT).write_text(FINISHED, encoding="utf-8")
+        # Its path sorts after every other changed file's, so its patch comes last.
+        (cwd / "docs/zz-route.png").write_bytes(image)
+
+    doc_seen = SeenReviewCopies(tmp_path / "doc-seen")
+    roles = ScriptedQuery(
+        [
+            planner_turn(finished(), finish),
+            reviewer_turn(review()),
+            doc_reviewer_turn(seen=doc_seen),
+        ]
+    )
+
+    plan(roles, pull_request_remote, tmp_path / "home")
+
+    [doc_copy] = doc_seen.copies
+    # Bug: the doc reviewer's commit left out a binary file whose patch came last.
+    assert (doc_copy / "docs/zz-route.png").read_bytes() == image
+    assert (doc_copy / BLUEPRINT).read_text(encoding="utf-8") == FINISHED

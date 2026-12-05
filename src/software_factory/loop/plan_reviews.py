@@ -105,7 +105,7 @@ class PlannerChanges:
     # As `git diff` prints them, with no binary file's contents.
     diff: str
     # As a patch that `git apply` takes.
-    patch: str
+    patch: bytes
 
 
 @dataclass
@@ -182,7 +182,7 @@ class DocReviewer:
     # Each finding of its first review, which its second review gets (TR-406-3).
     first: list[NumberedFinding] = field(default_factory=list)
 
-    async def review(self, review: int, patch: str) -> list[NumberedFinding]:
+    async def review(self, review: int, patch: bytes) -> list[NumberedFinding]:
         """Each finding of the doc reviewer's `review`th review of the PR's changes,
         numbered. `patch` holds the PR's changes, with the planner's changes."""
         context = self.context

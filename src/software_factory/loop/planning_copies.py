@@ -111,20 +111,22 @@ async def with_planner_changes(
     )
 
 
-async def staged_patch(reviewer: RoleCopy, start: CommitId) -> str:
+async def staged_patch(reviewer: RoleCopy, start: CommitId) -> bytes:
     """The diff from `start` to the files staged in the plan reviewer's copy, as a
     patch that `git apply` takes, binary files too."""
-    return await git(
-        *("diff", "--cached", "--binary", "--no-color", "--no-ext-diff"),
-        *("--no-textconv", start),
-        cwd=reviewer.path,
-        user=reviewer.user,
+    # Every byte git prints, so the patch keeps the blank line that ends a binary
+    # file's patch. Git apply leaves out a binary file whose patch lost it, with no
+    # error.
+    return await run_as(
+        reviewer.user,
+        *("git", "-C", str(reviewer.path), "diff", "--cached", "--binary"),
+        *("--no-color", "--no-ext-diff", "--no-textconv", start),
     )
 
 
 @asynccontextmanager
 async def doc_review_repo(
-    clone: Path, start: CommitId, patch: str
+    clone: Path, start: CommitId, patch: bytes
 ) -> AsyncIterator[tuple[Path, ReviewDiff]]:
     """A repo of the workflow's own, which reads the bare clone's commits through
     git's alternates file, with a commit of `patch` applied to `start`. Hands back the
@@ -141,10 +143,7 @@ async def doc_review_repo(
         # Git refuses a patch with no change in it.
         if patch.strip():
             patch_file = folder / "changes.patch"
-            # Git apply refuses a patch whose last line has no newline.
-            await asyncio.to_thread(
-                patch_file.write_text, f"{patch}\n", encoding="utf-8"
-            )
+            await asyncio.to_thread(patch_file.write_bytes, patch)
             # The workflow user's config could otherwise refuse the patch for its
             # whitespace.
             await git(
