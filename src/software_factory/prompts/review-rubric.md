@@ -53,7 +53,7 @@ it clearly fits. When you're unsure, treat it as not fitting, and keep going dow
 | F6 | Fix | Something the source settled is missing from the docs, or changed |
 | F7 | Fix | A builder can't tell from the docs what to build or test |
 | F8 | Fix | Facts and items don't match one to one |
-| F9 | Fix | A code comment or a Why misleads a reader who believes it, or a comment only repeats the code or states a fact about other code |
+| F9 | Fix | A code comment or a Why misleads a reader who believes it, or a comment only repeats the code |
 | F10 | Fix | A fact whose home is a spec is written only somewhere else |
 | NF1 | Note | The app does the wrong thing, crashes, or hangs, but not in normal use |
 | NF2 | Note | Text the app's agents read says something false, but not in normal use |
@@ -232,14 +232,16 @@ builder can miss a rule that isn't in a requirement's text.
 **F8: facts and items don't match one to one: one fact in two items, or two facts in one item.** It
 covers "One item for each fact" in `reviewing.md`, a term that states a rule, and a copy of a fact
 whose home is somewhere else. That includes a Why that states a fact about the rest of the system
-today, such as "no check uses this yet", which `specs.md` keeps out of a Why. One fact in two items
+today, such as "no check uses this yet", which `specs.md` keeps out of a Why. A code comment that
+states a fact about other code isn't such a copy, and neither is one that repeats the code. F9 and
+N7 say how each is labeled. One fact in two items
 is a fix because an agent may read any doc, so the two copies can drift apart and cause a bug.
 Duplicate code is often scoped differently, but docs are all at the same scope. Two facts in one
 item is a fix because a later change that drops one of the facts may delete the whole item and lose
 the other. "Nothing was dropped" should catch that loss, but the shape makes the mistake likely.
 
 **F9: a code comment or a Why misleads a reader who believes it, or a code comment only repeats
-the code or states a fact about other code.** A Why here is the Why under a spec item, which works
+the code.** A Why here is the Why under a spec item, which works
 like a code comment, as "Lines under an item" in `specs.md` says.
 
 The test for misleading is whether a reader who believes the comment or the Why would make a wrong
@@ -247,7 +249,10 @@ change. The reader is a caller or a maintainer of the code, or whoever changes t
 or a Why misleads in one of two ways:
 
 - **It says something false.** A comment that disagrees with the code it explains is F11, not
-  F9, since the code may be the one that's wrong.
+  F9, since the code may be the one that's wrong. A test's rule comment that names a spec item
+  whose text doesn't hold what its asserts check says something false, so it's F9. A reader who
+  changes the rule its asserts check doesn't find the test by that rule's ID, so the test goes
+  stale.
 - **It leaves out a case that what it explains covers.** For example, a docstring names one of the
   two reasons its function raises an error, so a caller who trusts it reports the wrong reason. Or
   a change makes a limit apply to the tests as well as to setup, and the comment on the limit
@@ -260,10 +265,15 @@ reason. The rewrite adds it, and the rewrite's reason says where it came from. W
 it, the finding is V2.
 
 A comment that repeats the code is one fact in two places, as in F8, and it turns false once the
-code changes. A comment that states a fact about other code is the same, such as how another module
-builds the data this code reads. Nothing in that other code points back to the comment, so whoever
-changes it never sees the comment. `code-comments.md` keeps both out of comments, and calls a
-comment that repeats the code a problem in the change, not a matter of taste.
+code changes. `code-comments.md` keeps it out of comments, and calls it a problem in the change,
+not a matter of taste.
+
+A comment that states a fact about other code, such as how another module builds the data this
+code reads, is F9 only when it misleads a reader who believes it, in one of the two ways above. For
+example, it says another module drops empty names, and that module keeps them. That's F9, not F11,
+since the other code isn't the code the comment explains. When the fact is true and misleads no
+one, the comment is N7. `code-comments.md` keeps such facts out of comments, since nothing in the
+other code points back to the comment, so whoever changes that code never sees it.
 
 **F10: a fact whose home is a spec is written only somewhere else.** For example, a requirement
 written only in a blueprint, or a fact new code could break left in a retired blueprint. Work that
@@ -280,8 +290,8 @@ built.
 - **N7: a code comment breaks a comment standard, but misleads no reader and holds no copy,** such
   as history, a comment that isn't needed, or a comment in the wrong place in its file. A comment
   in the wrong place in its file is a note because an agent nearly always reads a file before it
-  edits it, as `code-comments.md` says, so it still sees the comment. A comment about code in
-  another file states a fact about other code, which is F9.
+  edits it, as `code-comments.md` says, so it still sees the comment. A comment that states a
+  true fact about code in another file, and misleads no one, is N7 too. One that misleads is F9.
 
 ## From a label to a mark
 

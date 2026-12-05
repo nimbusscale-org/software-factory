@@ -1,0 +1,19 @@
+name: doc-review-comment-other-code
+description: |
+  A change to a booking app adds two tools to `tools.py`, and each one has a comment that states a
+  fact about `bookings.py`. The comment in `free_rooms` says `overlaps` doesn't count a booking
+  that ends when the slot starts. That's true, and misleads no one, so the doc reviewer marks it a
+  nit, as N7. The comment in `next_booking` says `book` keeps the bookings sorted by start. That's
+  false: `book` adds each booking to the end of the list, in the order they were made, as TD-1
+  says. A maintainer who believes it could take the member's first booking in the list in place of
+  the earliest, so the doc reviewer marks it important, as F9. It isn't a mismatch (F11), since
+  `next_booking`'s own code doesn't disagree with it.
+tier: core
+issue: 449
+reason: |
+  The owner asked for it, to check that the doc reviewer marks a true comment that states a fact
+  about other code a nit, and a false one important, as F9.
+tags: []
+default: role
+role:
+  name: doc-reviewer
