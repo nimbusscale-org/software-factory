@@ -78,13 +78,11 @@ Then:
 ## Phase 2. Two rounds by default
 
 The factory's default number of rounds is 2. Round 1 reviews the work. Round 2 reviews only the
-fixes, as TR-4 has it.
+fixes.
 
-- FR-32 holds the default of 2.
 - Set `rounds = 2` in `factory.toml`, and change the tests that check the default.
 
-Why 2: Joe, "Maybe 2 rounds is fine, 1 for the fix and then 1 for reviewing the fixes." FR-32's
-Why gives the reason.
+Why 2: Joe, "Maybe 2 rounds is fine, 1 for the fix and then 1 for reviewing the fixes."
 
 ## Phase 3. A mutation testing spike
 
@@ -224,7 +222,7 @@ each project's `Makefile` would still need a change, so `check` knows what to do
 ### The spec changes
 
 The functional spec holds the new items: FR-65, FR-66, FR-67, FR-68, FR-69, FR-71, FR-73, FR-74,
-FR-103, FR-104, FR-107, FR-108 and FR-109. The tasks that build them also make these changes:
+FR-103, FR-104, FR-108 and FR-109. The tasks that build them also make these changes:
 
 - FR-102 has the init script say the new `Makefile`'s `test` target does nothing too.
 - In the standards' `project-contract.md`, add the `test` target, with the rules above.

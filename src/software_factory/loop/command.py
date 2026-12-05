@@ -47,11 +47,6 @@ def parse_request(argv: list[str] | None = None) -> RunRequest:
     )
     parser.add_argument("repo", help="the project's repo, owner/name")
     parser.add_argument("issue", type=int, help="the issue's number")
-    parser.add_argument(
-        "--rounds",
-        type=int,
-        help="the number of rounds, in place of the project's or the factory's",
-    )
     args = parser.parse_args(argv)
     repo_text: str = args.repo
     try:
@@ -59,10 +54,7 @@ def parse_request(argv: list[str] | None = None) -> RunRequest:
     except ValueError as error:
         parser.error(str(error))
     issue: int = args.issue
-    rounds: int | None = args.rounds
-    return RunRequest(
-        repo=repo, issue_number=issue, rounds=rounds, started_at=datetime.now(UTC)
-    )
+    return RunRequest(repo=repo, issue_number=issue, started_at=datetime.now(UTC))
 
 
 def from_environment(name: str) -> str:

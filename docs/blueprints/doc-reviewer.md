@@ -207,7 +207,7 @@ running the reviewers at the same time.
 
 In each round, in `src/software_factory/loop/rounds.py`:
 
-1. **Build the review diff** as today (TR-3, TR-4).
+1. **Build the review diff** as today (TR-3).
 2. **Start the reviewers at the same time** (TD-22), each in a review copy of its own (TD-23). The
    workflow runs `make setup` in the quality reviewer's review copy before it starts it (TR-23).
    The doc reviewer's review copy has no project setup.
@@ -221,7 +221,7 @@ In each round, in `src/software_factory/loop/rounds.py`:
    (TD-12). Within the doc reviewer's, its `findings` come first, then its `to_check`, then its
    `questions`. A comment on
    `numbered()` gives the order and its reason, from the notes' entry.
-6. **Decide whether the round is the last,** with every reviewer's findings taken together (FR-107).
+6. **Decide whether the round is the last,** with every reviewer's findings taken together.
 
 The round runs a list of reviewers, so another reviewer, such as the purpose reviewer, joins the
 list without a change to the steps.

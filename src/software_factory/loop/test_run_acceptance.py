@@ -22,7 +22,10 @@ from software_factory.loop.conftest import (
 )
 from software_factory.loop.run import RunEndedError, RunRefusedError
 from software_factory.loop.test_run_refused import assert_refused_on_github
-from software_factory.roles.fake_agent_sdk import ScriptedQuery
+from software_factory.roles.fake_agent_sdk import (
+    ScriptedQuery,
+)
+from software_factory.roles.fake_fix_validator import accepting_fix_validator_turn
 from software_factory.roles.implementer import IMPLEMENTER
 
 if TYPE_CHECKING:
@@ -149,8 +152,7 @@ def test_implementers_changes_to_acceptance_test_files_are_put_back_and_listed(
                 {"TILES.md": "More tiles, and more\n", "tests/needs_more.sh": None},
                 "Add more tiles",
             ),
-            quality_reviewer_turn([]),
-            doc_reviewer_turn(),
+            accepting_fix_validator_turn(["R1-1"]),
         ]
     )
     github = fake_github()

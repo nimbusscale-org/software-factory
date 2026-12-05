@@ -19,14 +19,18 @@ from software_factory.loop.conftest import (
 )
 from software_factory.loop.run import RunEndedError
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
-from software_factory.roles.fake_agent_sdk import ScriptedQuery
+from software_factory.roles.fake_agent_sdk import (
+    RoleTurn,
+    ScriptedQuery,
+)
+from software_factory.roles.fake_fix_validator import accepting_fix_validator_turn
+from software_factory.roles.fix_validator import FIX_VALIDATOR
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 
 if TYPE_CHECKING:
     from software_factory.github.fake_github import FakeGitHub
     from software_factory.loop.run import Services
-    from software_factory.roles.fake_agent_sdk import RoleTurn
 
 # This repo's own factory plugin, which holds the doc check script.
 FACTORY_PLUGIN = Path(__file__).parents[3] / "plugin"
@@ -133,7 +137,7 @@ def test_failing_doc_check_goes_back_to_the_implementer_before_any_review(
     assert board_status(github) == "In review"
 
 
-def test_retry_after_a_rounds_answer_gets_no_findings_and_isnt_a_round(
+def test_retry_after_the_rounds_answer_gets_no_findings_and_isnt_a_round(
     remote: Path, tmp_path: Path
 ) -> None:
     roles = ScriptedQuery(
@@ -147,28 +151,28 @@ def test_retry_after_a_rounds_answer_gets_no_findings_and_isnt_a_round(
                 {"TILES.md": "More tiles\n", "BROKEN.md": "x\n"}, "Deal to everyone"
             ),
             implementer_turn({"BROKEN.md": None}, "Remove the broken file"),
-            quality_reviewer_turn([]),
-            doc_reviewer_turn(),
+            accepting_fix_validator_turn(["R1-1"]),
         ]
     )
     github = fake_github()
 
-    start_run(run_services(github, roles, remote, tmp_path / "home"), rounds=2)
+    start_run(run_services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    order = roles_in_order(roles)
-    implementer_calls = [p for p, role in enumerate(order) if role == IMPLEMENTER.name]
-    review_calls = [p for p, role in enumerate(order) if role == QUALITY_REVIEWER]
-    # FR-162: the round's answer failed the check step, so the retry came before the
-    # second round's reviews.
-    assert implementer_calls[2] < review_calls[1]
+    # FR-162, FR-440-1: the round's answer failed the check step, so the retry came
+    # before the fix validator's check.
+    assert roles_in_order(roles)[3:] == [
+        IMPLEMENTER.name,
+        IMPLEMENTER.name,
+        FIX_VALIDATOR,
+    ]
     [_, _, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
     # FR-163: the retry gets what failed, and no findings.
     assert CHECK_FAILED in retry_prompt
     assert "The deal skips the last player." not in retry_prompt
-    # FR-163: the retry isn't a round, so the second of the 2 rounds still ran.
-    assert len(roles.prompts_of(QUALITY_REVIEWER)) == 2
-    assert len(roles.prompts_of(DOC_REVIEWER)) == 2
+    # FR-163: the retry isn't a round, so it gets no review.
+    assert len(roles.prompts_of(QUALITY_REVIEWER)) == 1
+    assert len(roles.prompts_of(DOC_REVIEWER)) == 1
     assert len(github.pull_requests) == 1
 
 

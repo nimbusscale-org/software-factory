@@ -349,10 +349,8 @@ def services(
     )
 
 
-def start_run(services: Services, rounds: int | None = None) -> PullRequest:
-    request = RunRequest(
-        repo=REPO, issue_number=ISSUE_NUMBER, rounds=rounds, started_at=STARTED
-    )
+def start_run(services: Services) -> PullRequest:
+    request = RunRequest(repo=REPO, issue_number=ISSUE_NUMBER, started_at=STARTED)
     return asyncio.run(run(request, services))
 
 

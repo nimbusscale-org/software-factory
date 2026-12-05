@@ -136,7 +136,7 @@ def run_on_project(remote: Path, shared: Path) -> ReadingQuery:
         factory_version=FACTORY_VERSION,
         run_folder_name=RUN_FOLDER,
     )
-    request = RunRequest(repo=REPO, issue_number=7, rounds=None, started_at=STARTED)
+    request = RunRequest(repo=REPO, issue_number=7, started_at=STARTED)
 
     pull_request = asyncio.run(run(request, services))
 

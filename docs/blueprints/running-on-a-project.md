@@ -84,7 +84,7 @@ is the code that runs. A change to the factory's Python packages needs a new ima
 
 - the project's repo, as `owner/name`
 - the issue's number
-- the number of rounds, when the command sets one (FR-32)
+- the number of rounds, when the command sets one
 - a Claude Code OAuth token, in an environment variable
 - a GitHub token, in an environment variable
 
@@ -136,7 +136,7 @@ The contract holds:
   in the folder it runs in. `make check` runs the project's checks, and fails when one of them
   fails.
 - **Its settings in `software-factory.toml`,** at the repo's root, when it sets any. That's every
-  setting the factory offers a project, such as the number of rounds (FR-32) and the doc check's
+  setting the factory offers a project, such as the number of rounds and the doc check's
   ignore list (phase 4). A project with no settings file gets the factory's default for each one.
 
 The paths are fixed, not set in the settings file, so every session finds a project's docs the

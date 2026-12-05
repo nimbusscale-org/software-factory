@@ -31,7 +31,7 @@ class DeclinedFinding(ResultModel):
 
 
 class DocCodeDisagreement(ResultModel):
-    item_id: str = Field(description="The doc item's ID, such as `TR-6`.")
+    item_id: str = Field(description="The doc item's ID, such as `TR-12`.")
     code: str = Field(description="Where the code is, such as a file and a function.")
     disagreement: str = Field(description="What the doc says, and what the code does.")
 

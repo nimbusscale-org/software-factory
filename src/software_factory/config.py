@@ -68,8 +68,6 @@ class Settings(ConfigModel):
     """The settings a run and the review command use. A project can set each one in its
     settings file."""
 
-    # Meets FR-26 and FR-94.
-    rounds: int = Field(ge=1)
     turn_caps: TurnCaps
     # The doc check script and the test check script read these from the settings file
     # themselves. They're here so the factory checks them, and doesn't treat them as
@@ -85,7 +83,7 @@ class FactoryConfig(ConfigModel):
     issue_types: dict[str, IssueType]
     # Each label by its name.
     labels: dict[str, RepoLabel]
-    # The factory's default for each setting (FR-32, FR-6).
+    # The factory's default for each setting (FR-6).
     settings: Settings
 
     @field_validator("statuses")

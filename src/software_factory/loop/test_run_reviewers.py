@@ -22,7 +22,12 @@ from software_factory.loop.conftest import (
 )
 from software_factory.loop.run import RunEndedError
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
-from software_factory.roles.fake_agent_sdk import RoleTurn, ScriptedQuery, Timing
+from software_factory.roles.fake_agent_sdk import (
+    RoleTurn,
+    ScriptedQuery,
+    Timing,
+)
+from software_factory.roles.fake_fix_validator import accepting_fix_validator_turn
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 from software_factory.roles.run import RoleRunner
@@ -30,10 +35,11 @@ from software_factory.roles.run import RoleRunner
 if TYPE_CHECKING:
     from pathlib import Path
 
+
 SPEC = "docs/functional-spec.md"
 
 
-def test_run_that_changes_a_spec_gets_both_reviews_each_round(
+def test_run_that_changes_a_spec_gets_both_reviews(
     remote: Path, tmp_path: Path
 ) -> None:
     roles = ScriptedQuery(
@@ -44,35 +50,33 @@ def test_run_that_changes_a_spec_gets_both_reviews_each_round(
             ),
             doc_reviewer_turn(
                 DocReview(
-                    findings=[doc_finding("nit", "The item doesn't say how many.")],
+                    findings=[
+                        doc_finding("nit", "The item doesn't say how many."),
+                        doc_finding("pre_existing", "An item has no Why."),
+                    ],
                     to_check=[doc_to_check("The item's source is outside the repo.")],
                     questions=[doc_question("How many tiles each player gets.")],
                 )
             ),
-            open_fact_check_turn("R1-3", "The comments on the issue."),
+            open_fact_check_turn("R1-4", "The comments on the issue."),
             implementer_turn(
                 {SPEC: "# Functional spec\n\nDeal 7 tiles.\n"},
                 "Deal to every player",
                 declined=[("R1-2", "The count is in the next item.")],
             ),
-            quality_reviewer_turn([]),
-            doc_reviewer_turn(
-                DocReview(findings=[doc_finding("pre_existing", "An item has no Why.")])
-            ),
+            accepting_fix_validator_turn(["R1-1"]),
         ]
     )
     github = fake_github()
     review_list = tmp_path / "reviews.jsonl"
     run_services = services(github, roles, remote, tmp_path / "home")
 
-    start_run(replace(run_services, review_list=review_list), rounds=2)
+    start_run(replace(run_services, review_list=review_list))
 
     assert not roles.turns
-    quality_prompts = roles.prompts_of(QUALITY_REVIEWER)
-    doc_prompts = roles.prompts_of(DOC_REVIEWER)
-    # FR-61.
-    assert len(quality_prompts) == 2
-    assert len(doc_prompts) == 2
+    # FR-61, FR-458-1.
+    assert len(roles.prompts_of(QUALITY_REVIEWER)) == 1
+    assert len(roles.prompts_of(DOC_REVIEWER)) == 1
     # TD-23.
     quality_copies = [o.cwd for o in roles.options_of(QUALITY_REVIEWER)]
     doc_copies = [o.cwd for o in roles.options_of(DOC_REVIEWER)]
@@ -83,13 +87,6 @@ def test_run_that_changes_a_spec_gets_both_reviews_each_round(
     assert "### R1-2, a nit" in answer_prompt
     # FR-23: a nit reaches the implementer with its suggested rewrite.
     assert "**Suggested rewrite:** The game shall deal 7 tiles" in answer_prompt
-    # TR-21, TR-10, TR-20.
-    assert "R1-1" in quality_prompts[1]
-    assert "R1-2" not in quality_prompts[1]
-    assert "R1-1" not in doc_prompts[1]
-    assert "R1-2, a nit, declined by the implementer" in doc_prompts[1]
-    assert "R1-3, a finding to check, not given to the implementer" in doc_prompts[1]
-    assert "R1-4, a finding to check, not given to the implementer" in doc_prompts[1]
     entries = [json.loads(line) for line in review_list.read_text().splitlines()]
     reviews = [entry for entry in entries if "reviewer" in entry]
     # FR-63.
@@ -101,21 +98,24 @@ def test_run_that_changes_a_spec_gets_both_reviews_each_round(
         (
             1,
             "doc reviewer",
-            {"R1-2": "/findings/0", "R1-3": "/to_check/0", "R1-4": "/questions/0"},
+            {
+                "R1-2": "/findings/0",
+                "R1-3": "/findings/1",
+                "R1-4": "/to_check/0",
+                "R1-5": "/questions/0",
+            },
         ),
-        (2, "quality reviewer", {}),
-        (2, "doc reviewer", {"R2-1": "/findings/0"}),
     ]
     [opened] = github.pull_requests
     [comment] = github.comments[opened.id]
     # FR-90.
     assert "the quality reviewer and the doc reviewer, reviewed" in comment
     # FR-25, FR-62.
-    assert "**R2-1**, a pre-existing finding from the doc reviewer," in comment
+    assert "**R1-3**, a pre-existing finding from the doc reviewer," in comment
     # FR-30, FR-62.
-    assert "**R1-3**, from the doc reviewer," in comment
-    assert "What to check: The comments on the issue." in comment
     assert "**R1-4**, from the doc reviewer," in comment
+    assert "What to check: The comments on the issue." in comment
+    assert "**R1-5**, from the doc reviewer," in comment
     assert "How many tiles each player gets." in comment
 
 
@@ -129,16 +129,15 @@ def test_doc_reviewers_important_finding_goes_to_the_implementer(
             quality_reviewer_turn([finding("nit", "A name could be clearer.")]),
             doc_reviewer_turn(important),
             implementer_turn({SPEC: "# Functional spec\n\nDeal 7.\n"}, "Say how"),
-            quality_reviewer_turn([]),
-            doc_reviewer_turn(),
+            accepting_fix_validator_turn(["R1-2"]),
         ]
     )
 
-    start_run(services(fake_github(), roles, remote, tmp_path / "home"), rounds=2)
+    start_run(services(fake_github(), roles, remote, tmp_path / "home"))
 
     assert not roles.turns
     [_, answer_prompt] = roles.prompts_of(IMPLEMENTER.name)
-    # FR-23, FR-107.
+    # FR-23.
     assert "### R1-1, a nit" in answer_prompt
     assert "### R1-2, an important finding" in answer_prompt
 

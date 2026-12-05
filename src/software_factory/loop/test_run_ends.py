@@ -111,7 +111,7 @@ def test_implementer_that_stops_ends_the_run(remote: Path, tmp_path: Path) -> No
     assert run_git("show", f"{RUN_BRANCH}:TILES.md", cwd=remote) == "Half the tiles"
 
 
-def test_implementer_that_stops_in_a_rounds_answer_ends_the_run(
+def test_implementer_that_stops_in_the_rounds_answer_ends_the_run(
     remote: Path, tmp_path: Path
 ) -> None:
     roles = ScriptedQuery(
@@ -129,7 +129,7 @@ def test_implementer_that_stops_in_a_rounds_answer_ends_the_run(
     github = fake_github()
 
     with pytest.raises(RunEndedError, match="uv: No such file"):
-        start_run(services(github, roles, remote, tmp_path / "home"), rounds=2)
+        start_run(services(github, roles, remote, tmp_path / "home"))
 
     # TR-31, FR-80, FR-13, FR-14.
     assert not roles.turns

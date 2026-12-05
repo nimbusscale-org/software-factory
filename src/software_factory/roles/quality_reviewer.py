@@ -109,7 +109,7 @@ def quality_reviewer(review_target: str) -> RoleDefinition[QualityReviewerResult
         allowed_rules=QUALITY_REVIEWER_TOOLS,
         turn_cap=factory_config().settings.turn_caps.quality_reviewer,
         result_model=QualityReviewerResult,
-        # Meets TD-410-1, since each round starts it in a new session (TR-6).
+        # Meets TD-410-1.
         prompt_cache_ttl="5m",
         aborts_job=stopped_reason,
     )

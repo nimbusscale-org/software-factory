@@ -108,7 +108,7 @@ def test_fix_validator_checks_the_answer_to_each_important_finding(
     )
     github = fake_github()
 
-    start_run(services(github, roles, remote, tmp_path / "home"), rounds=1)
+    start_run(services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
     # FR-440-1: after the implementer's answer to the round's findings.
@@ -145,7 +145,7 @@ def test_fix_validator_checks_the_answer_once_it_passes_the_check_step(
     )
     github = fake_github()
 
-    start_run(services(github, roles, remote, tmp_path / "home"), rounds=1)
+    start_run(services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
     order = roles_in_order(roles)
@@ -171,7 +171,7 @@ def test_answer_not_accepted_goes_back_to_the_implementer_and_is_checked_again(
     )
     github = fake_github()
 
-    start_run(services(github, roles, remote, tmp_path / "home"), rounds=1)
+    start_run(services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
     implementer_prompts = roles.prompts_of(IMPLEMENTER.name)
@@ -211,7 +211,7 @@ def test_answer_still_not_accepted_becomes_a_finding_to_check(
     )
     github = fake_github()
 
-    start_run(services(github, roles, remote, tmp_path / "home"), rounds=1)
+    start_run(services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
     # FR-440-6: the fix validator gives a finding back only once.

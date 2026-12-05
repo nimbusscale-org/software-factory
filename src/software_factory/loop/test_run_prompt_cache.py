@@ -19,6 +19,8 @@ from software_factory.roles.fake_agent_sdk import (
     ScriptedQuery,
     result_message,
 )
+from software_factory.roles.fake_fix_validator import accepting_fix_validator_turn
+from software_factory.roles.fix_validator import FIX_VALIDATOR
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 
@@ -66,12 +68,11 @@ def test_each_role_sets_the_prompt_cache_life_for_whether_its_resumed(
             doc_reviewer_turn(DocReview(to_check=[doc_to_check(TO_CHECK)])),
             fact_checker_turn(),
             implementer_turn({SPEC: "# Functional spec\n\nDeal 9 tiles.\n"}, "Fix"),
-            quality_reviewer_turn([]),
-            doc_reviewer_turn(),
+            accepting_fix_validator_turn(["R1-1"]),
         ]
     )
 
-    start_run(services(fake_github(), roles, remote, tmp_path / "home"), rounds=2)
+    start_run(services(fake_github(), roles, remote, tmp_path / "home"))
 
     # The run started every role, and resumed the implementer once.
     assert {call.role for call in roles.calls} == {
@@ -79,6 +80,7 @@ def test_each_role_sets_the_prompt_cache_life_for_whether_its_resumed(
         QUALITY_REVIEWER,
         DOC_REVIEWER,
         FACT_CHECKER,
+        FIX_VALIDATOR,
     }
     assert len(roles.options_of(IMPLEMENTER.name)) == 2
     # TD-410-1: every call of every role sets it.
@@ -87,8 +89,8 @@ def test_each_role_sets_the_prompt_cache_life_for_whether_its_resumed(
     # TD-410-1: the implementer is resumed, so it gets the 1-hour cache.
     for options in roles.options_of(IMPLEMENTER.name):
         assert options.env[CACHE_TTL] == "1h"
-    # TD-410-1: the workflow never resumes the reviewers or the fact checker, so they
-    # get the 5-minute cache.
-    for role in (QUALITY_REVIEWER, DOC_REVIEWER, FACT_CHECKER):
+    # TD-410-1: the workflow never resumes the reviewers, the fact checker or the fix
+    # validator, so they get the 5-minute cache.
+    for role in (QUALITY_REVIEWER, DOC_REVIEWER, FACT_CHECKER, FIX_VALIDATOR):
         for options in roles.options_of(role):
             assert options.env[CACHE_TTL] == "5m", role
