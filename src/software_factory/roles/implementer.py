@@ -121,7 +121,7 @@ class ImplementerResult(ResultModel):
 
 
 def stopped_reason(result: ImplementerResult) -> str | None:
-    """Meets TR-31, in the first answer and in every round's answer."""
+    """Meets TR-31, in each of the implementer's results."""
     if result.status == "stopped":
         return f"The implementer stopped, since it couldn't do a step: {result.reason}"
     return None

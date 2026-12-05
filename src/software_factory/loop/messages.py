@@ -7,6 +7,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from software_factory.github.review_findings import NumberedFinding
+    from software_factory.loop.comment_check import FlaggedComment
 
 FINDINGS_INTRO = (
     "The reviewers reviewed your change. Here are their findings. Fix each one,"
@@ -70,6 +71,35 @@ def implementer_message(issue: TaskIssue) -> str:
     if issue.number is None:
         return issue.body
     return f"The task issue is issue #{issue.number}. Its body:\n\n{issue.body}"
+
+
+FLAGGED_INTRO = (
+    "The comment check checked each code comment your work on the issue added or"
+    " changed, and flagged the comments below. Each flag is advice. Change each"
+    " comment you agree needs it, and keep the rest as they are, with no reason."
+)
+
+
+def flagged_comments_message(flagged: Sequence[FlaggedComment]) -> str:
+    """The message that gives the implementer the comments the comment check flagged
+    (FR-444-4)."""
+    parts = [FLAGGED_INTRO]
+    parts.extend(flagged_text(comment) for comment in flagged)
+    return "\n\n".join(parts) + "\n"
+
+
+def flagged_text(comment: FlaggedComment) -> str:
+    lines = (
+        f"line {comment.start}"
+        if comment.start == comment.end
+        else f"lines {comment.start} to {comment.end}"
+    )
+    # Tags, not a code fence, since the comment can hold a fence of its own.
+    return (
+        f"### `{comment.path}`, {lines}\n\n"
+        f"<comment>\n{comment.text}\n</comment>\n\n"
+        f"**What breaks the rule:**\n\n{block_quote(comment.breaks)}"
+    )
 
 
 @dataclass(frozen=True)

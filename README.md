@@ -98,6 +98,10 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   or the fix validator, the `result` the checker handed back, which names each finding by its ID,
   and `reviewers`, which maps the ID of each finding it was given to the reviewer the finding came
   from. It has no `reviewer` and no `finding_ids`.
+- `flagged-comments.jsonl`, with a line for each code comment the comment check flagged: the
+  comment's `path`, its first and last lines as `start` and `end`, counted from 1, its `text` as
+  its file holds it, and `breaks`, which says each rule it breaks, with the words that break it.
+  A run whose comment check flags no comment has no such file.
 - `run.json`, with the factory version, the image, the arguments and the time the run started.
 - `factory-changes.diff`, for a run with `--factory`, with the checkout's changes not committed,
   new files included. A PR's commits stay on GitHub under `refs/pull/<number>/head` after a squash

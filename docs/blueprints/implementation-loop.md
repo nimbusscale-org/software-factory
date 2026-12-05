@@ -50,7 +50,7 @@ flowchart TD
    change caused (TR-12, TR-13). It hands back its result as structured output.
 5. **Commit.** The workflow checks the result against the implementer's result schema (TR-1). It
    commits, with the message from the result (TD-7, TD-9, TD-8).
-6. **The rounds.** The first round starts when the work is committed (FR-8). Each round has
+6. **The rounds.** The first round starts when the work is committed. Each round has
    these steps, and the next round starts when one ends and rounds are left:
    1. **Review diff.** The workflow builds the round's review diff. In the first round, it's
       everything from where the run branch started to the latest commit (TR-3). In a later round,

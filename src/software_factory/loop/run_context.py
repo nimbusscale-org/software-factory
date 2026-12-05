@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from software_factory.role_users import RoleUsers
     from software_factory.roles.definition import RoleDefinition
     from software_factory.roles.implementer import DeclinedFinding, ImplementerResult
-    from software_factory.roles.run import RoleOutcome, RoleRunner
+    from software_factory.roles.run import Query, RoleOutcome, RoleRunner
     from software_factory.roles.workflow_tool import WorkflowTool
 
 # How many times a result that fails the check step goes back to the implementer
@@ -53,6 +53,9 @@ class RunContext:
     issue_tool: WorkflowTool
     # The folder of the factory plugin, which holds the doc check script.
     factory_plugin: Path
+    comment_check_query: Query
+    # The run folder's list of the comments the comment check flagged (FR-444-7).
+    flagged_comments: Path | None
 
 
 def task_issue(context: RunContext) -> TaskIssue:

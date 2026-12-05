@@ -5,6 +5,7 @@ from software_factory.git.review_copy import review_diff
 from software_factory.git.working_copy import head, reading_repo
 from software_factory.github.pull_request import RunRecord
 from software_factory.github.review_findings import NumberedFinding
+from software_factory.loop.comment_answer import answer_comment_check
 from software_factory.loop.fact_check import (
     FactChecked,
     apply_fact_check,
@@ -53,7 +54,8 @@ ROUND_NUMBER = 1
 
 
 async def work_and_rounds(context: RunContext) -> RunRecord:
-    """Runs the implementer on the issue (FR-2), then the run's one round (FR-458-1).
+    """Runs the implementer on the issue (FR-2), then the comment check (FR-444-1),
+    then the run's one round (FR-458-1).
 
     Commits each of the implementer's results (TD-8), and runs the check step on each
     commit (FR-162).
@@ -64,8 +66,8 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         turn_cap=context.settings.turn_caps.implementer,
     )
     copy = context.working_copy
-    # The review diff starts after the acceptance test files, since they aren't the
-    # implementer's work (TR-3).
+    # The review diff and the comment check start after the acceptance test files,
+    # since they aren't the implementer's work (TR-3, FR-444-1).
     work_start = await head(copy)
     outcome = await context.runner.start(
         implementer_role, implementer_message(task_issue(context)), copy.path, copy.user
@@ -80,7 +82,10 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         )
         raise NothingToReviewError(message)
     outcome = await checked(context, implementer_role, outcome, kept)
-    # Meets FR-8.
+    outcome = await answer_comment_check(
+        context, ImplementerSession(implementer_role, outcome), kept, work_start
+    )
+    # Meets FR-444-6. The review diff holds the answer to the comment check too (TR-3).
     diff = await review_diff(copy, work_start)
     findings = await review(context, ROUND_NUMBER, diff, kept)
     given = findings_to_give(findings)

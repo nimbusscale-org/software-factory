@@ -83,7 +83,8 @@ def test_run_gets_one_round_when_the_fix_changes_a_file(
     start_run(services(github, roles, remote, tmp_path / "home"))
 
     order = [call.role for call in roles.calls]
-    # FR-8: the round starts once the implementer's work passes the check step.
+    # FR-444-6: the comment check flags no comment, so the round starts right after the
+    # implementer's work.
     assert order[0] == IMPLEMENTER.name
     assert sorted(order[1:3]) == sorted([QUALITY_REVIEWER, DOC_REVIEWER])
     # FR-458-1, FR-61: each reviewer reviews the run's work once, in its one round.

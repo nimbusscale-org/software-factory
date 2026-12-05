@@ -405,6 +405,12 @@ committed. This meets TR-439-1.
 *Why:* the implementer's commit messages stay out of the validation copy, as TD-28 keeps them out of
 a review copy.
 
+**TD-444-1.** The comment check is a job the workflow's code does, with model calls on each code
+comment, not a role. This meets FR-444-1.
+
+*Why:* a role is an agent, which makes its own calls on what to read and what to run. A call that
+gets everything it needs in its message needs no session, tools, turn cap or user of its own.
+
 **TR-439-2.** When the fix validator's check starts, its validation copy shall hold the environment
 the project setup builds.
 
@@ -445,8 +451,8 @@ no letter before the number, so it can't be taken for a finding label.
 
 **TR-22.** The implementer shall have access only to the number and body of the run's issue, the
 working copy, the factory standards, the findings the workflow gives it, with the fix validator's
-reason for each one FR-440-4 gives it, what failed in the check step with its output (FR-163), and
-the web through web search and web fetch.
+reason for each one FR-440-4 gives it, the code comments the comment check flagged, what failed in
+the check step with its output (FR-163), and the web through web search and web fetch.
 
 *Why:* an agent in a run is short-lived and may work on any machine, so anything it needs has to be
 written where every agent can read it, not in Claude Code's memory. It gets the issue's number,
@@ -458,10 +464,10 @@ meets FR-468-1.
 *Why:* the doc check script is in the factory standards, which people's own sessions run too, and a
 session can add a spec item with no issue whose number its ID could carry.
 
-**TR-12.** When the implementer finishes the work the issue asks for, its changes in answer to a
-round's findings or to the findings that FR-440-4 gives it, or a try that FR-163 gives it, the
-implementer shall run the project's checks, and the checks the factory standards give for its
-change.
+**TR-12.** When the implementer finishes the work the issue asks for, its answer to the comment
+check, its changes in answer to a round's findings or to the findings that FR-440-4 gives it, or a
+try that FR-163 gives it, the implementer shall run the project's checks, and the checks the factory
+standards give for its change.
 
 **TR-13.** When the checks TR-12 calls for find a problem the implementer's change caused, the
 implementer shall fix it before it hands back its result, unless the factory standards say the problem isn't the
