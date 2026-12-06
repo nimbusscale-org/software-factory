@@ -61,3 +61,15 @@ blueprints and research docs can name them.
 When the labels or the board differ from `factory.toml` or `board/board.toml`, such as after a PR
 changes them, run `uv run set-up-board` without asking. Run it with `--check` first to see what it
 will change. It also updates the other repos the factory sets up, which is expected.
+
+## Memory
+
+Memory stays on one machine, and subagents never see it, so most rules belong in a doc instead.
+
+- Before you save a memory, ask where the rule belongs. A rule for how the factory works goes in
+  the standards or the specs. A rule for how we build the factory goes in this file. A decision
+  with no spec home yet goes in the spec notes. If it has a home like that, propose the exact
+  wording to me instead of saving it.
+- Save a memory only when nothing else fits yet, such as a new direction the docs don't cover yet,
+  or a fact about this machine. Tell me in one sentence that you saved it.
+- When a memory's rule lands in a doc, delete the memory in the same change.

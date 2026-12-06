@@ -41,6 +41,11 @@ Start a run supervisor for an issue once every issue that blocks it has merged. 
 don't block each other at the same time. Each run supervisor waits for room to start its run, so
 start them all as soon as they're unblocked.
 
+When an issue fixes a known problem that could fail another issue's run or checks, the other issue
+waits for the fix. Mark it on GitHub as blocked by the fix, and post a comment on it saying which
+problem it waits on, as "Blocked-by links" in `github.md` says. It then starts once the fix merges,
+like any other blocked issue.
+
 Give each run supervisor, in its prompt:
 
 - the repo, as `<owner/name>`, and the issue's number
