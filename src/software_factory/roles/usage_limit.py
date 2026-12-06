@@ -21,10 +21,12 @@ class UsageLimit:
 
 
 def reached_limit(event: RateLimitEvent) -> UsageLimit | None:
-    """The limit the event says the session reached, or None when it says the session
-    is still within it."""
+    """The limit the event says the session reached, or None when the session can go
+    on."""
     info = event.rate_limit_info
-    if info.status != "rejected":
+    # Claude Code sends `rejected` with `isUsingOverage` when the plan's limit is used
+    # up and the session goes on with extra usage, so the limit doesn't stop it.
+    if info.status != "rejected" or info.raw.get("isUsingOverage") is True:
         return None
     resets_at = (
         None if info.resets_at is None else datetime.fromtimestamp(info.resets_at, UTC)

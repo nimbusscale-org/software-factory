@@ -41,7 +41,6 @@ class AdmittedRun:
     acceptance: AcceptanceTests | None
     # The commit on the project's default branch that the run branch starts from.
     start: CommitId
-    # Where the working copy is.
     working_copy: Path
 
 

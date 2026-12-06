@@ -74,7 +74,6 @@ class StartLine(JobListModel):
     line: Literal["start"] = "start"
     kind: JobKind
     count: int
-    # The ID of the session the job starts.
     session_id: str
     # The folder the role runs in. Pydantic's models have a `copy` method of their own.
     copy_path: str = Field(alias="copy")

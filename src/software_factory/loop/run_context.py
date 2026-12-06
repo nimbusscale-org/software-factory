@@ -4,7 +4,7 @@ the implementer's results."""
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from software_factory.git.command import CommitId
+from software_factory.git.command import CommitId, GitError
 from software_factory.git.working_copy import commit
 from software_factory.loop.acceptance import put_back
 from software_factory.loop.check_step import (
@@ -75,7 +75,8 @@ def task_issue(context: RunContext) -> TaskIssue:
 class Kept:
     """What a run keeps from its round and the implementer's answers to it."""
 
-    # The working copy's last commit, as `apply_implementer_job` keeps it.
+    # The working copy's last commit, as the implementer's jobs hand it back, not as
+    # the working copy holds it.
     head: CommitId
     # As `FactChecked.findings` holds them, with the fix validator's last verdict on
     # each one it checked, and the mark FR-440-6 gives.
@@ -168,11 +169,19 @@ async def implementer_job(
         put_back_files = (
             [] if context.taken is None else await put_back(copy, context.taken)
         )
+        try:
+            made = await commit(copy, outcome.result.commit_message)
+        except GitError:
+            # The job ends with no finish, so the run's ending reason names the files
+            # only when they're kept here (FR-103).
+            if context.taken is not None:
+                context.taken.changed.update(put_back_files)
+            raise
         return ImplementerJob(
             result=outcome.result,
             session_id=outcome.session_id,
             started_from=kept.head,
-            commit=await commit(copy, outcome.result.commit_message),
+            commit=made,
             put_back=put_back_files,
         )
 

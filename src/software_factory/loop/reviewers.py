@@ -84,7 +84,7 @@ class ReviewerStart:
     user: RoleUser
     turn_budgets: TurnBudgets
     has_parent_issue: bool
-    # The ID of the session the reviewer starts, or None to let Claude Code pick one.
+    # The ID of the session the reviewer starts (`NewSession.session_id`).
     session_id: str | None = None
 
 
