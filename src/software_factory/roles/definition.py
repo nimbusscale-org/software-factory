@@ -175,8 +175,8 @@ def role_options[ResultT: ResultModel](
         # @path in it makes Claude Code read that file into the prompt (TR-21, TR-22).
         verbatim_prompts=True,
         agents=dict(definition.agents) or None,
-        # Meets FR-528-1. The cap counts only the role's own turns, and a call to an
-        # agent the role starts is one turn of the role.
+        # Meets FR-528-1. Claude Code counts only the role's own turns against
+        # `max_turns`, and a call to an agent the role starts is one of them.
         max_turns=definition.turn_cap,
         # The role hands back its result as the Agent SDK's structured output, the SDK's
         # own way to get a result in a set shape, so the workflow builds nothing of its
