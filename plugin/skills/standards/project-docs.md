@@ -130,9 +130,17 @@ Every doc opens with one line saying what kind of doc it is, so a reader knows w
 apply. Then, for every sentence, in any doc:
 
 - **Would a first-time reader do anything differently if it were gone?** If not, cut it.
+- **Write the rule, not the discussion.** When an item comes out of a discussion, write what the
+  system does in general. Don't give the case you discussed a clause or an item of its own when
+  the general rule already covers it. If the rule is "the app shall email the customer when an
+  order ships", don't add "including orders from the new warehouse" just because the warehouse
+  is what you talked about.
 - **Write the present only.** No dates, issue numbers, session names, "was X, now Y", or "the new
   check". Turn an incident into a general scenario, with no detail that only one session had. The
   evidence stays. The history goes.
+- **A Why gives today's reason.** It says why the rule holds now, not what might change it later.
+  When a rule holds only for now, write the present fact that makes it hold, such as "breaking
+  work down is done in a session with the owner".
 - **Make each section stand on its own.** The reader may not have read the section before it.
 - **Point, don't restate.** Cite another item's ID instead of repeating what it says. A doc for
   readers who can't see the specs, such as one given to other projects, may restate spec items. It
@@ -163,6 +171,19 @@ apply. Then, for every sentence, in any doc:
 - **Cite where a word's meaning lives.** A word defined in a Terms section needs no citation. Any
   other word whose meaning lives in another item gets that item's ID or section ID the first time
   an item uses it. The test: could a reader of this item alone find what the word means?
+
+### Numbers
+
+- **Name a setting, don't copy its value,** such as "the factory's default turn cap", since a copy
+  goes stale when the setting changes. Only the place that sets it holds the value.
+- **A threshold needs data behind it,** and a sign the reader can check when they use the rule,
+  such as "more than about 650 words" for an issue body. Leave out a number nothing settles, such
+  as "aim for 60 turns", and one the reader can't know yet, such as how many files a change will
+  touch.
+- **A Why doesn't quote measurements,** such as "the check flagged five of the six long issues" or
+  "runs averaged 40 turns". Say what the data showed instead, such as "the check flagged most of
+  the long issues". The measurements go in a research doc, which can change each time the data is
+  looked at again, while the doc's rule stays put.
 
 ### Citing IDs
 

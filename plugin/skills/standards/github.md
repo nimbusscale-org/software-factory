@@ -56,6 +56,13 @@ in the spec, or a new one that the work writes into the spec.
 When the issue carries no item for a new behavior, the run writes none, and the review has nothing
 to check the behavior against. The code then does things no spec says.
 
+Each step in Do is something a run can do in its own copy of the repo. A step that needs GitHub,
+the board, or anything else outside the repo, such as setting up the board's statuses, stays out
+of the issue. The session that sends the issue to the factory does it after the run's PR merges.
+
+*Why:* a run can't use GitHub or reach anything outside its copy of the repo. A step it can't do
+ends the run with no PR.
+
 A spec item the issue adds gets an ID made from the issue's number, such as `FR-346-1`, as "The
 fact is written down once" in `changing-items.md` says. The number is known only once the issue
 exists. So either create the issue first and write its new items into it after, or write them with
@@ -109,6 +116,19 @@ has these two sections, in this order, each under a `##` heading of that name:
 *Why:* an interactive issue can be whatever the owner needs it to be, so its shape stays small. The
 owner is in the session, so the agent can ask about anything the issue doesn't say.
 
+An interactive issue can settle the design of a change, then send the change through the factory
+as one task issue. In the session, the owner and the agent settle the design and the spec items,
+and the agent writes the task issue. After the run's PR merges, the same session does what a run
+can't, such as a check against the real system, and then closes the interactive issue.
+
+When the design is a blueprint built by several task issues, the interactive issue closes once the
+PR with the specs and the blueprint merges. Building the blueprint gets a new interactive issue,
+the parent of a task issue for each phase. That parent holds the check against the real system.
+
+*Why:* the factory does the heavy lifting, and the session that settled the design does the final
+check. When the design is a blueprint, the design is done once it merges, and building it is new
+work.
+
 ## The owner's decisions
 
 When the owner decides something about an issue's work in a session, the agent adds the decision to
@@ -118,7 +138,8 @@ work carries the decision out, the decision goes in that issue's body too. An is
 going is changed only as "Updating an issue" says.
 
 Each entry quotes the owner's words. When the owner gave a reason, the entry quotes the reason too,
-in the owner's words.
+in the owner's words. When the owner gave none, don't write one. Ask the owner for it, since a
+made-up reason reads as solid as a real one, and a later agent trusts it.
 
 Only this section holds the owner's decisions. A summary of a decision in a comment, a PR or
 anywhere else isn't a source for it.

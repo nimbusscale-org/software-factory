@@ -33,8 +33,9 @@ Read every file that applies to your task, and only those. Most tasks need more 
 - **Adding, changing, replacing or deleting an item or a section,** in a doc or a code comment,
   or changing code that a doc describes: `changing-items.md`. It says what must hold when you're
   done.
-- **Adding, changing or deleting a code comment,** moving code that has comments, or checking a
-  change that does: `code-comments.md`. It says when a comment is needed and how it's written.
+- **Adding, changing or deleting a code comment,** moving code that has comments, writing or
+  changing a prompt, or checking a change that does: `code-comments.md`. It says when a comment is
+  needed, how it's written, and what a prompt holds.
 - **Checking a change,** your own before you count the work as done, or someone else's:
   `reviewing.md`. Do every check in it.
 - **Sorting a long passage that mixes several kinds of text:** `worked-examples.md`. It sorts real

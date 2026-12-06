@@ -157,7 +157,8 @@ a broken rule, so it's always a problem. A `SIGNAL` line is only something to lo
 - **The rewrite stayed in scope.** It touches only the paragraphs the task needed. A rewrite that
   spreads further belongs in a separate change.
 - **No history got in.** The script catches fixed patterns. Look for what it can't, such as "the
-  check now runs first". Every line describes the present.
+  check now runs first". Every line describes the present, with no plans for what might change
+  later.
 - **One name for each thing.** For each term, and each name an item introduces, grep for it and
   for likely variants, such as "checkout step" and "checkout". Every use is the one name, with no
   variants. For each word two names share, grep for it on its own. Every use is the full name, not
