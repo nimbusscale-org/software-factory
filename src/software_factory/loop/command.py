@@ -35,6 +35,7 @@ AGENT_LIST = "agents.jsonl"
 REVIEW_LIST = "reviews.jsonl"
 PLANNING_LIST = "planning.jsonl"
 FLAGGED_COMMENTS = "flagged-comments.jsonl"
+RUN_END = "run-end.json"
 
 
 def factory_home() -> Path:
@@ -85,6 +86,7 @@ def main() -> None:
         comment_check_query=query,
         review_list=RUN_FOLDER / REVIEW_LIST,
         flagged_comments=RUN_FOLDER / FLAGGED_COMMENTS,
+        run_end=RUN_FOLDER / RUN_END,
     )
     try:
         pull_request = asyncio.run(run(request, services))

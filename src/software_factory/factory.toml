@@ -19,7 +19,7 @@ description = "Accepted work that isn't ready to start yet."
 [statuses.ready]
 name = "Ready"
 color = "GREEN"
-description = "The issue is ready to start. The factory takes it only if it has the `factory` label."
+description = "The issue is ready to start."
 
 [statuses.needs_attention]
 name = "Needs attention"
@@ -29,7 +29,7 @@ description = "The issue waits on the owner before work on it can go on."
 [statuses.in_development]
 name = "In development"
 color = "ORANGE"
-description = "The owner or the factory is working on the issue. The `factory` label says which."
+description = "The owner or the factory is working on the issue."
 
 [statuses.in_review]
 name = "In review"
@@ -69,7 +69,7 @@ description = "An agent opened this issue on its own judgment."
 
 [labels.factory]
 color = "0e8a16"
-description = "The factory may take this issue."
+description = "This issue has gone through the factory."
 
 [labels.from-nit]
 color = "fbca04"

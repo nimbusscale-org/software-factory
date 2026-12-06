@@ -113,8 +113,8 @@ def record(*findings: NumberedFinding) -> RunRecord:
 
 def open_for(run: RunRecord) -> tuple[FakeGitHub, PullRequest]:
     github = FakeGitHub(issues=[TILES])
-    pull_request = asyncio.run(open_pull_request(github, REPO, run, VERSION))
-    return github, pull_request
+    opened = asyncio.run(open_pull_request(github, REPO, run, VERSION))
+    return github, opened.pull_request
 
 
 def test_opens_the_pr_from_the_run_branch_with_the_issues_title() -> None:

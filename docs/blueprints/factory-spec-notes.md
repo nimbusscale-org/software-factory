@@ -1634,23 +1634,6 @@ SFE.**
 - Likely home: an `AD` next to AD-14, which loads the factory plugin in the SFE and in a project's
   sessions. Built in #432.
 
-**The factory adds the `factory` label to each issue a run takes. The label marks the issues that
-have gone through the factory. No agent or person adds it.**
-- Why: Joe: "I think that it is a good way for me to tell what issues are in the factory. [...]
-  So that way I can see what's gone through the factory and what hasn't. It just gives me good
-  situational awareness."
-- Decided in: #409.
-- Likely home: `FR`, in F-SEC-4. Built in #429.
-
-**A run's run folder records how the run ended: refused, ended without a PR, or opened its PR,
-with the reason, and whether the changes its end made on GitHub got through.**
-- Why: a run supervisor reads the record to learn what happened to its run. Joe, first: "I think
-  that we should have a log that when the poller [...] it would log how, you know, for each issue,
-  whether it met the contract or didn't, and if it didn't, why, and if it could post the comment to
-  GitHub." Then, with no poller: "Yes, the run folder still stands."
-- Decided in: #331, and kept in #409.
-- Likely home: `FR`, in F-SEC-6. Built in #429.
-
 **A GitHub Actions workflow deletes a closed issue's run branches, as FR-88 asks, and its
 acceptance branch, which FR-88 doesn't cover. No agent deletes a branch on GitHub.**
 - Why: Joe: "everyone makes mistakes, and that includes you. And I just want to minimize the

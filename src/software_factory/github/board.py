@@ -3,10 +3,15 @@ from typing import TYPE_CHECKING
 
 from software_factory.config import StatusKey, factory_config
 from software_factory.github.api import GitHubError, GraphQL, Reply, Repo, ask
+from software_factory.github.changes import (
+    GitHubChange,
+    GitHubChangesError,
+    make_change,
+)
 from software_factory.github.issue import Issue, post_comment
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from pydantic import JsonValue
 
@@ -273,23 +278,34 @@ async def move_on_board(
     await ask(graphql, SET_ITEM_STATUS, variables, SetItemStatusReply)
 
 
-async def end_without_pr(graphql: GraphQL, issue: Issue, reason: str) -> None:
+async def end_without_pr(
+    graphql: GraphQL, issue: Issue, reason: str
+) -> Sequence[GitHubChange]:
     """Meets FR-14 and FR-13. `reason` says why the run ended, for the owner.
 
-    Tries the comment and the move each, even when the other fails. When either
-    fails, raises a `GitHubError` that says which failed, and why (FR-161).
+    Tries the comment and the move each, even when the other fails, and hands back
+    both. When either fails, raises a `GitHubChangesError` that says which failed, and
+    why (FR-161).
     """
     body = f"The factory's run on this issue ended without a PR.\n\n{reason}"
-    failures: list[tuple[str, GitHubError]] = []
-    try:
-        await post_comment(graphql, issue.id, body)
-    except GitHubError as error:
-        failures.append(("The comment on the issue couldn't be posted", error))
-    try:
-        await move_issue(graphql, issue, Moment.RUN_ENDED_WITHOUT_PR)
-    except GitHubError as error:
-        status = factory_config().statuses[STATUS_AT[Moment.RUN_ENDED_WITHOUT_PR]]
-        failures.append((f"The issue couldn't be moved to {status.name}", error))
+    status = factory_config().statuses[STATUS_AT[Moment.RUN_ENDED_WITHOUT_PR]]
+    comment = await make_change(
+        "Post the comment on the issue that says why the run ended",
+        post_comment(graphql, issue.id, body),
+    )
+    move = await make_change(
+        f"Move the issue to {status.name} on the board",
+        move_issue(graphql, issue, Moment.RUN_ENDED_WITHOUT_PR),
+    )
+    failures = [
+        (what, change.error)
+        for what, change in [
+            ("The comment on the issue couldn't be posted", comment),
+            (f"The issue couldn't be moved to {status.name}", move),
+        ]
+        if change.error is not None
+    ]
     if failures:
         message = "\n\n".join(f"{what}: {error}" for what, error in failures)
-        raise GitHubError(message) from failures[0][1]
+        raise GitHubChangesError(message, [comment, move]) from failures[0][1]
+    return [comment, move]
