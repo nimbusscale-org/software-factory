@@ -30,8 +30,8 @@ type JobKind = Literal[
 @dataclass(frozen=True)
 class JobId:
     kind: JobKind
-    # The job's place among the run's jobs of its kind, from 1, in the order the
-    # workflow calls them.
+    # The job's place among the run's jobs of its kind, from 1, in the order of the
+    # calls to `Jobs.run`.
     count: int
 
 
@@ -74,7 +74,7 @@ class StartLine(JobListModel):
     line: Literal["start"] = "start"
     kind: JobKind
     count: int
-    # The ID the workflow gave the session the job starts.
+    # The ID of the session the job starts.
     session_id: str
     # The folder the role runs in. Pydantic's models have a `copy` method of their own.
     copy_path: str = Field(alias="copy")

@@ -75,7 +75,7 @@ def task_issue(context: RunContext) -> TaskIssue:
 class Kept:
     """What a run keeps from its round and the implementer's answers to it."""
 
-    # The working copy's last commit, as the jobs' records give it.
+    # The working copy's last commit, as `apply_implementer_job` keeps it.
     head: CommitId
     # As `FactChecked.findings` holds them, with the fix validator's last verdict on
     # each one it checked, and the mark FR-440-6 gives.
@@ -140,7 +140,7 @@ class ImplementerJob:
     started_from: CommitId
     # The commit of its changes (TD-8), or None when it changed no file.
     commit: CommitId | None
-    # The acceptance test files it changed, which the run put back (FR-68).
+    # The acceptance test files the job put back (FR-68).
     put_back: list[str]
 
 
@@ -151,8 +151,7 @@ async def implementer_job(
     context: RunContext, kept: Kept, ask: ImplementerAsk
 ) -> ImplementerJob:
     """Runs the implementer as a job of the run, then puts back the acceptance test
-    files and commits its changes. `apply_implementer_job` keeps what the job hands
-    back."""
+    files and commits its changes."""
     copy = context.working_copy
 
     async def job(job_id: JobId) -> ImplementerJob:
@@ -183,8 +182,8 @@ async def implementer_job(
 def apply_implementer_job(
     context: RunContext, kept: Kept, job: ImplementerJob
 ) -> RoleOutcome[ImplementerResult]:
-    """Keeps what the run needs from the job, and hands back the outcome the
-    implementer's next resume needs."""
+    """Keeps what the run needs from the job, and hands back the implementer's
+    outcome."""
     for declined in job.result.declined:
         kept.declined[declined.finding_id] = declined
     if context.taken is not None:

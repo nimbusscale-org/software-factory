@@ -141,7 +141,6 @@ class ReviewerJob[ResultT: ResultModel]:
 @dataclass(frozen=True)
 class Reviewer:
     name: str
-    # Runs the reviewer's review in a round, as `ReviewerJob.review_in_copy` does.
     review_in_copy: Callable[[ReviewSetup], Coroutine[object, object, None]]
     # The reviewer's user, of the role users.
     user: Callable[[RoleUsers], RoleUser]
