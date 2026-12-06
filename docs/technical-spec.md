@@ -196,13 +196,16 @@ no reason goes.
 
 - `Bash(git diff:*)`: reads the review diff.
 
-**CS-12.** A test that needs an SFE built from the change skips unless the environment variable
-`FACTORY_CONTAINER_TESTS` is `1`. It carries no pytest marker for that.
+**CS-540-1.** A test that needs an SFE built from the change carries the `container` pytest
+marker, and skips unless the environment variable `FACTORY_CONTAINER_TESTS` is `1`. No marker
+leaves it out of a test run by default.
 
-*Why:* a run can't build the SFE's image, so its project checks and acceptance tests pass such a
-test without running it. When pytest is given one file and a marker leaves out every test in it,
-pytest finds no test to run and fails. So an acceptance test file of such tests would fail for the
-whole run.
+*Why:* such a test checks the factory end to end, so it's the only kind that needs the SFE. The
+other tests are expected to pass in any environment, so CI's run in the SFE picks out just these
+tests by their marker. A run can't build the SFE's image, so its project checks and acceptance
+tests pass such a test without running it. When pytest is given one file and a marker leaves out
+every test in it, pytest finds no test to run and fails. So an acceptance test file of such tests
+would fail for the whole run, if a marker left them out by default.
 
 **CS-13.** The factory's own `[check_tests] ignore` setting matches only the eval cases' files.
 
