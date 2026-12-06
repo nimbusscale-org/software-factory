@@ -5,7 +5,7 @@ import tempfile
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from software_factory.git.working_copy import changed_files, in_copy
+from software_factory.git.working_copy import changed_files, in_copy, start_has_folder
 from software_factory.loop.contract import (
     LISTED_FILES,
     OUTPUT_LINES,
@@ -30,6 +30,8 @@ if TYPE_CHECKING:
     from software_factory.loop.acceptance import TakenTests
 
 DOC_CHECK_SCRIPT = ("skills", "standards", "check_docs.py")
+# The docs folder the doc check script checks.
+DOCS = "docs"
 TEST_CHECK_SCRIPT = ("skills", "standards", "check_tests.py")
 # The test check's exit code when it flags a test (FR-169). Any other exit code but 0
 # fails the step on the script's stderr, with any tests it flagged.
@@ -155,7 +157,11 @@ async def check_default_branch_docs(
     checks the docs in the copy as they stand.
 
     Raises ContractError when the doc check fails on the commit the run starts from.
+    Checks nothing when that commit has no docs folder, since the script can't run
+    without it.
     """
+    if not await start_has_folder(working_copy, DOCS):
+        return
     ran = await run_doc_check(working_copy, factory_plugin)
     if ran.exit_code != 0:
         # The project's docs may be fine, so the reason doesn't ask the owner to fix
@@ -182,7 +188,7 @@ async def run_doc_check(working_copy: WorkingCopy, factory_plugin: Path) -> Scri
     """Runs the doc check script against the commit the run branch started from, which
     is on the branch the run's PR merges into."""
     script = factory_plugin.joinpath(*DOC_CHECK_SCRIPT)
-    command = ("python3", str(script), "docs", working_copy.start)
+    command = ("python3", str(script), DOCS, working_copy.start)
     return await run_script(command, working_copy)
 
 
