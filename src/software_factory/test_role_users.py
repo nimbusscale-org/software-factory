@@ -5,6 +5,7 @@ import asyncio
 import os
 import secrets
 import shutil
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -80,6 +81,14 @@ def workflow_process(planted: str) -> Iterator[int]:
     loop = asyncio.new_event_loop()
     process = loop.run_until_complete(start())
     try:
+        # create_subprocess_exec can return before the child has exec'd sleep with env,
+        # and until then the child's environ can be empty or lack the planted value.
+        environ = Path(f"/proc/{process.pid}/environ")
+        deadline = time.monotonic() + 5
+        while planted not in environ.read_text(errors="replace"):
+            if time.monotonic() > deadline:
+                pytest.fail(f"The planted value never showed up in {environ}.")
+            time.sleep(0.01)
         yield process.pid
     finally:
         process.kill()
