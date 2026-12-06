@@ -293,6 +293,10 @@ Phase 8 builds it, from TD-381-6. Phase 9 adds the environment.
   the project setup before the role resumes, when the role's shell isn't limited to set commands.
   TR-34, TR-52 and TR-439-3 abort the job when it fails.
 
+## Still open
+
+- The code design of each phase.
+
 ## Phases
 
 Phases 1, 2, 3 and 5 can be built at the same time. Phase 4 needs phase 3. Phases 4 and 5 change
