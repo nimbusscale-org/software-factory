@@ -1,7 +1,7 @@
 ---
 status: active
 retired:
-issues: []
+issues: [516]
 ---
 
 # Checking which files the planner changed
