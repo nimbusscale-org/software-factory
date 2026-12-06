@@ -23,11 +23,16 @@ confirm. GitHub keeps a change to a view only once it's saved.
 | View | Column by | Group by | Sort by | Slice by | Field added |
 |---|---|---|---|---|---|
 | All | Status | none | none | none | Type |
+| Top-level | Status | none | none | none | Type |
 
-The board has one view, All. It shows every issue, as columns, one for each status. It also
-shows each issue's type. Add the Type field from Fields in the View menu. GitHub's API can't see
-the Type field, so `board.toml` can't list it, and when `uv run set-up-board` changes the view's
-fields, Type has to be added to it again.
+The board has two views. Both show issues as columns, one for each status. All shows every issue.
+Top-level shows only the issues that aren't a sub-issue of another, so the owner can see the work
+without the sub-issues under each parent. Both views also show each issue's type. Add the Type
+field from Fields in the View menu. GitHub's API can't see the Type field, so `board.toml` can't
+list it, and when `uv run set-up-board` changes a view's fields, Type has to be added to it again.
+
+Drag the Top-level tab to the left of the All tab. The first tab is the view the board opens on,
+and GitHub's API can't set the order of the tabs.
 
 ## Built-in workflows
 

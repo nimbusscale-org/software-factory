@@ -16,3 +16,9 @@ name = "All"
 layout = "BOARD_LAYOUT"
 filter = ""
 fields = ["Title", "Repository", "Labels", "Linked pull requests", "Sub-issues progress"]
+
+[[views]]
+name = "Top-level"
+layout = "BOARD_LAYOUT"
+filter = "no:parent-issue"
+fields = ["Title", "Repository", "Labels", "Linked pull requests", "Sub-issues progress"]
