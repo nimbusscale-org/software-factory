@@ -254,8 +254,8 @@ class Refused(Enum):
     REFUSED = auto()
 
 
-# The errors that a check of the admission phase refuses the run with. Git's and a
-# role's command's errors mean the check's job aborted (FR-78).
+# The errors that a check of the admission phase refuses the run with. GitError and
+# RoleCommandError are there for FR-78.
 ADMISSION_ERRORS = (
     SettingsError,
     AcceptanceBranchError,
@@ -298,7 +298,6 @@ async def admission(
     # Before the project's targets, which can change the working copy.
     await checks.check(check_default_branch_docs(copy, services.factory_plugin))
     targets = await checks.check(check_targets(copy))
-    # It runs the acceptance tests with `make test`, after the project setup.
     if isinstance(acceptance, AcceptanceTests) and targets is not Refused.REFUSED:
         await checks.check(check_failing_before_work(copy, acceptance))
     issue = checked_issue.issue

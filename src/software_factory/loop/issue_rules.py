@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from software_factory.github.issue import Issue
 
 # Each issue type a run takes (FR-428-2), with the headings of the sections its body
-# has (FR-428-4), as `github.md` in the factory standards gives them.
+# has (FR-428-4).
 SECTIONS: Mapping[str, tuple[str, ...]] = {
     "Task": ("## Why", "## Design", "## Do", "## Acceptance criteria"),
     "Bug": (

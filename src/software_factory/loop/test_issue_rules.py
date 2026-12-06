@@ -26,7 +26,7 @@ def issue(body: str, issue_type: str | None) -> Issue:
 def test_issue_with_no_issue_type_is_refused() -> None:
     [reason] = issue_rule_reasons(issue(TASK_BODY, None))
 
-    # FR-428-2: an issue with no issue type has one other than Task or Bug.
+    # FR-428-2: the reason for an issue with no issue type says it has none.
     assert "no issue type" in reason
 
 

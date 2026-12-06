@@ -83,7 +83,7 @@ def test_missing_spec_and_failing_setup_each_give_a_reason(
 
     reason = refused_reason(remote, tmp_path)
 
-    # FR-428-1: the project setup doesn't depend on the specs.
+    # FR-428-1: a missing spec and a failing setup each give their reason.
     assert "no technical spec at `docs/technical-spec.md`" in reason
     assert "`make setup` failed in the working copy" in reason
 
