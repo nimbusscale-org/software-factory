@@ -75,7 +75,6 @@ class ReviewerStart:
 @dataclass(frozen=True)
 class Reviewer:
     name: str
-    # The kind of the reviewer's jobs in the job list.
     kind: JobKind
     # Runs the reviewer in its review copy.
     review: Callable[[ReviewerStart], Awaitable[Review]]

@@ -70,11 +70,7 @@ class JobList:
         return session_id
 
     def finish(self, kind: JobKind, handed_back: Mapping[str, object]) -> None:
-        """Records that a job of `kind` finished, and what it handed back.
-
-        It's the job of the last start line of its kind, when that job hasn't finished.
-        Otherwise it's a job that started no new session, such as a resume.
-        """
+        """Records that a job of `kind` finished, and what it handed back."""
         if kind in self._started:
             self._started.remove(kind)
             count = self._counts[kind]

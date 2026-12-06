@@ -104,7 +104,10 @@ def test_job_list_holds_the_fact_checkers_start_and_finish(
     [finish] = lines_of(tmp_path, "finish", "fact_checker")
     [options] = roles.options_of(FACT_CHECKER)
     # TD-381-4.
-    assert start["count"] == finish["count"] == 1
+    assert finish["count"] == 1
+    assert "Read issue #12." in json.dumps(finish["handed_back"])
+    # TD-381-3: the start line names the session the job starts, whose transcript a
+    # resume finds by its ID, and the copy it runs in.
+    assert start["count"] == 1
     assert start["session_id"] == options.session_id
     assert start["copy"] == str(options.cwd)
-    assert "Read issue #12." in json.dumps(finish["handed_back"])

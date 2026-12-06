@@ -26,19 +26,26 @@ class UsageLimit:
         return f"{limit}, which resets at {self.resets_at:%Y-%m-%d %H:%M} UTC"
 
 
+# The statuses of extra usage that still serve a session's calls.
+OVERAGE_SERVES = frozenset({"allowed", "allowed_warning"})
+
+
 @dataclass
 class UsageLimitWatch:
     """Watches a session's messages for the usage limit."""
 
-    # The limit of the last rate limit event that said a limit was reached, or None
-    # when no event has.
+    # The limit the last rate limit event says refuses the session's calls, or None
+    # when that event says none does, or no event came.
     reached: UsageLimit | None = None
 
     def see(self, message: Message) -> None:
         if not isinstance(message, RateLimitEvent):
             return
         info = message.rate_limit_info
-        if info.status != "rejected":
+        # Claude Code sends `rejected` while extra usage still serves the calls, and
+        # gives the extra usage's own status in `overage_status`.
+        if info.status != "rejected" or info.overage_status in OVERAGE_SERVES:
+            self.reached = None
             return
         resets_at = None
         if info.resets_at is not None:
