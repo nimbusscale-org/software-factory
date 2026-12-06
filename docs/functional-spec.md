@@ -692,6 +692,9 @@ limit, happen in runs that do a project's work.
 **FR-381-7.** When the factory refuses a resume, the factory shall give whoever asked for it every
 reason it refused the resume.
 
+**FR-521-1.** When the factory refuses a resume, the factory shall leave the run as it was, with its
+run folder and its copies.
+
 **FR-381-8.** When the factory resumes a run, the factory shall use the factory code the run
 started with.
 
