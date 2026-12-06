@@ -780,11 +780,23 @@ comment that FR-406-18 calls for lists the two nits.
 the planner has answered each finding it got from that review, the factory shall count the
 blueprint as ready.
 
-**FR-406-32.** When the plan command ends after the planner has handed back a result, the plan
-command shall push the planner's changes to the PR's head branch.
+**FR-406-32.** While the planner's changes hold no change to a file that FR-516-1 calls for putting
+back, when the plan command ends after the planner has handed back a result, the plan command shall
+push the planner's changes to the PR's head branch.
 
 *Why:* the owner sees how far the blueprint got even when it isn't ready, and runs the plan command
 again once the owner has answered.
+
+**FR-516-1.** When the planner's changes add, change or delete a file that FR-406-3 doesn't let the
+planner change and that the PR's head branch doesn't ignore, the plan command shall put the file
+back as the PR's head branch holds it before the planner's changes, before the PR's changes are
+reviewed or pushed.
+
+*Why:* a planner that strays from FR-406-3 would otherwise have its change to any other file, such
+as code, a test or a prompt, pushed to the PR's head branch with the rest. The file is put back
+before the reviews too, so they see only the changes FR-406-8 has them review, to the blueprint and
+the specs. The planner's other changes are still pushed, for the reason FR-406-32 gives. A file the
+head branch ignores is left alone, since the push doesn't hold it.
 
 **FR-406-18.** When the plan command ends after the planner has handed back a result, the plan
 command shall post a comment on the PR.
@@ -804,6 +816,9 @@ shall give the plan reviewer's reasons.
 with its reason.
 
 **FR-406-34.** The comment that FR-406-18 calls for shall list each finding the planner didn't get.
+
+**FR-516-2.** Where the plan command put back a file under FR-516-1, the comment that FR-406-18
+calls for shall list each file it put back.
 
 **FR-406-23.** When the plan command can't post the comment that FR-406-18 calls for, the plan
 command shall print the comment, with the reason it couldn't be posted.
