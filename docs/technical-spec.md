@@ -574,6 +574,9 @@ the run stops. A resume would then have to run each finished job again, and pay 
 whose record is in the run folder (TD-381-4) hands back what its record holds, in place of running
 again. This meets FR-381-2.
 
+*Why:* a new run and a resumed run then go through the same code. A resume needs no code of its own
+to find where the run stopped, and no tests of its own to keep that code right.
+
 **TR-381-4.** When the workflow first resumes an agent in a resumed run's SFE, the workflow shall
 tell the agent that its work stopped and goes on in a new SFE, where only its copy's files were
 kept.
