@@ -7,7 +7,6 @@ import pytest
 import yaml
 from claude_agent_sdk import query
 
-from software_factory.config import factory_config
 from software_factory.conftest import run_git
 from software_factory.evals.case import load_case
 from software_factory.evals.eval_run import (
@@ -162,9 +161,7 @@ def test_runs_the_role_on_the_cases_change_with_its_issue(tmp_path: Path) -> Non
         reviewer.model,
         reviewer.effort,
     )
-    assert (
-        call.options.max_turns == factory_config().settings.turn_caps.quality_reviewer
-    )
+    assert call.options.max_turns == reviewer.turn_cap
     assert f"<issue>\n{ISSUE_BODY.strip()}\n</issue>" in call.prompt
     # TR-53, TD-62.
     assert {"WebSearch", "WebFetch"} <= set(call.options.disallowed_tools)

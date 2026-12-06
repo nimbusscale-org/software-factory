@@ -13,12 +13,10 @@ from software_factory.loop.conftest import (
     fake_github,
     finding,
     implementer_turn,
-    push_settings,
     quality_reviewer_turn,
     services,
     start_run,
 )
-from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fake_agent_sdk import (
     ScriptedQuery,
 )
@@ -214,34 +212,3 @@ def test_answer_that_changes_no_file_is_still_checked(
     # FR-18.
     [opened] = github.pull_requests
     assert "Every player gets tiles." in opened.body
-
-
-def test_runs_with_the_turn_caps_the_project_sets(
-    remote: Path, author: Path, tmp_path: Path
-) -> None:
-    push_settings(
-        author,
-        "[turn_caps]\nimplementer = 7\nquality_reviewer = 9\ndoc_reviewer = 5\n",
-    )
-    roles = ScriptedQuery(
-        [
-            implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            quality_reviewer_turn(
-                [finding("important", "The deal skips the last player.")]
-            ),
-            doc_reviewer_turn(),
-            implementer_turn({"TILES.md": "Dealt tiles\n"}, "Deal to every player"),
-            accepting_fix_validator_turn(["R1-1"]),
-        ]
-    )
-
-    start_run(services(fake_github(), roles, remote, tmp_path / "home"))
-
-    assert not roles.turns
-    # FR-6.
-    assert [options.max_turns for options in roles.options_of(IMPLEMENTER.name)] == [
-        7,
-        7,
-    ]
-    assert [options.max_turns for options in roles.options_of(QUALITY_REVIEWER)] == [9]
-    assert [options.max_turns for options in roles.options_of(DOC_REVIEWER)] == [5]

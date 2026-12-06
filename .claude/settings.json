@@ -33,7 +33,8 @@
       "source": {
         "source": "github",
         "repo": "nimbusscale-org/software-factory"
-      }
+      },
+      "autoUpdate": true
     }
   }
 }

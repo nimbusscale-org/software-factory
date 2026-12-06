@@ -41,7 +41,7 @@ def fix_validator(given_ids: Sequence[str]) -> RoleDefinition[FixValidatorResult
         prompt=fix_validator_prompt(),
         tools=FIX_VALIDATOR_TOOLS,
         allowed_rules=FIX_VALIDATOR_TOOLS,
-        turn_cap=factory_config().settings.turn_caps.fix_validator,
+        turn_budget=factory_config().settings.turn_budgets.fix_validator,
         result_model=FixValidatorResult,
         # Meets TD-410-1, since each check starts it in a new session (TR-439-4).
         prompt_cache_ttl="5m",

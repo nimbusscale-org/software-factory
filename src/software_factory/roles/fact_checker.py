@@ -64,7 +64,7 @@ def fact_checker(
         prompt=fact_checker_prompt(),
         tools=FACT_CHECKER_TOOLS,
         allowed_rules=FACT_CHECKER_TOOLS,
-        turn_cap=factory_config().settings.turn_caps.fact_checker,
+        turn_budget=factory_config().settings.turn_budgets.fact_checker,
         result_model=FactCheckerResult,
         # Meets TD-410-1.
         prompt_cache_ttl="5m",

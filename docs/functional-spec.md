@@ -67,7 +67,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Round.** Each reviewer's review of a run's work, any check the fact checker makes of their
   findings, any answer the implementer gives to their findings, and any check the fix validator
   makes of those answers.
-- **Run.** The factory's work on one issue, from its start to its end. Its phases, in order, are
+- **Run.** The factory's work on one issue, from its start to its last end. Its phases, in order, are
   the admission phase and the implementation phase.
 - **Run branch.** The git branch that holds a run's work.
 - **Run folder.** The folder that holds what the factory keeps from one run, or from one use of the
@@ -77,6 +77,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   name the rule it checks, as the factory standards ask.
 - **Transcript.** The record of what an agent was told, each step it took with what came back, and
   what it wrote.
+- **Turn budget.** The turns an agent's work is sized to fit.
 - **Turn cap.** The most turns an agent may take. A turn is one reply from the agent's model, which
   can make several tool calls.
 
@@ -180,14 +181,21 @@ finds are fixes that don't fully answer their finding, and the fix validator che
 breaks other code goes into the PR unreviewed, and so does a new code comment the implementer
 writes while fixing another finding. This is accepted for the reason the Why gives.
 
-**FR-6.** The factory shall give each agent it starts the turn cap the project sets for that agent,
-else the factory's default for it, each time it starts or resumes the agent.
+**FR-528-1.** The factory shall give each agent it starts a turn cap of 150% of the agent's turn
+budget, rounded down, each time it starts or resumes the agent.
+
+*Why:* the turn budget is what an issue is sized to fit, and the turn cap only stops an agent that
+has gone off course. A start that goes a little past its budget still finishes, instead of ending
+the run with no PR and throwing its work away.
+
+**FR-528-2.** The turn budget of each agent the factory starts shall be the one the project sets for
+that agent, else the factory's default for it.
 
 **FR-99.** When a run or the review command reads the settings a project sets, the factory shall
 read them from the commit the work started from, not from the work.
 
 *Why:* the work then can't change the settings it's reviewed with, such as a PR that raises its own
-turn caps.
+turn budgets.
 
 **FR-80.** When a job after the admission phase aborts, the factory shall end the run.
 
@@ -530,6 +538,13 @@ accepted the implementer's answer, and its reason.
 **FR-73.** Where a run has acceptance test files, the comment on the run's PR (FR-89) shall list
 each acceptance test file the implementer changed.
 
+**FR-528-3.** The comment on a run's PR (FR-89) shall list each time the factory started or resumed
+an agent that took more turns than its turn budget, with the agent, its turn budget and the turns
+it took.
+
+*Why:* issues are sized to fit the implementer's turn budget. When many runs go past it, the budget
+or the guidance for sizing an issue needs to change.
+
 **FR-90.** The comments that the factory posts on a PR shall each name every reviewer that reviewed
 the work.
 
@@ -575,6 +590,9 @@ session had used with each model and what they had cost by the end of that time.
 *Why:* the owner compares runs by what they used, such as what a change to the factory did to a
 run's cost, or the average cost of a PR. Those comparisons can only be made later if each run's
 token and cost detail is kept as it runs.
+
+**FR-528-4.** The factory shall list in the run folder, with each time it started or resumed an
+agent (FR-46), that agent's turn budget.
 
 **FR-101.** Where the owner doesn't choose the factory code that a run or the review command uses,
 the factory shall use the code at the head of the main branch of the factory's repo on GitHub when
@@ -624,6 +642,78 @@ from both checks.
 check flagged, with what breaks the rule.
 
 *Why:* the owner tunes the comment check from what it flags.
+
+## F-SEC-11. Resuming a run
+
+**FR-381-1.** When the owner gives the factory a project's repo and an issue number to resume, the
+factory shall resume the issue's newest run on the machine the factory runs on.
+
+*Why:* a run that stops partway has already spent time and tokens on its work. A new run would
+throw that work away and pay for it again. A resume keeps it.
+
+**FR-381-2.** When the factory resumes a run, the factory shall keep what each of the run's jobs
+that finished handed back, and carry on each job that didn't finish.
+
+**FR-381-3.** When the factory resumes a run, the factory shall put the run's further work on the
+run's own run branch.
+
+*Why:* one branch for one run's work keeps a resume simple. No extra branches pile up to be deleted,
+and when a resumed run stops again, there's no question of which branch holds its latest work.
+
+**FR-381-12.** When the factory is asked to resume a run that it has resumed before, the factory
+shall resume the run as FR-381-2 says.
+
+*Why:* a run can stop more than once, such as on the usage limit and then again when its machine
+stops. The work done between the stops is worth keeping as much as the work before the first one.
+
+**FR-381-4.** When the factory is asked to resume a run on an issue that has no run on the machine,
+the factory shall refuse the resume.
+
+*Accepted gap:* a run whose machine is lost, or whose run folder is gone, can't be resumed, and a
+new run does its work again. This is accepted because a resume on another machine isn't expected to
+be needed.
+
+**FR-381-13.** When the factory is asked to resume a run on an issue whose newest run on the machine
+opened its PR, the factory shall refuse the resume.
+
+**FR-381-5.** While the issue's newest run on the machine is still going, when the factory is asked
+to resume a run on the issue, the factory shall refuse the resume.
+
+*Why:* two runs working in the same files would undo each other's changes. Each run's agents would
+find changes they didn't make, fight over them, and lose track of their own work.
+
+**FR-381-6.** Where the issue's newest run on the machine used a checkout of the factory's repo,
+when the factory is asked to resume a run on the issue, the factory shall refuse the resume.
+
+*Why:* resuming a run that used a checkout would add complexity that isn't worth it. A checkout is
+used only to try a change to the factory. The stops worth resuming, most of them on the usage
+limit, happen in runs that do a project's work.
+
+**FR-381-7.** When the factory refuses a resume, the factory shall give whoever asked for it every
+reason it refused the resume.
+
+**FR-381-8.** When the factory resumes a run, the factory shall use the factory code the run
+started with.
+
+*Why:* newer factory code can't be trusted to carry on what older code started. A prompt could
+change partway through an agent's session, or the newer code could fail to read what the older
+code recorded, and the run would fail or go wrong partway.
+
+**FR-381-14.** When the factory is asked to resume a run whose factory code isn't on the machine,
+the factory shall refuse the resume.
+
+**FR-381-9.** When the factory resumes a run whose admission phase had ended, the factory shall show
+on the board that the issue is being worked on.
+
+**FR-381-10.** When the factory resumes a run, the factory shall record in its run folder when it
+resumed the run.
+
+**FR-381-11.** When a run ends because a call the factory made to Claude reached the usage limit of
+the owner's Claude subscription, the reason the factory gives for the end shall say which limit it
+was and when it resets.
+
+*Why:* whoever started the run decides from it whether to wait and resume. A limit that resets
+within hours is worth waiting for, and one that resets days later may not be.
 
 ## F-SEC-7. Reviewing a PR outside a run
 

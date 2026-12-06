@@ -116,7 +116,7 @@ def doc_reviewer(
         ),
         tools=DOC_REVIEWER_TOOLS,
         allowed_rules=DOC_REVIEWER_ALLOWED_RULES,
-        turn_cap=factory_config().settings.turn_caps.doc_reviewer,
+        turn_budget=factory_config().settings.turn_budgets.doc_reviewer,
         result_model=DocReviewerResult,
         # Meets TD-410-1.
         prompt_cache_ttl="5m",

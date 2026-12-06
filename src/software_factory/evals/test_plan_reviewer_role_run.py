@@ -3,7 +3,6 @@
 import asyncio
 from typing import TYPE_CHECKING
 
-from software_factory.config import factory_config
 from software_factory.conftest import run_git
 from software_factory.evals.case import load_case
 from software_factory.evals.eval_run import role_model
@@ -120,7 +119,7 @@ def test_role_run_of_the_plan_reviewer_starts_its_first_review_as_the_loop_does(
         definition.model,
         definition.effort,
     )
-    assert call.options.max_turns == factory_config().settings.turn_caps.plan_reviewer
+    assert call.options.max_turns == definition.turn_cap
     # TR-53, TD-62.
     assert {"WebSearch", "WebFetch"} <= set(call.options.disallowed_tools)
     # TR-47: the issue, the blueprint's path and the PR's changes since its head

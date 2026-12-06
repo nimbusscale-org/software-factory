@@ -2,7 +2,7 @@
 
 Written by `uv run write-role-views`, from the options the role starts with. Don't edit it by hand.
 
-Model: `claude-opus-5-5`. Effort: `high`. Turn cap: 100 turns, the factory's default.
+Model: `claude-opus-5-5`. Effort: `high`. Turn cap: 150 turns, from the factory's default turn budget.
 
 Thinking: `{"type": "adaptive", "display": "summarized"}`.
 

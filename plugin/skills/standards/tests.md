@@ -101,8 +101,8 @@ a file's path and format, and the output the test checks, such as an error messa
 only what the issue or the specs say. When they don't say the exact output, it checks something
 looser, such as that the command fails and names the bad flag.
 
-*Why:* otherwise the test writer picks the interface. The implementer then has to build what the
-test picked, since it can't change the test.
+*Why:* otherwise whoever writes the test picks the interface. The implementer then has to build
+what the test picked, since it can't change the test.
 
 ### Which items get one
 

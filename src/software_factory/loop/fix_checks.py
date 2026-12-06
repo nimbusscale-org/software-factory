@@ -118,7 +118,7 @@ async def fix_check(context: RunContext, kept: Kept, check: FixCheck) -> FixVali
             context.runner,
             repo,
             diff,
-            context.settings.turn_caps,
+            context.settings.turn_budgets,
             context.role_users,
             has_parent_issue=context.issue.parent is not None,
         )

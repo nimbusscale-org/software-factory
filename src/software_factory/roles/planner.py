@@ -142,7 +142,7 @@ def planner(
         prompt=planner_prompt(),
         tools=PLANNER_TOOLS,
         allowed_rules=PLANNER_ALLOWED_RULES,
-        turn_cap=factory_config().settings.turn_caps.planner,
+        turn_budget=factory_config().settings.turn_budgets.planner,
         result_model=PlannerResult,
         # Meets TD-410-1, since the planner resumes its session for each answer
         # (TD-406-3).

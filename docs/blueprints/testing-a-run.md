@@ -49,7 +49,7 @@ The factory's own code follows them too.
 
 - **Each test names the rule it checks.** That's the ID of a spec item, such as an `FR`, `TR`,
   `TD` or `CS`, or the bug the test guards against. For example, FR-26 says the factory refuses a
-  run when a setting the project sets isn't valid. A test that sets a turn cap of 0 and checks
+  run when a setting the project sets isn't valid. A test that sets a turn budget of 0 and checks
   for the refusal names FR-26.
 - **A test with no rule to name isn't written.** A test that checks a helper returns the same list
   it returns today names nothing, so it isn't written.

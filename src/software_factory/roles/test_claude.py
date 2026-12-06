@@ -42,7 +42,7 @@ ROLE = RoleDefinition(
     prompt="You are a test role. Answer from your context, without tools.",
     tools=("Read",),
     allowed_rules=("Read",),
-    turn_cap=5,
+    turn_budget=5,
     result_model=CodeWords,
     prompt_cache_ttl="1h",
 )
@@ -102,7 +102,7 @@ EXPLORING_ROLE = RoleDefinition(
     prompt="You are a test role. Follow the steps you're given exactly.",
     tools=("Read", "Glob", "Grep", "Agent"),
     allowed_rules=("Read", "Glob", "Grep", f"Agent({EXPLORE})"),
-    turn_cap=5,
+    turn_budget=5,
     result_model=FoundWord,
     prompt_cache_ttl="5m",
     # On the role's model, not the explore agent's Opus, so the test stays cheap.
