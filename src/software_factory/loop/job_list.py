@@ -54,7 +54,7 @@ class JobList:
 
     def start(self, kind: JobKind, copy: Path) -> str:
         """Records that a job of `kind` starts a new session in the folder `copy`, and
-        hands back the ID the workflow gives the session."""
+        hands back the session's ID, which it picks."""
         count = self._next(kind)
         self._started.add(kind)
         session_id = str(uuid.uuid4())

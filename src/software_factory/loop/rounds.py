@@ -165,8 +165,8 @@ def keep_reviews(
 def keep_round_reviews(
     context: RunContext, round_number: int, reviews: Sequence[Review]
 ) -> list[NumberedFinding]:
-    """Keeps the reviews as `keep_reviews` does, then records each reviewer's job's
-    finish in the job list (TD-381-4)."""
+    """Numbers the reviews' findings and adds each review to the review list (FR-63),
+    then records each reviewer's job's finish in the job list (TD-381-4)."""
     findings = keep_reviews(context.review_list, round_number, reviews)
     kinds = {reviewer.name: reviewer.kind for reviewer in REVIEWERS}
     for review in reviews:
