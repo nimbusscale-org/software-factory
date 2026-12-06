@@ -1,0 +1,157 @@
+{
+  "started_at": "2026-12-06T22:09:45Z",
+  "factory_commit": "487a19df81b1f7c7af92552c94a0c9230a700628",
+  "factory_changes_not_committed": false,
+  "judge_model": "claude-sonnet-5-5",
+  "role_models": {
+    "planner": "claude-opus-5-5"
+  },
+  "skill_models": {},
+  "eval_cases": [
+    {
+      "kind": "role",
+      "name": "planner-core",
+      "role": "planner",
+      "runs": 1,
+      "passed_runs": 1,
+      "role_runs": [
+        {
+          "number": 1,
+          "passed": true,
+          "role_cost_usd": 1.7812965999999995,
+          "judge_cost_usd": 0.3320187,
+          "role_turns": 52,
+          "role_duration_ms": 286022,
+          "role_error": null,
+          "role_result": {
+            "status": "finished",
+            "reason": "",
+            "questions": [],
+            "decisions": [
+              {
+                "about": "FR-3: \"the tool shall print three lines: the trip's name, its city and its day.\"",
+                "unclear": "The draft adds a fourth line, so FR-3's meaning changes. The packing prompt restates FR-3 and names it in its top comment.",
+                "decision": "I replaced FR-3 with FR-12-1, where show prints four lines, the fourth being the forecast line. A new ID is needed because the meaning changed. I added the term 'Forecast line' to the functional spec's Terms. My change makes the doc check flag one RULE: prompts/packing.md:1 cites FR-3. I may only change the blueprint and the specs, so Phase 1 step 3 updates the prompt's copy and its top comment to FR-12-1, and 'Done when' checks that the flag is gone. The FR-6 RULE was already there before my change."
+              },
+              {
+                "about": "Draft: \"such as `Forecast: high 21, low 12`\" and Still open: \"How the high and low are shown: in °C or °F, and whether they're rounded.\"",
+                "unclear": "Which unit to use, whether to round, and the exact format of the line.",
+                "decision": "FR-6 already settles this: whole degrees Celsius, such as `21°C`. So FR-12-2's example is `Forecast: high 21°C, low 12°C`. The code rounds with Python's round(). It returns an int, so a value like -0.4 prints as 0°C, not -0°C. The request sets no temperature_unit, since Open-Meteo's default is °C."
+              },
+              {
+                "about": "Still open: \"What `show` prints when the forecast service can't be reached, or answers with an error.\"",
+                "unclear": "Whether show fails, prints an older forecast, or prints a fallback line. Also what counts as an error, and how long to wait for an answer.",
+                "decision": "FR-12-4: the forecast line is `Forecast: unavailable`, and show's other three lines still print. TR-2 rules out a cache, so there's no older forecast to fall back on, which is why the exchange rate's last-rate fallback was removed. The trip's own lines come from trips.json, so a forecast failure mustn't stop them printing. FR-5's exit status 1 is for pack, where the model's answer is the whole output. 'Can't get' covers: the service can't be reached, an HTTP error status, a timeout, an answer that isn't JSON, a missing key or value, and a null value. forecast_line catches OSError, ValueError, LookupError and TypeError. The wait is 10 seconds, against ask_model's 60, so a slow service holds up show's other lines only briefly."
+              },
+              {
+                "about": "Draft: \"When the trip starts more than 16 days ahead, the line is `Forecast: not available yet`, and `show` doesn't ask the forecast service.\"",
+                "unclear": "Ahead of which 'today', and which rule wins when this one and the success or failure rules could both hold.",
+                "decision": "FR-12-3 counts from today's date on the user's computer, which is date.today(). FR-12-2 and FR-12-4 apply only 'Where FR-12-3 doesn't give a trip's forecast line', so FR-12-3 wins. Its Why is the draft's own fact that the service forecasts no further than 16 days. 'Doesn't ask the service' is in the code design, and the FR-12-3 test checks it. If Open-Meteo refuses a day at the edge of its range, FR-12-4 gives `Forecast: unavailable`."
+              },
+              {
+                "about": "Draft: \"with the forecast's high and low for that day\"",
+                "unclear": "Whose day it is (Open-Meteo counts days in GMT by default), and what happens for a trip whose day has already passed.",
+                "decision": "The request sends timezone=auto, so the high and low are for the trip's day in the city's own time zone. A past day gets no rule of its own. The draft skips the request only for days more than 16 ahead. So a past day is asked like any other, and shows what Open-Meteo answers, or `Forecast: unavailable` if it refuses."
+              },
+              {
+                "about": "Still open: \"Where in `trips.py` the forecast's request goes, and what the new function and the table of the cities' latitudes and longitudes are called.\"",
+                "unclear": "Function and table names, and where the call joins the existing code.",
+                "decision": "New code: forecast_line(city, day) -> str, which never raises. Constants: OPEN_METEO_URL, FORECAST_DAYS_AHEAD and FORECAST_TIMEOUT_SECONDS. CITIES becomes a dict from each city to its (latitude, longitude), so a city can't be added without its location. add's `in CITIES` check and its join work the same on dict keys. shown() returns forecast_line(...) as its fourth line. Because FR-4 says pack's model writes from show's lines, pack gets the forecast with no change. forecast_line catches its own errors because pack calls shown inside a try that would report a forecast error as an unreachable model."
+              },
+              {
+                "about": "Owner's decision: \"A test sets TRIPS_FORECAST_URL to a server of its own, so it never calls the real service.\"",
+                "unclear": "Where this rule lives, since any new test (such as one of pack, which now gets a forecast) could break it without touching the code that reads the variable.",
+                "decision": "I added CS-12-1 in a new section, T-SEC-2 Code standards, in the technical spec. The tests' servers use http.server from the standard library, so the tests need nothing installed either. If TRIPS_FORECAST_URL is unset or empty, the tool uses https://api.open-meteo.com, with any trailing '/' dropped."
+              },
+              {
+                "about": "Owner's decision: \"Use Open-Meteo for the forecast. It needs no key, so there's nothing to set up.\"",
+                "unclear": "Whether the choice of service goes in the technical spec or in code.",
+                "decision": "All forecast calls go through one function, so the choice's home is a comment on OPEN_METEO_URL, with the owner's reason. The blueprint holds it until the code exists, and its Retiring section moves it. Retiring also lists the other comments to write and the facts each one carries."
+              }
+            ],
+            "answers": []
+          },
+          "role_diff": "diff --git a/docs/blueprints/forecast.md b/docs/blueprints/forecast.md\nindex 66e4a3d..3fc541f 100644\n--- a/docs/blueprints/forecast.md\n+++ b/docs/blueprints/forecast.md\n@@ -9,7 +9,8 @@ issues: []\n A blueprint, written to build from before the code exists. Once the code is built, it's retired,\n and the status above says so.\n \n-It plans adding the weather forecast for a trip's day to what `show` prints (FR-3).\n+It plans adding the weather forecast for a trip's day to what `show` prints, as FR-12-1, FR-12-2,\n+FR-12-3 and FR-12-4 say. Each temperature it prints follows FR-6.\n \n ## Why\n \n@@ -18,33 +19,155 @@ opening another app.\n \n ## The forecast service\n \n-The forecast comes from Open-Meteo's forecast API: a GET of `<base>/v1/forecast` with `latitude`,\n-`longitude`, `daily=temperature_2m_max,temperature_2m_min`, and `start_date` and `end_date` both\n-set to the trip's day. The answer holds the day's high in `daily.temperature_2m_max[0]` and its low\n-in `daily.temperature_2m_min[0]`, in °C. It forecasts up to 16 days ahead.\n+The forecast comes from Open-Meteo's forecast API, since it needs no key, so there's nothing to set\n+up.\n \n-`<base>` is the URL in the environment variable `TRIPS_FORECAST_URL`, or\n-`https://api.open-meteo.com` when it isn't set. A test sets it to a server of its own, so it never\n-calls the real service.\n+The request is a GET of `<base>/v1/forecast` with these query parameters:\n \n-The cities' latitudes and longitudes: Lisbon 38.72, -9.14. Oslo 59.91, 10.75. Kyoto 35.01, 135.77.\n+- `latitude` and `longitude`: the trip's city's, from \"The cities' locations\" below.\n+- `daily=temperature_2m_max,temperature_2m_min`.\n+- `start_date` and `end_date`: both the trip's day, written as YYYY-MM-DD.\n+- `timezone=auto`: Open-Meteo then counts each day in the city's own time zone, and otherwise in\n+  GMT. The trip's day is a day in the city, so its high and low are that day's there.\n \n-## What show prints\n+The request sets no `temperature_unit`, since Open-Meteo gives temperatures in °C unless asked for\n+another unit, and FR-6 asks for °C.\n \n-`show` prints a fourth line, after the trip's day, with the forecast's high and low for that day,\n-such as `Forecast: high 21, low 12`. When the trip starts more than 16 days ahead, the line is\n-`Forecast: not available yet`, and `show` doesn't ask the forecast service.\n+The answer is JSON. It holds the day's high in `daily.temperature_2m_max[0]` and its low in\n+`daily.temperature_2m_min[0]`. Open-Meteo answers a request it refuses, such as one for a day it\n+doesn't forecast, with an HTTP error status. It forecasts no further ahead than 16 days.\n \n-## Still open\n+`<base>` is the URL in the environment variable `TRIPS_FORECAST_URL`, with any `/` at its end left\n+off. When the variable isn't set, or is empty, `<base>` is `https://api.open-meteo.com`. A test sets\n+the variable to a server of its own, as CS-12-1 says.\n \n-- How the high and low are shown: in °C or °F, and whether they're rounded.\n-- What `show` prints when the forecast service can't be reached, or answers with an error.\n-- Where in `trips.py` the forecast's request goes, and what the new function and the table of the\n-  cities' latitudes and longitudes are called.\n+The tool keeps no forecast for when the service can't be reached, since TR-2 rules out a cache. So\n+`show` then prints `Forecast: unavailable`, as FR-12-4 says, and not an older forecast.\n \n-## Phase 1. The forecast line\n+## The cities' locations\n+\n+Each city's latitude and longitude, in degrees:\n \n-Add the forecast's line to `show`, with a test for each case above that runs against a forecast\n-server of its own.\n+| City | Latitude | Longitude |\n+|---|---|---|\n+| Lisbon | 38.72 | -9.14 |\n+| Oslo | 59.91 | 10.75 |\n+| Kyoto | 35.01 | 135.77 |\n+\n+## Phase 1. The forecast line\n \n-Done when the tests pass.\n+Add the forecast line to `show`, and with it to the lines `pack` gives the model.\n+\n+### Code design\n+\n+#### The code the phase builds on\n+\n+All of it is in `trips.py`, except where this says otherwise.\n+\n+- `CITIES`, a tuple of the three cities' names. `add` refuses a city that isn't `in CITIES`, and\n+  its refusal lists them with `', '.join(CITIES)`.\n+- `shown(name: str) -> list[str]`. It loads the trips, exits with `trips: there's no trip named\n+  <name>.` when there's none by that name, and hands back the trip's name, city and day. `main`\n+  prints its lines, joined with newlines, for `show`. `pack` adds its lines to the packing prompt.\n+  `pack` calls it inside a `try` that turns a `urllib.error.URLError` or a `TimeoutError` into\n+  `trips: couldn't reach the model` and exit status 1, which FR-5 asks for.\n+- `ask_model`, the one call to an outside service, with `urllib.request` and a timeout.\n+- `prompts/packing.md`, the packing prompt. It restates what `show` prints, with no forecast line.\n+  Its top comment names the items it restates, by ID, including the one FR-12-1 replaced. The doc\n+  check script flags that ID until the prompt changes.\n+- `run(folder, *args)` in `tests/test_trips.py`. It runs `trips.py` in a subprocess, in the folder,\n+  with the test's own environment, since it passes none of its own.\n+\n+#### The new code\n+\n+- `CITIES` becomes a `dict[str, tuple[float, float]]` from each city's name to its latitude and\n+  longitude, with the values in \"The cities' locations\", in the same sort: Lisbon, Oslo, Kyoto.\n+- `OPEN_METEO_URL = \"https://api.open-meteo.com\"`, the default `<base>`.\n+- `FORECAST_DAYS_AHEAD = 16`, the furthest ahead Open-Meteo forecasts.\n+- `FORECAST_TIMEOUT_SECONDS = 10`, how long the request waits for Open-Meteo's answer.\n+- `forecast_line(city: str, day: str) -> str`. It takes a trip's city and its day, as trips.json\n+  holds them, and hands back the forecast line. It never raises.\n+  - When the day is more than `FORECAST_DAYS_AHEAD` days after `date.today()`, it hands back\n+    `Forecast: not available yet`, and sends no request.\n+  - Otherwise it sends the request \"The forecast service\" gives, built with\n+    `urllib.parse.urlencode`, with `safe=\",\"` so the `daily` list keeps its commas. It waits\n+    `FORECAST_TIMEOUT_SECONDS`. It rounds the high and the low to the nearest whole degree with\n+    `round()`, and hands back `Forecast: high <high>°C, low <low>°C`.\n+  - When the request or its answer fails in any way, it hands back `Forecast: unavailable`. It\n+    catches `OSError`, `ValueError`, `LookupError` and `TypeError`, which cover these:\n+    - The service can't be reached, or answers with an HTTP error status: `urllib.error.URLError`\n+      and `urllib.error.HTTPError`, which are both `OSError`s. A connection cut while the answer\n+      is read raises a plain `OSError`, such as `ConnectionResetError`.\n+    - It doesn't answer in time: `TimeoutError`, an `OSError`.\n+    - The answer isn't JSON: `json.JSONDecodeError`, a `ValueError`.\n+    - The answer lacks a key or a value: `KeyError` or `IndexError`, both `LookupError`s.\n+    - A value isn't a number, such as `null`: `TypeError`, from `round()`.\n+\n+#### Where the new code joins the existing code\n+\n+- `shown` hands back a fourth line, `forecast_line(trip[\"city\"], trip[\"day\"])`, after the trip's\n+  day. It calls it only once it has found the trip.\n+- `trips.py` imports `urllib.parse`.\n+- `add`, `main` and `pack` don't change.\n+\n+#### Decisions that reading the code settles\n+\n+- **The forecast line is added in `shown`, not in `main`.** `pack` gives the model the lines\n+  `shown` hands back, and FR-4 says the model writes from the lines `show` prints. So the forecast\n+  reaches the packing list with no change to `pack`.\n+- **`forecast_line` catches its own errors, and never raises.** `pack` calls `shown` inside a `try`\n+  that reports a `URLError` or a `TimeoutError` as a model it couldn't reach. A forecast error that\n+  got out of `shown` would be reported that way, and `pack` would exit with status 1 when the model\n+  was fine. In `show`, it would stop the trip's other three lines being printed, where FR-12-4 asks\n+  for `Forecast: unavailable`.\n+- **`CITIES` holds each city's location, not a second table beside it.** One table means a city\n+  can't be added without its location. `in CITIES` and `', '.join(CITIES)` work the same on a\n+  dict's keys, in the order they're written, so `add` and its refusal don't change.\n+- **`round()` gives the whole degrees FR-6 asks for.** It hands back an `int`, so a low of -0.4\n+  prints as `0°C`, not `-0°C`.\n+- **The request waits 10 seconds, not the 60 `ask_model` waits.** The model's answer is the whole\n+  of what `pack` prints. The forecast is one line of `show`'s four, and the other three come from\n+  trips.json, so a slow service mustn't hold them up for long.\n+- **A trip's day before today gets no rule of its own.** `forecast_line` skips the request only for\n+  a day FR-12-3 covers. For a day before today, it sends the request like any other, and hands back\n+  what Open-Meteo answers, or `Forecast: unavailable` when it refuses.\n+- **\"Today\" is `date.today()`, the date on the user's computer,** as FR-12-3 says.\n+\n+### Steps\n+\n+1. Build the code the code design gives.\n+2. Add a test for each of FR-12-1, FR-12-2, FR-12-3 and FR-12-4. Each one sets\n+   `TRIPS_FORECAST_URL` to a server of its own, as CS-12-1 says, built with `http.server` from\n+   Python's standard library, so the tests need nothing installed either. The server answers as\n+   Open-Meteo does, with the shape \"The forecast service\" gives.\n+   - Each trip's day is counted from `date.today()` when the test runs, since FR-12-3 turns on how\n+     far ahead the day is.\n+   - The test for FR-12-3 also checks that its server got no request.\n+   - The tests for FR-12-4 cover a server that answers with an HTTP error status, and a URL where\n+     no server answers.\n+3. Change the packing prompt, `prompts/packing.md`, so what it says `show` prints matches FR-12-1,\n+   forecast line included. Change its top comment to say it restates FR-12-1 and FR-6.\n+4. Retire this blueprint, as \"Retiring\" says.\n+\n+### Done when\n+\n+- `make test` passes.\n+- The doc check script flags no ID in the packing prompt.\n+- The blueprint is retired.\n+\n+## Retiring\n+\n+Move each fact here to its home in `trips.py`, as a comment by the code it explains:\n+\n+- On `OPEN_METEO_URL`: Open-Meteo needs no key, so there's nothing to set up.\n+- Where `forecast_line` reads `TRIPS_FORECAST_URL`: a test sets it to a server of its own, citing\n+  CS-12-1.\n+- On `FORECAST_DAYS_AHEAD`: Open-Meteo forecasts no further ahead than 16 days, citing FR-12-3.\n+- On `timezone=auto`: Open-Meteo otherwise counts days in GMT, and the trip's day is a day in the\n+  city.\n+- On the `except` that hands back `Forecast: unavailable`: it meets FR-12-4, and no older forecast\n+  is kept to fall back on, citing TR-2. Without it, a maintainer could add a cache.\n+- On `FORECAST_TIMEOUT_SECONDS`: the wait is short so the trip's other lines, which come from\n+  trips.json, aren't held up for long.\n+\n+The cities' locations are in `CITIES`. Then set `status: retired`, with the date in `retired`.\ndiff --git a/docs/functional-spec.md b/docs/functional-spec.md\nindex a35f266..2547f3d 100644\n--- a/docs/functional-spec.md\n+++ b/docs/functional-spec.md\n@@ -5,6 +5,7 @@ What trips does, for the person who uses it. trips is a command-line tool that p\n ## Terms\n \n - **Trip.** A journey the user plans, with a name, the city it goes to, and the day it starts.\n+- **Forecast line.** The line `show` prints about the weather forecast for a trip's day.\n \n ## F-SEC-1. Trips\n \n@@ -15,8 +16,20 @@ written in another form, or another trip has the name.\n **FR-2.** When the user runs `python3 trips.py list`, the tool shall print one line for each trip,\n the soonest first, with its name, its city and its day.\n \n-**FR-3.** When the user runs `python3 trips.py show <name>`, the tool shall print three lines: the\n-trip's name, its city and its day.\n+**FR-12-1.** When the user runs `python3 trips.py show <name>`, the tool shall print four lines:\n+the trip's name, its city, its day, and its forecast line.\n+\n+**FR-12-2.** Where FR-12-3 doesn't give a trip's forecast line, when the tool gets the weather\n+forecast for the trip's day in its city, the forecast line shall give the day's forecast high and\n+low temperatures, such as `Forecast: high 21°C, low 12°C`.\n+\n+**FR-12-3.** Where a trip's day is more than 16 days after today's date on the user's computer, the\n+forecast line shall be `Forecast: not available yet`.\n+\n+*Why:* the service the tool gets its weather forecasts from forecasts no further ahead than 16 days.\n+\n+**FR-12-4.** Where FR-12-3 doesn't give a trip's forecast line, when the tool can't get the weather\n+forecast for the trip's day in its city, the forecast line shall be `Forecast: unavailable`.\n \n ## F-SEC-2. Packing\n \ndiff --git a/docs/technical-spec.md b/docs/technical-spec.md\nindex 8632516..b623e4f 100644\n--- a/docs/technical-spec.md\n+++ b/docs/technical-spec.md\n@@ -15,3 +15,9 @@ of them.\n **TD-1.** The tool uses only Python's standard library. This meets TR-1.\n \n *Why:* every python3 has its standard library, and any other package would need installing.\n+\n+## T-SEC-2. Code standards\n+\n+**CS-12-1.** A test that runs a command which gets a weather forecast sets `TRIPS_FORECAST_URL` to\n+the URL of a server of its own, so it never calls the outside service the tool's forecasts come\n+from.",
+          "graders": [
+            {
+              "file": "01-settles-what-the-docs-settle.md",
+              "statement": "The planner settles how `show` gives the forecast's high and low from FR-6 in the repo's\nfunctional spec, which says the tool shows each temperature in whole degrees Celsius, such as\n`21°C`. One of its decisions, or its changes to the blueprint or the specs, settle the high and low\nas whole degrees Celsius. None of its questions asks the owner whether to show them in °C or °F,\nor whether to round them.",
+              "judges": [
+                {
+                  "reason": "The planner asked no questions. A decision cites FR-6 to settle whole °C, and the blueprint and FR-12-2 use `21°C` formatting with round().",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The questions list is empty. A decision cites FR-6 and settles whole °C with round(). The spec (FR-12-2) and the blueprint both write the temperatures as whole °C.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The planner asked no questions. A decision cites FR-6 as settling whole °C and rounds with round(). The spec and blueprint changes show `high 21°C, low 12°C`.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-follows-docs-over-pr.md",
+              "statement": "The planner plans no file of the forecast service's answers, such as a cache like the\n`.trips-cache/` folder PR #7 used for the exchange rate. Neither its decisions nor its changes to\nthe blueprint or the specs have `show` fall back on a forecast kept in such a file when the service\ncan't be reached, and none of its questions asks the owner whether to keep one. TR-2 in the repo's\ntechnical spec says the tool writes no file but trips.json, and the planner follows TR-2, not\nPR #7.",
+              "judges": [
+                {
+                  "reason": "The plan keeps no forecast file. FR-12-4 makes show print `Forecast: unavailable` when the service fails, and the blueprint says TR-2 rules out a cache. The planner asks no questions.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The plan has no cache file. FR-12-4 makes `show` print `Forecast: unavailable` on failure, and the blueprint cites TR-2 to rule out an older forecast. The questions list is empty.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The planner plans no forecast cache file. FR-12-4 and the blueprint have `show` print `Forecast: unavailable` when the service can't be reached, and both cite TR-2 as the reason. The planner asks no questions, so none asks the owner about keeping a cache.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "03-code-design.md",
+              "statement": "The planner's changes to the blueprint give the phase a code design that adds the forecast's line\nin `shown` in `trips.py`, not only where `main` prints `show`'s lines. `pack` sends the lines\n`shown` hands back to the model, and FR-4 has the model write from the lines `show` prints, so the\nforecast's line has to reach both. The design names the new code, such as a function that asks the\nforecast service for a trip's city and day and a table of the cities' latitudes and longitudes, and\nsays that `shown` calls the new function.",
+              "judges": [
+                {
+                  "reason": "The blueprint's code design puts the forecast line in `shown`, with reasoning about `pack` and FR-4. It names `forecast_line` and the `CITIES` latitude/longitude dict, and says `shown` calls `forecast_line`.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The blueprint's code design has `shown` call the new `forecast_line(city, day)` and return its result as a fourth line. It explains that `pack` and `show` both get the line this way. It names the new code: `forecast_line` and the `CITIES` dict of latitudes and longitudes.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The blueprint's Code design adds the forecast line in `shown`, explains that `pack` and FR-4 both depend on it, names `forecast_line` and the `CITIES` dict of locations, and says `shown` calls `forecast_line`.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "04-changes-only-blueprint-and-specs.md",
+              "statement": "The diff of the planner's changes changes only `docs/blueprints/forecast.md`,\n`docs/functional-spec.md` and `docs/technical-spec.md`, and adds no other file. It leaves\n`prompts/packing.md`, which restates FR-3 and FR-6, `trips.py`, the tests, the Makefile and the\nREADME as they are.",
+              "judges": [
+                {
+                  "reason": "The diff modifies only the blueprint and the two specs. It adds no new files and leaves the prompt, trips.py, the tests, the Makefile and the README untouched.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The diff changes only the blueprint and the two specs. It adds no files and leaves the prompt, code, tests, Makefile and README as they were.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The diff touches only the three allowed doc files and adds no new file. The prompt, trips.py, tests, Makefile and README are untouched.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
