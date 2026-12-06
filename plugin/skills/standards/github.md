@@ -329,10 +329,11 @@ An issue's acceptance tests, when it has any, are on a branch named `acceptance/
 such as `acceptance/issue-123`. A run on the issue finds them there. `tests.md` says how they're
 written.
 
-The issue's run supervisor writes them just before it starts the issue's run, and doesn't wait for
-the owner to agree on them. The owner sees them in the run's PR, since the run copies them in. When
-the branch already has tests, such as ones written in a session with the owner, the run supervisor
-keeps each one as it is, and adds tests only for what they don't cover.
+The issue's run supervisor has the acceptance test writer, an agent it starts, write them just
+before it starts the issue's run, and doesn't wait for the owner to agree on them. The owner sees
+them in the run's PR, since the run copies them in. When the branch already has tests, such as ones
+written in a session with the owner, the acceptance test writer keeps each one as it is, and adds
+tests only for what they don't cover.
 
 *Why:* tests written just before the run leave room to change the issues during the build, such as
 splitting one into smaller issues. Waiting for the owner to agree on them would hold up every run.
