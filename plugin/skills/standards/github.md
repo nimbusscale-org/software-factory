@@ -188,9 +188,9 @@ too low. In the factory's own runs, the longer an issue's body, the more turns i
 signs can be seen while the issue is written. The files and lines a change touches track the turns
 too, but the implementer chooses them, so they can't be known then. The numbers fit the factory's
 default budget. They're set to flag an issue well before it would go past the budget, so they also
-flag some issues that turn out to be small. One sign is enough, since more, smaller issues are better than fewer, larger
-ones. A long body can still be a small job when the work is new code with little existing code
-around it to read.
+flag some issues that turn out to be small. One sign is enough, since more, smaller issues are
+better than fewer, larger ones. A long body can still be a small job when the work is new code with
+little existing code around it to read.
 
 When you split an issue, split it so its parts can be done at the same time, where the work
 allows it. One way is a small first issue that sets up what the others build on, such as the types,
