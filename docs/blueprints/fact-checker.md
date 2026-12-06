@@ -19,7 +19,7 @@ A finding to check stops a run until the owner settles it (FR-29). Many of them 
 reviewer can't check from the repo, but an agent with the right tools could, such as whether an
 issue is closed, what a service's docs say, or what a command prints when it's run. The specs now
 have a fact checker that tries to settle each such finding before the factory acts on a round's
-findings: FR-110, FR-111, FR-112, FR-113, FR-114, FR-116, FR-117, TR-50, TR-52, TD-58, TD-59, TD-60 and TD-63, and the changes to FR-6, FR-63, FR-81, FR-82, TD-34 and TR-26.
+findings: FR-110, FR-111, FR-112, FR-113, FR-114, FR-116, FR-117, TR-50, TR-51, TR-52, TD-58, TD-59, TD-60 and TD-63, and the changes to FR-6, FR-63, FR-81, FR-82, TD-34 and TR-26.
 Evals now give an agent no tool whose answer comes from an outside service: TR-53, TD-61 and TD-62,
 and the change to TR-38.
 
@@ -146,7 +146,7 @@ It only reads and reports. It stops as every role does when a tool it needs fail
 
 A function that runs the fact checker on a round's findings to check and hands back its checked
 result. It makes the check copy with the code that makes a review copy (TD-59, TD-63), runs the
-project setup in it as the fact checker's user (TR-381-3, TD-33), and aborts the job when the setup
+project setup in it as the fact checker's user (TR-51, TD-33), and aborts the job when the setup
 fails (TR-52).
 
 Done when the role, its prompt, its view file and its user are in the code, the function runs it

@@ -56,6 +56,17 @@ This is accepted because few runs stop partway.
 deletes them. Some of their files belong to the roles' users (TD-32), so deleting them by hand can
 need root. This is accepted because few runs stop partway.
 
+Phase 4 also replaces TR-23, TR-51 and TR-439-2 with one requirement, in T-SEC-4, which gets its
+ID from phase 4's issue: "When the workflow starts or resumes a role whose shell isn't limited to
+set commands, the role's copy of the project's repo shall hold the environment the project setup
+builds." Its Why: such a role runs the project's code, such as its tests, and the code fails
+without its environment. The role would then spend turns chasing failures the work didn't cause. A
+resumed run's SFE is new, so the environment built before the stop is gone. Each citation of the
+three items moves to the new one, in the code, the tests, the fact checker's and the fix
+validator's prompts, `plugin/skills/standards/project-contract.md`, and the retired blueprints
+`doc-reviewer.md` and `fact-checker.md`. The project contract's text about `make setup` in the
+quality reviewer's copy then covers each such role, and a resumed run.
+
 ## Phases
 
 Phases 1 and 2 can be built at the same time. Phases 3 and 4 need both, and can be built at the
@@ -91,8 +102,8 @@ and 4.
 ### Phase 4. Carry on a resumed run's jobs
 
 - Read back what each finished job handed back (TD-381-4), and keep it (FR-381-2).
-- Make each copy an agent that's carried on works in hold the project's environment again
-  (TR-381-3).
+- Make each copy an agent that's carried on works in hold the project's environment again, and
+  replace TR-23, TR-51 and TR-439-2 with the one requirement under "Spec changes the build makes".
 - Resume each agent that stopped from its transcript (TD-381-3), with the message TR-381-4 gives.
 - Run again each job of the workflow's own code that didn't finish, such as the check step.
 - Move the issue to In development (FR-381-9), and record when the run was resumed (FR-381-10).

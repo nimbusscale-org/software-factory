@@ -278,12 +278,11 @@ what they already settle, such as whether a spec ID exists. A reviewer gets the 
 since a new spec item's ID carries the number of the issue it was added for, so without it the
 reviewer can't check that ID.
 
-**TR-381-3.** When the workflow starts or resumes a role whose shell isn't limited to set commands,
-the role's copy of the project's repo shall hold the environment the project setup builds.
+**TR-23.** When the quality reviewer's review starts, its review copy shall hold the environment the
+project setup builds.
 
-*Why:* such a role runs the project's code, such as its tests, and the code fails without its
-environment. The role would then spend turns chasing failures the work didn't cause. A resumed
-run's SFE is new, so the environment built before the stop is gone.
+*Why:* the quality reviewer runs the project's code to check a candidate, and the code needs its
+environment to run.
 
 **TR-34.** When the project setup fails in the quality reviewer's review copy, the quality
 reviewer's job shall abort.
@@ -361,6 +360,12 @@ the round's review diff added. This meets TR-50.
 
 *Why:* the reason TD-28 gives for a review copy's commit holds for the check copy.
 
+**TR-51.** When the fact checker's check starts, its check copy shall hold the environment the
+project setup builds.
+
+*Why:* the fact checker runs the project's code to find out a fact, and the code needs its
+environment to run.
+
 **TR-52.** When the project setup fails in the fact checker's check copy, the fact checker's job
 shall abort.
 
@@ -406,6 +411,12 @@ comment, not a role. This meets FR-444-1.
 
 *Why:* a role is an agent, which makes its own calls on what to read and what to run. A call that
 gets everything it needs in its message needs no session, tools, turn cap or user of its own.
+
+**TR-439-2.** When the fix validator's check starts, its validation copy shall hold the environment
+the project setup builds.
+
+*Why:* the fix validator runs the project's code to check a fix, and the code needs its environment
+to run.
 
 **TR-439-3.** When the project setup fails in the fix validator's validation copy, the fix
 validator's job shall abort.
@@ -470,21 +481,21 @@ workflow gives it something to answer. This meets FR-9.
 finding questions. Without them, a fix can undo a decision.
 
 **TD-410-1.** A role the workflow resumes only when a run is resumed uses the 5-minute prompt cache,
-and a role it resumes within a run uses the 1-hour prompt cache. Each role sets its cache life, so none takes Claude Code's
-default. This meets TR-410-1.
+and a role it resumes within a run uses the 1-hour prompt cache. Each role sets its cache life, so
+none takes Claude Code's default. This meets TR-410-1.
 
 *Why:* on a Claude subscription, Claude Code keeps a session's prompt cache for 1 hour unless told
 otherwise. Writing to the 1-hour cache costs twice the input price, and writing to the 5-minute
 cache costs 1.25 times. Reading from either costs the same. A role that's never resumed within a
-run, such as a reviewer, which a run starts once (FR-458-1), makes its model calls seconds apart, so a 5-minute
-cache doesn't run out between them. In the runs measured on 2026-12-03, the 5-minute cache would
-have cut the reviewers' cost from $46 to $37, and it never ran out. The implementer is resumed
-after the reviewers work (TD-3), which can take longer than 5 minutes. When a cache runs out, the
-next call writes the session's whole context again. In the same runs, the implementer's 5-minute
-cache would have run out 10 times, and its cost would have gone up. A role that relied on the
-default would leave its cache life implied, so each role says which one it uses. A run is resumed
-long after it stopped, so a role resumed only then would pay twice as much to write the 1-hour
-cache, which would still run out before the resume.
+run, such as a reviewer, which a run starts once (FR-458-1), makes its model calls seconds apart, so
+a 5-minute cache doesn't run out between them. In the runs measured on 2026-12-03, the 5-minute
+cache would have cut the reviewers' cost from $46 to $37, and it never ran out. The implementer is
+resumed after the reviewers work (TD-3), which can take longer than 5 minutes. When a cache runs
+out, the next call writes the session's whole context again. In the same runs, the implementer's
+5-minute cache would have run out 10 times, and its cost would have gone up. A role that relied on
+the default would leave its cache life implied, so each role says which one it uses. A run is
+resumed long after it stopped, so a role resumed only then would pay twice as much to write the
+1-hour cache, which would still run out before the resume.
 
 **TD-443-1.** The comment check's calls use Sonnet. This meets FR-443-1 and FR-443-2.
 

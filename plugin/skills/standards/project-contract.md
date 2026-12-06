@@ -1,6 +1,5 @@
 <!-- Restates FR-26, FR-35, FR-36, FR-37, FR-38, FR-65, FR-79, FR-80, FR-162, FR-166, FR-360-1,
-FR-360-2, TR-381-3, TR-34, TR-52, TR-439-3 and AD-13 for projects, which can't read the factory's
-specs. -->
+FR-360-2, TR-23, TR-34 and AD-13 for projects, which can't read the factory's specs. -->
 
 # Project contract
 
@@ -45,8 +44,7 @@ When a run starts, before it changes anything, the factory runs `make setup`, th
 the run's copy of the repo. It refuses the run when either one fails, or adds or changes a file
 that git doesn't ignore. It also refuses the run when the `Makefile` has no `test` target. It checks
 that the target is there, and doesn't run it then, since `make check` runs every test `make test`
-runs. It also runs `make setup` in the copy of each agent that runs the project's code, such as the
-quality reviewer's copy before each review, and again when a stopped run is resumed. It ends the
+runs. Before each review, it also runs `make setup` in the quality reviewer's copy, and ends the
 run when that fails.
 
 Each target gets 10 minutes, and one that runs longer counts as failed. Every run waits for
