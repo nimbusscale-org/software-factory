@@ -1647,15 +1647,6 @@ on it.**
 - Likely home: `FR`, in F-SEC-2, adding to FR-122 and replacing FR-123, FR-124 and FR-125. Built
   in #428.
 
-**Before a run starts, the factory checks the issue against the factory's rules for issues, and
-refuses the run when the issue breaks one. For example, the issue is a parent, or it isn't a task
-or a bug, or a task issue is missing one of its sections.**
-- Why: Joe: "Anything that can be done deterministically by the run SFE script should be done
-  deterministically."
-- Decided in: #138, from the proposal in #8, for the poller. Moved to the run's start checks in
-  #409.
-- Likely home: `FR`, in F-SEC-2. Built in #428.
-
 **The factory adds the `factory` label to each issue a run takes. The label marks the issues that
 have gone through the factory. No agent or person adds it.**
 - Why: Joe: "I think that it is a good way for me to tell what issues are in the factory. [...]

@@ -72,8 +72,8 @@ class ContractError(Exception):
     """The project doesn't meet the project contract. The message says why."""
 
 
-async def check_contract(working_copy: WorkingCopy) -> None:
-    """Meets FR-35, FR-36, FR-37, FR-38 and FR-65, before the run makes any change."""
+async def check_specs(working_copy: WorkingCopy) -> None:
+    """Meets FR-35."""
     missing = [
         f"The project has no {name} at `{path}`."
         for name, path in SPECS.items()
@@ -81,6 +81,10 @@ async def check_contract(working_copy: WorkingCopy) -> None:
     ]
     if missing:
         raise ContractError(" ".join(missing))
+
+
+async def check_targets(working_copy: WorkingCopy) -> None:
+    """Meets FR-36, FR-37, FR-38 and FR-65, before the run makes any change."""
     folder = working_copy_folder(working_copy)
     for target in ("setup", "check"):
         await make(target, folder)

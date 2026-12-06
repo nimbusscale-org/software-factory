@@ -80,7 +80,6 @@ class Moment(Enum):
     PR_OPENED_WITH_CHANGED_ACCEPTANCE_TEST = auto()
     PR_OPENED_WITH_WRONG_ACCEPTANCE_TEST = auto()
     RUN_ENDED_WITHOUT_PR = auto()
-    RUN_REFUSED = auto()
 
 
 STATUS_AT: Mapping[Moment, StatusKey] = {
@@ -91,7 +90,6 @@ STATUS_AT: Mapping[Moment, StatusKey] = {
     Moment.PR_OPENED_WITH_CHANGED_ACCEPTANCE_TEST: "needs_attention",  # FR-119
     Moment.PR_OPENED_WITH_WRONG_ACCEPTANCE_TEST: "needs_attention",  # FR-120
     Moment.RUN_ENDED_WITHOUT_PR: "needs_attention",  # FR-13
-    Moment.RUN_REFUSED: "needs_attention",  # FR-123
 }
 
 
@@ -295,10 +293,3 @@ async def end_without_pr(graphql: GraphQL, issue: Issue, reason: str) -> None:
     if failures:
         message = "\n\n".join(f"{what}: {error}" for what, error in failures)
         raise GitHubError(message) from failures[0][1]
-
-
-async def refuse_on_github(graphql: GraphQL, issue: Issue, reason: str) -> None:
-    """Meets FR-124 and FR-123. `reason` says why the run was refused, for the owner."""
-    body = f"The factory refused its run on this issue.\n\n{reason}"
-    await post_comment(graphql, issue.id, body)
-    await move_issue(graphql, issue, Moment.RUN_REFUSED)

@@ -1,31 +1,17 @@
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import pytest
 
 from software_factory.conftest import run_git
 from software_factory.loop.conftest import (
-    board_status,
     fake_github,
-    issue_comments,
     push_settings,
     services,
     start_run,
 )
 from software_factory.loop.run import RunRefusedError
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
-
-if TYPE_CHECKING:
-    from software_factory.github.fake_github import FakeGitHub
-
-
-def assert_refused_on_github(github: FakeGitHub, reason: str) -> None:
-    # FR-123.
-    assert board_status(github) == "Needs attention"
-    # FR-124.
-    [comment] = issue_comments(github)
-    assert reason in comment
 
 
 @pytest.mark.parametrize(
@@ -56,10 +42,8 @@ def test_setting_that_isnt_valid_refuses_the_run(
     github = fake_github()
 
     # FR-26.
-    with pytest.raises(RunRefusedError, match=reason) as refused:
+    with pytest.raises(RunRefusedError, match=reason):
         start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
-
-    assert_refused_on_github(github, str(refused.value))
 
 
 def test_issue_that_cant_be_read_refuses_the_run(remote: Path, tmp_path: Path) -> None:
@@ -71,27 +55,6 @@ def test_issue_that_cant_be_read_refuses_the_run(remote: Path, tmp_path: Path) -
 
     # FR-122.
     assert "doesn't fit its schema" in str(refused.value)
-    # FR-125.
-    assert "The issue couldn't be read, so it has no comment" in str(refused.value)
-    assert github.operations == ["ReadIssue"]
-
-
-def test_github_failing_as_the_run_is_refused_still_gives_the_reason(
-    remote: Path, author: Path, tmp_path: Path
-) -> None:
-    push_settings(author, "[turn_caps]\nimplementer = 0\n")
-    github = fake_github()
-    github.broken.add("AddComment")
-
-    with pytest.raises(RunRefusedError) as refused:
-        start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
-
-    message = str(refused.value)
-    # FR-122.
-    assert message.startswith("The project's software-factory.toml has a setting")
-    # FR-125.
-    assert "GitHub failed, so the issue may have no comment that says why" in message
-    assert board_status(github) is None
 
 
 def test_settings_file_that_isnt_utf_8_refuses_the_run(
@@ -106,10 +69,8 @@ def test_settings_file_that_isnt_utf_8_refuses_the_run(
     github = fake_github()
 
     # FR-26.
-    with pytest.raises(RunRefusedError, match="isn't UTF-8 text") as refused:
+    with pytest.raises(RunRefusedError, match="isn't UTF-8 text"):
         start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
-
-    assert_refused_on_github(github, str(refused.value))
 
 
 def test_remote_that_cant_be_cloned_refuses_the_run(tmp_path: Path) -> None:
@@ -117,10 +78,8 @@ def test_remote_that_cant_be_cloned_refuses_the_run(tmp_path: Path) -> None:
     missing = tmp_path / "missing.git"
 
     # FR-78.
-    with pytest.raises(RunRefusedError, match="git clone") as refused:
+    with pytest.raises(RunRefusedError, match="git clone"):
         start_run(services(github, ScriptedQuery([]), missing, tmp_path / "home"))
-
-    assert_refused_on_github(github, str(refused.value))
 
 
 def test_failed_clone_with_an_error_that_isnt_utf_8_refuses_the_run(
@@ -132,7 +91,5 @@ def test_failed_clone_with_an_error_that_isnt_utf_8_refuses_the_run(
 
     # Bug: a failed clone whose error wasn't UTF-8 was reported as a settings file
     # that isn't UTF-8.
-    with pytest.raises(RunRefusedError, match="git clone") as refused:
+    with pytest.raises(RunRefusedError, match="git clone"):
         start_run(services(github, ScriptedQuery([]), missing, tmp_path / "home"))
-
-    assert_refused_on_github(github, str(refused.value))

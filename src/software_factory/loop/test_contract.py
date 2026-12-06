@@ -22,7 +22,6 @@ from software_factory.loop.contract import (
     make,
 )
 from software_factory.loop.run import RunRefusedError
-from software_factory.loop.test_run_refused import assert_refused_on_github
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
 
 if TYPE_CHECKING:
@@ -40,9 +39,7 @@ def refused_reason(remote: Path, tmp_path: Path) -> str:
     with pytest.raises(RunRefusedError) as refused:
         start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
 
-    reason = str(refused.value)
-    assert_refused_on_github(github, reason)
-    return reason
+    return str(refused.value)
 
 
 @pytest.mark.parametrize(
@@ -75,6 +72,20 @@ def test_project_whose_setup_fails_refuses_the_run(
     # FR-36.
     assert "`make setup` failed in the working copy" in reason
     assert "No package.json" in reason
+
+
+def test_missing_spec_and_failing_setup_each_give_a_reason(
+    remote: Path, author: Path, tmp_path: Path
+) -> None:
+    run_git("rm", "--quiet", "docs/technical-spec.md", cwd=author)
+    makefile = "setup:\n\t@exit 1\n\ncheck:\n\t@true\n\ntest:\n"
+    push_files(author, {"Makefile": makefile})
+
+    reason = refused_reason(remote, tmp_path)
+
+    # FR-428-1: the project setup doesn't depend on the specs.
+    assert "no technical spec at `docs/technical-spec.md`" in reason
+    assert "`make setup` failed in the working copy" in reason
 
 
 def test_project_whose_checks_fail_refuses_the_run(

@@ -423,19 +423,20 @@ In F-SEC-1, Terms, change Implementation phase in place:
 > - **Implementation phase.** The phase of a run that does the work the issue asks for: the
 >   implementer's work, the round, and opening the PR.
 
-In F-SEC-2, change FR-26, FR-123 and FR-124 in place. Without `--rounds`, a run is started with
-no settings of its own, so the parts about them go:
+In F-SEC-2, change FR-26, the item on showing a refused run's issue on the board, and the item on
+the comment a refused run posts, in place. Without `--rounds`, a run is started with no settings
+of its own, so the parts about them go:
 
 > **FR-26.** When a setting the project sets isn't valid, the factory shall refuse the run.
 >
-> **FR-123.** When the factory refuses a run, the factory shall show on the board that the issue
-> needs the owner before work on it can go on.
+> When the factory refuses a run, the factory shall show on the board that the issue needs the
+> owner before work on it can go on.
 >
 > *Why:* the owner doesn't watch every run start, such as runs a session starts while the owner is
 > away, so a reason given only to whoever started the run is easy to miss.
 >
-> **FR-124.** When the factory refuses a run, the factory shall post a comment on the issue that
-> gives the reason FR-122 calls for.
+> When the factory refuses a run, the factory shall post a comment on the issue that gives the
+> reason FR-122 calls for.
 
 In F-SEC-3, delete the items on dropping a problem that an earlier round's finding raised, on the
 number of rounds, on starting the next round and on the run's last round. Add, in place of the item on the number of rounds:

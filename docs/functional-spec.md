@@ -84,6 +84,14 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 **FR-1.** When the owner gives the factory a project's repo and an issue number, the factory shall
 start a run on that issue.
 
+**FR-428-2.** When a run's issue has an issue type other than Task or Bug, the factory shall refuse
+the run.
+
+**FR-428-3.** When a run's issue has a sub-issue, the factory shall refuse the run.
+
+**FR-428-4.** When a run's issue's body lacks a section that its issue type's body has, the factory
+shall refuse the run, naming each section it lacks.
+
 **FR-26.** When a setting the project sets isn't valid, the factory shall refuse the run.
 
 **FR-35.** When a project has no functional spec or no technical spec, the factory shall refuse the
@@ -136,19 +144,11 @@ default branch, the factory shall refuse the run.
 **FR-122.** When the factory refuses a run, the factory shall give whoever started the run the
 reason, naming the files the reason is about up to a set number, with how many more there are.
 
-**FR-123.** When the factory refuses a run, the factory shall show on the board that the issue
-needs the owner before work on it can go on.
+**FR-428-1.** When the factory refuses a run, the factory shall give, in the reason FR-122 calls
+for, the reason from each check of the admission phase that doesn't depend on a check that refused
+the run.
 
-*Why:* the owner doesn't watch every run start, such as runs a session starts while the owner is
-away, so a reason given only to whoever started the run is easy to miss.
-
-**FR-124.** When the factory refuses a run, the factory shall post a comment on the issue that
-gives the reason FR-122 calls for.
-
-**FR-125.** When the factory can't post the comment that FR-124 calls for, or can't show on the
-board what FR-123 calls for, the reason that FR-122 calls for shall say so, and why.
-
-*Why:* whoever started the run would otherwise look for a comment or a status that isn't there.
+*Why:* whoever started the run can then fix every reason, and start the run again once.
 
 ## F-SEC-3. How a run goes
 

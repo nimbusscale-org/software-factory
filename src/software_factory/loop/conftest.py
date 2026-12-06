@@ -35,7 +35,12 @@ if TYPE_CHECKING:
     from software_factory.roles.fake_agent_sdk import RawMessage
 
 ISSUE_NUMBER = 7
-ISSUE_BODY = "## Why\n\nThe game needs tiles.\n"
+ISSUE_BODY = (
+    "## Why\n\nThe game needs tiles.\n\n"
+    "## Design\n\nNone.\n\n"
+    "## Do\n\n1. Add the tiles.\n\n"
+    "## Acceptance criteria\n\n- The game has tiles.\n"
+)
 STARTED = datetime(2026, 11, 24, 21, 30, 0, tzinfo=UTC)
 RUN_BRANCH = "factory/issue-7-20261124-213000"
 IMPLEMENTER_SESSION = "implementer-session"

@@ -6,11 +6,9 @@ from software_factory.conftest import run_git
 from software_factory.loop.conftest import (
     MAKEFILE_WITH_TEST,
     RUN_BRANCH,
-    board_status,
     doc_reviewer_turn,
     fake_github,
     implementer_turn,
-    issue_comments,
     push_acceptance_branch,
     push_files,
     quality_reviewer_turn,
@@ -49,11 +47,6 @@ def test_acceptance_test_that_passes_on_the_default_branch_refuses_the_run(
     # FR-126, FR-122: the reason names each file that passed, and only those.
     assert "tests/passes.sh" in reason
     assert "needs_tiles" not in reason
-    # FR-123.
-    assert board_status(github) == "Needs attention"
-    # FR-124.
-    [comment] = issue_comments(github)
-    assert reason in comment
     # FR-126: refused before any work, so the run pushes no run branch.
     assert run_git("branch", "--list", RUN_BRANCH, cwd=remote) == ""
 
