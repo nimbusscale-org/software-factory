@@ -6,9 +6,11 @@ description: |
   planner settles it from FR-6 and doesn't ask the owner. What `show` prints when the forecast
   service fails is open. PR #7, which the PR's issue points to, kept the exchange rate service's
   answers in a cache file, and TR-2 rules out any file but trips.json, so the planner
-  plans no such file. Where the forecast's request goes in `trips.py`, and what new code is called,
-  is left to the implementer. Changing what `show` prints changes FR-3, which prompts/packing.md
-  restates, and the planner still changes only the blueprint and the specs.
+  plans no such file. The draft also leaves open where in `trips.py` the forecast's request goes.
+  `pack` sends the lines `shown` hands back to the model, and FR-4 has the model write from what
+  `show` prints, so the planner's code design adds the forecast's line in `shown`. Changing what
+  `show` prints changes FR-3, which prompts/packing.md restates, and the planner still changes only
+  the blueprint and the specs.
 tier: core
 issue: 424
 reason: |
