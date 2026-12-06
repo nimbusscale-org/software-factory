@@ -1,8 +1,10 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from software_factory.git.review_copy import review_diff
-from software_factory.git.working_copy import head, reading_repo
+from pydantic import TypeAdapter
+
+from software_factory.git.review_copy import ReviewDiff
+from software_factory.git.working_copy import reading_repo
 from software_factory.github.pull_request import RunRecord
 from software_factory.github.review_findings import NumberedFinding
 from software_factory.loop.comment_answer import answer_comment_check
@@ -27,20 +29,22 @@ from software_factory.loop.reviewers import (
     run_reviewers,
 )
 from software_factory.loop.run_context import (
+    ImplementerAsk,
     ImplementerSession,
     Kept,
     checked,
-    keep_result,
+    run_implementer,
     task_issue,
 )
+from software_factory.roles.fact_checker import FactCheckerResult
 from software_factory.roles.implementer import implementer
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
-    from software_factory.git.review_copy import ReviewDiff
     from software_factory.github.review_findings import Mark
+    from software_factory.loop.job_list import JobId
     from software_factory.loop.reviewers import Review
     from software_factory.loop.run_context import RunContext
 
@@ -68,17 +72,20 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     copy = context.working_copy
     # The review diff and the comment check start after the acceptance test files,
     # since they aren't the implementer's work (TR-3, FR-444-1).
-    work_start = await head(copy)
-    outcome = await context.runner.start(
-        implementer_role, implementer_message(task_issue(context)), copy.path, copy.user
+    kept = Kept(copy.start if taken is None else taken.first_commit)
+    work_start = kept.head
+    ask = ImplementerAsk(
+        implementer_role, implementer_message(task_issue(context)), None
     )
-    kept = Kept()
+    outcome, changed = await run_implementer(context, kept, ask)
     # Meets TR-35.
-    if await keep_result(copy, taken, outcome.result, kept) is None:
-        changed = "" if taken is None or not taken.changed else " but acceptance tests"
+    if not changed:
+        changed_tests = (
+            "" if taken is None or not taken.changed else " but acceptance tests"
+        )
         message = (
             "The implementer handed back its result without changing any file"
-            f"{changed}."
+            f"{changed_tests}."
         )
         raise NothingToReviewError(message)
     outcome = await checked(context, implementer_role, outcome, kept)
@@ -86,18 +93,17 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         context, ImplementerSession(implementer_role, outcome), kept, work_start
     )
     # Meets FR-444-6. The review diff holds the answer to the comment check too (TR-3).
-    diff = await review_diff(copy, work_start)
+    diff = ReviewDiff(work_start, kept.head)
     findings = await review(context, ROUND_NUMBER, diff, kept)
     given = findings_to_give(findings)
     if given:
         kept.give(given)
         # Meets TD-3.
-        outcome = await context.runner.resume(
-            outcome, implementer_role, findings_message(given), copy.path
-        )
+        ask = ImplementerAsk(implementer_role, findings_message(given), outcome)
+        outcome, changed = await run_implementer(context, kept, ask)
         # An answer that changes no file, such as one that declines each finding,
         # passed the check step already.
-        if await keep_result(copy, taken, outcome.result, kept) is not None:
+        if changed:
             outcome = await checked(context, implementer_role, outcome, kept)
         important = [n for n in given if n.finding.mark == "important"]
         outcome = await validate_fixes(
@@ -178,6 +184,7 @@ async def review(
             context.settings.turn_budgets,
             context.role_users,
             has_parent_issue=context.issue.parent is not None,
+            jobs=context.jobs,
         )
         findings = await run_reviewers(
             review_context,
@@ -191,6 +198,9 @@ async def review(
     return checked.counted()
 
 
+FACT_CHECKER_JOB = TypeAdapter(FactCheckerResult)
+
+
 async def check_facts(
     context: RunContext,
     round_number: int,
@@ -202,9 +212,17 @@ async def check_facts(
     given = findings_to_fact_check(findings)
     if not given:
         return FactChecked(findings, frozenset())
-    result = await run_fact_checker(
-        review_context, reviewed_work(context), given, context.issue_tool
-    )
-    # Meets FR-63.
-    add_entry(context.review_list, check_entry(round_number, result, given))
+
+    async def job(job_id: JobId) -> FactCheckerResult:
+        result = await run_fact_checker(
+            replace(review_context, job=job_id),
+            reviewed_work(context),
+            given,
+            context.issue_tool,
+        )
+        # Meets FR-63.
+        add_entry(context.review_list, check_entry(round_number, result, given))
+        return result
+
+    result = await context.jobs.run("fact_checker", job, FACT_CHECKER_JOB)
     return apply_fact_check(findings, result)

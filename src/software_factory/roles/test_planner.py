@@ -16,7 +16,7 @@ CHECK_DOCS = "python3 /factory/plugin/skills/standards/check_docs.py docs HEAD"
 def shell_refuses(command: str) -> bool:
     """Whether the planner's hook refuses the command before any rule is read."""
     definition = planner(fake_issue_tool(()), fake_pull_request_tool(()))
-    options = role_options(definition, PLAN_COPY, None)
+    options = role_options(definition, PLAN_COPY)
     assert options.hooks is not None
     [matcher] = options.hooks["PreToolUse"]
     [hook] = matcher.hooks

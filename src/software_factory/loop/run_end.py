@@ -2,13 +2,14 @@
 
 from typing import TYPE_CHECKING, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
     from software_factory.github.changes import GitHubChange
+    from software_factory.roles.usage_limit import UsageLimit
 
 
 class RecordedChange(BaseModel):
@@ -30,17 +31,33 @@ class RunEnd(BaseModel):
     # The URL of the run's PR, or None when it opened none.
     pull_request: str | None
     github_changes: list[RecordedChange]
+    # The type of the usage limit the run ended on (FR-381-11), as the rate limit event
+    # gives it, or None when the run didn't end on one, or the event gave no type.
+    usage_limit: str | None
+    # When that usage limit resets, in UTC, or None when the run didn't end on one, or
+    # the event didn't say.
+    usage_limit_resets_at: AwareDatetime | None
 
 
 def record_refused(path: Path | None, reason: str) -> None:
     write(
         path,
-        RunEnd(outcome="refused", reason=reason, pull_request=None, github_changes=[]),
+        RunEnd(
+            outcome="refused",
+            reason=reason,
+            pull_request=None,
+            github_changes=[],
+            usage_limit=None,
+            usage_limit_resets_at=None,
+        ),
     )
 
 
 def record_ended_without_pr(
-    path: Path | None, reason: str, changes: Sequence[GitHubChange]
+    path: Path | None,
+    reason: str,
+    changes: Sequence[GitHubChange],
+    usage_limit: UsageLimit | None,
 ) -> None:
     write(
         path,
@@ -49,6 +66,10 @@ def record_ended_without_pr(
             reason=reason,
             pull_request=None,
             github_changes=recorded(changes),
+            usage_limit=None if usage_limit is None else usage_limit.limit_type,
+            usage_limit_resets_at=None
+            if usage_limit is None
+            else usage_limit.resets_at,
         ),
     )
 
@@ -63,6 +84,8 @@ def record_opened_pr(
             reason=None,
             pull_request=pull_request,
             github_changes=recorded(changes),
+            usage_limit=None,
+            usage_limit_resets_at=None,
         ),
     )
 

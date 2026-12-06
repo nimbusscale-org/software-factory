@@ -5,6 +5,8 @@ import tempfile
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from pydantic import TypeAdapter
+
 from software_factory.git.working_copy import changed_files, in_copy, start_has_folder
 from software_factory.loop.contract import (
     LISTED_FILES,
@@ -52,6 +54,16 @@ class CheckFailure:
     check: str
     # Sentences on how it failed, such as its exit code, then the end of its output.
     how_it_failed: str
+
+
+@dataclass(frozen=True)
+class CheckStepJob:
+    """What one run of the check step hands back, as a job of the run."""
+
+    failures: list[CheckFailure]
+
+
+CHECK_STEP_JOB = TypeAdapter(CheckStepJob)
 
 
 async def check_step(

@@ -21,7 +21,7 @@ from software_factory.loop.messages import (
     implementer_message,
     reviewer_message,
 )
-from software_factory.loop.reviewers import review_in_copy
+from software_factory.loop.reviewers import ReviewSetup
 from software_factory.role_users import RoleCommandError
 from software_factory.roles.agent_list import AgentListEntry
 from software_factory.roles.fake_issue_tool import fake_issue_tool
@@ -177,8 +177,9 @@ async def run_role(
             )
         else:
             message = reviewer_message_for(work)
-            await review_in_copy(
-                review_context, role.reviewer, lambda _: message, ended
+            user = role.reviewer.user(review_context.role_users)
+            await role.reviewer.review_in_copy(
+                ReviewSetup(review_context, message, user, ended)
             )
     except ROLE_JOB_ERRORS as role_error:
         error = str(role_error)

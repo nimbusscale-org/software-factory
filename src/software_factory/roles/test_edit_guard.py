@@ -18,7 +18,7 @@ def refusal[ResultT: ResultModel](
     definition: RoleDefinition[ResultT], cwd: Path
 ) -> str:
     """The reason the role's edit guard gives when it refuses an Edit of the test."""
-    options = role_options(definition, cwd, None)
+    options = role_options(definition, cwd)
     hook_input = PreToolUseHookInput(
         session_id="session",
         transcript_path="/transcript.jsonl",

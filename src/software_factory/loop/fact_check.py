@@ -47,8 +47,10 @@ async def run_fact_checker(
             fact_checker([n.finding_id for n in findings], issue_tool),
             turn_budget=review_context.turn_budgets.fact_checker,
         )
-        outcome = await review_context.runner.start(
-            definition, fact_checker_message(work, findings), path, user
+        outcome = await review_context.runner.start_session(
+            definition,
+            fact_checker_message(work, findings),
+            review_context.new_session(path, user),
         )
     return outcome.result
 

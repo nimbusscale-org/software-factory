@@ -10,6 +10,7 @@ from claude_agent_sdk import (
     ClaudeSDKError,
     Message,
     MirrorErrorMessage,
+    RateLimitEvent,
     ResultMessage,
 )
 from pydantic import ValidationError
@@ -18,7 +19,8 @@ from software_factory.role_users import CLAUDE_AS_ROLE
 from software_factory.roles.agent_list import (
     AgentListEntry,
     add_entry,
-    model_uses,
+    agent_list_entry,
+    error_text,
     stopped_entry,
 )
 from software_factory.roles.definition import ResultModel, RoleDefinition, role_options
@@ -29,6 +31,7 @@ from software_factory.roles.transcripts import (
     claude_config_folder,
     copy_tool_results,
 )
+from software_factory.roles.usage_limit import UsageLimit, limit_sentence, reached_limit
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -51,8 +54,13 @@ class Query(Protocol):
 class RoleFailedError(Exception):
     """A role's result, or the lack of one, aborts its job (TR-30, FR-81).
 
-    The message says why, in words for the owner.
+    The message says why, in words for the owner. `usage_limit` is the usage limit the
+    role's session ended on, or None when it didn't end on one.
     """
+
+    def __init__(self, message: str, *, usage_limit: UsageLimit | None = None) -> None:
+        super().__init__(message)
+        self.usage_limit = usage_limit
 
 
 @dataclass(frozen=True)
@@ -62,6 +70,16 @@ class RoleOutcome[ResultT: ResultModel]:
     # The user the session ran as, which it resumes as too, since only that user can
     # read the session (TD-3).
     user: RoleUser
+
+
+@dataclass(frozen=True)
+class NewSession:
+    """Where a role starts a new session."""
+
+    cwd: Path
+    user: RoleUser
+    # The session's ID, or None to let Claude Code pick one.
+    session_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -86,12 +104,17 @@ class Streamed:
     mirror_errors: list[str] = field(default_factory=list)
     # The ID of each reply the role's model made, outside any subagent.
     reply_ids: set[str] = field(default_factory=set)
+    # The usage limit the session's last rate limit event says it reached, or None.
+    # The last event counts, since a later event says the limit's state changed.
+    usage_limit: UsageLimit | None = None
 
     async def read(self, messages: AsyncIterator[Message]) -> None:
         try:
             async for message in messages:
                 if isinstance(message, ResultMessage):
                     self.result_message = message
+                elif isinstance(message, RateLimitEvent):
+                    self.usage_limit = reached_limit(message)
                 elif isinstance(message, MirrorErrorMessage):
                     self.mirror_errors.append(message.error)
                 elif (
@@ -129,8 +152,14 @@ class RoleRunner:
         user: RoleUser,
     ) -> RoleOutcome[ResultT]:
         """Starts the role in `cwd`, as the role's user `user` (TD-32)."""
-        options = role_options(definition, cwd, session_id=None)
-        call = RoleCall(definition, prompt, user, resumed=False)
+        return await self.start_session(definition, prompt, NewSession(cwd, user))
+
+    async def start_session[ResultT: ResultModel](
+        self, definition: RoleDefinition[ResultT], prompt: str, session: NewSession
+    ) -> RoleOutcome[ResultT]:
+        """Starts the role in a new session, as the role's user (TD-32)."""
+        options = role_options(definition, session.cwd, session_id=session.session_id)
+        call = RoleCall(definition, prompt, session.user, resumed=False)
         return await self._run(call, options)
 
     async def resume[ResultT: ResultModel](
@@ -141,7 +170,7 @@ class RoleRunner:
         cwd: Path,
     ) -> RoleOutcome[ResultT]:
         """Resumes the role's session in `cwd`, as the user it started as."""
-        options = role_options(definition, cwd, session_id=outcome.session_id)
+        options = role_options(definition, cwd, resume=outcome.session_id)
         call = RoleCall(definition, prompt, outcome.user, resumed=True)
         return await self._run(call, options)
 
@@ -186,8 +215,16 @@ class RoleRunner:
         # Raised ahead of the role's own reasons, since a role whose tool failed may
         # still hand back a result, or stop because of the failure.
         raise_tool_failure(call.definition)
-        result_message = ended_with_result(name, streamed)
-        result = read_result(call.definition, result_message)
+        try:
+            result_message = ended_with_result(name, streamed)
+            result = read_result(call.definition, result_message)
+        except RoleFailedError as error:
+            limit = streamed.usage_limit
+            if limit is None or not ended_with_error(streamed):
+                raise
+            # Meets FR-381-11.
+            message = f"{error} {limit_sentence(limit)}"
+            raise RoleFailedError(message, usage_limit=limit) from error
         if transcript_error is not None:
             raise transcript_error
         return RoleOutcome(
@@ -228,6 +265,20 @@ def ended_with_result(name: str, streamed: Streamed) -> ResultMessage:
         reason = f"The {name} ended without a result."
         raise RoleFailedError(reason)
     return result_message
+
+
+def ended_with_error(streamed: Streamed) -> bool:
+    """Whether the session ended with an error, other than at its turn cap."""
+    result_message = streamed.result_message
+    if result_message is None:
+        return True
+    if result_message.subtype == "error_max_turns":
+        return False
+    return (
+        streamed.sdk_error is not None
+        or result_message.is_error
+        or result_message.subtype != "success"
+    )
 
 
 def as_role_user(
@@ -325,52 +376,3 @@ def schema_result[ResultT: ResultModel](
     except ValidationError as error:
         message = f"The {name}'s result doesn't fit its result schema: {error}"
         raise RoleFailedError(message) from error
-
-
-def agent_list_entry[ResultT: ResultModel](
-    call: RoleCall[ResultT], streamed: Streamed
-) -> AgentListEntry:
-    agent = call.definition.name
-    result_message = streamed.result_message
-    replies = len(streamed.reply_ids)
-    if result_message is None:
-        sdk_error = streamed.sdk_error
-        return AgentListEntry(
-            agent=agent,
-            resumed=call.resumed,
-            session_id=None,
-            ended="no_result",
-            error=None if sdk_error is None else str(sdk_error),
-            turns=None,
-            replies=replies,
-            turn_budget=call.definition.turn_budget,
-            cost_usd=None,
-            models=None,
-            duration_ms=None,
-            result=None,
-        )
-    failed = result_message.is_error or result_message.subtype != "success"
-    return AgentListEntry(
-        agent=agent,
-        resumed=call.resumed,
-        session_id=result_message.session_id,
-        ended=result_message.subtype,
-        error=error_text(result_message) if failed else None,
-        turns=result_message.num_turns,
-        replies=replies,
-        turn_budget=call.definition.turn_budget,
-        cost_usd=result_message.total_cost_usd,
-        models=model_uses(result_message.model_usage),
-        duration_ms=result_message.duration_ms,
-        result=result_message.structured_output,
-    )
-
-
-def error_text(result_message: ResultMessage) -> str:
-    if result_message.errors:
-        return "; ".join(result_message.errors)
-    # An API failure arrives with the subtype "success", no errors, and the text in
-    # the result.
-    if result_message.result and result_message.result.strip():
-        return result_message.result.strip()
-    return result_message.subtype

@@ -4,31 +4,37 @@ the implementer's results."""
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from software_factory.git.command import CommitId
 from software_factory.git.working_copy import commit
 from software_factory.loop.acceptance import put_back
 from software_factory.loop.check_step import (
-    CheckFailure,
+    CHECK_STEP_JOB,
     CheckStepError,
+    CheckStepJob,
     check_step,
     ending_reason,
     retry_message,
 )
+from software_factory.loop.job_list import job_record
 from software_factory.loop.messages import TaskIssue
+from software_factory.roles.implementer import ImplementerResult
+from software_factory.roles.run import NewSession, RoleOutcome
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
     from software_factory.config import Settings
-    from software_factory.git.command import CommitId
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.github.issue import Issue
     from software_factory.github.review_findings import NumberedFinding
     from software_factory.loop.acceptance import TakenTests
+    from software_factory.loop.check_step import CheckFailure
+    from software_factory.loop.job_list import JobId, Jobs
     from software_factory.role_users import RoleUsers
     from software_factory.roles.definition import RoleDefinition
-    from software_factory.roles.implementer import DeclinedFinding, ImplementerResult
-    from software_factory.roles.run import Query, RoleOutcome, RoleRunner
+    from software_factory.roles.implementer import DeclinedFinding
+    from software_factory.roles.run import Query, RoleRunner
     from software_factory.roles.workflow_tool import WorkflowTool
 
 # How many times a result that fails the check step goes back to the implementer
@@ -56,6 +62,7 @@ class RunContext:
     comment_check_query: Query
     # The run folder's list of the comments the comment check flagged (FR-444-7).
     flagged_comments: Path | None
+    jobs: Jobs
 
 
 def task_issue(context: RunContext) -> TaskIssue:
@@ -68,6 +75,8 @@ def task_issue(context: RunContext) -> TaskIssue:
 class Kept:
     """What a run keeps from its round and the implementer's answers to it."""
 
+    # The working copy's last commit, as the jobs' records give it.
+    head: CommitId
     # As `FactChecked.findings` holds them, with the fix validator's last verdict on
     # each one it checked, and the mark FR-440-6 gives.
     findings: list[NumberedFinding] = field(default_factory=list)
@@ -111,6 +120,93 @@ class ImplementerSession:
     outcome: RoleOutcome[ImplementerResult]
 
 
+@dataclass(frozen=True)
+class ImplementerAsk:
+    """One time the workflow starts or resumes the implementer."""
+
+    role: RoleDefinition[ImplementerResult]
+    message: str
+    # The outcome whose session it resumes, or None to start a new session.
+    resumes: RoleOutcome[ImplementerResult] | None
+
+
+@dataclass(frozen=True)
+class ImplementerJob:
+    """What one start or resume of the implementer hands back, as a job of the run."""
+
+    result: ImplementerResult
+    session_id: str
+    # The working copy's last commit before the implementer ran.
+    started_from: CommitId
+    # The commit of its changes (TD-8), or None when it changed no file.
+    commit: CommitId | None
+    # The acceptance test files it changed, which the run put back (FR-68).
+    put_back: list[str]
+
+
+IMPLEMENTER_JOB = job_record(ImplementerJob, ImplementerResult, CommitId)
+
+
+async def implementer_job(
+    context: RunContext, kept: Kept, ask: ImplementerAsk
+) -> ImplementerJob:
+    """Runs the implementer as a job of the run, then puts back the acceptance test
+    files and commits its changes. `apply_implementer_job` keeps what the job hands
+    back."""
+    copy = context.working_copy
+
+    async def job(job_id: JobId) -> ImplementerJob:
+        if ask.resumes is None:
+            session = NewSession(
+                copy.path, copy.user, context.jobs.session(job_id, copy.path)
+            )
+            outcome = await context.runner.start_session(ask.role, ask.message, session)
+        else:
+            outcome = await context.runner.resume(
+                ask.resumes, ask.role, ask.message, copy.path
+            )
+        # Put back first, so the commit leaves them as the run's first commit has them.
+        put_back_files = (
+            [] if context.taken is None else await put_back(copy, context.taken)
+        )
+        return ImplementerJob(
+            result=outcome.result,
+            session_id=outcome.session_id,
+            started_from=kept.head,
+            commit=await commit(copy, outcome.result.commit_message),
+            put_back=put_back_files,
+        )
+
+    return await context.jobs.run("implementer", job, IMPLEMENTER_JOB)
+
+
+def apply_implementer_job(
+    context: RunContext, kept: Kept, job: ImplementerJob
+) -> RoleOutcome[ImplementerResult]:
+    """Keeps what the run needs from the job, and hands back the outcome the
+    implementer's next resume needs."""
+    for declined in job.result.declined:
+        kept.declined[declined.finding_id] = declined
+    if context.taken is not None:
+        context.taken.changed.update(job.put_back)
+    if job.commit is not None:
+        kept.head = job.commit
+    return RoleOutcome(
+        result=job.result,
+        session_id=job.session_id,
+        user=context.working_copy.user,
+    )
+
+
+async def run_implementer(
+    context: RunContext, kept: Kept, ask: ImplementerAsk
+) -> tuple[RoleOutcome[ImplementerResult], bool]:
+    """Runs the implementer's job and keeps what it hands back. Hands back the
+    implementer's outcome, and whether its result changed any file."""
+    job = await implementer_job(context, kept, ask)
+    return apply_implementer_job(context, kept, job), job.commit is not None
+
+
 async def checked(
     context: RunContext,
     implementer_role: RoleDefinition[ImplementerResult],
@@ -122,42 +218,28 @@ async def checked(
 
     Raises CheckStepError when the result still fails after the last try.
     """
-    copy = context.working_copy
 
-    async def check() -> list[CheckFailure]:
-        return await check_step(
-            copy, context.taken, context.factory_plugin, context.issue.number
+    async def check(_: JobId) -> CheckStepJob:
+        failures = await check_step(
+            context.working_copy,
+            context.taken,
+            context.factory_plugin,
+            context.issue.number,
         )
+        return CheckStepJob(failures)
 
-    failures = await check()
+    async def check_job() -> list[CheckFailure]:
+        return (await context.jobs.run("check_step", check, CHECK_STEP_JOB)).failures
+
+    failures = await check_job()
     for _ in range(CHECK_STEP_TRIES):
         if not failures:
             return outcome
-        outcome = await context.runner.resume(
-            outcome, implementer_role, retry_message(failures), copy.path
-        )
+        ask = ImplementerAsk(implementer_role, retry_message(failures), outcome)
+        outcome, changed = await run_implementer(context, kept, ask)
         # A try that changes no file leaves the work the check step failed on.
-        if await keep_result(copy, context.taken, outcome.result, kept) is not None:
-            failures = await check()
+        if changed:
+            failures = await check_job()
     if failures:
         raise CheckStepError(ending_reason(failures, CHECK_STEP_TRIES))
     return outcome
-
-
-async def keep_result(
-    copy: WorkingCopy,
-    taken: TakenTests | None,
-    result: ImplementerResult,
-    kept: Kept,
-) -> CommitId | None:
-    """Keeps what the run needs from one of the implementer's results, and commits
-    its changes. Hands back the commit, or None when it changed no file.
-
-    Puts back any change to the acceptance test files first, so the commit leaves
-    them as the run's first commit has them.
-    """
-    for declined in result.declined:
-        kept.declined[declined.finding_id] = declined
-    if taken is not None:
-        await put_back(copy, taken)
-    return await commit(copy, result.commit_message)

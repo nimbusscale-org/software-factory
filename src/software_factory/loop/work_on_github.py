@@ -22,7 +22,7 @@ async def with_work_on_github(
     try:
         # Meets FR-68 for changes no result holds.
         if taken is not None:
-            await put_back(copy, taken)
+            taken.changed.update(await put_back(copy, taken))
         # A role that stops partway, such as at its turn cap, leaves its changes
         # not yet committed. The SFE is thrown away, so they'd be lost.
         await commit(copy, LEFT_WHEN_THE_RUN_ENDED)

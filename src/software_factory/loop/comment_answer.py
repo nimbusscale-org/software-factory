@@ -4,10 +4,14 @@ import dataclasses
 import json
 from typing import TYPE_CHECKING
 
-from software_factory.git.working_copy import head, reading_repo
-from software_factory.loop.comment_check import check_comments
+from software_factory.git.working_copy import reading_repo
+from software_factory.loop.comment_check import (
+    COMMENT_CHECK_JOB,
+    CommentCheckJob,
+    check_comments,
+)
 from software_factory.loop.messages import flagged_comments_message
-from software_factory.loop.run_context import checked, keep_result
+from software_factory.loop.run_context import ImplementerAsk, checked, run_implementer
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -15,6 +19,7 @@ if TYPE_CHECKING:
 
     from software_factory.git.command import CommitId
     from software_factory.loop.comment_check import FlaggedComment
+    from software_factory.loop.job_list import JobId
     from software_factory.loop.run_context import ImplementerSession, Kept, RunContext
     from software_factory.roles.implementer import ImplementerResult
     from software_factory.roles.run import RoleOutcome
@@ -23,27 +28,31 @@ if TYPE_CHECKING:
 async def answer_comment_check(
     context: RunContext, session: ImplementerSession, kept: Kept, work_start: CommitId
 ) -> RoleOutcome[ImplementerResult]:
-    """Runs the comment check on the implementer's work from `work_start` to the head of
-    the working copy (FR-444-1), and gives the implementer what it flags (FR-444-4).
+    """Runs the comment check on the implementer's work from `work_start` to
+    `kept.head` (FR-444-1), and gives the implementer what it flags (FR-444-4).
 
     Hands back the outcome of the implementer's last result, which passes the check
     step.
     """
-    copy = context.working_copy
-    work_end = await head(copy)
-    async with reading_repo(copy) as repo:
-        flagged = await check_comments(
-            context.comment_check_query, repo, work_start, work_end
-        )
-    keep_flagged(context.flagged_comments, flagged)
-    if not flagged:
+
+    async def comment_check(_: JobId) -> CommentCheckJob:
+        async with reading_repo(context.working_copy) as repo:
+            flagged = await check_comments(
+                context.comment_check_query, repo, work_start, kept.head
+            )
+        keep_flagged(context.flagged_comments, flagged)
+        return CommentCheckJob(flagged)
+
+    job = await context.jobs.run("comment_check", comment_check, COMMENT_CHECK_JOB)
+    if not job.flagged:
         return session.outcome
     # Meets TD-3.
-    outcome = await context.runner.resume(
-        session.outcome, session.role, flagged_comments_message(flagged), copy.path
+    ask = ImplementerAsk(
+        session.role, flagged_comments_message(job.flagged), session.outcome
     )
+    outcome, changed = await run_implementer(context, kept, ask)
     # An answer that changes no file leaves the work that passed the check step.
-    if await keep_result(copy, context.taken, outcome.result, kept) is None:
+    if not changed:
         return outcome
     return await checked(context, session.role, outcome, kept)
 

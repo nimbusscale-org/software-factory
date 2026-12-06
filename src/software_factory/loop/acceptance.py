@@ -5,6 +5,8 @@ them, and running them one file at a time."""
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from pydantic import TypeAdapter
+
 from software_factory.git.command import CommitId, GitError
 from software_factory.git.working_copy import commit, head, in_copy
 from software_factory.loop.contract import (
@@ -46,6 +48,9 @@ class TakenTests:
     def changed_files(self) -> list[str]:
         """Each acceptance test file the run has put back, in the order of the files."""
         return [file for file in self.tests.files if file in self.changed]
+
+
+TAKEN_TESTS = TypeAdapter(TakenTests)
 
 
 class AcceptanceBranchError(Exception):
@@ -136,8 +141,7 @@ async def take(working_copy: WorkingCopy, tests: AcceptanceTests) -> TakenTests:
 
 async def put_back(working_copy: WorkingCopy, taken: TakenTests) -> list[str]:
     """Puts back each acceptance test file the working copy changed since the run's
-    first commit, and hands back each one (FR-68). Adds each one to `taken.changed`.
-    """
+    first commit, and hands back each one (FR-68)."""
     files = taken.tests.files
     changes = await in_copy(
         working_copy,
@@ -148,7 +152,6 @@ async def put_back(working_copy: WorkingCopy, taken: TakenTests) -> list[str]:
     to_put_back = [file for file in files if file in changed]
     if to_put_back:
         await check_out(working_copy, taken.first_commit, to_put_back)
-        taken.changed.update(to_put_back)
     return to_put_back
 
 

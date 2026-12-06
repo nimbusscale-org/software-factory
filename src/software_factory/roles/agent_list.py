@@ -14,6 +14,11 @@ from pydantic import (
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from claude_agent_sdk import ResultMessage
+
+    from software_factory.roles.definition import ResultModel
+    from software_factory.roles.run import RoleCall, Streamed
+
 
 class ModelUse(BaseModel):
     """One model's use in a role's session by the end of one start or resume (FR-46).
@@ -115,3 +120,52 @@ def stopped_entry(
         duration_ms=None,
         result=None,
     )
+
+
+def agent_list_entry[ResultT: ResultModel](
+    call: RoleCall[ResultT], streamed: Streamed
+) -> AgentListEntry:
+    agent = call.definition.name
+    result_message = streamed.result_message
+    replies = len(streamed.reply_ids)
+    if result_message is None:
+        sdk_error = streamed.sdk_error
+        return AgentListEntry(
+            agent=agent,
+            resumed=call.resumed,
+            session_id=None,
+            ended="no_result",
+            error=None if sdk_error is None else str(sdk_error),
+            turns=None,
+            replies=replies,
+            turn_budget=call.definition.turn_budget,
+            cost_usd=None,
+            models=None,
+            duration_ms=None,
+            result=None,
+        )
+    failed = result_message.is_error or result_message.subtype != "success"
+    return AgentListEntry(
+        agent=agent,
+        resumed=call.resumed,
+        session_id=result_message.session_id,
+        ended=result_message.subtype,
+        error=error_text(result_message) if failed else None,
+        turns=result_message.num_turns,
+        replies=replies,
+        turn_budget=call.definition.turn_budget,
+        cost_usd=result_message.total_cost_usd,
+        models=model_uses(result_message.model_usage),
+        duration_ms=result_message.duration_ms,
+        result=result_message.structured_output,
+    )
+
+
+def error_text(result_message: ResultMessage) -> str:
+    if result_message.errors:
+        return "; ".join(result_message.errors)
+    # An API failure arrives with the subtype "success", no errors, and the text in
+    # the result.
+    if result_message.result and result_message.result.strip():
+        return result_message.result.strip()
+    return result_message.subtype

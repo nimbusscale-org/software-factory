@@ -6,6 +6,7 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from software_factory.git.review_copy import review_copy
+from software_factory.loop.findings import doc_reviewer_findings
 from software_factory.loop.messages import ReviewedWork, TaskIssue, reviewer_message
 from software_factory.loop.plan_answers import NotGivenFinding
 from software_factory.loop.plan_messages import (
@@ -196,7 +197,7 @@ class DocReviewer:
             doc_review_repo(self.clone, self.start, patch) as (repo, diff),
             review_copy(repo, diff, user) as path,
         ):
-            ended = await doc_review(
+            result = await doc_review(
                 ReviewerStart(
                     context.runner,
                     message,
@@ -209,8 +210,8 @@ class DocReviewer:
                 )
             )
         # Meets FR-406-27.
-        add_planning_entry(context.planning_list, DOC_REVIEWER, ended.result)
-        findings = doc_numbered(review, ended.findings)
+        add_planning_entry(context.planning_list, DOC_REVIEWER, result)
+        findings = doc_numbered(review, doc_reviewer_findings(result))
         if review == 1:
             self.first = findings
         return findings

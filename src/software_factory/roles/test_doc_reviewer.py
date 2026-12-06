@@ -23,7 +23,7 @@ CHECK_DOCS = "python3 /factory/plugin/skills/standards/check_docs.py docs HEAD"
 def shell_refuses(command: str) -> bool:
     """Whether the doc reviewer's hook refuses the command before any rule is read."""
     options = role_options(
-        doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False), REVIEW_COPY, None
+        doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False), REVIEW_COPY
     )
     assert options.hooks is not None
     [matcher] = options.hooks["PreToolUse"]
@@ -44,7 +44,7 @@ def shell_refuses(command: str) -> bool:
 
 def test_rules_allow_git_diff_and_the_doc_check_script() -> None:
     options = role_options(
-        doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False), REVIEW_COPY, None
+        doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False), REVIEW_COPY
     )
     rules = [rule for rule in options.allowed_tools if rule.startswith("Bash")]
 

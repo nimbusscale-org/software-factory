@@ -54,7 +54,7 @@ def test_edit_guard_refuses_edits_to_an_acceptance_test_file(
     (tmp_path / "tests").mkdir()
     (tmp_path / "tests" / "test_deal.py").write_text("def test_deal(): ...\n")
     (tmp_path / "link_to_deal.py").symlink_to(tmp_path / "tests" / "test_deal.py")
-    options = role_options(implementer(ACCEPTANCE_TEST_FILES), tmp_path, None)
+    options = role_options(implementer(ACCEPTANCE_TEST_FILES), tmp_path)
 
     # FR-68: the edit guard refuses Edit and Write on an acceptance test file.
     assert refused(options, tool, file_path.format(cwd=tmp_path))
@@ -66,7 +66,7 @@ def test_edit_guard_refuses_edits_to_an_acceptance_test_file(
 def test_edit_guard_lets_the_implementer_edit_other_files(
     tmp_path: Path, file_path: str
 ) -> None:
-    options = role_options(implementer(ACCEPTANCE_TEST_FILES), tmp_path, None)
+    options = role_options(implementer(ACCEPTANCE_TEST_FILES), tmp_path)
 
     # FR-68: the edit guard refuses only the acceptance test files.
     assert not refused(options, "Edit", file_path)
@@ -76,7 +76,7 @@ def test_edit_guard_lets_the_implementer_edit_other_files(
 def test_implementer_of_a_run_with_no_acceptance_tests_has_no_edit_guard(
     tmp_path: Path,
 ) -> None:
-    options = role_options(implementer(()), tmp_path, None)
+    options = role_options(implementer(()), tmp_path)
 
     # FR-68: a run with no acceptance tests has no edit guard.
     assert options.hooks is None
@@ -84,7 +84,7 @@ def test_implementer_of_a_run_with_no_acceptance_tests_has_no_edit_guard(
 
 
 def test_implementer_can_start_only_the_explore_agent_on_opus(tmp_path: Path) -> None:
-    options = role_options(IMPLEMENTER, tmp_path, None)
+    options = role_options(IMPLEMENTER, tmp_path)
     agents = options.agents or {}
 
     # TD-35: the implementer can start the explore agent, which only searches.
