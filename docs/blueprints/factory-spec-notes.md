@@ -13,6 +13,8 @@ specs, the entries about that part are sorted into them following the doc standa
 
 Each entry gives the rule, why, where it was decided, and a guess at its home: `FR`, `TR`, a
 decision (`AD`, `TD`) or a code standard (`CS`). The guess is only a starting point. "Why unknown" means no reason was given.
+"Built in #N" names the issue meant to build the entry, not one that has. Check the issue's state
+before saying an entry is built.
 An entry for a decision the owner made in a session quotes the owner's words, so a reviewer can
 check the items written from it.
 

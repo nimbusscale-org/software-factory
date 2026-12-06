@@ -8,6 +8,7 @@
 | Functional spec | `docs/functional-spec.md` |
 | Technical spec | `docs/technical-spec.md` |
 | Blueprints | `docs/blueprints/` |
+| Spec notes: decisions with no spec home yet | `docs/blueprints/factory-spec-notes.md` |
 | Factory overview, as built (rebuild with `/factory-overview`) | `docs/factory-overview.html` |
 | Doc check script | `plugin/skills/standards/check_docs.py` |
 | Test check script | `plugin/skills/standards/check_tests.py` |
