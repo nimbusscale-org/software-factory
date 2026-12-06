@@ -1,7 +1,7 @@
 ---
 status: active
 retired:
-issues: []
+issues: [522, 523, 524, 525, 526, 527]
 ---
 
 # Resuming a run
