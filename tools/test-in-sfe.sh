@@ -8,8 +8,8 @@
 # tokens come from.
 # Set FACTORY_TEST_MODEL to run the roles in the tests of a whole run on that model, such as
 # claude-haiku-5-5, in place of Opus. Set FACTORY_CONTAINER_TESTS to 1 to run the container tests,
-# which need an SFE built from the change, in place of skipping them. They carry no marker, so
-# `bash tools/test-in-sfe.sh /factory/src` runs them, with every other test not marked claude.
+# which need an SFE built from the change, in place of skipping them. They're marked container, so
+# `bash tools/test-in-sfe.sh -m container /factory/src` runs them alone.
 #
 # --image runs the tests in that image's own /factory, with no checkout mounted, so they test the
 # image as a run uses it. The image has to be built from the code under test.

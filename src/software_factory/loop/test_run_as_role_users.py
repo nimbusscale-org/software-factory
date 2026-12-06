@@ -1,7 +1,7 @@
 """A container test of a whole run with the role users.
 
 It runs in an SFE built from the change, as the workflow's user, and skips unless
-FACTORY_CONTAINER_TESTS is 1. It calls Claude: each role runs on the model
+FACTORY_CONTAINER_TESTS is 1 (CS-540-1). It calls Claude: each role runs on the model
 FACTORY_TEST_MODEL names, such as Haiku to keep it cheap, when that's set.
 """
 
@@ -40,10 +40,7 @@ if TYPE_CHECKING:
 
     from claude_agent_sdk import ClaudeAgentOptions, Message
 
-pytestmark = pytest.mark.skipif(
-    os.environ.get("FACTORY_CONTAINER_TESTS") != "1",
-    reason="A container test, which runs only when FACTORY_CONTAINER_TESTS is 1.",
-)
+pytestmark = pytest.mark.container
 
 AS_ROLE = "/factory/tools/as-role.sh"
 IMPLEMENTER_USER = "implementer"

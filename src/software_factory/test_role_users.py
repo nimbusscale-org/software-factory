@@ -1,5 +1,5 @@
 """Container tests of the role users: they run in an SFE built from the change, as the
-workflow's user, and skip unless FACTORY_CONTAINER_TESTS is 1."""
+workflow's user, and skip unless FACTORY_CONTAINER_TESTS is 1 (CS-540-1)."""
 
 import asyncio
 import os
@@ -16,10 +16,7 @@ from software_factory.roles.run import CLAUDE_CODE
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
-pytestmark = pytest.mark.skipif(
-    os.environ.get("FACTORY_CONTAINER_TESTS") != "1",
-    reason="A container test, which runs only when FACTORY_CONTAINER_TESTS is 1.",
-)
+pytestmark = pytest.mark.container
 
 AS_ROLE = "/factory/tools/as-role.sh"
 ROLE_USERS = (

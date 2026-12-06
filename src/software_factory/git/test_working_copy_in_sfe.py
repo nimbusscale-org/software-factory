@@ -1,8 +1,7 @@
 """Container tests of the working copy: they run in an SFE built from the change, as the
-workflow's user, and skip unless FACTORY_CONTAINER_TESTS is 1."""
+workflow's user, and skip unless FACTORY_CONTAINER_TESTS is 1 (CS-540-1)."""
 
 import asyncio
-import os
 from typing import TYPE_CHECKING
 
 import pytest
@@ -14,10 +13,7 @@ from software_factory.role_users import SFE_ROLE_USERS
 if TYPE_CHECKING:
     from pathlib import Path
 
-pytestmark = pytest.mark.skipif(
-    os.environ.get("FACTORY_CONTAINER_TESTS") != "1",
-    reason="A container test, which runs only when FACTORY_CONTAINER_TESTS is 1.",
-)
+pytestmark = pytest.mark.container
 
 RUN_BRANCH = "factory/issue-7-20261124-213000"
 

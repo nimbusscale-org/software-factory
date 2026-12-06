@@ -1,4 +1,5 @@
 import asyncio
+import os
 import re
 from typing import TYPE_CHECKING
 
@@ -19,13 +20,21 @@ NO_RESULT_MESSAGES = (
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    """Gives each test marked claude one rerun when the role hands back no result."""
+    """Gives each test marked claude one rerun when the role hands back no result, and
+    skips each test marked container unless FACTORY_CONTAINER_TESTS is 1."""
     rerun = pytest.mark.flaky(
         reruns=1, only_rerun=[re.escape(message) for message in NO_RESULT_MESSAGES]
     )
+    # Meets CS-540-1.
+    skip_container = pytest.mark.skip(
+        reason="A container test, which runs only when FACTORY_CONTAINER_TESTS is 1."
+    )
+    run_container_tests = os.environ.get("FACTORY_CONTAINER_TESTS") == "1"
     for item in items:
         if item.get_closest_marker("claude") is not None:
             item.add_marker(rerun)
+        if item.get_closest_marker("container") is not None and not run_container_tests:
+            item.add_marker(skip_container)
 
 
 @pytest.fixture(autouse=True)
