@@ -158,6 +158,12 @@ async def start_has_file(working_copy: WorkingCopy, name: str) -> bool:
     return entry.split(maxsplit=2)[1:2] == ["blob"]
 
 
+async def start_has_folder(working_copy: WorkingCopy, name: str) -> bool:
+    """Whether there's a folder at `name` where the run branch started."""
+    entry = await in_copy(working_copy, "ls-tree", working_copy.start, "--", name)
+    return entry.split(maxsplit=2)[1:2] == ["tree"]
+
+
 async def changed_files(working_copy: WorkingCopy) -> list[str]:
     """Each file git doesn't ignore that was added or changed since the last commit.
 

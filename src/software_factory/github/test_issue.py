@@ -38,5 +38,5 @@ def test_posts_a_comment_on_the_issue() -> None:
 
     asyncio.run(post_comment(github, issue.id, "Started."))
 
-    # FR-14, FR-124: the comment goes on the run's issue.
+    # FR-14: the comment goes on the run's issue.
     assert github.comments == {TILES.id: ["Started."]}

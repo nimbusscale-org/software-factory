@@ -47,6 +47,8 @@ class FakeIssue:
     state: str = "OPEN"
     # The number of its parent issue, or None when it has none.
     parent: int | None = None
+    # The name of its issue type, such as "Bug".
+    issue_type: str = "Task"
 
     @property
     def id(self) -> str:
@@ -157,8 +159,13 @@ class FakeGitHub:
             "title": issue.title,
             "body": issue.body,
             "parent": self.parent_node(issue),
+            "issueType": {"name": issue.issue_type},
+            "subIssues": {"totalCount": len(self.sub_issues(issue))},
         }
         return {"repository": {"issue": node}}
+
+    def sub_issues(self, issue: FakeIssue) -> list[FakeIssue]:
+        return [i for i in self.issues if i.parent == issue.number]
 
     def parent_node(self, issue: FakeIssue) -> JsonValue:
         return None if issue.parent is None else {"number": issue.parent}
@@ -166,7 +173,7 @@ class FakeGitHub:
     def read_issue_details(self, variables: Mapping[str, JsonValue]) -> JsonValue:
         issue = self.issue_or_error(integer(variables, "number"))
         parent = None if issue.parent is None else self.issue(issue.parent)
-        sub_issues = [i for i in self.issues if i.parent == issue.number]
+        sub_issues = self.sub_issues(issue)
         node: dict[str, JsonValue] = {
             "number": issue.number,
             "title": issue.title,

@@ -8,7 +8,15 @@ if TYPE_CHECKING:
 READ_ISSUE = """
 query ReadIssue($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
-    issue(number: $number) { id number title body parent { number } }
+    issue(number: $number) {
+      id
+      number
+      title
+      body
+      parent { number }
+      issueType { name }
+      subIssues { totalCount }
+    }
   }
 }
 """
@@ -26,6 +34,14 @@ class ParentIssue(Reply):
     number: int
 
 
+class IssueType(Reply):
+    name: str
+
+
+class SubIssues(Reply):
+    total_count: int
+
+
 class Issue(Reply):
     # GitHub's node ID, which the API's mutations take.
     id: str
@@ -33,6 +49,9 @@ class Issue(Reply):
     title: str
     body: str
     parent: ParentIssue | None
+    # None when the issue has no issue type.
+    issue_type: IssueType | None
+    sub_issues: SubIssues
 
 
 class IssueRepository(Reply):

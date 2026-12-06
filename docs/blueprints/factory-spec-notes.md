@@ -1634,28 +1634,6 @@ SFE.**
 - Likely home: an `AD` next to AD-14, which loads the factory plugin in the SFE and in a project's
   sessions. Built in #432.
 
-**When the factory refuses a run, it gives whoever started the run every reason at once, where
-FR-122 gives one reason. A refused run doesn't move its issue to Needs attention or post a comment
-on it.**
-- Why: runs start only from the run command, which a person or a run supervisor watches, so the
-  reasons reach whoever started the run. Joe: "now we're going to say that all runs happen through
-  this run SFE script. So it can just provide an error message back of what's wrong and still leave
-  things in ready. I think that's fine. even preferable." And: "Ideally, it provides us all the
-  reasons at once as opposed to providing us the first reason and then we run it again and it
-  provides us a second reason and so on."
-- Decided in: #409.
-- Likely home: `FR`, in F-SEC-2, adding to FR-122 and replacing FR-123, FR-124 and FR-125. Built
-  in #428.
-
-**Before a run starts, the factory checks the issue against the factory's rules for issues, and
-refuses the run when the issue breaks one. For example, the issue is a parent, or it isn't a task
-or a bug, or a task issue is missing one of its sections.**
-- Why: Joe: "Anything that can be done deterministically by the run SFE script should be done
-  deterministically."
-- Decided in: #138, from the proposal in #8, for the poller. Moved to the run's start checks in
-  #409.
-- Likely home: `FR`, in F-SEC-2. Built in #428.
-
 **The factory adds the `factory` label to each issue a run takes. The label marks the issues that
 have gone through the factory. No agent or person adds it.**
 - Why: Joe: "I think that it is a good way for me to tell what issues are in the factory. [...]

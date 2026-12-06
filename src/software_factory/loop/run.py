@@ -1,7 +1,7 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from enum import Enum, auto
 from typing import TYPE_CHECKING
 
-from software_factory.config import factory_config
 from software_factory.git.command import GitError
 from software_factory.git.working_copy import (
     Remote,
@@ -16,7 +16,6 @@ from software_factory.github.board import (
     end_without_pr,
     move_issue,
     move_parent_issue,
-    refuse_on_github,
 )
 from software_factory.github.issue import Issue, read_issue
 from software_factory.github.pull_request import (
@@ -27,13 +26,15 @@ from software_factory.github.pull_request import (
 )
 from software_factory.loop.acceptance import (
     AcceptanceBranchError,
+    AcceptanceTests,
     acceptance_tests,
     check_failing_before_work,
     take,
 )
 from software_factory.loop.check_step import CheckStepError, check_default_branch_docs
 from software_factory.loop.comment_check import CommentCheckError
-from software_factory.loop.contract import ContractError, check_contract
+from software_factory.loop.contract import ContractError, check_specs, check_targets
+from software_factory.loop.issue_rules import issue_rule_reasons
 from software_factory.loop.rounds import NothingToReviewError, work_and_rounds
 from software_factory.loop.run_context import RunContext
 from software_factory.loop.settings import (
@@ -49,13 +50,12 @@ from software_factory.roles.run import RoleFailedError, RoleRunner
 from software_factory.roles.transcripts import TranscriptError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Awaitable, Callable, Sequence
     from datetime import datetime
     from pathlib import Path
 
     from software_factory.config import Settings
     from software_factory.github.api import GraphQL, Repo
-    from software_factory.loop.acceptance import AcceptanceTests
     from software_factory.roles.run import Query
 
 # The errors that end a run with a reason for the owner. Each one means a job aborted
@@ -74,10 +74,8 @@ RUN_ENDING_ERRORS = (
 
 
 class RunRefusedError(Exception):
-    """The run is refused. The message says why, in words for the owner (FR-122).
-
-    When GitHub fails as the run is refused, the message says that too (FR-125).
-    """
+    """The run is refused. The message says why, in words for whoever started the run
+    (FR-122)."""
 
 
 class WorkingCopyLeftError(Exception):
@@ -142,15 +140,7 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
     without a PR, OpenedPullRequestError when it ends after opening one, and
     WorkingCopyLeftError when its working copy isn't removed after any of these.
     """
-    try:
-        issue = await read_issue(services.graphql, request.repo, request.issue_number)
-    except GitHubError as error:
-        status = factory_config().statuses["needs_attention"].name
-        message = (
-            f"{error}\n\nThe issue couldn't be read, so it has no comment that says"
-            f" why, and isn't moved to {status}."
-        )
-        raise RunRefusedError(message) from error
+    checked_issue = await check_issue(request, services)
     repo = request.repo
     branch = run_branch_name(request.issue_number, request.started_at)
     path = (services.home / "working-copies" / repo.owner / repo.name) / branch.replace(
@@ -163,13 +153,16 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
     try:
         async with working_copy(remote, branch, path, implementer) as copy:
             made = True
-            pull_request = await run_in(request, services, issue, copy)
+            admitted = await admission(request, services, checked_issue, copy)
+            pull_request = await run_in(request, services, admitted, copy)
     except (GitError, RoleCommandError) as error:
         if not made:
-            # Meets FR-78 for the clone.
-            raise await refuse(services, issue, str(error)) from error
-        # Only the removal of the working copy raises them here. The run's outcome is
-        # already on GitHub by then, so it stands, and the issue stays as it is.
+            # Meets FR-78 for the clone, and FR-428-1 for the checks of the issue,
+            # which ran before it.
+            reasons = [*checked_issue.reasons, str(error)]
+            raise refused(reasons) from error
+        # Only the removal of the working copy raises them here, once the run has its
+        # outcome. So the outcome stands, and the issue stays as it is.
         raise WorkingCopyLeftError(pull_request or error.__context__, error) from error
     return pull_request
 
@@ -178,15 +171,16 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
 class AdmittedRun:
     """A run the admission phase didn't refuse, with what the admission phase read."""
 
+    issue: Issue
     settings: Settings
     acceptance: AcceptanceTests | None
 
 
 async def run_in(
-    request: RunRequest, services: Services, issue: Issue, copy: WorkingCopy
+    request: RunRequest, services: Services, admitted: AdmittedRun, copy: WorkingCopy
 ) -> PullRequest:
-    admitted = await admission(request, services, issue, copy)
-    settings, acceptance = admitted.settings, admitted.acceptance
+    issue, settings = admitted.issue, admitted.settings
+    acceptance = admitted.acceptance
     try:
         # Meets FR-157.
         await move_parent_issue(services.graphql, request.repo, issue)
@@ -234,30 +228,92 @@ async def run_in(
         raise
 
 
-async def admission(
-    request: RunRequest, services: Services, issue: Issue, copy: WorkingCopy
-) -> AdmittedRun:
-    """Runs the admission phase's checks.
+@dataclass(frozen=True)
+class CheckedIssue:
+    """The run's issue, and the reason from each check of it that refuses the run."""
 
-    Raises RunRefusedError when one refuses the run.
-    """
+    # None when the issue couldn't be read.
+    issue: Issue | None
+    reasons: list[str]
+
+
+async def check_issue(request: RunRequest, services: Services) -> CheckedIssue:
     try:
-        settings = project_settings(await read_settings_file(copy))
-        acceptance = await acceptance_tests(copy, request.issue_number)
-        await check_contract(copy)
-        await check_default_branch_docs(copy, services.factory_plugin)
-        if acceptance is not None:
-            await check_failing_before_work(copy, acceptance)
-    # Meets FR-78 and FR-126 for the checks above.
-    except (
-        SettingsError,
-        AcceptanceBranchError,
-        ContractError,
-        GitError,
-        RoleCommandError,
-    ) as error:
-        raise await refuse(services, issue, str(error)) from error
-    return AdmittedRun(settings, acceptance)
+        issue = await read_issue(services.graphql, request.repo, request.issue_number)
+    except GitHubError as error:
+        reason = (
+            f"The issue couldn't be read, so the factory couldn't check it. {error}"
+        )
+        return CheckedIssue(None, [reason])
+    return CheckedIssue(issue, issue_rule_reasons(issue))
+
+
+class Refused(Enum):
+    """What a check of the admission phase hands back when it refuses the run."""
+
+    REFUSED = auto()
+
+
+# The errors that a check of the admission phase refuses the run with. GitError and
+# RoleCommandError are there for FR-78.
+ADMISSION_ERRORS = (
+    SettingsError,
+    AcceptanceBranchError,
+    ContractError,
+    GitError,
+    RoleCommandError,
+)
+
+
+@dataclass
+class AdmissionChecks:
+    # The reason from each check that refused the run.
+    reasons: list[str] = field(default_factory=list)
+
+    async def check[T](self, check: Awaitable[T]) -> T | Refused:
+        """What `check` hands back, or REFUSED, with its reason kept, when it refuses
+        the run."""
+        try:
+            return await check
+        except ADMISSION_ERRORS as error:
+            self.reasons.append(str(error))
+            return Refused.REFUSED
+
+
+async def admission(
+    request: RunRequest,
+    services: Services,
+    checked_issue: CheckedIssue,
+    copy: WorkingCopy,
+) -> AdmittedRun:
+    """Runs the admission phase's checks of the project's repo.
+
+    Raises RunRefusedError when one of them, or a check of the issue, refuses the run.
+    Each check runs unless it needs one that refused the run (FR-428-1).
+    """
+    checks = AdmissionChecks(list(checked_issue.reasons))
+    settings = await checks.check(read_settings(copy))
+    acceptance = await checks.check(acceptance_tests(copy, request.issue_number))
+    await checks.check(check_specs(copy))
+    # Before the project's targets, which can change the working copy.
+    await checks.check(check_default_branch_docs(copy, services.factory_plugin))
+    targets = await checks.check(check_targets(copy))
+    if isinstance(acceptance, AcceptanceTests) and targets is not Refused.REFUSED:
+        await checks.check(check_failing_before_work(copy, acceptance))
+    issue = checked_issue.issue
+    if (
+        checks.reasons
+        or issue is None
+        or settings is Refused.REFUSED
+        or acceptance is Refused.REFUSED
+    ):
+        raise refused(checks.reasons)
+    return AdmittedRun(issue, settings, acceptance)
+
+
+async def read_settings(copy: WorkingCopy) -> Settings:
+    """Raises SettingsError when a setting isn't valid (FR-26)."""
+    return project_settings(await read_settings_file(copy))
 
 
 def unhandled_reason(error: Exception) -> str:
@@ -272,17 +328,9 @@ async def read_settings_file(copy: WorkingCopy) -> str | None:
     return await settings_file_at(copy.path, copy.start, copy.user)
 
 
-async def refuse(services: Services, issue: Issue, reason: str) -> RunRefusedError:
-    """Moves the issue to Needs attention and posts why, and hands back the error."""
-    try:
-        await refuse_on_github(services.graphql, issue, reason)
-    except GitHubError as error:
-        status = factory_config().statuses["needs_attention"].name
-        return RunRefusedError(
-            f"{reason}\n\nGitHub failed, so the issue may have no comment that says"
-            f" why, or not be in {status}: {error}"
-        )
-    return RunRefusedError(reason)
+def refused(reasons: Sequence[str]) -> RunRefusedError:
+    """The error that refuses the run, which gives each of `reasons` (FR-428-1)."""
+    return RunRefusedError("\n\n".join(reasons))
 
 
 async def end_run(services: Services, issue: Issue, reason: str) -> RunEndedError:
