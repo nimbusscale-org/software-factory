@@ -27,8 +27,8 @@ Work that changes the Python code in `src/` is done only when `bash tools/check-
 Before you start work on an issue, write, update or close an issue, name a branch, or write a PR's
 title or description, read `plugin/skills/standards/github.md`.
 
-Before you add, change or delete a code comment, move code that has comments, or review a change
-that does, read `plugin/skills/standards/code-comments.md`.
+Before you add, change or delete a code comment, move code that has comments, write or change a
+prompt, or review a change that does, read `plugin/skills/standards/code-comments.md`.
 
 Before you write or change a test, read `plugin/skills/standards/tests.md`.
 
@@ -37,10 +37,26 @@ case" in `evals/README.md`.
 
 ## Work that's needed later
 
-Don't open an issue for work that's only needed later, such as a follow-up in another repo. Post a
-comment on the issue it depends on instead, saying what's needed and when to open its issue. Open
-the issue when the work is picked up. This doesn't apply to the parts of a split issue, which
-`github.md` says to open up front.
+Don't open an issue for work that's only needed later, such as a follow-up in another repo, since
+it goes out of date before it's picked up. Post a comment on the issue it depends on instead,
+saying what's needed and when to open its issue. Open the issue when the work is picked up. This
+doesn't apply to the parts of a split issue, which `github.md` says to open up front.
 
-*Why:* an issue opened early goes out of date by the time it's picked up, because things change in
-between.
+## Branches
+
+Several sessions often work in this checkout at once. Make each branch in a worktree of your own,
+such as with `git worktree add <path> -b <branch> origin/main`. Never switch branches in the shared
+checkout, since every other session there moves onto your branch. GitHub deletes a PR's branch
+when the PR merges, so after a merge, remove only your worktree and your local branch.
+
+## Other projects in the factory's docs
+
+The factory's specs and code comments don't name the projects it runs on, such as Dust Law. Write
+the general point instead, such as "the projects the factory runs on need Node 24". The spec notes,
+blueprints and research docs can name them.
+
+## The board
+
+When the labels or the board differ from `factory.toml` or `board/board.toml`, such as after a PR
+changes them, run `uv run set-up-board` without asking. Run it with `--check` first to see what it
+will change. It also updates the other repos the factory sets up, which is expected.
