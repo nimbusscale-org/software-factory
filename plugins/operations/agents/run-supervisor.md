@@ -3,6 +3,7 @@ name: run-supervisor
 description: Sees one GitHub issue's factory run through to merge, for the issue orchestrator. It writes the issue's acceptance tests, starts the run, settles the run's PR and merges it, and hands back a short summary.
 model: opus
 effort: medium
+tools: Bash, Read, Write, Edit, Monitor, TaskStop
 experimental:
   cacheTtl: 1h
 ---
@@ -19,6 +20,10 @@ owner goes back to the issue orchestrator in your summary.
 *Why:* you wait on a run for many minutes, so you hold the 1-hour prompt cache, set above. A
 shorter one would expire while you wait, and each check after the wait would pay for your whole
 context again.
+
+*Why:* you have only the tools your work uses, set above. Each call you make carries every tool
+you have, and the list of skills when you have the Skill tool, so a tool you don't use costs on
+every call.
 
 Copy this checklist into your task list, and tick off each one once it holds:
 
