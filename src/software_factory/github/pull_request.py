@@ -95,8 +95,8 @@ class CreatePullRequestReply(Reply):
 class OpenedPullRequestError(GitHubError):
     """The run's PR is open, and a request to GitHub after it failed.
 
-    So the run still ends, but it isn't a run that ended without a PR. `changes` holds
-    each change made on GitHub after the PR opened, the failed ones included.
+    `changes` holds each change made on GitHub after the PR opened, the failed ones
+    included.
     """
 
     def __init__(
