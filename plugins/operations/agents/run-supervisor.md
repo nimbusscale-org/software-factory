@@ -68,9 +68,9 @@ its prompt:
 - the path of the factory's checkout
 
 It writes the tests, pushes them to the issue's acceptance branch, and writes the names they call
-in the issue's Design. It hands back the test files it pushed, or a failure that needs the owner.
-Keep the list of test files: they're the tests the writer wrote, as "Feedback on an acceptance
-test" below says.
+in the issue's Design. It hands back each test file on the branch, marked as an acceptance test
+writer's or someone else's, such as the owner's, or a failure that needs the owner. Keep the list:
+"Feedback on an acceptance test" below goes by it.
 
 When it hands back a failure that needs the owner, don't start the run. Your outcome is `needs the
 owner`, with the failure it gives.
@@ -121,23 +121,31 @@ at the same run.
 - **Anything else,** such as a refused run or a failed setup. Find the cause and the evidence for
   it, such as a line in the run folder's log or a role's transcript. If the cause is an acceptance
   test, such as a run refused because a test already passes on the default branch, handle it as
-  "Feedback on an acceptance test" below says. If the cause is in the issue's Design, fix it and
-  rerun. Otherwise change nothing, and report what failed, the cause, the evidence, and what you
-  suggest. The owner decides on a fix outside your work, so stop at the cause.
+  "Feedback on an acceptance test" below says. If the cause is in the issue's Design, fix it, then
+  rerun. When the fix changes a name an acceptance test calls, first start the writer again, as
+  "The acceptance tests are on the issue's acceptance branch" says, and give it the tests that call
+  the name, with the change as the reason. Rerun once it has pushed the fix. Otherwise change
+  nothing, and report what failed, the cause, the evidence, and what you suggest. The owner decides
+  on a fix outside your work, so stop at the cause.
 
 The run folder's `agents.jsonl` says how each role ended, and `transcripts/` holds what each role
 did.
 
 ### Feedback on an acceptance test
 
-Read the reason the feedback gives and the test it's about, and decide whether the test is wrong.
+Read the reason the feedback gives and the test it's about, and decide whether the test is wrong,
+by the issue and "How an acceptance test is written" in the factory standards' `tests.md`.
 
-- **A test the acceptance test writer wrote, and it's wrong.** Start the writer again, as "The
+- **The test is wrong, and it's an acceptance test writer's.** Start the writer again, as "The
   acceptance tests are on the issue's acceptance branch" says, and give it the test and the reason
   too. Each start is a fresh agent, so the reason is all it knows of the feedback. Once it has
   pushed the fix, close the run's PR, if the run opened one, and rerun.
-- **A test the owner wrote.** The PR waits for the owner. When the run opened no PR, your outcome
-  is `needs the owner`, with the test and the reason.
+- **The test is wrong, and it's someone else's,** such as the owner's. The PR waits for the owner.
+  When the run opened no PR, your outcome is `needs the owner`, with the test and the reason.
+- **The test isn't wrong.** It stays as it is. For a finding to check, that settles the finding.
+  When the implementer changed the test or thinks it's wrong, the PR waits for the owner. For a
+  refused run, change nothing, and report what failed, the cause, the evidence, and what you
+  suggest, as "Anything else" says.
 
 Don't fix the test yourself, as "The acceptance tests are on the issue's acceptance branch" says.
 
