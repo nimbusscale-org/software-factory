@@ -1,7 +1,7 @@
 ---
 status: active
 retired:
-issues: [522, 523, 524, 525, 526, 527]
+issues: [543, 544, 545, 546, 547, 548]
 ---
 
 # Resuming a run
@@ -292,6 +292,10 @@ Phase 8 builds it, from TD-381-6. Phase 9 adds the environment.
   user (TD-33). The run ends when it fails (TR-381-7). Each other copy whose role is resumed gets
   the project setup before the role resumes, when the role's shell isn't limited to set commands.
   TR-34, TR-52 and TR-439-3 abort the job when it fails.
+
+## Still open
+
+- The code design of each phase.
 
 ## Phases
 
