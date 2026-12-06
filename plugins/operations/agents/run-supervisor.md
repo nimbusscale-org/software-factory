@@ -122,11 +122,13 @@ at the same run.
   it, such as a line in the run folder's log or a role's transcript. If the cause is an acceptance
   test, such as a run refused because a test already passes on the default branch, handle it as
   "Feedback on an acceptance test" below says. If the cause is in the issue's Design, fix it, then
-  rerun. When the fix changes a name an acceptance test calls, first start the writer again, as
-  "The acceptance tests are on the issue's acceptance branch" says, and give it the tests that call
-  the name, with the change as the reason. Rerun once it has pushed the fix. Otherwise change
-  nothing, and report what failed, the cause, the evidence, and what you suggest. The owner decides
-  on a fix outside your work, so stop at the cause.
+  rerun. When the fix changes anything an acceptance test calls or checks, as "What it calls is
+  settled first" in the factory standards' `tests.md` lists, such as a name, an argument, a file's
+  path or an error message, first start the writer again. Start it as "The acceptance tests are on
+  the issue's acceptance branch" says, and give it the tests the change touches, with the change as
+  the reason. Rerun once it has pushed the fix. Otherwise change nothing, and report what failed,
+  the cause, the evidence, and what you suggest. The owner decides on a fix outside your work, so
+  stop at the cause.
 
 The run folder's `agents.jsonl` says how each role ended, and `transcripts/` holds what each role
 did.

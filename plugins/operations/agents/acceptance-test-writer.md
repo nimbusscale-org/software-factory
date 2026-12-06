@@ -90,8 +90,8 @@ yet. Push them as "An issue's acceptance tests" in `github.md` says.
 
 When your prompt gives tests and the reason they're wrong, the run supervisor has already decided
 that they're wrong. Fix those tests on the acceptance branch, as the reason says, or drop one when
-the issue gives it nothing to check. Change no other test. When the fix changes a name a test
-calls, make the issue's Design use the new name too. Then see each fixed test fail, run the code
+the issue gives it nothing to check. Change no other test. When the fix changes anything a test
+calls or checks, such as a name, make the issue's Design say the same. Then see each fixed test fail, run the code
 checks on its file, and push, as the sections above say.
 
 ## The run supervisor has your summary
