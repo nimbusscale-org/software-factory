@@ -166,6 +166,15 @@ Every skill run that isn't an ablation run also gets the grader in `loads-standa
 which holds only if the session loaded the standards skill. It's one file for every eval case, so
 don't copy it into a case.
 
+An `llm` grader's statement checks what the reply says, never how it's laid out. Write a statement
+such as "The reply says FR-1 is out of date because of this change." Don't write one such as "The
+reply lists FR-1 under a heading named Problems." The first passes a reply that gives the right
+information in any words. The second fails a reply that gives the right information under another
+heading. When the layout matters, the role uses structured output instead of a stricter grader.
+
+*Why:* a reply that has the right information in other words did what was asked. Failing it tests
+the wording, not the role.
+
 ## When to add an eval case
 
 Add an eval case only when one of these holds:
@@ -376,6 +385,16 @@ the regression suite. Here, that works like this:
 
 ### Which eval cases to run
 
+Before an eval run, fix any weakness you already know of in what it tests, such as a standards file
+whose rules agents can't find. Don't hold the fix back to keep one change per run.
+
+When a change needs many eval cases run to check it, run 2 or 3 of them first, and check that the
+change works and the setup is sound. Then run the rest.
+
+*Why:* eval runs use the owner's quota, which the owner would rather spend building software. A run
+that tests something already known to be weak, or that a mistake spoils, gets thrown away and run
+again.
+
 While the standards change, run only the failing eval cases. An eval case passes at 3 runs out of 3.
 
 After a batch of changes, do the kind of eval run "Tiers" names for them, such as
@@ -401,8 +420,12 @@ cover. An eval case with only skill runs, such as a writer case, keeps them as i
 
 The owner decides when an eval run is worth its cost, and which eval cases it covers: one eval case,
 a group, or every one. The owner also decides which eval runs to accept, such as one where every
-eval case passed. Eval runs that aren't accepted, such as the ones while tuning, aren't kept. To
-accept one:
+eval case passed. Eval runs that aren't accepted, such as the ones while tuning, aren't kept. An
+approval can cover several eval runs, such as "up to 3 core runs", with no asking in between. When
+those are done, report and stop. A newer instruction replaces an older approval, so a run it asks
+for is the last one approved.
+
+To accept one:
 
 ```bash
 evals/accept-eval-run.sh evals/scratch/<start time>
