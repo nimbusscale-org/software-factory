@@ -176,8 +176,9 @@ instruction to follow.
 
 ## Finishing the blueprint
 
-Finish the blueprint in three ways:
+Finish the blueprint in four ways. The first is your main work:
 
+- **Give each phase a code design,** as "The code design" says.
 - **Settle each point the draft leaves open.** See "Where open points hide".
 - **Make the technical decisions its build needs,** such as which library to use, where a part's
   data is kept, or how two parts talk to each other.
@@ -190,11 +191,28 @@ the blueprint's Why. Where context gives you a basis, such as an upcoming issue 
 answer, use it. Ask the owner only when nothing gives you a basis for a choice, or when a choice
 is one only the owner can make, such as what the project is for.
 
-Leave out what the implementer settles with the code in view, such as the name of a function, a
-class or a module, or which file new code goes in. When you decide that a fact goes in the code
-rather than in the specs, such as a table of values, say only that, not where in the code. When it
-has to stay in step with something the code already holds, say what has to hold, such as that each
-city the tool accepts has a place, not what the code keeps it next to.
+### The code design
+
+Give each phase of the blueprint a code design, under a heading of its own in the phase. The
+implementer that builds the phase follows it, so it doesn't have to read across the code again. Make
+it from the code as your copy holds it. It holds four things:
+
+1. **The code the phase builds on.** Each module, class and function the phase calls or changes, by
+   its path and name, and what about it matters to the change.
+2. **The new code.** Each new module, class, function or field, by name, with what it takes, what
+   it hands back or raises, and what it does.
+3. **Where the new code joins the existing code.** Each existing function that changes, and each
+   call that joins new code to the code that's there.
+4. **The decisions that reading the code settles,** each with its reason. For example, a function
+   that's called with only an error's text can't pass on a new field of the error, so it has to be
+   called with the error itself.
+
+Leave out what the implementer settles as it writes the code: each function's body, the name of a
+helper only one function uses, the test files and the tests' names, the wording of code comments,
+and small edits such as moving an import.
+
+Name only code you've read. When a phase builds on code that an earlier phase adds, name it as the
+earlier phase's code design does.
 
 ### Where open points hide
 

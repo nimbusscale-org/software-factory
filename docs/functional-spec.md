@@ -805,6 +805,14 @@ requirement, which goes in a spec before the code exists.
 
 **FR-406-29.** The planner shall rewrite each part of the draft blueprint that isn't clear.
 
+**FR-518-1.** The planner shall give each phase of the blueprint a code design, which names the
+existing code the phase builds on, the code it adds and where that code joins the existing
+code, and gives each decision that reading the code settles, with its reason.
+
+*Why:* the planner reads across the code once, for the whole blueprint. An implementer that builds a
+phase from its code design doesn't have to read across the code again, so it can work at a lower
+effort.
+
 **FR-406-5.** The planner and the plan reviewer shall each count a choice as settled only where the
 docs as the PR's head branch holds them before the planner's changes, the factory standards or the
 owner's decisions in an issue settle it.

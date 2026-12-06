@@ -17,7 +17,10 @@ review = "software_factory.review.command:main"
 plan = "software_factory.plan.command:main"
 
 [tool.pytest.ini_options]
-markers = ["claude: calls Claude, so it runs only when asked for with -m claude"]
+markers = [
+    "claude: calls Claude, so it runs only when asked for with -m claude",
+    "container: needs an SFE built from the change, so it skips unless FACTORY_CONTAINER_TESTS is 1",
+]
 # Meets CS-4.
 addopts = "-m 'not claude'"
 

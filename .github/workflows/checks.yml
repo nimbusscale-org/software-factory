@@ -103,13 +103,13 @@ jobs:
           }
           start_run claude
           claude_pid=$!
-          # The container tests carry no marker, so this runs them with every other test not
-          # marked claude.
-          start_run other --image software-factory-sfe:latest /factory/src
-          other_pid=$!
+          # Only the container tests, since make check runs every other test, and those pass in
+          # any environment (CS-540-1).
+          start_run container --image software-factory-sfe:latest -m container /factory/src
+          container_pid=$!
 
           failed=0
-          for run in "claude:$claude_pid" "other:$other_pid"; do
+          for run in "claude:$claude_pid" "container:$container_pid"; do
             name="${run%%:*}"
             status=0
             wait "${run#*:}" || status=$?
