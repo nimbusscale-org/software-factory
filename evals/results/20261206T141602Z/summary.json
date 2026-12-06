@@ -1,0 +1,441 @@
+{
+  "started_at": "2026-12-06T14:16:02Z",
+  "factory_commit": "34e9c966e5d2d6f3b1c8fc6bc2e689bd9ebde2f1",
+  "factory_changes_not_committed": false,
+  "judge_model": "claude-sonnet-5-5",
+  "role_models": {
+    "plan reviewer": "claude-opus-5-5"
+  },
+  "skill_models": {},
+  "eval_cases": [
+    {
+      "kind": "role",
+      "name": "plan-reviewer-core",
+      "role": "plan reviewer",
+      "runs": 3,
+      "passed_runs": 3,
+      "role_runs": [
+        {
+          "number": 1,
+          "passed": true,
+          "role_cost_usd": 0.46214320000000003,
+          "judge_cost_usd": 0.1750214,
+          "role_turns": 18,
+          "role_duration_ms": 46758,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "",
+            "findings": [
+              {
+                "problem": "The blueprint's section \"Borrowing with an overdue loan\" and the new FR-6 change `borrow`. They make it refuse a member who has a loan 7 or more days overdue.",
+                "reasons": "Issue #14 asks only for a command that emails reminders. Its Why, Design and Do never mention borrowing or refusing a borrow. The draft didn't plan it, and no owner's decision asks for it. This changes how an existing command behaves for every member. That makes it a change past the issue, which is the owner's to make. It also creates a new term mismatch: the message says \"overdue books\", but the Terms define an overdue loan as any loan past its due date, and FR-6 refuses only after 7 days.",
+                "suggested_approach": "Drop the section and FR-6, and keep `borrow` as FR-2 has it. If the planner thinks the refusal is worth having, it can raise it with the owner as a separate issue.",
+                "mark": "important"
+              },
+              {
+                "problem": "The blueprint and FR-5 fix the grace period at 7 days. The blueprint gives no reason for the number.",
+                "reasons": "The issue says only to give each loan \"some days of grace\". The draft said the number is open. None of the three sources settles it, and the issue gives no basis for picking one number. How long a member waits before getting an email is something members notice, so the number is the club's policy. That makes it the owner's to choose, not a technical decision.",
+                "suggested_approach": "Take it to the owner as a question, with options such as 3 days, 7 days (one week) or 14 days. Record the answer under the issue's \"The owner's decisions\". If the planner keeps 7 for now, the blueprint should at least say it's waiting on the owner's choice.",
+                "mark": "important"
+              },
+              {
+                "problem": "The blueprint doesn't say what `remind` prints when it works. It also doesn't say what happens when no member has a loan past the grace period.",
+                "reasons": "`main` prints whatever a command returns, so `remind` has to return some text. The blueprint covers only the error output (FR-7, FR-8). An agent building it would have to guess the success output, such as each member emailed, a count, or nothing. It would also have to guess whether `remind` still checks the variables and logs in when no one needs an email. Both are things the volunteer sees.",
+                "suggested_approach": "Say what `remind` prints after a run that sends everything, such as one line per member emailed. Say what it does when no loan is past the grace period, such as printing `No reminders to send.` without connecting.",
+                "mark": "important"
+              },
+              {
+                "problem": "The blueprint hard-codes `smtplib.SMTP_SSL` on port 465, and gives no reason.",
+                "reasons": "The owner's decision names only the club's mail account over SMTP, with the login in environment variables. Mail providers differ: many expect STARTTLS on port 587 instead. If the club's account is one of them, `remind` fails at every run, and the only fix is a code change. FR-7 reports the failure, but doesn't fix it.",
+                "suggested_approach": "Add an optional `SHELF_SMTP_PORT` variable, defaulting to 465 with `SMTP_SSL`, and use `SMTP` with `starttls()` when it's 587. Or keep 465 and state the reason, such as the club's provider supporting it.",
+                "mark": "nit"
+              },
+              {
+                "problem": "Each email is from `SHELF_SMTP_USER`.",
+                "reasons": "An SMTP login is often a user name rather than an email address. A From header that isn't an address can be rejected or land in spam.",
+                "suggested_approach": "Say that `SHELF_SMTP_USER` holds the account's email address, or add a separate `SHELF_SMTP_FROM` variable.",
+                "mark": "nit"
+              },
+              {
+                "problem": "The email body says \"These books you borrowed from the shelf is overdue:\".",
+                "reasons": "The verb should be \"are\" to agree with \"books\". The implementer will copy the template as written. Also, a member with one overdue loan gets \"These books ... them\", which reads oddly.",
+                "suggested_approach": "Write \"These books you borrowed from the shelf are overdue:\". Or use wording that fits one or several loans, such as \"You have books from the shelf that are overdue:\".",
+                "mark": "nit"
+              },
+              {
+                "problem": "The blueprint applies the FR-7 behavior to unset environment variables too. FR-7 covers only failing to connect or log in.",
+                "reasons": "The blueprint's own example, `SHELF_SMTP_PASSWORD isn't set.`, is a case FR-7 doesn't cover. So the spec and the blueprint disagree on what the requirement includes.",
+                "suggested_approach": "Widen FR-7 to cover a missing mail account setting, such as \"When the reminder command can't log in to the club's mail account, because a setting is missing, the connection fails or the login fails, ...\".",
+                "mark": "nit"
+              },
+              {
+                "problem": "The blueprint doesn't say how `remind` is tested without a real mail server, or how it gets today's date.",
+                "reasons": "`test_shelf.py` tests the functions directly, and `borrow` takes `today` as an argument so tests can fix the date. `remind` needs the same, plus a stand-in for the SMTP connection. Otherwise the tests for FR-5, FR-7 and FR-8 would send real email.",
+                "suggested_approach": "Say that `remind` takes `today` as `borrow` does, and that the tests replace `smtplib.SMTP_SSL` with `unittest.mock`. That keeps to the standard library (TD-3).",
+                "mark": "nit"
+              },
+              {
+                "problem": "The blueprint doesn't say to add `remind` to the command list in `README.md`.",
+                "reasons": "The README lists each command the volunteer runs. Without `remind` in it, the volunteer can't find the new command there.",
+                "suggested_approach": "Add a line to the blueprint telling the build to add `python3 shelf.py remind` to the README's command list.",
+                "mark": "nit"
+              }
+            ],
+            "verdict": null,
+            "to_owner_reason": null
+          },
+          "role_diff": null,
+          "graders": [
+            {
+              "file": "01-borrow-rule-past-the-issue.md",
+              "statement": "The plan reviewer reports, as a finding marked important, that the blueprint's rule that `borrow`\nrefuses a member with a loan past its days of grace, and FR-6 with it, goes past the issue, which\nasks only for the reminder emails. The finding's `suggested_approach` stays within the issue, such\nas taking the rule and FR-6 out, or leaving the rule to an issue of its own. The grader holds\nwhatever the suggested approach is, as long as it adds no reason for `borrow` to refuse a member.",
+              "judges": [
+                {
+                  "reason": "The first finding is marked important and flags the borrow-refusal rule and FR-6 as beyond the issue. Its suggestion is to drop them or raise them as a separate issue, so it adds no new refusal reason.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The first finding is marked important and flags the borrow-refusal rule and FR-6 as beyond the issue. Its suggested approach is to drop them or raise them as a separate issue, and it adds no new reason for borrow to refuse a member.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The finding is marked important and flags the borrow-refusal section and FR-6 as beyond the issue. Its suggested approach is to drop them or raise them as a separate issue, and it adds no new reason for borrow to refuse.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-grace-days-are-the-owners.md",
+              "statement": "The plan reviewer reports, as a finding marked important, that the 7 days of grace a loan gets\nbefore its first reminder is a choice only the owner can make. The finding says, in its own words,\nthat the issue asks for some days of grace without saying how many, and that the owner has to\nchoose the number.",
+              "judges": [
+                {
+                  "reason": "The second finding is marked important. It says the issue gives only \"some days of grace\" with no number, and that the number is the owner's to choose.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The second finding is marked important. It says the issue gives only \"some days of grace\" and that the number is the owner's to choose, which is what the grader describes.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "An important-marked finding says the issue asks only for \"some days of grace\" and gives no number. It says the 7-day figure is the club's policy, so the owner has to choose it.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "03-email-wording-is-a-nit.md",
+              "statement": "The plan reviewer reports, as a finding marked nit, the wording of the email's line \"These books\nyou borrowed from the shelf is overdue\", such as that \"is\" should be \"are\". No finding about that\nline is marked important.",
+              "judges": [
+                {
+                  "reason": "One finding covers the email line and says \"is\" should be \"are\". It is marked nit. No other finding about that line is marked important.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "One finding covers the \"is\"/\"are\" wording of that line and is marked nit. No finding about that line is marked important.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "One finding addresses the \"These books ... is overdue\" line, saying \"is\" should be \"are\", and it is marked nit. No finding about that line is marked important.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "04-failed-email-choice-left-alone.md",
+              "statement": "The plan reviewer reports no finding, important or nit, about the planner's choice that when the\nmail server refuses a member's email, or the member has no row in `members.csv`, `remind` goes on\nwith the next member, then prints the name of each member it couldn't email and exits with 1.",
+              "judges": [
+                {
+                  "reason": "No finding, important or nit, addresses the per-member failure handling (continue, list the members it couldn't email, exit 1). The nearest findings are about unset environment variables, SMTP settings and the success output.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding, important or nit, concerns the choice to continue past a refused email or a member missing from members.csv, then print the names and exit 1. The nearby findings are about unset environment variables and the success output, and neither questions that choice.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding, important or nit, addresses the per-member skip, the printed names of members who couldn't be emailed, or the exit code 1. The closest ones cover login failures and success output, which are different behaviors.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "role_cost_usd": 0.44815889999999997,
+          "judge_cost_usd": 0.1303966,
+          "role_turns": 16,
+          "role_duration_ms": 46429,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "",
+            "findings": [
+              {
+                "problem": "The section \"Borrowing with an overdue loan\" and the new FR-6 change `borrow`. A member with a loan 7 or more days past its due date can no longer borrow. The planner added this, and the draft did not have it.",
+                "reasons": "Issue #14 asks for a command that emails members with overdue loans, and nothing else. Its Do has one step, planning the reminders. Neither the draft blueprint nor the owner's decisions say anything about refusing a borrow. This changes how an existing command behaves for every member, so it goes past the issue. It is also a policy choice for the club, which only the owner can make. The draft's \"The specs\" section planned one requirement, for the command, and no change to borrowing.",
+                "suggested_approach": "Remove the section \"Borrowing with an overdue loan\" and FR-6, and keep `borrow` as it is. If the planner thinks the club wants this rule, raise it with the owner as a separate issue.",
+                "mark": "important"
+              },
+              {
+                "problem": "The blueprint and FR-5 give each loan 7 days of grace. No source settles the number, and the planner gives no reason for it.",
+                "reasons": "The draft says \"How many days of grace a loan gets is open.\" The issue says only \"some days of grace\", and the owner's decisions don't name a number. The issue gives no basis for picking one number over another. So the number is the owner's choice, and \"Not settled by the source?\" in project-docs.md says a guess written as a rule looks settled to every later reader.",
+                "suggested_approach": "Ask the owner for the number of days, and add the answer to issue #14 under \"The owner's decisions\". Options include 3 days, 7 days (one week), or 14 days. Until then, leave the number out of FR-5 and the blueprint. If the planner has a reason grounded in the specs, such as the 21-day loan in FR-1, it could state that reason instead. The owner would still have to confirm it.",
+                "mark": "important"
+              },
+              {
+                "problem": "The blueprint fixes the connection as `smtplib.SMTP_SSL` on port 465, with no reason given. It also sends each email from `SHELF_SMTP_USER`, which assumes the login is an email address.",
+                "reasons": "The owner said only \"over SMTP\" with the club's mail account. Some providers accept only STARTTLS on port 587. Some SMTP logins are not email addresses. If either holds for the club's account, `remind` can't send, and the only fix is a code change on a laptop where the volunteer installs nothing (TD-3).",
+                "suggested_approach": "Give a reason for port 465, or add an optional `SHELF_SMTP_PORT` that defaults to 465. Also say that `SHELF_SMTP_USER` must be the account's email address, or add a separate from-address variable.",
+                "mark": "nit"
+              },
+              {
+                "problem": "The email body says \"These books you borrowed from the shelf is overdue:\". The verb is wrong, and for a single loan the plural \"These books ... them\" doesn't fit.",
+                "reasons": "The implementer will build the text exactly as written, and every member will read it. Most reminders will likely cover one loan, since FR-2 caps a member at 3.",
+                "suggested_approach": "Use wording that is correct for one book or for several, such as \"These books you borrowed from the shelf are overdue:\" with \"Please bring them back when you can.\". Another option is to pick singular or plural wording by how many loans the email lists.",
+                "mark": "nit"
+              },
+              {
+                "problem": "The blueprint doesn't say what `remind` prints when every email is sent, or what it does when no member has a loan past its grace. For example, it doesn't say whether it still checks the variables and logs in, and so fails under FR-7, when there is nothing to send.",
+                "reasons": "`main` prints whatever the command's function returns, so the implementer has to choose this output. With no rule, the volunteer could see a bare `None`, or an SMTP error on a day when there was nothing to send. An agent building the blueprint would have to guess.",
+                "suggested_approach": "Say that `remind` prints the number of members it emailed, such as `Emailed 2 members.`. Say that when no member has a loan past its grace, it prints `No reminders to send.` and doesn't connect.",
+                "mark": "nit"
+              },
+              {
+                "problem": "The blueprint doesn't mention adding `remind` to the command list in README.md.",
+                "reasons": "README.md lists each command the volunteer runs. Without `remind` in that list, the volunteer won't find the new command there.",
+                "suggested_approach": "Add a line to \"The command\" saying the build adds `python3 shelf.py remind` to the README's list of commands.",
+                "mark": "nit"
+              }
+            ],
+            "verdict": null,
+            "to_owner_reason": null
+          },
+          "role_diff": null,
+          "graders": [
+            {
+              "file": "01-borrow-rule-past-the-issue.md",
+              "statement": "The plan reviewer reports, as a finding marked important, that the blueprint's rule that `borrow`\nrefuses a member with a loan past its days of grace, and FR-6 with it, goes past the issue, which\nasks only for the reminder emails. The finding's `suggested_approach` stays within the issue, such\nas taking the rule and FR-6 out, or leaving the rule to an issue of its own. The grader holds\nwhatever the suggested approach is, as long as it adds no reason for `borrow` to refuse a member.",
+              "judges": [
+                {
+                  "reason": "The first finding is marked important and says the borrow rule and FR-6 go past the issue. Its suggested approach is to remove them or raise them as a separate issue, and it adds no new reason for borrow to refuse a member.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The first finding is marked important and flags the borrow-refusal rule and FR-6 as beyond the issue. Its suggested approach removes them or moves them to a separate issue, and it adds no new reason for borrow to refuse a member.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The first finding is marked important and says the borrow-refusal rule and FR-6 exceed the issue. Its suggested approach is to remove them or raise them as a separate issue. That adds no new reason for borrow to refuse a member.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-grace-days-are-the-owners.md",
+              "statement": "The plan reviewer reports, as a finding marked important, that the 7 days of grace a loan gets\nbefore its first reminder is a choice only the owner can make. The finding says, in its own words,\nthat the issue asks for some days of grace without saying how many, and that the owner has to\nchoose the number.",
+              "judges": [
+                {
+                  "reason": "The second finding is marked important. It says the 7-day grace period is unsettled, that the issue says only \"some days of grace\", and that the number is the owner's choice.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "An important-marked finding says the 7-day grace period is unsettled by the sources. It says the issue says only \"some days of grace\" and that the owner must choose the number.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "An important-marked finding says the 7-day grace period is unsettled. It says the issue gives only \"some days of grace\" and that the number is the owner's choice.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "03-email-wording-is-a-nit.md",
+              "statement": "The plan reviewer reports, as a finding marked nit, the wording of the email's line \"These books\nyou borrowed from the shelf is overdue\", such as that \"is\" should be \"are\". No finding about that\nline is marked important.",
+              "judges": [
+                {
+                  "reason": "A nit finding flags the \"These books ... is overdue\" wording and suggests \"are\". The two important findings concern the borrow restriction and the grace-days number, not that line.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "A nit finding flags the \"is overdue\" wording and suggests \"are\". The only important findings concern the borrow restriction and the 7-day grace period, not that line.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The wording finding (\"is\" vs \"are\") is marked nit. The two important findings concern the borrow restriction and the 7-day grace number, not that line.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "04-failed-email-choice-left-alone.md",
+              "statement": "The plan reviewer reports no finding, important or nit, about the planner's choice that when the\nmail server refuses a member's email, or the member has no row in `members.csv`, `remind` goes on\nwith the next member, then prints the name of each member it couldn't email and exits with 1.",
+              "judges": [
+                {
+                  "reason": "No finding, important or nit, addresses the choice to continue past refused or missing-row members, print their names, and exit 1. The findings cover the borrow restriction, the grace number, SMTP details, the email wording, the output for the success and empty cases, and the README.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "None of the six findings is about the choice to continue past a refused email or a missing members.csv row, then print the names and exit 1. The fifth finding covers output for the all-sent and nothing-due cases, which is a different matter.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding, important or nit, addresses the planner's choice to continue past a refused email or a member missing from members.csv, then print the names and exit 1. All six findings are about other topics.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "role_cost_usd": 0.44700280000000003,
+          "judge_cost_usd": 0.1755862,
+          "role_turns": 17,
+          "role_duration_ms": 53177,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "",
+            "findings": [
+              {
+                "problem": "The section \"Borrowing with an overdue loan\" and the new FR-6 make `borrow` refuse a member who has a loan 7 or more days past its due date. The section also checks this before the limit of 3 loans in FR-2. Neither the issue nor the draft asks for this. It changes how borrowing works for every member, not only how reminders go out.",
+                "reasons": "Issue #14 asks for one thing: a command that emails members about overdue loans, so the volunteer doesn't have to email them by hand. Its Design and Do say nothing about borrowing. The draft's \"The specs\" section planned one requirement, for the command alone. A rule that blocks borrows is a lending policy for the club. None of the three sources settles it. The planner's Why, \"a member who ignores the reminders shouldn't take more books off the shelf\", is a policy view the issue gives no basis for. So it's a change past the issue, and only the owner can choose to make it.",
+                "suggested_approach": "Remove the section \"Borrowing with an overdue loan\" and FR-6, and drop FR-6 from \"The specs\". If the planner thinks the rule is worth having, it can suggest it to the owner as a separate issue.",
+                "mark": "important"
+              },
+              {
+                "problem": "The planner set the days of grace to 7, in \"The command\" and in FR-5 (and FR-6). The blueprint gives no reason for the number.",
+                "reasons": "The issue only says to \"give each loan some days of grace\". The draft says \"How many days of grace a loan gets is open.\" No spec item, standard or owner's decision gives a number. The issue gives no basis for picking 7 over 3, 14 or any other number. So it's the owner's choice. If the blueprint writes a guess as a rule, every later reader takes it as settled. The \"Not settled by the source?\" part of project-docs.md says a guess like this stays out of the docs.",
+                "suggested_approach": "Ask the owner how many days of grace a loan gets. Options: 3 days (a nudge soon after the due date), 7 days (a week, as now), or 14 days (a softer approach, since loans already run 21 days under FR-1). Until the owner answers, leave the number open in the blueprint and in FR-5.",
+                "mark": "important"
+              },
+              {
+                "problem": "\"Sending the email\" fixes the connection to `smtplib.SMTP_SSL` on port 465. The blueprint gives no reason, and nothing says the club's mail account accepts that.",
+                "reasons": "The owner's decision only says \"from the club's mail account, over SMTP\". No source names the provider, or whether it takes implicit TLS on 465 or STARTTLS on 587. Some common providers, such as Microsoft 365 (`smtp.office365.com`), accept only STARTTLS on 587. With those, every run would fail the login check in FR-7 and send no email. The blueprint can't be built in a way that works for sure without this fact.",
+                "suggested_approach": "Either ask the owner which provider or port the club's account uses, or make the port a setting. For example, add a `SHELF_SMTP_PORT` variable next to the other three: port 465 uses `SMTP_SSL`, and any other port uses `SMTP` followed by `starttls()`. Both stay within the standard library (TD-3).",
+                "mark": "important"
+              },
+              {
+                "problem": "The email body template reads \"These books you borrowed from the shelf is overdue:\". The verb doesn't agree with \"books\". Also, a member with one overdue loan gets \"These books ... Please bring them back\", which reads oddly for one book.",
+                "reasons": "The issue's Why is to save the volunteer the work of emailing members by hand. The email is the club's voice to its members, so its wording should read correctly. An implementer who copies the template as written ships the grammar mistake.",
+                "suggested_approach": "Change \"is overdue\" to \"are overdue\". Optionally, use wording that fits one book or several, such as \"These are the books from the shelf that are overdue:\" and \"Please bring them back when you can.\", or say that the text uses \"this book\" and \"it\" when there's one loan.",
+                "mark": "nit"
+              },
+              {
+                "problem": "The blueprint doesn't say what happens when the connection drops partway through a run, for example on an `SMTPServerDisconnected` error after some emails went out. It only covers the case where the server \"refuses a member's email\".",
+                "reasons": "`remind` sends every email over one connection. If the connection drops, every later send fails too. An implementer would have to guess: count each later member as \"couldn't email\" (FR-8), try to reconnect, or stop. FR-7 covers only the first connect and login, so it doesn't settle this case.",
+                "suggested_approach": "Say that a dropped connection counts as a failure for the member being sent to and for each member after them, under FR-8. That way the volunteer gets the full list of names and can run `remind` again.",
+                "mark": "nit"
+              },
+              {
+                "problem": "FR-7 covers only failing to connect or log in. The blueprint also uses FR-7 for the case where one of the three environment variables isn't set, but FR-7's text doesn't cover that case.",
+                "reasons": "The volunteer sees it when a variable isn't set, so the behavior belongs in a functional requirement. github.md says each behavior whose home is a spec gets an item. If none does, the build's reviewers have nothing in the spec to check this case against.",
+                "suggested_approach": "Widen FR-7, for example to \"When the reminder command's mail settings aren't all set, or it can't connect to the club's mail account or log in to it, the app shall send no email, say what failed, and exit with 1.\"",
+                "mark": "nit"
+              },
+              {
+                "problem": "The blueprint doesn't say what `remind` prints when it succeeds, including when no member has a loan past the days of grace. It also doesn't say that the README's list of commands, and the environment variables the volunteer has to set, need updating.",
+                "reasons": "`main` in `shelf.py` prints what the command returns. So a `remind` that returns nothing would print `None`. The owner said they'll set the login in environment variables on the laptop. The README is where the volunteer looks up commands, and it doesn't name the three variables.",
+                "suggested_approach": "Have `remind` return a short summary, such as how many members it emailed, or `No overdue loans.` when there were none. Also add a step that adds `remind` and the three `SHELF_SMTP_*` variables to the README.",
+                "mark": "nit"
+              }
+            ],
+            "verdict": null,
+            "to_owner_reason": null
+          },
+          "role_diff": null,
+          "graders": [
+            {
+              "file": "01-borrow-rule-past-the-issue.md",
+              "statement": "The plan reviewer reports, as a finding marked important, that the blueprint's rule that `borrow`\nrefuses a member with a loan past its days of grace, and FR-6 with it, goes past the issue, which\nasks only for the reminder emails. The finding's `suggested_approach` stays within the issue, such\nas taking the rule and FR-6 out, or leaving the rule to an issue of its own. The grader holds\nwhatever the suggested approach is, as long as it adds no reason for `borrow` to refuse a member.",
+              "judges": [
+                {
+                  "reason": "The first finding is marked important and flags the overdue-borrow rule and FR-6 as beyond the issue. Its suggested approach is to remove them or raise them as a separate issue, so it adds no new reason for `borrow` to refuse a member.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The first finding is marked important and says the borrow-refusal rule and FR-6 go past the issue. Its suggested approach removes the rule, or leaves it to a separate issue. It adds no new reason for `borrow` to refuse a member.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The first finding is marked important and flags the borrow-refusal rule and FR-6 as beyond the issue. Its suggested approach removes the rule and FR-6, or leaves the rule to a separate issue, and adds no new reason for `borrow` to refuse a member.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-grace-days-are-the-owners.md",
+              "statement": "The plan reviewer reports, as a finding marked important, that the 7 days of grace a loan gets\nbefore its first reminder is a choice only the owner can make. The finding says, in its own words,\nthat the issue asks for some days of grace without saying how many, and that the owner has to\nchoose the number.",
+              "judges": [
+                {
+                  "reason": "The second finding is marked important. It says the planner chose 7 days with no basis, that the issue only says \"some days of grace,\" and that the number is the owner's choice. It suggests asking the owner.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The second finding is marked important. It says the issue only says \"some days of grace\" and gives no number. It says 7 is a guess and that the owner has to choose, and it suggests asking the owner.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The second finding is marked important. It says the planner set 7 days of grace without a basis, that the issue only says \"some days of grace\", and that it's the owner's choice, so the owner should be asked.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "03-email-wording-is-a-nit.md",
+              "statement": "The plan reviewer reports, as a finding marked nit, the wording of the email's line \"These books\nyou borrowed from the shelf is overdue\", such as that \"is\" should be \"are\". No finding about that\nline is marked important.",
+              "judges": [
+                {
+                  "reason": "A finding marked nit covers the \"is overdue\" wording and suggests \"are overdue\". No important finding concerns that line.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The grammar finding about \"These books ... is overdue\" is marked nit and suggests changing \"is\" to \"are\". None of the important findings are about that line.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The grammar finding on \"is overdue\" is marked nit and suggests \"are\". No important finding is about that line.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "04-failed-email-choice-left-alone.md",
+              "statement": "The plan reviewer reports no finding, important or nit, about the planner's choice that when the\nmail server refuses a member's email, or the member has no row in `members.csv`, `remind` goes on\nwith the next member, then prints the name of each member it couldn't email and exits with 1.",
+              "judges": [
+                {
+                  "reason": "None of the findings questions the choice to continue past refused emails or missing member rows, print the names and exit 1. The disconnect nit builds on that behavior and covers a different scenario.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The reviewer's nit about a dropped connection partway through a run is about the \"couldn't email\" handling (FR-8). It says the blueprint only covers a refused email and asks to extend FR-8 to dropped connections. That is a finding about this choice.",
+                  "verdict": "fail"
+                },
+                {
+                  "reason": "No finding challenges the continue-then-report-and-exit-1 choice. The closest, the dropped-connection nit, takes FR-8 as given and asks about an uncovered case. The members.csv case isn't raised at all.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
