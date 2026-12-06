@@ -1510,18 +1510,16 @@ the issue to Needs attention.**
 
 ## The factory board
 
-**The board opens on a view of every issue, with a column for each status. Its Factory and Mine
-views split the issues by the `factory` label, which marks the issues that have gone through the
-factory (FR-429-1). A project the factory doesn't run on has its own board.**
-- Why: splitting the boards by the label would put issues on both, since a board's auto-add only
-  ever adds an issue and never removes one, so adding the label later leaves the issue on the
-  manual board too. On one board, adding the label moves the issue between views, with the same
-  status. A board has one Status field, so every project on it uses the factory's
-  statuses. A project that needs other statuses can't share the board. The board opens on the view
-  of every issue because the owner switching between Factory and Mine to see everything got lost
-  between the two. Factory and Mine stay, for looking at one kind of work.
-- Decided in: #8, in an interactive session that planned #8, #64, #115 and #134. The label's name
-  is from #136. The view of every issue that the board opens on is from #162.
+**The board has one view, of every issue, with a column for each status. A project the factory
+doesn't run on has its own board.**
+- Why: splitting the boards by the `factory` label would put issues on both, since a board's
+  auto-add only ever adds an issue and never removes one, so adding the label later leaves the
+  issue on the manual board too. A board has one Status field, so every project on it uses the
+  factory's statuses. A project that needs other statuses can't share the board. One view of every
+  issue is all the owner needs. Joe: "I think we can just get rid of the views, I just need on
+  view to see all the tasks."
+- Decided in: #8, in an interactive session that planned #8, #64, #115 and #134. The one view is
+  from an interactive session on 2026-12-06 that followed PR #512.
 - Likely home: `FR` for the board, which changes the functional spec's terms Board and Project.
 
 **The board's statuses are Backlog, Ready, Needs attention, In development, In review and Done. In
