@@ -15,6 +15,7 @@ from software_factory.loop.code_comments import (
     has_comments,
 )
 from software_factory.roles.definition import read_prompt
+from software_factory.roles.usage_limit import UsageLimit, UsageLimitWatch
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -107,7 +108,10 @@ class CommentChecks:
 
 
 class CommentCheckError(Exception):
-    pass
+    def __init__(self, message: str, usage_limit: UsageLimit | None = None) -> None:
+        super().__init__(message)
+        # The usage limit the call ended on, or None when it ended on none.
+        self.usage_limit = usage_limit
 
 
 @dataclass(frozen=True)
@@ -265,6 +269,12 @@ async def check_all(
     ]
 
 
+def failed_call(message: str, limits: UsageLimitWatch) -> CommentCheckError:
+    """The error a call that failed ends with, which names the usage limit the call
+    reached, if it reached one (FR-381-11)."""
+    return CommentCheckError(limits.reason(message), limits.reached)
+
+
 def call_prompt(comment: CodeComment, items: dict[str, str]) -> str:
     """Meets TR-443-1."""
     cited = dict.fromkeys(m[0] for m in CITED_ID.finditer(comment.text))
@@ -305,20 +315,22 @@ async def ask(query: Query, prompt: str) -> tuple[CommentAnswer, float]:
     """One call's answer, checked against CommentAnswer (TR-14), and what the call
     cost."""
     result = None
+    limits = UsageLimitWatch()
     try:
         async for streamed in query(prompt=prompt, options=call_options()):
+            limits.see(streamed)
             if isinstance(streamed, ResultMessage):
                 result = streamed
     except ClaudeSDKError as error:
         message = f"A call of the comment check failed: {error}"
-        raise CommentCheckError(message) from error
+        raise failed_call(message, limits) from error
     if result is None:
         message = "A call of the comment check sent no result."
-        raise CommentCheckError(message)
+        raise failed_call(message, limits)
     if result.is_error or result.structured_output is None:
         errors = "; ".join(result.errors or []) or "no error given"
         message = f"A call of the comment check ended with {result.subtype}: {errors}"
-        raise CommentCheckError(message)
+        raise failed_call(message, limits)
     try:
         answer = CommentAnswer.model_validate(result.structured_output)
     except ValidationError as error:

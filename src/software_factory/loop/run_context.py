@@ -4,7 +4,7 @@ the implementer's results."""
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from software_factory.git.working_copy import commit
+from software_factory.git.working_copy import commit, head
 from software_factory.loop.acceptance import put_back
 from software_factory.loop.check_step import (
     CheckFailure,
@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from software_factory.github.issue import Issue
     from software_factory.github.review_findings import NumberedFinding
     from software_factory.loop.acceptance import TakenTests
+    from software_factory.loop.job_list import JobList
     from software_factory.role_users import RoleUsers
     from software_factory.roles.definition import RoleDefinition
     from software_factory.roles.implementer import DeclinedFinding, ImplementerResult
@@ -56,6 +57,7 @@ class RunContext:
     comment_check_query: Query
     # The run folder's list of the comments the comment check flagged (FR-444-7).
     flagged_comments: Path | None
+    job_list: JobList
 
 
 def task_issue(context: RunContext) -> TaskIssue:
@@ -125,23 +127,68 @@ async def checked(
     copy = context.working_copy
 
     async def check() -> list[CheckFailure]:
-        return await check_step(
+        failures = await check_step(
             copy, context.taken, context.factory_plugin, context.issue.number
         )
+        context.job_list.finish("check_step", {"failures": failures})
+        return failures
 
     failures = await check()
     for _ in range(CHECK_STEP_TRIES):
         if not failures:
             return outcome
-        outcome = await context.runner.resume(
-            outcome, implementer_role, retry_message(failures), copy.path
+        session = ImplementerSession(implementer_role, outcome)
+        outcome, changed = await resume_implementer(
+            context, session, retry_message(failures), kept
         )
         # A try that changes no file leaves the work the check step failed on.
-        if await keep_result(copy, context.taken, outcome.result, kept) is not None:
+        if changed is not None:
             failures = await check()
     if failures:
         raise CheckStepError(ending_reason(failures, CHECK_STEP_TRIES))
     return outcome
+
+
+async def resume_implementer(
+    context: RunContext, session: ImplementerSession, message: str, kept: Kept
+) -> tuple[RoleOutcome[ImplementerResult], CommitId | None]:
+    """Resumes the implementer's session with `message` (TD-3), and keeps its result.
+
+    Hands back its outcome, and the commit of its changes, or None when it changed no
+    file.
+    """
+    copy = context.working_copy
+    start = await head(copy)
+    outcome = await context.runner.resume(
+        session.outcome, session.role, message, copy.path
+    )
+    return outcome, await keep_implementer_job(context, outcome, kept, start)
+
+
+async def keep_implementer_job(
+    context: RunContext,
+    outcome: RoleOutcome[ImplementerResult],
+    kept: Kept,
+    start: CommitId,
+) -> CommitId | None:
+    """Keeps the result of one of the implementer's jobs, which started from the commit
+    `start`, and records the job's finish in the job list (TD-381-4).
+
+    Hands back the commit of its changes, or None when it changed no file.
+    """
+    changed = await keep_result(
+        context.working_copy, context.taken, outcome.result, kept
+    )
+    context.job_list.finish(
+        "implementer",
+        {
+            "result": outcome.result,
+            "session_id": outcome.session_id,
+            "start": start,
+            "commit": changed,
+        },
+    )
+    return changed
 
 
 async def keep_result(

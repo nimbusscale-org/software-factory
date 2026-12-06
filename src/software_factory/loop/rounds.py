@@ -30,10 +30,12 @@ from software_factory.loop.run_context import (
     ImplementerSession,
     Kept,
     checked,
-    keep_result,
+    keep_implementer_job,
+    resume_implementer,
     task_issue,
 )
 from software_factory.roles.implementer import implementer
+from software_factory.roles.run import NewSession
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -69,12 +71,15 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     # The review diff and the comment check start after the acceptance test files,
     # since they aren't the implementer's work (TR-3, FR-444-1).
     work_start = await head(copy)
-    outcome = await context.runner.start(
-        implementer_role, implementer_message(task_issue(context)), copy.path, copy.user
+    session_id = context.job_list.start("implementer", copy.path)
+    outcome = await context.runner.start_session(
+        implementer_role,
+        implementer_message(task_issue(context)),
+        NewSession(copy.path, copy.user, session_id),
     )
     kept = Kept()
     # Meets TR-35.
-    if await keep_result(copy, taken, outcome.result, kept) is None:
+    if await keep_implementer_job(context, outcome, kept, work_start) is None:
         changed = "" if taken is None or not taken.changed else " but acceptance tests"
         message = (
             "The implementer handed back its result without changing any file"
@@ -91,13 +96,15 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     given = findings_to_give(findings)
     if given:
         kept.give(given)
-        # Meets TD-3.
-        outcome = await context.runner.resume(
-            outcome, implementer_role, findings_message(given), copy.path
+        outcome, answer_commit = await resume_implementer(
+            context,
+            ImplementerSession(implementer_role, outcome),
+            findings_message(given),
+            kept,
         )
         # An answer that changes no file, such as one that declines each finding,
         # passed the check step already.
-        if await keep_result(copy, taken, outcome.result, kept) is not None:
+        if answer_commit is not None:
             outcome = await checked(context, implementer_role, outcome, kept)
         important = [n for n in given if n.finding.mark == "important"]
         outcome = await validate_fixes(
@@ -155,6 +162,18 @@ def keep_reviews(
     return findings
 
 
+def keep_round_reviews(
+    context: RunContext, round_number: int, reviews: Sequence[Review]
+) -> list[NumberedFinding]:
+    """Keeps the reviews as `keep_reviews` does, then records each reviewer's job's
+    finish in the job list (TD-381-4)."""
+    findings = keep_reviews(context.review_list, round_number, reviews)
+    kinds = {reviewer.name: reviewer.kind for reviewer in REVIEWERS}
+    for review in reviews:
+        context.job_list.finish(kinds[review.reviewer], {"result": review.result})
+    return findings
+
+
 def reviewed_work(context: RunContext) -> ReviewedWork:
     taken = context.taken
     return ReviewedWork(task_issue(context), () if taken is None else taken.tests.files)
@@ -178,12 +197,13 @@ async def review(
             context.settings.turn_budgets,
             context.role_users,
             has_parent_issue=context.issue.parent is not None,
+            job_list=context.job_list,
         )
         findings = await run_reviewers(
             review_context,
             REVIEWERS,
             lambda _: message,
-            lambda reviews: keep_reviews(context.review_list, round_number, reviews),
+            lambda reviews: keep_round_reviews(context, round_number, reviews),
         )
         checked = await check_facts(context, round_number, review_context, findings)
     kept.findings.extend(checked.findings)
@@ -207,4 +227,5 @@ async def check_facts(
     )
     # Meets FR-63.
     add_entry(context.review_list, check_entry(round_number, result, given))
+    context.job_list.finish("fact_checker", {"result": result})
     return apply_fact_check(findings, result)

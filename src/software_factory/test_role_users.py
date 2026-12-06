@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from software_factory.roles.run import CLAUDE_CODE
+from software_factory.roles.claude_as_role import CLAUDE_CODE
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping

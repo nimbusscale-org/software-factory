@@ -9,6 +9,7 @@ from software_factory.github.review_findings import FixVerdict
 from software_factory.loop.contract import TargetFolder, make
 from software_factory.loop.messages import fix_validator_message
 from software_factory.roles.fix_validator import fix_validator
+from software_factory.roles.run import NewSession
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -47,8 +48,11 @@ async def run_fix_validator(
             fix_validator([n.finding_id for n in findings]),
             turn_budget=review_context.turn_budgets.fix_validator,
         )
+        session_id = review_context.job_list.start("fix_validator", path)
         # Started, never resumed, so each check is in a new session (TR-439-4).
-        outcome = await review_context.runner.start(definition, message, path, user)
+        outcome = await review_context.runner.start_session(
+            definition, message, NewSession(path, user, session_id)
+        )
     return outcome.result
 
 

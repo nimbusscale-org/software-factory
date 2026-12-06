@@ -25,14 +25,13 @@ from software_factory.evals.skill_grading import (
 from software_factory.evals.summary import SkillRunRecord
 from software_factory.evals.web_tools import without_web_tools
 from software_factory.role_users import remove_as, run_as, share_folder
+from software_factory.roles.claude_as_role import as_role_user, kept_transcript
 from software_factory.roles.definition import FACTORY_PLUGIN, ROLE_ENVIRONMENT
 from software_factory.roles.run import (
     RoleFailedError,
     Streamed,
-    as_role_user,
     ended_with_result,
     error_text,
-    kept_transcript,
 )
 from software_factory.roles.transcripts import TranscriptStore
 

@@ -108,6 +108,13 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   comment's `path`, its first and last lines as `start` and `end`, counted from 1, its `text` as
   its file holds it, and `breaks`, which says each rule it breaks, with the words that break it.
   A run whose comment check flags no comment has no such file.
+- `jobs.jsonl`, for a run, the job list (TD-381-4). Its first line names the run branch, as
+  `run_branch`. Each other line names a job of the run by its `kind`, such as `implementer`,
+  `check_step` or `quality_reviewer`, and its `count`, which is 1 for the run's first job of that
+  kind. A `start` line comes before a role's job starts a new session, with the `session_id` the
+  workflow gives the session and the `copy` the role runs in. A `finish` line comes when a job
+  finishes, with what it `handed_back`. A job that resumes a session, such as the implementer's
+  answer to the round, has a finish and no start.
 - `planning.jsonl`, for the plan command, with a line for each result the planner, the plan
   reviewer and the doc reviewer hand back: the `role`, and the `result` it handed back. It holds a
   planner's result with the status `stopped` too, but not a plan reviewer's or a doc reviewer's

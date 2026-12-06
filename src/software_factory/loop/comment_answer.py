@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from software_factory.git.working_copy import head, reading_repo
 from software_factory.loop.comment_check import check_comments
 from software_factory.loop.messages import flagged_comments_message
-from software_factory.loop.run_context import checked, keep_result
+from software_factory.loop.run_context import checked, resume_implementer
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -36,14 +36,14 @@ async def answer_comment_check(
             context.comment_check_query, repo, work_start, work_end
         )
     keep_flagged(context.flagged_comments, flagged)
+    context.job_list.finish("comment_check", {"flagged": flagged})
     if not flagged:
         return session.outcome
-    # Meets TD-3.
-    outcome = await context.runner.resume(
-        session.outcome, session.role, flagged_comments_message(flagged), copy.path
+    outcome, changed = await resume_implementer(
+        context, session, flagged_comments_message(flagged), kept
     )
     # An answer that changes no file leaves the work that passed the check step.
-    if await keep_result(copy, context.taken, outcome.result, kept) is None:
+    if changed is None:
         return outcome
     return await checked(context, session.role, outcome, kept)
 

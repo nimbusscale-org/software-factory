@@ -13,7 +13,11 @@ from software_factory.loop.fix_validation import (
 from software_factory.loop.messages import FindingAnswers, given_back_message
 from software_factory.loop.review_list import add_entry, fix_check_entry
 from software_factory.loop.reviewers import ReviewContext
-from software_factory.loop.run_context import checked, keep_result, task_issue
+from software_factory.loop.run_context import (
+    checked,
+    resume_implementer,
+    task_issue,
+)
 
 if TYPE_CHECKING:
     from software_factory.git.command import CommitId
@@ -67,12 +71,12 @@ async def validate_fixes(
     )
     kept.give(given_back)
     answer_start = await head(copy)
-    outcome = await context.runner.resume(
-        outcome, session.role, given_back_message(given_back, earlier), copy.path
+    outcome, changed = await resume_implementer(
+        context, session, given_back_message(given_back, earlier), kept
     )
     # An answer that changes no file, such as one that declines each finding, passed
     # the check step already.
-    if await keep_result(copy, context.taken, outcome.result, kept) is not None:
+    if changed is not None:
         outcome = await checked(context, session.role, outcome, kept)
     second = await fix_check(
         context,
@@ -121,6 +125,7 @@ async def fix_check(context: RunContext, kept: Kept, check: FixCheck) -> FixVali
             context.settings.turn_budgets,
             context.role_users,
             has_parent_issue=context.issue.parent is not None,
+            job_list=context.job_list,
         )
         result = await run_fix_validator(
             review_context, task_issue(context), check.findings, check.answers
@@ -128,6 +133,7 @@ async def fix_check(context: RunContext, kept: Kept, check: FixCheck) -> FixVali
     add_entry(
         context.review_list, fix_check_entry(check.round_number, result, check.findings)
     )
+    context.job_list.finish("fix_validator", {"result": result})
     validated = apply_fix_validation(check.findings, result)
     kept.update(validated.findings)
     return validated

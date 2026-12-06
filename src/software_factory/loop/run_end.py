@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from software_factory.github.changes import GitHubChange
+    from software_factory.roles.usage_limit import UsageLimit
 
 
 class RecordedChange(BaseModel):
@@ -30,18 +31,40 @@ class RunEnd(BaseModel):
     # The URL of the run's PR, or None when it opened none.
     pull_request: str | None
     github_changes: list[RecordedChange]
+    # The type of the usage limit the run ended on, as the rate limit event gives it,
+    # such as `five_hour`, and when it resets, in ISO 8601 in UTC (FR-381-11). Both are
+    # None when the run didn't end on the usage limit.
+    usage_limit: str | None
+    usage_limit_resets_at: str | None
 
 
 def record_refused(path: Path | None, reason: str) -> None:
     write(
         path,
-        RunEnd(outcome="refused", reason=reason, pull_request=None, github_changes=[]),
+        RunEnd(
+            outcome="refused",
+            reason=reason,
+            pull_request=None,
+            github_changes=[],
+            usage_limit=None,
+            usage_limit_resets_at=None,
+        ),
     )
 
 
 def record_ended_without_pr(
-    path: Path | None, reason: str, changes: Sequence[GitHubChange]
+    path: Path | None,
+    reason: str,
+    changes: Sequence[GitHubChange],
+    usage_limit: UsageLimit | None,
 ) -> None:
+    """`usage_limit` is the usage limit the run ended on, or None when it ended on
+    none."""
+    limit_type, resets_at = None, None
+    if usage_limit is not None:
+        limit_type = usage_limit.limit_type
+        if usage_limit.resets_at is not None:
+            resets_at = f"{usage_limit.resets_at:%Y-%m-%dT%H:%M:%SZ}"
     write(
         path,
         RunEnd(
@@ -49,6 +72,8 @@ def record_ended_without_pr(
             reason=reason,
             pull_request=None,
             github_changes=recorded(changes),
+            usage_limit=limit_type,
+            usage_limit_resets_at=resets_at,
         ),
     )
 
@@ -63,6 +88,8 @@ def record_opened_pr(
             reason=None,
             pull_request=pull_request,
             github_changes=recorded(changes),
+            usage_limit=None,
+            usage_limit_resets_at=None,
         ),
     )
 

@@ -9,6 +9,7 @@ from software_factory.github.review_findings import FactCheck
 from software_factory.loop.contract import TargetFolder, make
 from software_factory.loop.messages import fact_checker_message
 from software_factory.roles.fact_checker import fact_checker
+from software_factory.roles.run import NewSession
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -47,8 +48,11 @@ async def run_fact_checker(
             fact_checker([n.finding_id for n in findings], issue_tool),
             turn_budget=review_context.turn_budgets.fact_checker,
         )
-        outcome = await review_context.runner.start(
-            definition, fact_checker_message(work, findings), path, user
+        session_id = review_context.job_list.start("fact_checker", path)
+        outcome = await review_context.runner.start_session(
+            definition,
+            fact_checker_message(work, findings),
+            NewSession(path, user, session_id),
         )
     return outcome.result
 
