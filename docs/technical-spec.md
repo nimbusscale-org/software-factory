@@ -11,6 +11,8 @@ in the how-to doc for that setting.
 - **Ablation run.** A skill run without the factory plugin.
 - **Core eval case.** An eval case the owner has chosen for the smallest kind of eval run (TR-48).
 - **Check copy.** The copy of the reviewed work that the fact checker works in.
+- **Copy.** The working copy, a review copy, a check copy, a validation copy, or the copy of a PR's
+  head branch that the planner or the plan reviewer works in.
 - **Doc standards.** The rules a project's docs are written and checked by.
 - **Eval.** A set of eval cases that check how an agent does a task, and the code that runs them.
 - **Eval case.** One task an eval gives an agent: the repo the agent works in, and the graders for
@@ -30,7 +32,8 @@ in the how-to doc for that setting.
 - **Role.** An agent that the workflow starts to do one task in a run, in the review command or in
   the plan command, or that an eval starts in a role run to do that task.
 - **Role run.** One time an eval has a role do an eval case's task.
-- **SFE.** The container a run, or a use of the review command or the plan command, happens in.
+- **SFE.** A container that a run, a resume of a run, or a use of the review command or the plan
+  command, happens in.
 - **Skill run.** One time an eval starts a Claude Code session on an eval case's prompt, in the
   eval case's repo.
 - **Validation copy.** The copy of the implementer's answered work that the fix validator works
@@ -93,13 +96,14 @@ the role has to follow.
 
 *Why:* the reason AD-8 gives for the roles holds for the agents they start.
 
-**AD-12.** Each run, and each use of the review command or the plan command, happens in its own
-SFE, which is thrown away when it ends.
+**AD-12.** Each run, each resume of a run, and each use of the review command or the plan command,
+happens in its own SFE, which is thrown away when it ends.
 
 *Why:* the factory in the SFE stays the same the whole time, so nothing in a project's repo can
 change how the factory works, even when the project is the factory's own repo. A project's setup
-can install whatever the project needs, and none of it outlives the SFE. The factory standards and
-the code that uses them also come in one version.
+can install whatever the project needs, and none of it outlives the SFE, apart from what it leaves
+in a run's copies, which a resume needs (TD-381-1). The factory standards and the code that uses
+them also come in one version.
 
 **AD-13.** A role's instructions come only from the factory, apart from Claude Code's own system
 prompt. A project's docs and files are content the role reads.
@@ -479,20 +483,22 @@ workflow gives it something to answer. This meets FR-9.
 *Why:* handling a finding needs the implementer's own reasons, such as why it made a choice the
 finding questions. Without them, a fix can undo a decision.
 
-**TD-410-1.** A role the workflow never resumes uses the 5-minute prompt cache, and a role it
-resumes uses the 1-hour prompt cache. Each role sets its cache life, so none takes Claude Code's
-default. This meets TR-410-1.
+**TD-410-1.** A role the workflow resumes in the SFE it started in uses the 1-hour prompt cache, and
+every other role uses the 5-minute prompt cache. Each role sets its cache life, so none takes Claude
+Code's default. This meets TR-410-1.
 
 *Why:* on a Claude subscription, Claude Code keeps a session's prompt cache for 1 hour unless told
 otherwise. Writing to the 1-hour cache costs twice the input price, and writing to the 5-minute
-cache costs 1.25 times. Reading from either costs the same. A role that's never resumed, such as a
-reviewer, which a run starts once (FR-458-1), makes its model calls seconds apart, so a 5-minute
-cache doesn't run out between them. In the runs measured on 2026-12-03, the 5-minute cache would
-have cut the reviewers' cost from $46 to $37, and it never ran out. The implementer is resumed
-after the reviewers work (TD-3), which can take longer than 5 minutes. When a cache runs out, the
-next call writes the session's whole context again. In the same runs, the implementer's 5-minute
-cache would have run out 10 times, and its cost would have gone up. A role that relied on the
-default would leave its cache life implied, so each role says which one it uses.
+cache costs 1.25 times. Reading from either costs the same. A role that's never resumed in the SFE
+it started in, such as a reviewer, which a run starts once (FR-458-1), makes its model calls seconds apart, so
+a 5-minute cache doesn't run out between them. In the runs measured on 2026-12-03, the 5-minute
+cache would have cut the reviewers' cost from $46 to $37, and it never ran out. The implementer is
+resumed after the reviewers work (TD-3), which can take longer than 5 minutes. When a cache runs
+out, the next call writes the session's whole context again. In the same runs, the implementer's
+5-minute cache would have run out 10 times, and its cost would have gone up. A role that relied on
+the default would leave its cache life implied, so each role says which one it uses. A run that
+stops on the usage limit or with its machine is resumed hours later, so a role resumed only then
+would pay twice as much to write the 1-hour cache, which would run out before the resume.
 
 **TD-443-1.** The comment check's calls use Sonnet. This meets FR-443-1 and FR-443-2.
 
@@ -535,6 +541,78 @@ so. This meets FR-15 and FR-34.
 
 *Why:* the doc standards put a change's history in its commit message, and only the implementer
 knows that history. A run that ends without a result has no message from the implementer to use.
+
+**TD-381-1.** Each run's copies are on the disk of the machine that hosts the run's SFE, in a folder
+next to the run's run folder, which the SFE mounts. This meets FR-381-2.
+
+*Why:* a machine that stops loses the SFE but keeps its disk, so the copies survive in step with the
+agents' transcripts, which the run folder keeps step by step (FR-40). Pushing the run branch after
+each commit wouldn't keep them in step. The workflow commits only when an agent hands back a result
+(TD-8), so a stop partway through an agent's work would leave its files behind its session.
+
+**TD-381-2.** Each of a run's copies has a path set by the run and by the job it's for, so a resumed
+run's copy for a job is at the same path as before. This meets FR-381-2.
+
+*Why:* Claude Code files an agent's session under the folder the agent ran in. At any other path it
+wouldn't find the session, and the agent couldn't be resumed.
+
+## T-SEC-15. Resuming a run
+
+**TD-381-3.** The workflow resumes each agent that a resumed run carries on from the agent's
+transcript in the run folder. This meets FR-381-2.
+
+*Why:* a new session would pay again to work out what the agent already knew, and could undo
+choices whose reasons it doesn't have (TD-3).
+
+**TD-381-4.** The workflow records in the run folder what each job of a run hands back, when the job
+finishes, and a resumed run reads it back from there. This meets FR-381-2.
+
+*Why:* what a job hands back is otherwise held only by the workflow's process, which is lost when
+the run stops. A resume would then have to run each finished job again, and pay for it twice.
+
+**TD-381-6.** A resumed run runs the workflow's code for the run again from its start, and each job
+whose record is in the run folder (TD-381-4) hands back what its record holds, in place of running
+again. This meets FR-381-2.
+
+*Why:* a new run and a resumed run then go through the same code. A resume needs no code of its own
+to find where the run stopped, and no tests of its own to keep that code right.
+
+**TR-381-4.** When the workflow first resumes an agent in a resumed run's SFE, the workflow shall
+tell the agent that its work stopped and goes on in a new SFE, where only its copy's files were
+kept.
+
+*Why:* an agent that thinks it's in the same SFE would count on things that are gone, such as a
+server it started or a file it left in `/tmp`. It would then spend turns working out why they're
+missing.
+
+**TR-381-5.** When the factory is asked to resume a run, and a copy that an agent the resume would
+carry on worked in isn't on the machine, the factory shall refuse the resume.
+
+*Why:* a resumed agent's session holds the changes it made to its copy's files. Without the copy,
+the agent would carry on from changes its files don't have.
+
+**TR-381-8.** When the workflow resumes, in a resumed run, a role whose shell isn't limited to set
+commands, the role's copy shall hold the environment the project setup builds.
+
+*Why:* such a role runs the project's code, such as its tests, and the code fails without its
+environment. The role would then spend turns chasing failures the work didn't cause. A resumed run's
+SFE is new, so the environment built before the stop is gone.
+
+**TR-381-7.** Where a run's admission phase ended before the run was resumed, when the project setup
+fails in the run's working copy in the resumed run, the workflow shall end the run.
+
+**TR-381-6.** When a run starts, the factory shall record in its run folder the ID of the image its
+SFE is made from.
+
+*Why:* a resume needs the exact image the run started with (FR-381-8). A tag such as `latest` moves
+to each new image, so a resume that went by the tag could get newer factory code.
+
+**TD-381-5.** A resumed run's SFE is made from the image whose ID the run's run folder records. This
+meets FR-381-8.
+
+*Why:* building the image again from the run's commit could give a different image, since the build
+installs the newest Debian packages of the day, such as git and gh. The image is usually still on
+the machine, since a run is resumed only on the machine it ran on (FR-381-1).
 
 ## T-SEC-5. GitHub and the PR
 
