@@ -152,6 +152,11 @@ refused the run.
 
 *Why:* whoever started the run can then fix every reason, and start the run again once.
 
+**FR-514-1.** When the factory refuses a run, the factory shall make no change on GitHub.
+
+*Why:* the issue stays where the owner put it, with no comment, so whoever started the run can fix
+the reasons and start the run again.
+
 ## F-SEC-3. How a run goes
 
 **FR-2.** When the implementation phase starts, the implementer shall do the work the issue asks

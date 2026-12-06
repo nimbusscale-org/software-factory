@@ -114,18 +114,22 @@ class FakeGitHub:
     broken: set[str] = field(default_factory=set)
     # The name of each operation asked for, in order.
     operations: list[str] = field(default_factory=list)
+    # The name of each operation asked for that is a mutation, in order.
+    mutations: list[str] = field(default_factory=list)
     # The names of the repo's labels.
     labels: list[str] = field(default_factory=lambda: list(factory_config().labels))
 
     async def __call__(
         self, query: str, variables: Mapping[str, JsonValue]
     ) -> JsonValue:
-        match = re.search(r"\b(?:query|mutation)\s+(\w+)", query)
+        match = re.search(r"\b(query|mutation)\s+(\w+)", query)
         if match is None:
             message = f"A request with no operation name: {query}"
             raise BadRequestError(message)
-        operation = match.group(1)
+        kind, operation = match.groups()
         self.operations.append(operation)
+        if kind == "mutation":
+            self.mutations.append(operation)
         if operation in self.broken:
             return {"data": {"unexpected": True}}
         handlers: dict[str, Handler] = {
