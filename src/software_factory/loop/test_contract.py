@@ -88,6 +88,21 @@ def test_missing_spec_and_failing_setup_each_give_a_reason(
     assert "`make setup` failed in the working copy" in reason
 
 
+def test_project_with_no_docs_folder_gets_no_doc_check_reason(
+    remote: Path, author: Path, tmp_path: Path
+) -> None:
+    run_git("rm", "--quiet", "-r", "docs", cwd=author)
+    run_git("commit", "--quiet", "--message", "Remove the docs", cwd=author)
+    run_git("push", "--quiet", "origin", "main", cwd=author)
+
+    reason = refused_reason(remote, tmp_path)
+
+    # Bug: a project with no docs folder was also refused for the doc check script,
+    # which can't run without the folder.
+    assert "no functional spec at `docs/functional-spec.md`" in reason
+    assert "doc check script failed" not in reason
+
+
 def test_project_whose_checks_fail_refuses_the_run(
     remote: Path, author: Path, tmp_path: Path
 ) -> None:

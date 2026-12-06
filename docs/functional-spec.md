@@ -43,6 +43,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Init script.** The factory's script that sets up a project's repo for the factory.
 - **Issue.** A GitHub issue in a project's repo.
 - **Issue label.** A GitHub label on an issue or PR.
+- **Issue type.** The GitHub issue type an issue has, such as Task or Bug.
 - **Job.** One piece of the factory's work, with a set input and output, done by an agent or by
   code, such as the implementer's work on the issue, a reviewer's review or the project setup.
 - **Nit.** A finding marked as a nit (FR-82, FR-406-30).
@@ -84,13 +85,14 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 **FR-1.** When the owner gives the factory a project's repo and an issue number, the factory shall
 start a run on that issue.
 
-**FR-428-2.** When a run's issue has an issue type other than Task or Bug, the factory shall refuse
-the run.
+**FR-428-2.** When a run's issue has no issue type, or an issue type other than Task or Bug, the
+factory shall refuse the run.
 
 **FR-428-3.** When a run's issue has a sub-issue, the factory shall refuse the run.
 
-**FR-428-4.** When a run's issue's body lacks a section that its issue type's body has, the factory
-shall refuse the run, naming each section it lacks.
+**FR-428-4.** When none of the lines of a run's issue's body is the `##` heading of a section that
+the factory standards give the body of an issue of its issue type, the factory shall refuse the
+run, naming each such section.
 
 **FR-26.** When a setting the project sets isn't valid, the factory shall refuse the run.
 
@@ -145,8 +147,8 @@ default branch, the factory shall refuse the run.
 reason, naming the files the reason is about up to a set number, with how many more there are.
 
 **FR-428-1.** When the factory refuses a run, the factory shall give, in the reason FR-122 calls
-for, the reason from each check of the admission phase that doesn't depend on a check that refused
-the run.
+for, the reason from each check of the admission phase that can run without each check that
+refused the run.
 
 *Why:* whoever started the run can then fix every reason, and start the run again once.
 

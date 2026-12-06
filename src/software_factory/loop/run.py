@@ -294,9 +294,10 @@ async def admission(
     checks = AdmissionChecks(list(checked_issue.reasons))
     settings = await checks.check(read_settings(copy))
     acceptance = await checks.check(acceptance_tests(copy, request.issue_number))
-    await checks.check(check_specs(copy))
+    specs = await checks.check(check_specs(copy))
     # Before the project's targets, which can change the working copy.
-    await checks.check(check_default_branch_docs(copy, services.factory_plugin))
+    if specs is not Refused.REFUSED:
+        await checks.check(check_default_branch_docs(copy, services.factory_plugin))
     targets = await checks.check(check_targets(copy))
     if isinstance(acceptance, AcceptanceTests) and targets is not Refused.REFUSED:
         await checks.check(check_failing_before_work(copy, acceptance))
