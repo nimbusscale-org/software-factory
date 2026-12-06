@@ -8,8 +8,9 @@ description: See a list of GitHub issues through the factory to merge, starting 
 The issue orchestrator is a session the owner starts and gives a list of issues: one issue,
 several issues, or a parent issue's sub-issues. It sees each one through the factory to merge. It
 doesn't do an issue's work itself. For each issue, it starts a run supervisor, an agent that does
-everything one issue's run needs: it writes the issue's acceptance tests, starts the run, settles
-the run's PR and merges it, and hands back a short summary.
+everything one issue's run needs: it has the acceptance test writer, an agent of its own, write the
+issue's acceptance tests, starts the run, settles the run's PR and merges it, and hands back a short
+summary.
 
 *Why:* an issue's work, such as its tests, its run and its PR, fills a context fast. A session that
 did every issue's work itself would re-read all of it on each model call. A run supervisor's
