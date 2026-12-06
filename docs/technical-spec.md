@@ -92,6 +92,10 @@ the role has to follow.
 
 *Why:* Opus gives the best results, and the factory puts results ahead of cost.
 
+**AD-164-1.** Every role runs at high effort.
+
+*Why:* high has been good enough for every role, and nothing has shown a need to go higher.
+
 **AD-19.** Every agent a role starts uses Opus.
 
 *Why:* the reason AD-8 gives for the roles holds for the agents they start.
@@ -183,6 +187,8 @@ which ones apply. A `null` is still an answer, such as having no reason to sugge
 - A tool that would need an optional field becomes a tool for each action.
 - A result that holds more than one kind of thing gets a list for each kind, which can be empty,
   such as the doc reviewer's findings and its findings to check.
+- A list never holds two shapes of item, such as an `anyOf` picked by a label field. Each shape
+  gets its own list, as in the example above.
 
 **CS-10.** The code passes a strict type check.
 
@@ -210,6 +216,13 @@ would fail for the whole run, if a marker left them out by default.
 **CS-13.** The factory's own `[check_tests] ignore` setting matches only the eval cases' files.
 
 *Why:* otherwise someone could set the list to skip the factory's own tests.
+
+**CS-164-1.** When the workflow's code can tell which case a role's task is in, such as whether the
+run's issue has a parent, it builds the role's prompt with only that case's instructions. A prompt
+never lists the cases and leaves the role to work out which one applies.
+
+*Why:* a role's judgment is used only where it's needed. A role told only what to do in its case
+can't pick the wrong case.
 
 ## T-SEC-4. A run's rounds and roles
 
