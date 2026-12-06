@@ -21,7 +21,6 @@ from software_factory.loop.conftest import (
     thinks_wrong,
 )
 from software_factory.loop.run import RunEndedError, RunRefusedError
-from software_factory.loop.test_run_refused import assert_refused_on_github
 from software_factory.roles.fake_agent_sdk import (
     ScriptedQuery,
 )
@@ -278,7 +277,6 @@ def test_acceptance_branch_that_changes_a_file_on_the_default_branch_refuses_the
         " `README.md`, `docs/technical-spec.md`."
     ) in str(refused.value)
     assert "tests/tiles.sh" not in str(refused.value)
-    assert_refused_on_github(github, str(refused.value))
 
 
 @pytest.mark.parametrize(
@@ -301,7 +299,6 @@ def test_acceptance_branch_that_adds_a_file_the_default_branch_has_refuses_the_r
 
     # FR-66.
     assert "on the default branch: `tests/tiles.sh`." in str(refused.value)
-    assert_refused_on_github(github, str(refused.value))
 
 
 def test_acceptance_test_that_leaves_a_file_refuses_the_run(
@@ -319,5 +316,4 @@ def test_acceptance_test_that_leaves_a_file_refuses_the_run(
         "`make test FILE=tests/tiles.sh` added or changed files that git doesn't"
         " ignore: `left.txt`."
     ) in str(refused.value)
-    assert_refused_on_github(github, str(refused.value))
     assert run_git("branch", "--list", RUN_BRANCH, cwd=remote) == ""

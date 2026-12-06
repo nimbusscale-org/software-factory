@@ -1,6 +1,6 @@
 <!-- Restates FR-6, FR-48, FR-49, FR-80, FR-81, FR-117, FR-406-1, FR-406-2, FR-406-5, FR-406-6,
-FR-406-15, FR-406-18, FR-406-19, FR-406-22, FR-406-25, FR-406-32, FR-406-33, FR-406-34, TD-406-5 and
-TR-21 for projects, which can't read the factory's specs. -->
+FR-406-15, FR-406-18, FR-406-19, FR-406-22, FR-406-25, FR-406-32, FR-406-33, FR-406-34, FR-429-1,
+TD-406-5 and TR-21 for projects, which can't read the factory's specs. -->
 
 # GitHub work
 
@@ -238,19 +238,12 @@ seen again from another kind of item.
 
 *Why:* the label says where the bug came from, which the owner uses to tune the factory's roles.
 
-The `factory` label says the factory may take the issue. Only a Task or a Bug can have it, and a
-new issue doesn't get it. The owner adds it.
+The factory adds the `factory` label to an issue when a run on the issue gets past its start
+checks. The label marks the issues that have gone through the factory. No agent or person adds it
+or removes it.
 
-*Why:* once the factory starts runs on its own, an issue in Ready with the `factory` label starts a
-run without anyone asking. So the label goes on only when the owner chooses to hand the issue over.
-
-When the owner takes an issue that has the `factory` label back to work on it, such as after a run
-stops in Needs attention, the label comes off. In a person's session, the agent removes it when it
-starts work on the issue.
-
-*Why:* the board has one status, In development, for an issue someone is working on. The label is
-what says the factory is working on it. A labeled issue the owner is working on would look like a
-run is going.
+*Why:* the owner sees at a glance which issues have gone through the factory and which haven't. A
+label an agent or a person added or removed would no longer show that.
 
 ## The board's statuses
 

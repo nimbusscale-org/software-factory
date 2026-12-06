@@ -1,8 +1,10 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from software_factory.config import factory_config
 from software_factory.github.api import GitHubError, GraphQL, Reply, Repo, ask
-from software_factory.github.board import Moment, move_issue
+from software_factory.github.board import STATUS_AT, Moment, move_issue
+from software_factory.github.changes import GitHubChange, make_change
 from software_factory.github.finding_lists import (
     NONE,
     findings_comment,
@@ -93,19 +95,33 @@ class CreatePullRequestReply(Reply):
 class OpenedPullRequestError(GitHubError):
     """The run's PR is open, and a request to GitHub after it failed.
 
-    So the run still ends, but it isn't a run that ended without a PR.
+    `changes` holds each change made on GitHub after the PR opened, the failed ones
+    included.
     """
 
-    def __init__(self, pull_request: PullRequest, error: GitHubError) -> None:
+    def __init__(
+        self,
+        pull_request: PullRequest,
+        error: GitHubError,
+        changes: Sequence[GitHubChange],
+    ) -> None:
         super().__init__(
             f"The run opened its PR, {pull_request.url}, and then: {error}"
         )
         self.pull_request = pull_request
+        self.changes = changes
+
+
+@dataclass(frozen=True)
+class OpenedPullRequest:
+    pull_request: PullRequest
+    # Each change made on GitHub after the PR opened, each of which got through.
+    changes: Sequence[GitHubChange]
 
 
 async def open_pull_request(
     graphql: GraphQL, repo: Repo, record: RunRecord, factory_version: str
-) -> PullRequest:
+) -> OpenedPullRequest:
     """Opens the run's PR, posts its comment on the PR, and moves the issue on the
     board. When the run has a finding to check, it also posts a comment on the issue.
 
@@ -123,30 +139,36 @@ async def open_pull_request(
     reply = await ask(graphql, CREATE_PULL_REQUEST, variables, CreatePullRequestReply)
     pull_request = reply.create_pull_request.pull_request
     moment = board_moment(record)
-    steps: list[Callable[[], Awaitable[None]]] = [
-        lambda: post_comment(graphql, pull_request.id, review_comment(record)),
-        lambda: move_issue(graphql, record.issue, moment),
+    status = factory_config().statuses[STATUS_AT[moment]]
+    steps: list[tuple[str, Callable[[], Awaitable[None]]]] = [
+        (
+            "Post the comment on the PR",
+            lambda: post_comment(graphql, pull_request.id, review_comment(record)),
+        ),
+        (
+            f"Move the issue to {status.name} on the board",
+            lambda: move_issue(graphql, record.issue, moment),
+        ),
     ]
     if record.to_check():
         # Meets FR-76.
         steps.append(
-            lambda: post_comment(
-                graphql, record.issue.id, waits_on_owner(record, pull_request)
+            (
+                "Post the comment on the issue that says the PR waits on the owner",
+                lambda: post_comment(
+                    graphql, record.issue.id, waits_on_owner(record, pull_request)
+                ),
             )
         )
     # Each step runs even when another one fails, so one failed request doesn't lose
     # the others. Otherwise the board could show the issue as being worked on after
     # the run has ended.
-    errors: list[GitHubError] = []
-    for step in steps:
-        try:
-            await step()
-        except GitHubError as error:
-            errors.append(error)
+    changes = [await make_change(change, step()) for change, step in steps]
+    errors = [change.error for change in changes if change.error is not None]
     if errors:
         failed = GitHubError("\n\n".join(str(error) for error in errors))
-        raise OpenedPullRequestError(pull_request, failed) from errors[0]
-    return pull_request
+        raise OpenedPullRequestError(pull_request, failed, changes) from errors[0]
+    return OpenedPullRequest(pull_request, changes)
 
 
 def board_moment(record: RunRecord) -> Moment:

@@ -3,9 +3,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from software_factory.loop.conftest import (
-    board_status,
     fake_github,
-    issue_comments,
     push_files,
     services,
     start_run,
@@ -42,7 +40,3 @@ def test_default_branch_that_breaks_a_doc_check_rule_refuses_the_run(
     # FR-360-1: refused before any work.
     assert not roles.prompts_of(IMPLEMENTER.name)
     assert github.pull_requests == []
-    # FR-123, FR-124.
-    assert board_status(github) == "Needs attention"
-    [comment] = issue_comments(github)
-    assert BROKEN_RULE in comment

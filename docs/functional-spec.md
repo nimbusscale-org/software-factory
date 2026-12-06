@@ -43,6 +43,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Init script.** The factory's script that sets up a project's repo for the factory.
 - **Issue.** A GitHub issue in a project's repo.
 - **Issue label.** A GitHub label on an issue or PR.
+- **Issue type.** The GitHub issue type an issue has, such as Task or Bug.
 - **Job.** One piece of the factory's work, with a set input and output, done by an agent or by
   code, such as the implementer's work on the issue, a reviewer's review or the project setup.
 - **Nit.** A finding marked as a nit (FR-82, FR-406-30).
@@ -83,6 +84,15 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 
 **FR-1.** When the owner gives the factory a project's repo and an issue number, the factory shall
 start a run on that issue.
+
+**FR-428-2.** When a run's issue has no issue type, or an issue type other than Task or Bug, the
+factory shall refuse the run.
+
+**FR-428-3.** When a run's issue has a sub-issue, the factory shall refuse the run.
+
+**FR-428-4.** When none of the lines of a run's issue's body is the `##` heading of a section that
+the factory standards give the body of an issue of its issue type, the factory shall refuse the
+run, naming each such section.
 
 **FR-26.** When a setting the project sets isn't valid, the factory shall refuse the run.
 
@@ -136,19 +146,16 @@ default branch, the factory shall refuse the run.
 **FR-122.** When the factory refuses a run, the factory shall give whoever started the run the
 reason, naming the files the reason is about up to a set number, with how many more there are.
 
-**FR-123.** When the factory refuses a run, the factory shall show on the board that the issue
-needs the owner before work on it can go on.
+**FR-428-1.** When the factory refuses a run, the factory shall give, in the reason FR-122 calls
+for, the reason from each check of the admission phase that can run without each check that
+refused the run.
 
-*Why:* the owner doesn't watch every run start, such as runs a session starts while the owner is
-away, so a reason given only to whoever started the run is easy to miss.
+*Why:* whoever started the run can then fix every reason, and start the run again once.
 
-**FR-124.** When the factory refuses a run, the factory shall post a comment on the issue that
-gives the reason FR-122 calls for.
+**FR-514-1.** When the factory refuses a run, the factory shall make no change on GitHub.
 
-**FR-125.** When the factory can't post the comment that FR-124 calls for, or can't show on the
-board what FR-123 calls for, the reason that FR-122 calls for shall say so, and why.
-
-*Why:* whoever started the run would otherwise look for a comment or a status that isn't there.
+*Why:* the issue stays where the owner put it, with no comment, so whoever started the run can fix
+the reasons and start the run again.
 
 ## F-SEC-3. How a run goes
 
@@ -393,6 +400,12 @@ development.
 *Why:* working on a child is working on its parent, so the parent is in development while any child
 is. It moves only from Backlog or Ready, since a later status, such as Done, is the owner's to set.
 
+**FR-429-1.** When a run's admission phase ends without refusing the run, the factory shall add the
+`factory` issue label to the run's issue.
+
+*Why:* the label marks the issues that have gone through the factory, so the owner sees at a glance
+which have and which haven't.
+
 **FR-87.** When the implementation phase starts, the factory shall put the run's work on a new run
 branch, not on one an earlier run made.
 
@@ -580,6 +593,13 @@ factory version, what it was started with, and when it started.
 
 *Why:* comparing two runs' transcripts needs the factory version each one ran, even for a run that
 ends early.
+
+**FR-429-2.** When a run ends, the factory shall record in its run folder how it ended: refused,
+ended without a PR, or opened its PR, with the reason if it was refused or ended without a PR, and
+whether each change the run's end made on GitHub, such as a comment or a status, got through.
+
+*Why:* whoever started the run, such as an agent that sees the run through to merge, then learns
+from one place what happened to it.
 
 **FR-45.** Where a run or the review command uses a checkout of the factory's repo with changes not
 committed, the factory shall keep those changes in its run folder.

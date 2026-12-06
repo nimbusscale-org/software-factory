@@ -30,3 +30,9 @@ loan 7 or more days past its due date, with every such loan in the one email.
 
 **FR-6.** The app shall refuse a borrow by a member who has a loan 7 or more days past its due
 date.
+
+**FR-7.** When the reminder command can't connect to the club's mail account or log in to it, the
+app shall send no email, say what failed, and exit with 1.
+
+**FR-8.** When the reminder command can't email a member, the app shall go on with the next member,
+then name each member it couldn't email, and exit with 1.
