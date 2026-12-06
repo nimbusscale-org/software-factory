@@ -395,6 +395,12 @@ development.
 *Why:* working on a child is working on its parent, so the parent is in development while any child
 is. It moves only from Backlog or Ready, since a later status, such as Done, is the owner's to set.
 
+**FR-429-1.** When a run's admission phase ends without refusing the run, the factory shall add the
+`factory` issue label to the run's issue.
+
+*Why:* the label marks the issues that have gone through the factory, so the owner sees at a glance
+which have and which haven't.
+
 **FR-87.** When the implementation phase starts, the factory shall put the run's work on a new run
 branch, not on one an earlier run made.
 
@@ -582,6 +588,13 @@ factory version, what it was started with, and when it started.
 
 *Why:* comparing two runs' transcripts needs the factory version each one ran, even for a run that
 ends early.
+
+**FR-429-2.** When a run ends, the factory shall record in its run folder how it ended: refused,
+ended without a PR, or opened its PR, with the reason if it was refused or ended without a PR, and
+whether each change the run's end made on GitHub, such as a comment or a status, got through.
+
+*Why:* whoever started the run, such as an agent that sees the run through to merge, then learns
+from one place what happened to it.
 
 **FR-45.** Where a run or the review command uses a checkout of the factory's repo with changes not
 committed, the factory shall keep those changes in its run folder.

@@ -17,7 +17,8 @@ from software_factory.github.board import (
     move_issue,
     move_parent_issue,
 )
-from software_factory.github.issue import Issue, read_issue
+from software_factory.github.changes import GitHubChangesError
+from software_factory.github.issue import Issue, add_label
 from software_factory.github.pull_request import (
     OpenedPullRequestError,
     PullRequest,
@@ -34,9 +35,14 @@ from software_factory.loop.acceptance import (
 from software_factory.loop.check_step import CheckStepError, check_default_branch_docs
 from software_factory.loop.comment_check import CommentCheckError
 from software_factory.loop.contract import ContractError, check_specs, check_targets
-from software_factory.loop.issue_rules import issue_rule_reasons
+from software_factory.loop.issue_rules import CheckedIssue, check_issue
 from software_factory.loop.rounds import NothingToReviewError, work_and_rounds
 from software_factory.loop.run_context import RunContext
+from software_factory.loop.run_end import (
+    record_ended_without_pr,
+    record_opened_pr,
+    record_refused,
+)
 from software_factory.loop.settings import (
     SettingsError,
     project_settings,
@@ -71,6 +77,8 @@ RUN_ENDING_ERRORS = (
     RoleCommandError,
     TranscriptError,
 )
+
+FACTORY_LABEL = "factory"
 
 
 class RunRefusedError(Exception):
@@ -123,6 +131,9 @@ class Services:
     # The run folder's list of the comments the comment check flagged (FR-444-7), or
     # None to keep no list.
     flagged_comments: Path | None = None
+    # The file in the run folder that records how the run ended (FR-429-2), or None to
+    # keep no record.
+    run_end: Path | None = None
     # The users the roles run as (TD-32).
     role_users: RoleUsers = SFE_ROLE_USERS
     # The folder of the factory plugin, which holds the doc check script.
@@ -140,7 +151,34 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
     without a PR, OpenedPullRequestError when it ends after opening one, and
     WorkingCopyLeftError when its working copy isn't removed after any of these.
     """
-    checked_issue = await check_issue(request, services)
+    progress = RunProgress()
+    try:
+        return await run_from_start(request, services, progress)
+    except Exception as error:
+        outcome = error.outcome if isinstance(error, WorkingCopyLeftError) else error
+        if (
+            not progress.admitted
+            and isinstance(outcome, Exception)
+            and not isinstance(outcome, RunRefusedError)
+        ):
+            # An error the workflow doesn't handle kept the run from starting, so the
+            # record counts the run as refused.
+            record_refused(services.run_end, unhandled_reason(outcome))
+        raise
+
+
+@dataclass
+class RunProgress:
+    # True once the admission phase has ended without refusing the run.
+    admitted: bool = False
+
+
+async def run_from_start(
+    request: RunRequest, services: Services, progress: RunProgress
+) -> PullRequest:
+    checked_issue = await check_issue(
+        services.graphql, request.repo, request.issue_number
+    )
     repo = request.repo
     branch = run_branch_name(request.issue_number, request.started_at)
     path = (services.home / "working-copies" / repo.owner / repo.name) / branch.replace(
@@ -154,13 +192,14 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
         async with working_copy(remote, branch, path, implementer) as copy:
             made = True
             admitted = await admission(request, services, checked_issue, copy)
+            progress.admitted = True
             pull_request = await run_in(request, services, admitted, copy)
     except (GitError, RoleCommandError) as error:
         if not made:
             # Meets FR-78 for the clone, and FR-428-1 for the checks of the issue,
             # which ran before it.
             reasons = [*checked_issue.reasons, str(error)]
-            raise refused(reasons) from error
+            raise refused(services, reasons) from error
         # Only the removal of the working copy raises them here, once the run has its
         # outcome. So the outcome stands, and the issue stays as it is.
         raise WorkingCopyLeftError(pull_request or error.__context__, error) from error
@@ -182,6 +221,8 @@ async def run_in(
     issue, settings = admitted.issue, admitted.settings
     acceptance = admitted.acceptance
     try:
+        # Meets FR-429-1.
+        await add_label(services.graphql, request.repo, issue, FACTORY_LABEL)
         # Meets FR-157.
         await move_parent_issue(services.graphql, request.repo, issue)
     # The run branch holds no work before the implementation phase, so a run that ends
@@ -214,10 +255,11 @@ async def run_in(
         )
         await push(copy)
         # Meets FR-15.
-        return await open_pull_request(
+        opened = await open_pull_request(
             services.graphql, request.repo, record, services.factory_version
         )
-    except OpenedPullRequestError:
+    except OpenedPullRequestError as error:
+        record_opened_pr(services.run_end, error.pull_request.url, error.changes)
         raise
     except RUN_ENDING_ERRORS as error:
         reason = await with_work_on_github(copy, str(error), taken)
@@ -226,26 +268,8 @@ async def run_in(
         reason = unhandled_reason(error)
         await end_run(services, issue, await with_work_on_github(copy, reason, taken))
         raise
-
-
-@dataclass(frozen=True)
-class CheckedIssue:
-    """The run's issue, and the reason from each check of it that refuses the run."""
-
-    # None when the issue couldn't be read.
-    issue: Issue | None
-    reasons: list[str]
-
-
-async def check_issue(request: RunRequest, services: Services) -> CheckedIssue:
-    try:
-        issue = await read_issue(services.graphql, request.repo, request.issue_number)
-    except GitHubError as error:
-        reason = (
-            f"The issue couldn't be read, so the factory couldn't check it. {error}"
-        )
-        return CheckedIssue(None, [reason])
-    return CheckedIssue(issue, issue_rule_reasons(issue))
+    record_opened_pr(services.run_end, opened.pull_request.url, opened.changes)
+    return opened.pull_request
 
 
 class Refused(Enum):
@@ -307,7 +331,7 @@ async def admission(
         or settings is Refused.REFUSED
         or acceptance is Refused.REFUSED
     ):
-        raise refused(checks.reasons)
+        raise refused(services, checks.reasons)
     return AdmittedRun(issue, settings, acceptance)
 
 
@@ -328,18 +352,28 @@ async def read_settings_file(copy: WorkingCopy) -> str | None:
     return await settings_file_at(copy.path, copy.start, copy.user)
 
 
-def refused(reasons: Sequence[str]) -> RunRefusedError:
-    """The error that refuses the run, which gives each of `reasons` (FR-428-1)."""
-    return RunRefusedError("\n\n".join(reasons))
+def refused(services: Services, reasons: Sequence[str]) -> RunRefusedError:
+    """The error that refuses the run, which gives each of `reasons` (FR-428-1).
+
+    Records the refusal in the run folder.
+    """
+    error = RunRefusedError("\n\n".join(reasons))
+    record_refused(services.run_end, str(error))
+    return error
 
 
 async def end_run(services: Services, issue: Issue, reason: str) -> RunEndedError:
-    """Moves the issue to Needs attention and posts why, and hands back the error."""
+    """Moves the issue to Needs attention and posts why, records how the run ended in
+    the run folder, and hands back the error."""
     # Meets FR-43.
     reason = f"{reason}\n\n{transcripts_line(services.run_folder_name)}"
     try:
-        await end_without_pr(services.graphql, issue, reason)
-    except GitHubError as error:
+        changes = await end_without_pr(services.graphql, issue, reason)
+    except GitHubChangesError as error:
         # Meets FR-161.
-        return RunEndedError(f"{reason}\n\n{error}")
-    return RunEndedError(reason)
+        ended = RunEndedError(f"{reason}\n\n{error}")
+        changes = error.changes
+    else:
+        ended = RunEndedError(reason)
+    record_ended_without_pr(services.run_end, str(ended), changes)
+    return ended
