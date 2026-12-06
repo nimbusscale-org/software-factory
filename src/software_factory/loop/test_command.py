@@ -70,7 +70,7 @@ def fake_run(
         (RunRefusedError("No issue."), "The run didn't start. No issue."),
         (RunEndedError("No result."), "The run ended without a PR. No result."),
         (
-            OpenedPullRequestError(pull_request(), GitHubError("No comment.")),
+            OpenedPullRequestError(pull_request(), GitHubError("No comment."), []),
             (
                 "The run opened its PR, https://github.com/example-org/example-repo/pull/100,"
                 " and then: No comment."

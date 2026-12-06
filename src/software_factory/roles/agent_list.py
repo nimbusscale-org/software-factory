@@ -88,3 +88,19 @@ def add_entry(agent_list: Path, entry: AgentListEntry) -> None:
     """
     with agent_list.open("a", encoding="utf-8") as file:
         file.write(entry.model_dump_json() + "\n")
+
+
+def stopped_entry(agent: str, *, resumed: bool, replies: int) -> AgentListEntry:
+    return AgentListEntry(
+        agent=agent,
+        resumed=resumed,
+        session_id=None,
+        ended="stopped_by_workflow",
+        error=None,
+        turns=None,
+        replies=replies,
+        cost_usd=None,
+        models=None,
+        duration_ms=None,
+        result=None,
+    )

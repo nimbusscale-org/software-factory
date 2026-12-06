@@ -1,5 +1,6 @@
-<!-- Restates FR-6, FR-48, FR-49, FR-80, FR-81, FR-117 and TR-21 for projects, which can't read
-the factory's specs. -->
+<!-- Restates FR-6, FR-48, FR-49, FR-80, FR-81, FR-117, FR-406-1, FR-406-2, FR-406-5, FR-406-6,
+FR-406-15, FR-406-18, FR-406-19, FR-406-22, FR-406-25, FR-406-32, FR-406-33, FR-406-34, FR-429-1,
+TD-406-5 and TR-21 for projects, which can't read the factory's specs. -->
 
 # GitHub work
 
@@ -8,8 +9,8 @@ issue holds, where an issue holds the owner's decisions, how an issue that follo
 recorded, what a parent issue is, how big an issue can be and how to split one, how an issue's
 title is written, how issues are linked, which issue type and labels an issue has, what the
 board's statuses mean, who moves an issue's status, how an issue is updated and closed, how a branch
-is named and that no agent deletes one on GitHub, how an issue's acceptance tests are pushed, and
-how a PR's title and description are written.
+is named and that no agent deletes one on GitHub, how an issue's acceptance tests are pushed, how a
+PR's title and description are written, and how a PR gets the factory's review or plan.
 
 ## A task issue
 
@@ -44,6 +45,15 @@ List each item on its own, not a whole section by its section ID, so each one ca
 *Why:* the owner reads issues on GitHub, often on a phone, where an ID alone doesn't say what the
 item is. The text also shows what the item said when the issue was written. If the spec changed
 before the work starts, the two differ, and the spec wins.
+
+Before you write Do, sort each behavior the work adds or changes with the questions in "Which doc
+a fact goes in" in `project-docs.md`, including what an agent that's part of the app does, as
+question 2 there says. Each one whose home is a spec gets an item in the issue: the item already
+in the spec, or a new one that the work writes into the spec.
+
+*Why:* a run builds what its issue says, and its reviewers check the change against the specs.
+When the issue carries no item for a new behavior, the run writes none, and the review has nothing
+to check the behavior against. The code then does things no spec says.
 
 A spec item the issue adds gets an ID made from the issue's number, such as `FR-346-1`, as "The
 fact is written down once" in `changing-items.md` says. The number is known only once the issue
@@ -215,19 +225,25 @@ Every issue has exactly one issue type: Task, Bug, Question or Interactive. An a
 it opens the issue, such as with `gh issue create --type Task`. An issue an agent opens on its own
 judgment also has the `agent-created` label.
 
-The `factory` label says the factory may take the issue. Only a Task or a Bug can have it, and a
-new issue doesn't get it. The owner adds it.
+A bug issue an agent opens from an item a run left on its PR also has one label that says which
+kind of item the bug came from:
 
-*Why:* once the factory starts runs on its own, an issue in Ready with the `factory` label starts a
-run without anyone asking. So the label goes on only when the owner chooses to hand the issue over.
+- `from-nit`: a finding marked a nit.
+- `from-pre-existing`: a pre-existing finding, on a problem that was there before the run's work.
+- `from-open-point`: a call the run made on a point its issue left open.
+- `from-finding-to-check`: a finding to check.
 
-When the owner takes an issue that has the `factory` label back to work on it, such as after a run
-stops in Needs attention, the label comes off. In a person's session, the agent removes it when it
-starts work on the issue.
+A bug keeps the first of these labels it gets. No agent changes it, such as when the same bug is
+seen again from another kind of item.
 
-*Why:* the board has one status, In development, for an issue someone is working on. The label is
-what says the factory is working on it. A labeled issue the owner is working on would look like a
-run is going.
+*Why:* the label says where the bug came from, which the owner uses to tune the factory's roles.
+
+The factory adds the `factory` label to an issue when a run on the issue gets past its start
+checks. The label marks the issues that have gone through the factory. No agent or person adds it
+or removes it.
+
+*Why:* the owner sees at a glance which issues have gone through the factory and which haven't. A
+label an agent or a person added or removed would no longer show that.
 
 ## The board's statuses
 
@@ -276,11 +292,14 @@ pick the close reason that fits, and post one comment that says why:
 - **Not planned:** the issue won't be done as written. It was replaced, folded into another issue
   or dropped, or it repeats another issue. The comment says why in one sentence, and links the
   issue that holds the work now, if there is one, such as "Replaced by #123, which checks the
-  prompt against real bugs instead."
+  prompt against real bugs instead." When a bug issue is closed as not planned because the bug
+  won't be fixed, the comment says why the bug's impact is acceptable.
 
 Don't use GitHub's "duplicate" reason, since `gh issue close` can't set it.
 
-*Why:* without the comment, nothing says where the work went.
+*Why:* without the comment, nothing says where the work went. When an agent sees a bug again that
+was closed as not planned, it reads the comment to tell whether the bug now matters in a way the
+comment doesn't cover.
 
 ## A branch's name
 
@@ -388,3 +407,31 @@ read, and what that showed. When you can't settle one, leave it for the owner, a
 same comment, by its ID, with what you tried.
 
 *Why:* the owner can make or approve what the fact checker can't, such as a call to Claude.
+
+## The factory's plan of a draft blueprint's PR
+
+A PR that changes one draft blueprint, and no other blueprint, can have the factory's planner
+finish the blueprint, with the plan command. The PR's description names its issue on its first
+line, as "A PR's title and description" says, since that's the issue whose body the planner gets.
+The agent that made the PR starts the plan command from a checkout of the factory's repo:
+
+```bash
+bash tools/run-sfe.sh --plan <owner/name> <PR number>
+```
+
+It takes several minutes, so run it in the background. When it ends, it prints whether the
+blueprint is ready, and why not when it isn't. Once the planner has handed back a result, the
+command pushes the planner's changes to the PR's branch, so pull them before you change the PR
+again. It also posts a comment on the PR that says whether the blueprint is ready, and lists the
+planner's decisions on the blueprint's open points, and the findings the planner declined or
+didn't get.
+
+When the blueprint isn't ready because the planner has questions for the owner, or the plan
+reviewer didn't pass the PR's changes, take each question or reason to the owner. Add each answer
+to the body of the PR's issue, as "The owner's decisions" says. Then run the plan command again.
+When it aborted, or ended without planning, take its reason to the owner, and run it again once
+the cause is fixed.
+
+*Why:* the planner counts a choice as settled only where the docs, the factory's standards or the
+owner's decisions in an issue settle it. An answer in a comment on the PR, or only in the session,
+isn't one of them, so the next plan would ask again.

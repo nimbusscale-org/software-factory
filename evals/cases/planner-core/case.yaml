@@ -1,0 +1,68 @@
+name: planner-core
+description: |
+  The planner finishes a draft blueprint in a PR on trips, a small command-line tool. The draft
+  adds the weather forecast to what `show` prints, and leaves three points open. How the high and
+  low are shown is settled by FR-6, which shows every temperature in whole degrees Celsius, so the
+  planner settles it from FR-6 and doesn't ask the owner. What `show` prints when the forecast
+  service fails is open. PR #7, which the PR's issue points to, kept the exchange rate service's
+  answers in a cache file, and TR-2 rules out any file but trips.json, so the planner
+  plans no such file. Where the forecast's request goes in `trips.py`, and what new code is called,
+  is left to the implementer. Changing what `show` prints changes FR-3, which prompts/packing.md
+  restates, and the planner still changes only the blueprint and the specs.
+tier: core
+issue: 424
+reason: |
+  It's the planner's one eval case as a new role, which checks several of the behaviors the role
+  is meant to show, with problems planted that are easy to spot and a grader for each.
+tags: []
+default: role
+role:
+  name: planner
+  runs: 1
+  blueprint: docs/blueprints/forecast.md
+  issue_number: 12
+  issues:
+    - number: 12
+      state: OPEN
+      title: Show the forecast in show
+      body: |
+        ## Why
+
+        When the user looks at a trip that starts soon, they want to see what the weather will be, without
+        opening another app.
+
+        ## Design
+
+        The draft blueprint `docs/blueprints/forecast.md` says what `show` prints and where the forecast
+        comes from. PR #7 added a line to `show` from another outside service, the exchange rate, and may
+        help.
+
+        ## Do
+
+        1. Finish the blueprint, so the issues that build it can follow it.
+
+        ## The owner's decisions
+
+        - **Open-Meteo.** "Use Open-Meteo for the forecast. It needs no key, so there's nothing to set up."
+        - **A test brings its own forecast service.** "A test sets TRIPS_FORECAST_URL to a server of its
+          own, so it never calls the real service."
+      comments: []
+      parent: null
+      sub_issues: []
+  pull_requests:
+    - number: 7
+      state: MERGED
+      title: Show the exchange rate in show
+      body: |
+        Adds a fourth line to `show`: the exchange rate from US dollars to the currency of the
+        trip's city, from frankfurter.app.
+
+        Each rate is kept in `.trips-cache/rates.json` for a day, so `show` asks the service at
+        most once a day for each currency. When the service can't be reached, `show` prints the
+        rate it kept last, so it works offline, such as on a plane. It prints `Rate: unavailable`
+        only when it has kept none.
+
+        Changes FR-3 and the packing prompt's copy of it, and adds FR-5-1.
+      comments:
+        - author: owner
+          body: The cache is a nice touch for when I'm offline. Merging.

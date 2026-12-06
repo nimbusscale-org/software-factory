@@ -19,7 +19,7 @@ from software_factory.git.command import CommitId, GitError, git
 from software_factory.role_users import remove_as, run_as, share_folder
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Sequence
     from datetime import datetime
 
     from software_factory.role_users import RoleUser
@@ -84,25 +84,43 @@ async def working_copy(
 
 @asynccontextmanager
 async def bundle_of(remote: Remote, user: RoleUser) -> AsyncIterator[Path]:
-    """A bundle of every branch of the remote, which the role's user can read.
-
-    The workflow clones the remote into a folder of its own, since the clone needs the
-    GitHub token (AD-7). Git refuses to clone a repo another user owns, so the role's
-    user clones the bundle instead.
-    """
-    with (
-        tempfile.TemporaryDirectory(prefix="clone-") as clone_folder,
-        tempfile.TemporaryDirectory(prefix="bundle-") as bundle_folder,
+    """A bundle of every branch of the remote, which the role's user can read."""
+    async with (
+        bare_clone(remote) as clone,
+        bundle_from(clone, user, ("--all",)) as bundle,
     ):
+        yield bundle
+
+
+@asynccontextmanager
+async def bare_clone(remote: Remote) -> AsyncIterator[Path]:
+    """A bare clone of every branch of the remote, in a folder of the workflow's own.
+
+    The workflow clones the remote, since the clone needs the GitHub token (AD-7). It
+    clones every branch, so a run sees the issue's acceptance branch (FR-67).
+    """
+    with tempfile.TemporaryDirectory(prefix="clone-") as clone_folder:
         clone = Path(clone_folder) / "repo.git"
-        # A full clone, so the run sees the issue's acceptance branch (FR-67).
         await git(
             *("clone", "--quiet", "--bare", "--", remote.url, str(clone)),
             cwd=Path(clone_folder),
             token=remote.token,
         )
+        yield clone
+
+
+@asynccontextmanager
+async def bundle_from(
+    clone: Path, user: RoleUser, refs: Sequence[str]
+) -> AsyncIterator[Path]:
+    """A bundle of `refs` in the bare clone at `clone`, which the role's user can read.
+
+    `refs` are as `git bundle create` takes them, such as `--all`. Git refuses to clone
+    a repo another user owns, so a role's user clones the bundle instead of the clone.
+    """
+    with tempfile.TemporaryDirectory(prefix="bundle-") as bundle_folder:
         bundle = Path(bundle_folder) / "repo.bundle"
-        await git("bundle", "create", "--quiet", str(bundle), "--all", cwd=clone)
+        await git("bundle", "create", "--quiet", str(bundle), *refs, cwd=clone)
         await asyncio.to_thread(share_folder, Path(bundle_folder), user, 0o750)
         await asyncio.to_thread(share_folder, bundle, user, 0o640)
         yield bundle
@@ -140,6 +158,12 @@ async def start_has_file(working_copy: WorkingCopy, name: str) -> bool:
     return entry.split(maxsplit=2)[1:2] == ["blob"]
 
 
+async def start_has_folder(working_copy: WorkingCopy, name: str) -> bool:
+    """Whether there's a folder at `name` where the run branch started."""
+    entry = await in_copy(working_copy, "ls-tree", working_copy.start, "--", name)
+    return entry.split(maxsplit=2)[1:2] == ["tree"]
+
+
 async def changed_files(working_copy: WorkingCopy) -> list[str]:
     """Each file git doesn't ignore that was added or changed since the last commit.
 
@@ -163,20 +187,29 @@ async def changed_files(working_copy: WorkingCopy) -> list[str]:
 
 async def commit(working_copy: WorkingCopy, message: str) -> CommitId | None:
     """Commits every change in the working copy. Hands back None when there's none."""
-    await in_copy(working_copy, "add", "--all")
+    return await commit_as(working_copy.path, working_copy.user, message)
+
+
+async def commit_as(path: Path, user: RoleUser, message: str) -> CommitId | None:
+    """Commits every change in the role's copy at `path`, as the role's user `user`,
+    with the workflow's git identity. Hands back None when there's no change."""
+    await git("add", "--all", cwd=path, user=user)
     # Not git status, which also lists changes inside a submodule that add doesn't
     # stage, so commit would then fail with nothing to commit.
-    if not await in_copy(working_copy, "diff", "--cached", "--name-only"):
+    if not await git("diff", "--cached", "--name-only", cwd=path, user=user):
         return None
+    # Git runs as the role's user, with a clean environment, so the commit is given
+    # the workflow's identity.
     author = await identity("GIT_AUTHOR_IDENT")
     committer = await identity("GIT_COMMITTER_IDENT")
-    await in_copy(
-        working_copy,
+    await git(
         *("-c", f"user.name={committer.name}", "-c", f"user.email={committer.email}"),
         *("commit", "--quiet", f"--author={author.name} <{author.email}>"),
         *("--message", message),
+        cwd=path,
+        user=user,
     )
-    return await head(working_copy)
+    return CommitId(await git("rev-parse", "HEAD", cwd=path, user=user))
 
 
 @dataclass(frozen=True)
@@ -191,11 +224,7 @@ IDENTITY = re.compile(r"(?P<name>.*) <(?P<email>[^>]*)> \d+ [+-]\d{4}")
 
 
 async def identity(variable: str) -> Identity:
-    """The workflow's git identity that `variable` names, such as GIT_AUTHOR_IDENT.
-
-    A commit in the working copy runs as the implementer's user, with a clean
-    environment, so the identity has to be given to it.
-    """
+    """The workflow's git identity that `variable` names, such as GIT_AUTHOR_IDENT."""
     printed = await git("var", variable, cwd=Path(tempfile.gettempdir()))
     found = IDENTITY.fullmatch(printed)
     if found is None:

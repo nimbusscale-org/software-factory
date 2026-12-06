@@ -1,5 +1,5 @@
-"""The findings, answers and issues an eval case's `case.yaml` sets for a role run,
-checked against what a run could give the role (TR-47)."""
+"""The findings, answers, issues and PRs an eval case's `case.yaml` sets for a role
+run, checked against what a run could give the role (TR-47)."""
 
 from typing import TYPE_CHECKING, Literal
 
@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from software_factory.evals.errors import EvalCaseError
 from software_factory.evals.reviewer_findings import REVIEWER_FINDING
 from software_factory.github.issue_details import IssueDetails
+from software_factory.github.pull_request_details import PullRequestDetails
 from software_factory.github.review_findings import NumberedFinding
 from software_factory.loop.messages import FindingAnswers
 from software_factory.loop.reviewers import REVIEWERS, Reviewer
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
+    from software_factory.evals.case import RoleSettings
     from software_factory.github.review_findings import ReviewerFinding
 
 # A reviewer's name as an eval case's `case.yaml` writes it.
@@ -48,6 +50,10 @@ class FindingToValidateSettings(ReviewersFindingSettings):
 
 
 class CaseIssue(IssueDetails):
+    model_config = ConfigDict(extra="forbid")
+
+
+class CasePullRequest(PullRequestDetails):
     model_config = ConfigDict(extra="forbid")
 
 
@@ -163,11 +169,50 @@ def finding_to_validate(
 def case_issues(
     case_file: Path, issues: Sequence[CaseIssue]
 ) -> tuple[IssueDetails, ...]:
-    numbers = [i.number for i in issues]
-    if repeated := sorted({n for n in numbers if numbers.count(n) > 1}):
-        message = f"{case_file} has more than one issue with the number {repeated[0]}."
-        raise EvalCaseError(message)
+    refuse_repeated_numbers(case_file, [i.number for i in issues], "issue")
     return tuple(issues)
+
+
+def case_pull_requests(
+    case_file: Path, pull_requests: Sequence[CasePullRequest]
+) -> tuple[PullRequestDetails, ...]:
+    refuse_repeated_numbers(case_file, [p.number for p in pull_requests], "PR")
+    return tuple(pull_requests)
+
+
+def refuse_repeated_numbers(case_file: Path, numbers: Sequence[int], kind: str) -> None:
+    if repeated := sorted({n for n in numbers if numbers.count(n) > 1}):
+        message = f"{case_file} has more than one {kind} with the number {repeated[0]}."
+        raise EvalCaseError(message)
+
+
+def refuse_planning_case_without_its_start(
+    case_file: Path, issue: Path, settings: RoleSettings
+) -> None:
+    """Refuses an eval case of the planner or the plan reviewer that has no
+    `blueprint`, or has only one of issue.md and `issue_number` (TR-47). `issue` is the
+    path of the eval case's issue.md."""
+    if settings.blueprint is None:
+        message = (
+            f"{case_file} has no blueprint for the role {settings.name}, and the"
+            " planning loop starts that role on the PR's blueprint."
+        )
+        raise EvalCaseError(message)
+    has_issue = issue.is_file()
+    if has_issue and settings.issue_number is None:
+        message = (
+            f"{case_file} has no issue_number for the role {settings.name}, and the"
+            f" eval case has {issue.name}. The planning loop gives that role the"
+            " number of the PR's issue with its body."
+        )
+        raise EvalCaseError(message)
+    if not has_issue and settings.issue_number is not None:
+        message = (
+            f"{case_file} has issue_number for the role {settings.name}, and the eval"
+            f" case has no {issue.name}. The planning loop gives that role the body of"
+            " the PR's issue with its number."
+        )
+        raise EvalCaseError(message)
 
 
 def id_order(finding_id: str) -> tuple[int, int]:

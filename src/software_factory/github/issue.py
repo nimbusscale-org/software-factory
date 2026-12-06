@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from software_factory.github.api import GraphQL, Reply, Repo, ask
+from software_factory.github.api import GitHubError, GraphQL, Reply, Repo, ask
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -8,7 +8,15 @@ if TYPE_CHECKING:
 READ_ISSUE = """
 query ReadIssue($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
-    issue(number: $number) { id number title body parent { number } }
+    issue(number: $number) {
+      id
+      number
+      title
+      body
+      parent { number }
+      issueType { name }
+      subIssues { totalCount }
+    }
   }
 }
 """
@@ -21,9 +29,31 @@ mutation AddComment($subjectId: ID!, $body: String!) {
 }
 """
 
+READ_LABEL = """
+query ReadLabel($owner: String!, $name: String!, $label: String!) {
+  repository(owner: $owner, name: $name) { label(name: $label) { id } }
+}
+"""
+
+ADD_LABELS = """
+mutation AddLabels($labelableId: ID!, $labelIds: [ID!]!) {
+  addLabelsToLabelable(input: {labelableId: $labelableId, labelIds: $labelIds}) {
+    clientMutationId
+  }
+}
+"""
+
 
 class ParentIssue(Reply):
     number: int
+
+
+class IssueType(Reply):
+    name: str
+
+
+class SubIssues(Reply):
+    total_count: int
 
 
 class Issue(Reply):
@@ -33,6 +63,9 @@ class Issue(Reply):
     title: str
     body: str
     parent: ParentIssue | None
+    # None when the issue has no issue type.
+    issue_type: IssueType | None
+    sub_issues: SubIssues
 
 
 class IssueRepository(Reply):
@@ -59,6 +92,27 @@ class AddCommentReply(Reply):
     add_comment: AddedComment
 
 
+class LabelId(Reply):
+    id: str
+
+
+class LabelRepository(Reply):
+    # None when the repo has no label of that name.
+    label: LabelId | None
+
+
+class ReadLabelReply(Reply):
+    repository: LabelRepository
+
+
+class AddedLabels(Reply):
+    client_mutation_id: str | None
+
+
+class AddLabelsReply(Reply):
+    add_labels_to_labelable: AddedLabels
+
+
 async def read_issue(graphql: GraphQL, repo: Repo, number: int) -> Issue:
     variables: dict[str, JsonValue] = {
         "owner": repo.owner,
@@ -73,3 +127,25 @@ async def post_comment(graphql: GraphQL, subject_id: str, body: str) -> None:
     """Posts a comment on the issue or PR whose node ID is `subject_id`."""
     variables: dict[str, JsonValue] = {"subjectId": subject_id, "body": body}
     await ask(graphql, ADD_COMMENT, variables, AddCommentReply)
+
+
+async def add_label(graphql: GraphQL, repo: Repo, issue: Issue, label: str) -> None:
+    """Adds the repo's label named `label` to the issue.
+
+    Raises GitHubError when the repo has no such label.
+    """
+    variables: dict[str, JsonValue] = {
+        "owner": repo.owner,
+        "name": repo.name,
+        "label": label,
+    }
+    found = (await ask(graphql, READ_LABEL, variables, ReadLabelReply)).repository.label
+    if found is None:
+        message = (
+            f"The repo {repo} has no label {label!r}, so the factory couldn't add it to"
+            f" issue #{issue.number}. Give the repo the factory's labels with the init"
+            " script."
+        )
+        raise GitHubError(message)
+    variables = {"labelableId": issue.id, "labelIds": [found.id]}
+    await ask(graphql, ADD_LABELS, variables, AddLabelsReply)

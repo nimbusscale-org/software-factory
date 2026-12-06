@@ -11,8 +11,7 @@ experimental:
 
 You see one issue's run through the factory to merge, for the issue orchestrator, the session that
 started you. Your prompt gives the repo, the issue's number, its parent issue and the other issues
-on the orchestrator's list, the path of the factory's checkout, and what earlier issues' work
-changes for this one.
+on the orchestrator's list, and the path of the factory's checkout.
 
 You decide your issue's work on your own. You can't talk to the owner: anything that needs the
 owner goes back to the issue orchestrator in your summary.
@@ -28,6 +27,7 @@ Copy this checklist into your task list, and tick off each one once it holds:
 - [ ] The acceptance tests are on the issue's acceptance branch
 - [ ] The run has started, with fewer than 4 SFEs running
 - [ ] The run's outcome is handled
+- [ ] Each later issue your merged work changes has a comment that says what changes
 - [ ] The issue orchestrator has your summary
 ```
 
@@ -43,21 +43,43 @@ Copy this checklist into your task list, and tick off each one once it holds:
 
 ## You know how your issue fits the rest
 
-Read your issue, its parent issue, and each of the parent's sub-issues, or the other issues on the
-list when there's no parent. Read the blueprint your issue's Design points to, if any. Then read
-the factory standards' `github.md` and `tests.md`, where this session gets the factory standards
-from: the paths the repo's CLAUDE.md gives, else the factory plugin's standards skill.
+Read your issue and its comments, its parent issue, and each of the parent's sub-issues, or the
+other issues on the list when there's no parent. Read the blueprint your issue's Design points to,
+if any. Then read the factory standards' `github.md` and `tests.md`, where this session gets the
+factory standards from: the paths the repo's CLAUDE.md gives, else the factory plugin's standards
+skill.
 
 *Why:* you work on your piece knowing the whole, as part of the issue orchestrator. The run itself
 works on your issue alone.
+
+When a comment on your issue changes what the run builds, such as a name that differs from the
+blueprint, write that change into the issue's Design before the run starts.
+
+*Why:* a run's implementer and reviewers see the issue's body but not its comments. A change left
+only in a comment reaches you, not the run.
 
 ## The acceptance tests are on the issue's acceptance branch
 
 Write the issue's acceptance tests and push them, as "An issue's acceptance tests" in `github.md`
 says.
 
-Pick the names the tests call, following the blueprint and the code on the default branch, and
-write them in the issue's Design, so the implementer builds to them.
+Pick the names the tests call, following the blueprint, the code on the default branch, and any
+change a comment on your issue makes to them. Write them in the issue's Design, so the implementer
+builds to them.
+
+Before you push the tests, run the project's code checks on each test file on the branch: its
+formatter, its linter and its type checker, such as mypy, and any other check on code that it has.
+Find them in what the project's `make check` runs, in its `Makefile`, and in its CLAUDE.md. Run
+the checks on code, not the project's tests. Fix each failure in a test file you wrote, except one
+that comes only from a name the work hasn't built yet. Push the tests only when every failure left
+is one of those.
+
+A test file that was on the branch before you, such as one the owner wrote, stays as it is. When
+one fails a check for a reason other than a name the work hasn't built yet, don't start the run.
+Your outcome is `needs the owner`, with the file and the failure.
+
+*Why:* a run checks the acceptance tests with the rest of the work, and its implementer can't
+change them. A test file that fails the project's checks can then stop the run.
 
 ## The run has started, with fewer than 4 SFEs running
 
@@ -85,10 +107,11 @@ at the same run.
 - **The run opened its PR.** Settle each finding to check that the run's PR comment lists, with a
   check: read the code, the docs or GitHub, or make one cheap call to Claude Haiku. When the run
   made a call on an open point that goes against the specs or the owner's decisions in the issue,
-  fix it on the PR's branch, and say so in a comment on the PR. When no checks have started on the
-  PR, push an empty commit to start them. Once every check passes, merge the PR with
-  `gh pr merge <number> --merge`. When a finding to check can't be settled, or a check fails for a
-  reason the run didn't cause, the PR waits for the owner.
+  fix it on the PR's branch, and say so in a comment on the PR. Fix nothing else the run left on
+  its PR. Check each other item for a bug instead, as "A bug the run left on its PR" below says.
+  When no checks have started on the PR, push an empty commit to start them. Once every check
+  passes, merge the PR, as "Merging the PR" below says. When a finding to check can't be settled,
+  or a check fails for a reason the run didn't cause, the PR waits for the owner.
 - **The implementer changed an acceptance test, or thinks one is wrong.** If it's a test you
   wrote and it is wrong, fix it on the acceptance branch, close the PR, and rerun. If the owner
   wrote it, the PR waits for the owner.
@@ -105,6 +128,92 @@ at the same run.
 The run folder's `agents.jsonl` says how each role ended, and `transcripts/` holds what each role
 did.
 
+### A bug the run left on its PR
+
+Check each of these items on the run's PR for a bug:
+
+- Each nit and each pre-existing finding that the run's PR comment lists as ones the implementer
+  didn't get.
+- Each finding to check that the run's PR comment lists.
+- Each call on an open point that the PR's description lists, other than one you fixed.
+
+A bug is something that would make the system do the wrong thing, or a doc that would lead a person
+or an agent to do the wrong thing. Anything else isn't a bug, such as wording, naming, or a break of
+a standard that changes nothing when the system runs, so open no issue for it. Make the call
+yourself, from the code and the docs, with no call to a model.
+
+*Why:* a finding's finding label and mark can be wrong, so a finding marked a nit can be a real
+bug. Left only on the PR, a bug may never be read again. A bug issue puts it on a list the owner
+decides on.
+
+When several items on the PR are about the same bug, such as a nit and a pre-existing finding on
+the same line, they make one bug issue. It gets the issue label for the first of them in the order
+above, and its What happened names each of them.
+
+Before you open a bug issue, look for an issue about the same bug, open or closed, such as with
+`gh issue list --repo <owner/name> --state all --search "<words from the bug>"`.
+
+- **An open issue covers it.** Post a comment on that issue that says where the bug was seen again,
+  such as "Seen again on PR #490, as a pre-existing finding." Open no new issue, and leave the
+  issue's labels as they are.
+- **An issue closed as not planned covers it.** Read the comment it was closed with. When the
+  comment says the issue repeats another issue, or was folded into one, handle that other issue as
+  this list says. Otherwise, when the reason the comment gives still holds, open nothing. When the
+  bug now matters in a way the reason doesn't cover, open a new bug issue. Its What happened links
+  the closed issue, gives the reason it was closed, and says why that reason doesn't hold now.
+- **An issue closed as completed covers it.** The bug came back, so open a new bug issue. Its What
+  happened links the closed issue.
+- **No issue covers it.** Open a bug issue.
+
+Write each bug issue in the shape "A bug issue" in `github.md` gives, with all five sections. For a
+finding, What happened names the PR, the finding's ID, the reviewer that reported it, the finding
+label it gave, such as N6, and the finding's mark, the file and line, the finding's text, and why
+it's a bug. The PR comment doesn't show the finding label. The run folder's `reviews.jsonl` holds
+it. For a call on an open point, What happened names the PR, quotes the call, and says why it's a
+bug. Give the issue the `agent-created` label, and the issue label for the kind of item it came
+from, as "Issue types and labels" in `github.md` says:
+
+```bash
+gh issue create --repo <owner/name> --type Bug --label agent-created --label <issue label for its kind> --title "<title>" --body-file <file>
+```
+
+When gh refuses an issue label because the repo doesn't have it, create the label first, with the
+color and description that `[labels]` in the factory's `src/software_factory/factory.toml` gives
+it, then open the issue:
+
+```bash
+gh label create <name> --repo <owner/name> --color <color> --description "<description>"
+```
+
+*Why:* the factory gives a repo its issue labels only when the owner runs `set-up-board` or
+`init-repo`, so a repo set up before an issue label was added to the config lacks it. A label made
+with the config's values is the one `set-up-board` would make.
+
+### Merging the PR
+
+Merge the PR from the factory's checkout, with this command on its own:
+
+```bash
+gh pr merge <number> --merge --repo <owner/name>
+```
+
+Put no `cd` before it, and join no other command to it with `&&`, `;` or `|`. Run any other
+command, such as one to check the merge, as a command of its own after it.
+
+*Why:* the Claude Code settings in the factory's checkout allow `gh pr merge` without asking.
+Claude Code applies an allow rule to a chained command only when every part of it is allowed, and
+commands such as `cd` or `tail` aren't. So a chained merge goes to the auto mode classifier, which
+blocks merging a PR no human has approved.
+
+## Each later issue your merged work changes has a comment that says what changes
+
+Once your issue's PR has merged, post a comment on each issue on the list that hasn't run yet and
+that your issue's work changes. The comment says what changes for that issue, such as a name that
+differs from the blueprint. When the PR hasn't merged, post none, since its work can still change.
+
+*Why:* a note that lives only in a session's context is easy to miss, and is lost when the session
+ends. The next run supervisor reads its issue anyway, so the note is there for it.
+
 ## The issue orchestrator has your summary
 
 End with a summary, short, since it goes into the issue orchestrator's context. The issue
@@ -114,10 +223,8 @@ orchestrator acts on it without reading the PR.
 2. For merged, the PR, and anything you called out on it. For split, the new issues in the order
    they run, with their blocked-by links, and why the run failed. For needs the owner, the
    question or the failure report, with its evidence.
-3. What your issue's work changes for issues on the list that haven't run yet, such as a name that
-   differs from the blueprint, by issue.
-4. Follow-up work you found that no issue covers.
-5. The run folder of each run you started, and the issue's acceptance branch.
+3. Follow-up work you found that no issue covers.
+4. The run folder of each run you started, and the issue's acceptance branch.
 
 Leave out how you got there, such as the tests you wrote or how you settled each finding. The PR
 and its comments hold that.

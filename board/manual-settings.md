@@ -5,33 +5,29 @@ that adds issues to the board, and how to set them on GitHub. `uv run set-up-boa
 setting of the board, from `board.toml` next to this file and the factory's config.
 
 The API sets a view's name, layout, filter and visible fields, but not what its columns are, or how
-it's grouped, sorted or sliced. It can't set the order of the views either. It can delete a built-in workflow, but can't turn one on or off, or choose the status it
-sets. These settings rarely change, so they're set by hand, or by an agent working in a browser.
+it's grouped, sorted or sliced. It can delete a built-in workflow, but can't turn one on or off,
+or choose the status it sets. These settings rarely change, so they're set by hand, or by an agent
+working in a browser.
 
 The board is at `https://github.com/orgs/<owner>/projects/<number>`, with the owner and number in
 the `[board]` table of `src/software_factory/factory.toml`. Run `uv run set-up-board --check`
-first. If it lists anything, run `uv run set-up-board`, since the views below must exist before
-they can be set.
+first. If it lists anything, run `uv run set-up-board`, since the view below must exist before
+it can be set.
 
 ## Views
 
-Open each view by its tab, and change its settings from the View menu at the right of the filter
+Open the view by its tab, and change its settings from the View menu at the right of the filter
 bar. Then save the view, from Save view in the same menu, and choose Save when GitHub asks to
 confirm. GitHub keeps a change to a view only once it's saved.
 
 | View | Column by | Group by | Sort by | Slice by | Field added |
 |---|---|---|---|---|---|
-| Factory | Status | none | none | none | Type |
-| Mine | Status | none | none | none | Type |
 | All | Status | none | none | none | Type |
 
-Each view shows its issues as columns, one for each status. All shows every issue, and Factory and
-Mine split them by the `factory` label. Each view also shows each issue's type. Add the Type field
-from Fields in the View menu. GitHub's API can't see the Type field, so `board.toml` can't list it,
-and when `uv run set-up-board` changes a view's fields, Type has to be added to that view again.
-
-Then drag the All tab to the first place in the row of tabs, so the board opens on it. GitHub
-opens a board on its first view, and its API can't set the order of the views.
+The board has one view, All. It shows every issue, as columns, one for each status. It also
+shows each issue's type. Add the Type field from Fields in the View menu. GitHub's API can't see
+the Type field, so `board.toml` can't list it, and when `uv run set-up-board` changes the view's
+fields, Type has to be added to it again.
 
 ## Built-in workflows
 

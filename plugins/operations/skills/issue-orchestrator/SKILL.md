@@ -46,7 +46,6 @@ Give each run supervisor, in its prompt:
 - the repo, as `<owner/name>`, and the issue's number
 - the parent issue's number, if the issue has one, and the other issues on the list
 - the path of the factory's checkout
-- what any merged issue's summary said changes this issue
 
 Don't edit an issue while its run supervisor is working on it. The run supervisor may edit it.
 
@@ -56,7 +55,7 @@ A summary's first line is its outcome: merged, split, or needs the owner. A noti
 supervisor is waiting on its own background work, such as its run, isn't its summary. Wait for the
 summary.
 
-- **Merged:** start the issues it unblocks. Pass on what the summary says changes them.
+- **Merged:** start the issues it unblocks.
 - **Split:** add the new issues to the list, with their blocked-by links, and start the ones that
   are unblocked.
 - **Needs the owner:** bring the question or the report to the owner, with its evidence. Hold every

@@ -47,6 +47,10 @@ class FakeIssue:
     state: str = "OPEN"
     # The number of its parent issue, or None when it has none.
     parent: int | None = None
+    # The name of its issue type, such as "Bug".
+    issue_type: str = "Task"
+    # The names of its labels.
+    labels: list[str] = field(default_factory=list)
 
     @property
     def id(self) -> str:
@@ -110,16 +114,22 @@ class FakeGitHub:
     broken: set[str] = field(default_factory=set)
     # The name of each operation asked for, in order.
     operations: list[str] = field(default_factory=list)
+    # The name of each operation asked for that is a mutation, in order.
+    mutations: list[str] = field(default_factory=list)
+    # The names of the repo's labels.
+    labels: list[str] = field(default_factory=lambda: list(factory_config().labels))
 
     async def __call__(
         self, query: str, variables: Mapping[str, JsonValue]
     ) -> JsonValue:
-        match = re.search(r"\b(?:query|mutation)\s+(\w+)", query)
+        match = re.search(r"\b(query|mutation)\s+(\w+)", query)
         if match is None:
             message = f"A request with no operation name: {query}"
             raise BadRequestError(message)
-        operation = match.group(1)
+        kind, operation = match.groups()
         self.operations.append(operation)
+        if kind == "mutation":
+            self.mutations.append(operation)
         if operation in self.broken:
             return {"data": {"unexpected": True}}
         handlers: dict[str, Handler] = {
@@ -127,6 +137,8 @@ class FakeGitHub:
             "ReadIssueDetails": self.read_issue_details,
             "ReadIssueComments": self.read_issue_comments,
             "AddComment": self.add_comment,
+            "ReadLabel": self.read_label,
+            "AddLabels": self.add_labels,
             "ReadBoard": lambda v: read_board(self.boards, v),
             "ReadParentStatus": self.read_parent_status,
             "AddItem": lambda v: add_item(self.board, v),
@@ -134,6 +146,7 @@ class FakeGitHub:
             "ReadRepo": self.read_repo,
             "CreatePullRequest": self.create_pull_request,
             "ReadPullRequest": self.read_pull_request,
+            "ReadPullRequestToPlan": self.read_pull_request_to_plan,
             "ReadPullRequestDetails": self.read_pull_request_details,
             "ReadPullRequestComments": self.read_pull_request_comments,
         }
@@ -156,8 +169,13 @@ class FakeGitHub:
             "title": issue.title,
             "body": issue.body,
             "parent": self.parent_node(issue),
+            "issueType": {"name": issue.issue_type},
+            "subIssues": {"totalCount": len(self.sub_issues(issue))},
         }
         return {"repository": {"issue": node}}
+
+    def sub_issues(self, issue: FakeIssue) -> list[FakeIssue]:
+        return [i for i in self.issues if i.parent == issue.number]
 
     def parent_node(self, issue: FakeIssue) -> JsonValue:
         return None if issue.parent is None else {"number": issue.parent}
@@ -165,7 +183,7 @@ class FakeGitHub:
     def read_issue_details(self, variables: Mapping[str, JsonValue]) -> JsonValue:
         issue = self.issue_or_error(integer(variables, "number"))
         parent = None if issue.parent is None else self.issue(issue.parent)
-        sub_issues = [i for i in self.issues if i.parent == issue.number]
+        sub_issues = self.sub_issues(issue)
         node: dict[str, JsonValue] = {
             "number": issue.number,
             "title": issue.title,
@@ -206,6 +224,26 @@ class FakeGitHub:
         subject_comments.append(text(variables, "body"))
         node_id = f"IC_{len(subject_comments)}"
         return {"addComment": {"commentEdge": {"node": {"id": node_id}}}}
+
+    def read_label(self, variables: Mapping[str, JsonValue]) -> JsonValue:
+        name = text(variables, "label")
+        label: JsonValue = {"id": f"LA_{name}"} if name in self.labels else None
+        return {"repository": {"label": label}}
+
+    def add_labels(self, variables: Mapping[str, JsonValue]) -> JsonValue:
+        issue_id = text(variables, "labelableId")
+        issue = next(i for i in self.issues if i.id == issue_id)
+        label_ids = variables["labelIds"]
+        if not isinstance(label_ids, list):
+            message = f"labelIds isn't a list: {label_ids!r}"
+            raise BadRequestError(message)
+        for label_id in label_ids:
+            name = str(label_id).removeprefix("LA_")
+            expect("a label of the repo", holds=name in self.labels)
+            # GitHub leaves a label the issue already has as it is.
+            if name not in issue.labels:
+                issue.labels.append(name)
+        return {"addLabelsToLabelable": {"clientMutationId": None}}
 
     def read_parent_status(self, variables: Mapping[str, JsonValue]) -> JsonValue:
         issue = self.issue_or_error(integer(variables, "number"))
@@ -252,6 +290,19 @@ class FakeGitHub:
             "url": f"https://github.com/{REPO}/pull/{pull_request.number}",
             "baseRefName": pull_request.base,
             "closingIssuesReferences": {"totalCount": len(closing), "nodes": nodes},
+        }
+        return {"repository": {"pullRequest": node}}
+
+    def read_pull_request_to_plan(
+        self, variables: Mapping[str, JsonValue]
+    ) -> JsonValue:
+        pull_request = self.pull_request_or_error(integer(variables, "number"))
+        node: dict[str, JsonValue] = {
+            "id": pull_request.id,
+            "number": pull_request.number,
+            "baseRefName": pull_request.base,
+            "headRefName": pull_request.head,
+            "body": pull_request.body,
         }
         return {"repository": {"pullRequest": node}}
 

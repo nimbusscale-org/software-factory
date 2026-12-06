@@ -24,6 +24,7 @@ OPUS = "claude-opus-5-5"
 # The factory plugin in the SFE, from the same commit as this code (AD-14).
 FACTORY_PLUGIN = Path("/factory/plugin")
 STANDARDS_SKILL = "software-factory:standards"
+CHECK_DOCS_SCRIPT = FACTORY_PLUGIN / "skills" / "standards" / "check_docs.py"
 
 # Meets AD-7 for the shell, and TD-7 for commits.
 DENIED_COMMANDS = ("Bash(gh:*)", "Bash(git push:*)", "Bash(git commit:*)")
@@ -68,6 +69,10 @@ def never_aborts_job(_: BaseModel) -> str | None:
     return None
 
 
+def ignore_result(_: BaseModel) -> None:
+    return None
+
+
 @dataclass(frozen=True)
 class RoleDefinition[ResultT: ResultModel]:
     name: str
@@ -91,6 +96,9 @@ class RoleDefinition[ResultT: ResultModel]:
     # Why a result that fits the schema still aborts the role's job, or None when it
     # doesn't.
     aborts_job: Callable[[ResultT], str | None] = never_aborts_job
+    # Called with each result the role hands back that fits the schema, even one whose
+    # job then aborts.
+    handed_back: Callable[[ResultT], object] = ignore_result
     # The run's acceptance test files, as paths from the role's `cwd`, which the edit
     # guard refuses the role's edits to.
     acceptance_test_files: tuple[str, ...] = ()

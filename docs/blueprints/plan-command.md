@@ -1,7 +1,7 @@
 ---
-status: active
-retired:
-issues: [416, 417, 418, 419, 420, 421, 422, 423, 424, 425]
+status: retired
+retired: 2026-12-06
+issues: [416, 417, 418, 419, 420, 421, 422, 423, 424, 425, 500, 501, 502]
 ---
 
 # The plan command
@@ -67,11 +67,11 @@ them from planning an issue to finishing a blueprint.
 
 - **Its first message.** The number and body of the issue the PR closes or is part of, and the
   path of the blueprint the PR changes. Its copy is the PR's head branch (TR-406-1).
-- **Its result schema.** Following CS-8, a `status` that says which of two fields is filled:
-  questions for the owner (FR-406-6), or the blueprint as finished, with each decision on an open
-  point, the text it's about and what was unclear (FR-406-4, FR-406-33). Its edits are in its copy,
-  not in the result. Its answer to a review adds, for each finding, whether it took or declined it,
-  and its reason (FR-406-12).
+- **Its result schema.** A `status` that says whether the result holds questions for the owner
+  (FR-406-6) or the blueprint as finished. Whatever its status, the result holds each decision on
+  an open point as it stands, with the text it's about and what was unclear (FR-406-4,
+  FR-406-33). Its edits are in its copy, not in the result. Its answer to a review adds, for each
+  finding, whether it took or declined it, and its reason (FR-406-12).
 - **Its prompt.** It finishes the one blueprint and changes only that blueprint and the specs
   (FR-406-3, FR-406-4, FR-406-28, FR-406-29). It counts a choice as settled only where FR-406-5
   says. It writes no acceptance tests, and no code. The old prompt's parts on acceptance tests,

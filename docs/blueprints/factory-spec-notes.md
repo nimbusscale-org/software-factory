@@ -1510,32 +1510,24 @@ the issue to Needs attention.**
 
 ## The factory board
 
-**The `factory` label on an issue says the factory may take it. The board opens on a view of every
-issue, with a column for each status. Its Factory and Mine views split the factory's work from the
-owner's own by the label. A project the factory doesn't run on has its own board.**
-- Why: splitting the boards by the label would put issues on both, since a board's auto-add only
-  ever adds an issue and never removes one, so adding the label later leaves the issue on the
-  manual board too. On one board, adding or removing the label moves the issue between views, with
-  the same status. A board has one Status field, so every project on it uses the factory's
-  statuses. A project that needs other statuses can't share the board. The board opens on the view
-  of every issue because the owner switching between Factory and Mine to see everything got lost
-  between the two. Factory and Mine stay, for looking at one kind of work.
-- Decided in: #8, in an interactive session that planned #8, #64, #115 and #134. The label's name
-  is from #136. The view of every issue that the board opens on is from #162.
+**The board has one view, of every issue, with a column for each status. A project the factory
+doesn't run on has its own board.**
+- Why: splitting the boards by the `factory` label would put issues on both, since a board's
+  auto-add only ever adds an issue and never removes one, so adding the label later leaves the
+  issue on the manual board too. A board has one Status field, so every project on it uses the
+  factory's statuses. A project that needs other statuses can't share the board. One view of every
+  issue is all the owner needs. Joe: "I think we can just get rid of the views, I just need on
+  view to see all the tasks."
+- Decided in: #8, in an interactive session that planned #8, #64, #115 and #134. The one view is
+  from an interactive session on 2026-12-06 that followed PR #512.
 - Likely home: `FR` for the board, which changes the functional spec's terms Board and Project.
 
 **The board's statuses are Backlog, Ready, Needs attention, In development, In review and Done. In
-development means someone is working on the issue, the owner or the factory. The `factory` label
-says which: on an issue in In development, it means a run is going. So the label comes off an issue
-when the owner takes it back. Ready means the issue is ready to start. A new issue starts in
-Backlog.**
+development means someone is working on the issue, the owner or the factory. Ready means the issue
+is ready to start. A new issue starts in Backlog.**
 - Why: Joe: "let's give this a shot and we can adjust as needed." Both kinds of work share the
-  board, and the owner and a poller that starts runs (#10) both need to tell from the board whether
-  a run is going. The label already says that, so a second status for the owner's own work would
-  say it twice. Joe: "now we have two ways to show the factory is working on something, it has the
-  label AND the status, but it should just be the label." The label also says who takes an issue,
-  so Ready doesn't have to. A new issue starts in Backlog so the factory never starts on one the
-  owner hasn't looked at: an issue only reaches Ready when the owner moves it.
+  board. A new issue starts in Backlog so the factory never starts on one the owner hasn't looked
+  at: an issue only reaches Ready when the owner moves it.
   Needs attention comes right after Ready because the owner watches the board's first columns,
   where their own next steps are, and can miss a column near the end. Joe: "if it's earlier in the
   board, then it's where like I'm going to be focusing on." An issue also leaves Needs attention for
@@ -1564,10 +1556,8 @@ is its default issue type Feature.**
   can be marked as blocked by it. Interactive marks the issues the owner works through in a session
   with an agent. Task is any other work the agent is asked to do. Feature is dropped because
   nothing needs it apart from Task, and not every piece of work is a feature. The check when a run
-  starts reads the issue type to know which headings the body must have. The `factory` label is
-  off by default because, once a poller starts runs, an issue in Ready with the label starts a run
-  without anyone asking. So the label means the owner chose to hand the issue over. A run never
-  takes a question or an interactive issue. `documentation` is dropped because a doc-only change is
+  starts reads the issue type to know which headings the body must have. A run never takes a
+  question or an interactive issue. `documentation` is dropped because a doc-only change is
   a task. Joe chose the name `factory` over the ideation doc's `auto-develop`.
 - Decided in: #136, from the proposal in #8. Issue types in place of kind labels are from #154.
 - Likely home: the issue types and labels in the factory's config (#137); the rules for each issue
@@ -1633,45 +1623,6 @@ SFE.**
   `software-factory-standards`. The operations plugin is `software-factory-operations`.
 - Likely home: an `AD` next to AD-14, which loads the factory plugin in the SFE and in a project's
   sessions. Built in #432.
-
-**When the factory refuses a run, it gives whoever started the run every reason at once, where
-FR-122 gives one reason. A refused run doesn't move its issue to Needs attention or post a comment
-on it.**
-- Why: runs start only from the run command, which a person or a run supervisor watches, so the
-  reasons reach whoever started the run. Joe: "now we're going to say that all runs happen through
-  this run SFE script. So it can just provide an error message back of what's wrong and still leave
-  things in ready. I think that's fine. even preferable." And: "Ideally, it provides us all the
-  reasons at once as opposed to providing us the first reason and then we run it again and it
-  provides us a second reason and so on."
-- Decided in: #409.
-- Likely home: `FR`, in F-SEC-2, adding to FR-122 and replacing FR-123, FR-124 and FR-125. Built
-  in #428.
-
-**Before a run starts, the factory checks the issue against the factory's rules for issues, and
-refuses the run when the issue breaks one. For example, the issue is a parent, or it isn't a task
-or a bug, or a task issue is missing one of its sections.**
-- Why: Joe: "Anything that can be done deterministically by the run SFE script should be done
-  deterministically."
-- Decided in: #138, from the proposal in #8, for the poller. Moved to the run's start checks in
-  #409.
-- Likely home: `FR`, in F-SEC-2. Built in #428.
-
-**The factory adds the `factory` label to each issue a run takes. The label marks the issues that
-have gone through the factory. No agent or person adds it.**
-- Why: Joe: "I think that it is a good way for me to tell what issues are in the factory. [...]
-  So that way I can see what's gone through the factory and what hasn't. It just gives me good
-  situational awareness."
-- Decided in: #409.
-- Likely home: `FR`, in F-SEC-4. Built in #429.
-
-**A run's run folder records how the run ended: refused, ended without a PR, or opened its PR,
-with the reason, and whether the changes its end made on GitHub got through.**
-- Why: a run supervisor reads the record to learn what happened to its run. Joe, first: "I think
-  that we should have a log that when the poller [...] it would log how, you know, for each issue,
-  whether it met the contract or didn't, and if it didn't, why, and if it could post the comment to
-  GitHub." Then, with no poller: "Yes, the run folder still stands."
-- Decided in: #331, and kept in #409.
-- Likely home: `FR`, in F-SEC-6. Built in #429.
 
 **A GitHub Actions workflow deletes a closed issue's run branches, as FR-88 asks, and its
 acceptance branch, which FR-88 doesn't cover. No agent deletes a branch on GitHub.**

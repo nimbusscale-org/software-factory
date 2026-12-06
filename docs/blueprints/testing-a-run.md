@@ -182,9 +182,8 @@ each project's `Makefile` would still need a change, so `check` knows what to do
 1. **Refusing a branch that touches other files.** In the admission phase, the workflow refuses
    the run when the acceptance branch changes or deletes a file the default branch has. It also
    refuses it when a file the branch adds is now on the default branch too, such as one merged
-   after the branch was pushed. The refusal names the file (FR-122), and the issue goes to Needs
-   attention with the reason (FR-123, FR-124). The run checks that the tests are only new files, rather than trusting the
-   planning session.
+   after the branch was pushed. The refusal names the file (FR-122). The run checks that the tests
+   are only new files, rather than trusting the planning session.
 2. **Taking the tests.** The workflow starts the run branch from the default branch, as it does
    now. Step 3 runs each file the acceptance branch adds since it left the default branch, in the
    admission phase. When the implementation phase starts, the run's first commit holds those

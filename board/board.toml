@@ -12,18 +12,6 @@ title = "Factory"
 # filter bar on GitHub. `fields` names the visible fields.
 
 [[views]]
-name = "Factory"
-layout = "BOARD_LAYOUT"
-filter = "label:factory"
-fields = ["Title", "Repository", "Labels", "Linked pull requests"]
-
-[[views]]
-name = "Mine"
-layout = "BOARD_LAYOUT"
-filter = "-label:factory"
-fields = ["Title", "Repository", "Labels", "Linked pull requests", "Sub-issues progress"]
-
-[[views]]
 name = "All"
 layout = "BOARD_LAYOUT"
 filter = ""
