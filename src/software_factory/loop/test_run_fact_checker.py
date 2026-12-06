@@ -195,7 +195,7 @@ def test_check_copy_holds_what_the_project_setup_builds(
 
     check(roles, repo, diff, ["R1-1"])
 
-    # TR-51.
+    # TR-381-3.
     assert seen["built"]
     ran = [line.split("\t") for line in log.read_text().splitlines()]
     setups = [user for user, command in ran if "setup" in shlex.split(command)]

@@ -296,5 +296,5 @@ def test_review_copy_holds_the_environment_setup_builds(
     start_run(services(fake_github(), roles, remote, tmp_path / "home"))
 
     [quality_copy] = [c for c in seen.copies if c.name.startswith("quality-review")]
-    # TR-23.
+    # TR-381-3.
     assert (quality_copy / "environment").read_text() == "built\n"

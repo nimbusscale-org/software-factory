@@ -256,7 +256,7 @@ def test_each_role_reaches_only_its_own_copy(
         assert start.can_write_copy, start
         assert start.implementer_can_write_copy is False, start
         assert start.can_read_working_copy is False, start
-    # TR-23: as the quality reviewer's user (TD-33).
+    # TR-381-3: as the quality reviewer's user (TD-33).
     assert quality_reviewer_start.setup_user == QUALITY_REVIEWER_USER
     # FR-40: each role's transcript is there before the role ends.
     assert len(watching.transcript_in_run_folder) >= 3

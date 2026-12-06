@@ -209,7 +209,7 @@ In each round, in `src/software_factory/loop/rounds.py`:
 
 1. **Build the review diff** as today (TR-3).
 2. **Start the reviewers at the same time** (TD-22), each in a review copy of its own (TD-23). The
-   workflow runs `make setup` in the quality reviewer's review copy before it starts it (TR-23).
+   workflow runs `make setup` in the quality reviewer's review copy before it starts it (TR-381-3).
    The doc reviewer's review copy has no project setup.
 3. **Give each reviewer only its own earlier findings** (TR-21), each marked when it was declined
    or not given to the implementer. `Kept` keeps each finding's reviewer, so `reviewer_message` can

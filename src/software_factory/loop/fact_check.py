@@ -41,7 +41,7 @@ async def run_fact_checker(
     user = review_context.role_users.fact_checker
     # A check copy is made the way a review copy is, since TD-63 asks the same of it.
     async with review_copy(review_context.repo, review_context.diff, user) as path:
-        # Meets TR-51 and TR-52.
+        # Meets TR-381-3 and TR-52.
         await make("setup", TargetFolder(path, "the fact checker's check copy", user))
         definition = replace(
             fact_checker([n.finding_id for n in findings], issue_tool),
