@@ -1,12 +1,16 @@
 """The admission phase's checks of the run's issue against the factory's rules for
 issues."""
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
+
+from software_factory.github.api import GitHubError
+from software_factory.github.issue import Issue, read_issue
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from software_factory.github.issue import Issue
+    from software_factory.github.api import GraphQL, Repo
 
 # Each issue type a run takes (FR-428-2), with the headings of the sections its body
 # has (FR-428-4).
@@ -20,6 +24,26 @@ SECTIONS: Mapping[str, tuple[str, ...]] = {
         "## Acceptance criteria",
     ),
 }
+
+
+@dataclass(frozen=True)
+class CheckedIssue:
+    """The run's issue, and the reason from each check of it that refuses the run."""
+
+    # None when the issue couldn't be read.
+    issue: Issue | None
+    reasons: list[str]
+
+
+async def check_issue(graphql: GraphQL, repo: Repo, number: int) -> CheckedIssue:
+    try:
+        issue = await read_issue(graphql, repo, number)
+    except GitHubError as error:
+        reason = (
+            f"The issue couldn't be read, so the factory couldn't check it. {error}"
+        )
+        return CheckedIssue(None, [reason])
+    return CheckedIssue(issue, issue_rule_reasons(issue))
 
 
 def issue_rule_reasons(issue: Issue) -> list[str]:

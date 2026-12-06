@@ -18,7 +18,7 @@ from software_factory.github.board import (
     move_parent_issue,
 )
 from software_factory.github.changes import GitHubChangesError
-from software_factory.github.issue import Issue, add_label, read_issue
+from software_factory.github.issue import Issue, add_label
 from software_factory.github.pull_request import (
     OpenedPullRequestError,
     PullRequest,
@@ -35,7 +35,7 @@ from software_factory.loop.acceptance import (
 from software_factory.loop.check_step import CheckStepError, check_default_branch_docs
 from software_factory.loop.comment_check import CommentCheckError
 from software_factory.loop.contract import ContractError, check_specs, check_targets
-from software_factory.loop.issue_rules import issue_rule_reasons
+from software_factory.loop.issue_rules import CheckedIssue, check_issue
 from software_factory.loop.rounds import NothingToReviewError, work_and_rounds
 from software_factory.loop.run_context import RunContext
 from software_factory.loop.run_end import (
@@ -151,7 +151,34 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
     without a PR, OpenedPullRequestError when it ends after opening one, and
     WorkingCopyLeftError when its working copy isn't removed after any of these.
     """
-    checked_issue = await check_issue(request, services)
+    progress = RunProgress()
+    try:
+        return await run_from_start(request, services, progress)
+    except Exception as error:
+        outcome = error.outcome if isinstance(error, WorkingCopyLeftError) else error
+        if (
+            not progress.admitted
+            and isinstance(outcome, Exception)
+            and not isinstance(outcome, RunRefusedError)
+        ):
+            # An error the workflow doesn't handle kept the run from starting, so the
+            # record counts the run as refused.
+            record_refused(services.run_end, unhandled_reason(outcome))
+        raise
+
+
+@dataclass
+class RunProgress:
+    # True once the admission phase has ended without refusing the run.
+    admitted: bool = False
+
+
+async def run_from_start(
+    request: RunRequest, services: Services, progress: RunProgress
+) -> PullRequest:
+    checked_issue = await check_issue(
+        services.graphql, request.repo, request.issue_number
+    )
     repo = request.repo
     branch = run_branch_name(request.issue_number, request.started_at)
     path = (services.home / "working-copies" / repo.owner / repo.name) / branch.replace(
@@ -165,6 +192,7 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
         async with working_copy(remote, branch, path, implementer) as copy:
             made = True
             admitted = await admission(request, services, checked_issue, copy)
+            progress.admitted = True
             pull_request = await run_in(request, services, admitted, copy)
     except (GitError, RoleCommandError) as error:
         if not made:
@@ -242,26 +270,6 @@ async def run_in(
         raise
     record_opened_pr(services.run_end, opened.pull_request.url, opened.changes)
     return opened.pull_request
-
-
-@dataclass(frozen=True)
-class CheckedIssue:
-    """The run's issue, and the reason from each check of it that refuses the run."""
-
-    # None when the issue couldn't be read.
-    issue: Issue | None
-    reasons: list[str]
-
-
-async def check_issue(request: RunRequest, services: Services) -> CheckedIssue:
-    try:
-        issue = await read_issue(services.graphql, request.repo, request.issue_number)
-    except GitHubError as error:
-        reason = (
-            f"The issue couldn't be read, so the factory couldn't check it. {error}"
-        )
-        return CheckedIssue(None, [reason])
-    return CheckedIssue(issue, issue_rule_reasons(issue))
 
 
 class Refused(Enum):

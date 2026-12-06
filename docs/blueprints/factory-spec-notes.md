@@ -1510,13 +1510,13 @@ the issue to Needs attention.**
 
 ## The factory board
 
-**The `factory` label on an issue says the factory may take it. The board opens on a view of every
-issue, with a column for each status. Its Factory and Mine views split the factory's work from the
-owner's own by the label. A project the factory doesn't run on has its own board.**
+**The board opens on a view of every issue, with a column for each status. Its Factory and Mine
+views split the issues by the `factory` label, which marks the issues that have gone through the
+factory (FR-429-1). A project the factory doesn't run on has its own board.**
 - Why: splitting the boards by the label would put issues on both, since a board's auto-add only
   ever adds an issue and never removes one, so adding the label later leaves the issue on the
-  manual board too. On one board, adding or removing the label moves the issue between views, with
-  the same status. A board has one Status field, so every project on it uses the factory's
+  manual board too. On one board, adding the label moves the issue between views, with the same
+  status. A board has one Status field, so every project on it uses the factory's
   statuses. A project that needs other statuses can't share the board. The board opens on the view
   of every issue because the owner switching between Factory and Mine to see everything got lost
   between the two. Factory and Mine stay, for looking at one kind of work.
@@ -1525,17 +1525,11 @@ owner's own by the label. A project the factory doesn't run on has its own board
 - Likely home: `FR` for the board, which changes the functional spec's terms Board and Project.
 
 **The board's statuses are Backlog, Ready, Needs attention, In development, In review and Done. In
-development means someone is working on the issue, the owner or the factory. The `factory` label
-says which: on an issue in In development, it means a run is going. So the label comes off an issue
-when the owner takes it back. Ready means the issue is ready to start. A new issue starts in
-Backlog.**
+development means someone is working on the issue, the owner or the factory. Ready means the issue
+is ready to start. A new issue starts in Backlog.**
 - Why: Joe: "let's give this a shot and we can adjust as needed." Both kinds of work share the
-  board, and the owner and a poller that starts runs (#10) both need to tell from the board whether
-  a run is going. The label already says that, so a second status for the owner's own work would
-  say it twice. Joe: "now we have two ways to show the factory is working on something, it has the
-  label AND the status, but it should just be the label." The label also says who takes an issue,
-  so Ready doesn't have to. A new issue starts in Backlog so the factory never starts on one the
-  owner hasn't looked at: an issue only reaches Ready when the owner moves it.
+  board. A new issue starts in Backlog so the factory never starts on one the owner hasn't looked
+  at: an issue only reaches Ready when the owner moves it.
   Needs attention comes right after Ready because the owner watches the board's first columns,
   where their own next steps are, and can miss a column near the end. Joe: "if it's earlier in the
   board, then it's where like I'm going to be focusing on." An issue also leaves Needs attention for
@@ -1564,10 +1558,8 @@ is its default issue type Feature.**
   can be marked as blocked by it. Interactive marks the issues the owner works through in a session
   with an agent. Task is any other work the agent is asked to do. Feature is dropped because
   nothing needs it apart from Task, and not every piece of work is a feature. The check when a run
-  starts reads the issue type to know which headings the body must have. The `factory` label is
-  off by default because, once a poller starts runs, an issue in Ready with the label starts a run
-  without anyone asking. So the label means the owner chose to hand the issue over. A run never
-  takes a question or an interactive issue. `documentation` is dropped because a doc-only change is
+  starts reads the issue type to know which headings the body must have. A run never takes a
+  question or an interactive issue. `documentation` is dropped because a doc-only change is
   a task. Joe chose the name `factory` over the ideation doc's `auto-develop`.
 - Decided in: #136, from the proposal in #8. Issue types in place of kind labels are from #154.
 - Likely home: the issue types and labels in the factory's config (#137); the rules for each issue
