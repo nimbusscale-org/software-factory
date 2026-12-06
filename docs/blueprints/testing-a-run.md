@@ -234,7 +234,8 @@ FR-103, FR-104, FR-108 and FR-109. The tasks that build them also make these cha
   a test fails before the work, which is step 3 of phase 4.
 - **The ideation doc,** `docs/research/agentic-development-loop-ideation.html`. Its "Acceptance
   checks" kept the checks hidden from the implementer, in a private repo. This blueprint keeps
-  them in the project's repo and locked, since a role's shell can read any file on the machine
-  until roles run in containers. Hidden tests come after that.
+  them in the project's repo and locked, so the implementer can run them but can't change them.
+  When it was written, nothing could keep a role from reading a file on the machine, so there was
+  nowhere to hide the tests. Locking them was the practical middle ground.
 - **The quality reviewer check,** `docs/research/quality-reviewer-check/README.md`. Its finding 8
   is the count of findings for a missing test above.

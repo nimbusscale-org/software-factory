@@ -1,9 +1,9 @@
 # Code comments
 
 The standards for code comments, including doc comments on functions, types and fields, and the top
-comment of a file or script: when a comment is needed, what it holds, and how it's written and
-checked. Which facts have their home in a comment is decided by "Which doc a fact goes in", in
-`project-docs.md` in this folder.
+comment of a file or script: when a comment is needed, what it holds, how it's written and
+checked, and what a prompt holds. Which facts have their home in a comment is decided by "Which doc
+a fact goes in", in `project-docs.md` in this folder.
 
 Most readers of comments are agents. An agent nearly always reads a file before it edits it, so a
 comment next to a function is in view when the function changes. That makes a comment the best home
@@ -122,6 +122,18 @@ only when that part, on its own, tells a reader what not to change.
 - A file's top comment says what the module is for, when its name doesn't. A script's top comment
   says how to run it, so no doc has to.
 - Follow the repo's comment syntax.
+
+## A prompt
+
+Every line of a prompt goes to the agent, so a prompt holds only what helps the agent do its task:
+what to do, and what it needs to understand to do it well. A reason belongs in the prompt only when
+it changes what the agent does, such as one that helps it handle a case the prompt doesn't name.
+Anything else is a note for whoever edits the prompt, such as why a tool is left out of the agent's
+list. It goes in a comment the agent never sees, such as a YAML comment in the prompt's front
+matter.
+
+*Why:* everything in a prompt takes up the agent's context and attention, so a line that doesn't
+help the agent costs every run something and gives nothing back.
 
 ## How it's written
 

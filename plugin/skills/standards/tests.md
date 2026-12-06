@@ -75,6 +75,14 @@ written.
 *Why:* each test costs something to read, write and keep up to date. A test with no rule to name
 checks only that the code does what it does today, so it pays back none of that cost.
 
+## A rule for every member of a set
+
+When a rule covers every member of a set, such as "every role sets its cache life", the test checks
+every member the system has when the test runs, not a list of today's members. For example, it runs
+the whole system with fakes and checks each call it makes.
+
+*Why:* a test that lists today's members still passes when a member added later breaks the rule.
+
 ## How an acceptance test is written
 
 An acceptance test checks one of an issue's acceptance criteria. It's written from them before the
