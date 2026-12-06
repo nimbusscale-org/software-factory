@@ -67,7 +67,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Round.** Each reviewer's review of a run's work, any check the fact checker makes of their
   findings, any answer the implementer gives to their findings, and any check the fix validator
   makes of those answers.
-- **Run.** The factory's work on one issue, from its start to its end. Its phases, in order, are
+- **Run.** The factory's work on one issue, from its start to its last end. Its phases, in order, are
   the admission phase and the implementation phase.
 - **Run branch.** The git branch that holds a run's work.
 - **Run folder.** The folder that holds what the factory keeps from one run, or from one use of the
@@ -643,18 +643,20 @@ run's own run branch.
 and when a resumed run stops again, there's no question of which branch holds its latest work.
 
 **FR-381-12.** When the factory is asked to resume a run that it has resumed before, the factory
-shall resume the run from where it last stopped.
+shall resume the run as FR-381-2 says.
 
 *Why:* a run can stop more than once, such as on the usage limit and then again when its machine
 stops. The work done between the stops is worth keeping as much as the work before the first one.
 
 **FR-381-4.** When the factory is asked to resume a run on an issue that has no run on the machine,
-or whose newest run on the machine was refused or opened its PR, the factory shall refuse the
-resume.
+the factory shall refuse the resume.
 
 *Accepted gap:* a run whose machine is lost, or whose run folder is gone, can't be resumed, and a
-new run does its work again. This is accepted because the run supervisor resumes a run on the
-machine it ran on, where the run folder almost always is.
+new run does its work again. This is accepted because a resume on another machine isn't expected to
+be needed.
+
+**FR-381-13.** When the factory is asked to resume a run on an issue whose newest run on the machine
+opened its PR, the factory shall refuse the resume.
 
 **FR-381-5.** While the issue's newest run on the machine is still going, when the factory is asked
 to resume a run on the issue, the factory shall refuse the resume.
@@ -679,15 +681,18 @@ started with.
 change partway through an agent's session, or the newer code could fail to read what the older
 code recorded, and the run would fail or go wrong partway.
 
-**FR-381-9.** When the factory resumes a run, the factory shall show on the board that the issue is
-being worked on.
+**FR-381-14.** When the factory is asked to resume a run whose factory code isn't on the machine,
+the factory shall refuse the resume.
+
+**FR-381-9.** When the factory resumes a run whose admission phase had ended, the factory shall show
+on the board that the issue is being worked on.
 
 **FR-381-10.** When the factory resumes a run, the factory shall record in its run folder when it
 resumed the run.
 
-**FR-381-11.** When a run ends because an agent reached the usage limit of the owner's Claude
-subscription, the reason the factory gives for the end shall say which limit it was and when it
-resets.
+**FR-381-11.** When a run ends because a call the factory made to Claude reached the usage limit of
+the owner's Claude subscription, the reason the factory gives for the end shall say which limit it
+was and when it resets.
 
 *Why:* whoever started the run decides from it whether to wait and resume. A limit that resets
 within hours is worth waiting for, and one that resets days later may not be.
