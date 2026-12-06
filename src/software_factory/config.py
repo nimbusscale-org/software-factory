@@ -46,7 +46,7 @@ class RepoLabel(ConfigModel):
     description: str
 
 
-class TurnCaps(ConfigModel):
+class TurnBudgets(ConfigModel):
     implementer: int = Field(ge=1)
     quality_reviewer: int = Field(ge=1)
     doc_reviewer: int = Field(ge=1)
@@ -68,7 +68,7 @@ class Settings(ConfigModel):
     """The settings a run and the review command use. A project can set each one in its
     settings file."""
 
-    turn_caps: TurnCaps
+    turn_budgets: TurnBudgets
     # The doc check script and the test check script read these from the settings file
     # themselves. They're here so the factory checks them, and doesn't treat them as
     # settings that aren't valid (TR-14, FR-26, FR-94).
@@ -83,7 +83,7 @@ class FactoryConfig(ConfigModel):
     issue_types: dict[str, IssueType]
     # Each label by its name.
     labels: dict[str, RepoLabel]
-    # The factory's default for each setting (FR-6).
+    # The factory's default for each setting, such as each turn budget (FR-528-2).
     settings: Settings
 
     @field_validator("statuses")

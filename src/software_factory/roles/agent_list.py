@@ -57,6 +57,8 @@ class AgentListEntry(BaseModel):
     # The replies the role's model made in this start or resume, outside any subagent,
     # which are what its turn cap counts. None in a line written without it.
     replies: int | None = None
+    # Meets FR-528-4. None in a line written without it.
+    turn_budget: int | None = None
     # Claude Code gives a resumed session's cost and tokens as the session's totals so
     # far, not the resume's own, so each line's `cost_usd` and `models` include the
     # lines before it for the same session.
@@ -66,6 +68,12 @@ class AgentListEntry(BaseModel):
     models: dict[str, ModelUse] | None = None
     duration_ms: int | None
     result: JsonValue
+
+    def past_turn_budget(self) -> bool:
+        # Replies, not `turns`, since a turn is one reply from the role's model.
+        if self.replies is None or self.turn_budget is None:
+            return False
+        return self.replies > self.turn_budget
 
 
 def model_uses(model_usage: object) -> dict[str, ModelUse] | None:
@@ -90,7 +98,9 @@ def add_entry(agent_list: Path, entry: AgentListEntry) -> None:
         file.write(entry.model_dump_json() + "\n")
 
 
-def stopped_entry(agent: str, *, resumed: bool, replies: int) -> AgentListEntry:
+def stopped_entry(
+    agent: str, *, resumed: bool, replies: int, turn_budget: int
+) -> AgentListEntry:
     return AgentListEntry(
         agent=agent,
         resumed=resumed,
@@ -99,6 +109,7 @@ def stopped_entry(agent: str, *, resumed: bool, replies: int) -> AgentListEntry:
         error=None,
         turns=None,
         replies=replies,
+        turn_budget=turn_budget,
         cost_usd=None,
         models=None,
         duration_ms=None,

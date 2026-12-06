@@ -286,7 +286,7 @@ async def review_clone(
         services.runner,
         clone.path,
         clone.diff,
-        settings.turn_caps,
+        settings.turn_budgets,
         services.role_users,
         has_parent_issue=pull_request.closes_sub_issue(),
     )

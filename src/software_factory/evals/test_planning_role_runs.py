@@ -7,7 +7,6 @@ import yaml
 from mcp.client import Client
 from mcp.types import TextContent
 
-from software_factory.config import factory_config
 from software_factory.evals.case import load_case
 from software_factory.evals.eval_run import EvalServices, role_model, run_role_run
 from software_factory.evals.test_case import write_case
@@ -211,7 +210,7 @@ def test_role_run_of_the_planner_starts_it_as_the_planning_loop_does(
         definition.model,
         definition.effort,
     )
-    assert call.options.max_turns == factory_config().settings.turn_caps.planner
+    assert call.options.max_turns == definition.turn_cap
     # TR-53, TD-62.
     assert {"WebSearch", "WebFetch"} <= set(call.options.disallowed_tools)
     # TR-47: the blueprint's path and the PR's issue, in the loop's first message.

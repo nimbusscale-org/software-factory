@@ -115,7 +115,7 @@ def shared() -> Iterator[Path]:
 
 def commit_project(author: Path) -> None:
     (author / "software-factory.toml").write_text(
-        "[turn_caps]\nimplementer = 30\nquality_reviewer = 30\ndoc_reviewer = 30\n"
+        "[turn_budgets]\nimplementer = 30\nquality_reviewer = 30\ndoc_reviewer = 30\n"
     )
     run_git("add", "--all", cwd=author)
     run_git("commit", "--quiet", "--message", "Set up the project", cwd=author)

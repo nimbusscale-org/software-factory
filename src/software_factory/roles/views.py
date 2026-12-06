@@ -69,9 +69,9 @@ def role_views() -> dict[str, str]:
 
 def role_view[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> str:
     options = role_options(definition, ROLE_FOLDER, session_id=None)
-    # The definition holds the factory's default. A run gives the role the project's
-    # turn cap in its place, when the project sets one.
-    turn_cap = f"{options.max_turns} turns, the factory's default"
+    # The definition holds the factory's default turn budget. A run gives the role the
+    # project's turn budget in its place, when the project sets one.
+    turn_cap = f"{options.max_turns} turns, from the factory's default turn budget"
     schema = json.dumps(options.output_format, indent=2)
     lines = [
         f"# What the {definition.name} is given",

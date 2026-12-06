@@ -63,7 +63,7 @@ def checker(tool: WorkflowTool) -> RoleDefinition[CheckResult]:
         prompt="Check the findings.",
         tools=(),
         allowed_rules=(),
-        turn_cap=10,
+        turn_budget=10,
         result_model=CheckResult,
         prompt_cache_ttl="5m",
         workflow_tools=(tool,),

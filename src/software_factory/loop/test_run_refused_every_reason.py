@@ -25,7 +25,7 @@ BROKEN_SPEC = (
     "**FR-1.** The game shall deal 8 tiles to each player.\n"
 )
 BROKEN_RULE = "RULE docs/functional-spec.md:7 FR-1 is defined twice in this doc"
-BAD_SETTING = "turn_caps.implementer: Input should be greater than or equal to 1"
+BAD_SETTING = "turn_budgets.implementer: Input should be greater than or equal to 1"
 # A body with a Why and nothing else.
 SHORT_BODY = "## Why\n\nThe game needs tiles.\n"
 
@@ -46,7 +46,7 @@ def question_with_a_sub_issue() -> FakeGitHub:
 def test_refused_run_gives_the_reason_from_each_check(
     author: Path, remote: Path, tmp_path: Path
 ) -> None:
-    push_settings(author, "[turn_caps]\nimplementer = 0\n")
+    push_settings(author, "[turn_budgets]\nimplementer = 0\n")
     push_files(author, {"docs/functional-spec.md": BROKEN_SPEC})
     github = FakeGitHub(
         issues=[

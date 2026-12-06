@@ -93,7 +93,7 @@ def quality_reviewer(review_target: str) -> RoleDefinition[QualityReviewerResult
         prompt=reviewer_prompt("quality-reviewer.md", review_target),
         tools=QUALITY_REVIEWER_TOOLS,
         allowed_rules=QUALITY_REVIEWER_TOOLS,
-        turn_cap=factory_config().settings.turn_caps.quality_reviewer,
+        turn_budget=factory_config().settings.turn_budgets.quality_reviewer,
         result_model=QualityReviewerResult,
         # Meets TD-410-1.
         prompt_cache_ttl="5m",

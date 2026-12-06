@@ -312,7 +312,7 @@ class PlannerSession:
         context = self.context
         role = replace(
             planner(context.issue_tool, context.pull_request_tool),
-            turn_cap=context.settings.turn_caps.planner,
+            turn_budget=context.settings.turn_budgets.planner,
             handed_back=self.keep_result,
         )
         if self.outcome is None:

@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
     from pathlib import Path
 
-    from software_factory.config import TurnCaps
+    from software_factory.config import TurnBudgets
     from software_factory.git.review_copy import ReviewDiff
     from software_factory.github.review_findings import ReviewerFinding
     from software_factory.role_users import RoleUser, RoleUsers
@@ -45,7 +45,7 @@ class ReviewContext:
     # A repo of the workflow's own that holds both of the diff's commits.
     repo: Path
     diff: ReviewDiff
-    turn_caps: TurnCaps
+    turn_budgets: TurnBudgets
     role_users: RoleUsers
     # Whether the doc reviewer's prompt gets FR-167's rule (TD-69): the run's issue has
     # a parent issue, or in the review command, the PR closes exactly one issue and it
@@ -60,7 +60,7 @@ class ReviewerStart:
     # The review copy the reviewer runs in.
     path: Path
     user: RoleUser
-    turn_caps: TurnCaps
+    turn_budgets: TurnBudgets
     has_parent_issue: bool
 
 
@@ -78,7 +78,7 @@ async def quality_review(start: ReviewerStart) -> Review:
     await make("setup", TargetFolder(start.path, "the review copy", start.user))
     definition = replace(
         quality_reviewer(UNCOMMITTED_CHANGES),
-        turn_cap=start.turn_caps.quality_reviewer,
+        turn_budget=start.turn_budgets.quality_reviewer,
     )
     outcome = await start.runner.start(
         definition, start.message, start.path, start.user
@@ -92,7 +92,7 @@ async def doc_review(start: ReviewerStart) -> Review:
     # No project setup in its review copy, since it runs none of the project's code.
     definition = replace(
         doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=start.has_parent_issue),
-        turn_cap=start.turn_caps.doc_reviewer,
+        turn_budget=start.turn_budgets.doc_reviewer,
     )
     outcome = await start.runner.start(
         definition, start.message, start.path, start.user
@@ -174,7 +174,7 @@ async def review_in_copy(
                 message(reviewer.name),
                 path,
                 user,
-                review_context.turn_caps,
+                review_context.turn_budgets,
                 review_context.has_parent_issue,
             )
         )

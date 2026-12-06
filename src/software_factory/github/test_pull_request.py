@@ -16,6 +16,7 @@ from software_factory.github.pull_request import (
 )
 from software_factory.github.review_findings import FixVerdict, NumberedFinding
 from software_factory.loop.findings import quality_reviewer_findings
+from software_factory.roles.agent_list import AgentListEntry
 from software_factory.roles.implementer import (
     Decision,
     DeclinedFinding,
@@ -108,6 +109,25 @@ def record(*findings: NumberedFinding) -> RunRecord:
         given=frozenset({"R1-1", "R1-2"}),
         reviewers="the quality reviewer and the doc reviewer",
         changed_acceptance_files=None,
+        starts=[],
+    )
+
+
+def start(
+    agent: str, *, resumed: bool, replies: int, turn_budget: int
+) -> AgentListEntry:
+    return AgentListEntry(
+        agent=agent,
+        resumed=resumed,
+        session_id="session-1",
+        ended="success",
+        error=None,
+        turns=replies,
+        replies=replies,
+        turn_budget=turn_budget,
+        cost_usd=0.5,
+        duration_ms=1000,
+        result=None,
     )
 
 
@@ -258,8 +278,25 @@ def test_comment_names_the_reviewer_of_each_finding() -> None:
 def test_comment_says_none_for_an_empty_list() -> None:
     comment = review_comment(record(IMPORTANT))
 
-    # FR-25, FR-30, FR-448-1: each list says None. when it lists nothing.
-    assert comment.count("None.") == 3
+    # FR-25, FR-30, FR-448-1, FR-528-3: each list says None. when it lists nothing.
+    assert comment.count("None.") == 4
+
+
+def test_comment_lists_each_start_and_resume_past_its_turn_budget() -> None:
+    starts = [
+        start("implementer", resumed=False, replies=40, turn_budget=40),
+        start("quality reviewer", resumed=False, replies=12, turn_budget=10),
+        start("implementer", resumed=True, replies=41, turn_budget=40),
+    ]
+
+    comment = review_comment(replace(record(IMPORTANT), starts=starts))
+
+    # FR-528-3: a start that took as many turns as its turn budget isn't listed.
+    assert (
+        "- The quality reviewer, started: 12 turns, past its turn budget of 10.\n"
+        "- The implementer, resumed: 41 turns, past its turn budget of 40.\n"
+    ) in comment
+    assert comment.count("past its turn budget") == 2
 
 
 def test_comment_lists_a_verdict_the_fix_validator_didnt_accept() -> None:

@@ -18,20 +18,20 @@ from software_factory.roles.fake_agent_sdk import ScriptedQuery
     "case",
     [
         (
-            "[turn_caps]\nimplementer = 0\n",
-            "turn_caps.implementer: Input should be greater than or equal to 1",
+            "[turn_budgets]\nimplementer = 0\n",
+            "turn_budgets.implementer: Input should be greater than or equal to 1",
         ),
         (
-            '[turn_caps]\nimplementer = "3"\n',
-            "turn_caps.implementer: Input should be a valid integer",
+            '[turn_budgets]\nimplementer = "3"\n',
+            "turn_budgets.implementer: Input should be a valid integer",
         ),
         (
-            "[turn_caps]\nimplementer = 2.0\n",
-            "turn_caps.implementer: Input should be a valid integer",
+            "[turn_budgets]\nimplementer = 2.0\n",
+            "turn_budgets.implementer: Input should be a valid integer",
         ),
         ('[check_docs]\nignore = "evals/"\n', "check_docs.ignore: Input should be"),
         ("turn_cap = 2\n", "turn_cap: Extra inputs are not permitted"),
-        ("[turn_caps]\nimplementer = \n", "isn't valid TOML"),
+        ("[turn_budgets]\nimplementer = \n", "isn't valid TOML"),
     ],
 )
 def test_setting_that_isnt_valid_refuses_the_run(
@@ -61,7 +61,7 @@ def test_settings_file_that_isnt_utf_8_refuses_the_run(
     remote: Path, author: Path, tmp_path: Path
 ) -> None:
     (author / "software-factory.toml").write_bytes(
-        "[turn_caps] # café\n".encode("latin-1")
+        "[turn_budgets] # café\n".encode("latin-1")
     )
     run_git("add", "--all", cwd=author)
     run_git("commit", "--quiet", "--message", "Add the settings", cwd=author)

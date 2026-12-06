@@ -72,7 +72,7 @@ def test_success_without_structured_output_aborts_the_job() -> None:
 
 def test_turn_cap_reached_aborts_the_job() -> None:
     # FR-81.
-    with pytest.raises(RoleFailedError, match="reached its turn cap of 100 turns"):
+    with pytest.raises(RoleFailedError, match="reached its turn cap of 150 turns"):
         start(IMPLEMENTER, saved_response("turn_cap_reached"))
 
 
@@ -259,8 +259,8 @@ def test_reads_a_line_written_without_models() -> None:
     assert entry.models is None
 
 
-def test_gives_the_role_its_turn_cap_each_time() -> None:
-    implementer = replace(IMPLEMENTER, turn_cap=7)
+def test_gives_the_role_150_percent_of_its_turn_budget_each_time() -> None:
+    implementer = replace(IMPLEMENTER, turn_budget=7)
     fake = FakeQuery(
         [
             [result_message(structured_output=IMPLEMENTER_RESULT)],
@@ -275,8 +275,8 @@ def test_gives_the_role_its_turn_cap_each_time() -> None:
 
     asyncio.run(start_and_resume())
 
-    # FR-6.
-    assert [options.max_turns for options in fake.options] == [7, 7]
+    # FR-528-1: 150% of 7, rounded down.
+    assert [options.max_turns for options in fake.options] == [10, 10]
 
 
 def test_gives_the_role_its_result_schema() -> None:

@@ -165,7 +165,7 @@ class PlanReviewer:
         context = self.context
         return replace(
             plan_reviewer(context.issue_tool, context.pull_request_tool),
-            turn_cap=context.settings.turn_caps.plan_reviewer,
+            turn_budget=context.settings.turn_budgets.plan_reviewer,
         )
 
 
@@ -202,7 +202,7 @@ class DocReviewer:
                     message,
                     path,
                     user,
-                    context.settings.turn_caps,
+                    context.settings.turn_budgets,
                     # FR-167 holds for a run's issue, and FR-168 for the review
                     # command's.
                     has_parent_issue=False,
