@@ -101,7 +101,7 @@ role behind it yet, like the fact checker's in `src/software_factory/loop/fact_c
   for the fact checker.
 - **The turn cap.** `fix_validator` goes in `[settings.turn_caps]` in
   `src/software_factory/factory.toml`, with a default of 100, and in `TurnCaps` in
-  `src/software_factory/config.py` (FR-6).
+  `src/software_factory/config.py` (FR-528-2).
 
 Its spec item, TR-P2-5, comes in phase 2, with the term it uses.
 

@@ -63,7 +63,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     taken = context.taken
     implementer_role = replace(
         implementer(() if taken is None else taken.tests.files),
-        turn_cap=context.settings.turn_caps.implementer,
+        turn_budget=context.settings.turn_budgets.implementer,
     )
     copy = context.working_copy
     # The review diff and the comment check start after the acceptance test files,
@@ -116,6 +116,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         given=frozenset(kept.given),
         reviewers=reviewer_names(REVIEWERS),
         changed_acceptance_files=None if taken is None else taken.changed_files(),
+        starts=list(context.runner.starts),
     )
 
 
@@ -174,7 +175,7 @@ async def review(
             context.runner,
             repo,
             diff,
-            context.settings.turn_caps,
+            context.settings.turn_budgets,
             context.role_users,
             has_parent_issue=context.issue.parent is not None,
         )

@@ -102,7 +102,7 @@ def plan_reviewer(
         prompt=plan_reviewer_prompt(),
         tools=PLAN_REVIEWER_TOOLS,
         allowed_rules=PLAN_REVIEWER_ALLOWED_RULES,
-        turn_cap=factory_config().settings.turn_caps.plan_reviewer,
+        turn_budget=factory_config().settings.turn_budgets.plan_reviewer,
         result_model=PlanReviewerResult,
         # Meets TD-410-1, since the plan reviewer resumes its session (TD-406-4).
         prompt_cache_ttl="1h",

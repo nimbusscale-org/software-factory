@@ -46,7 +46,7 @@ def start(given_ids: list[str], result: JsonValue) -> FixValidatorResult:
         prompt="Check the answers.",
         tools=(),
         allowed_rules=(),
-        turn_cap=100,
+        turn_budget=100,
         result_model=FixValidatorResult,
         prompt_cache_ttl="5m",
         aborts_job=aborts_job_for(given_ids),

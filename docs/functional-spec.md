@@ -77,6 +77,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   name the rule it checks, as the factory standards ask.
 - **Transcript.** The record of what an agent was told, each step it took with what came back, and
   what it wrote.
+- **Turn budget.** The turns an agent's work is sized to fit.
 - **Turn cap.** The most turns an agent may take. A turn is one reply from the agent's model, which
   can make several tool calls.
 
@@ -180,14 +181,21 @@ finds are fixes that don't fully answer their finding, and the fix validator che
 breaks other code goes into the PR unreviewed, and so does a new code comment the implementer
 writes while fixing another finding. This is accepted for the reason the Why gives.
 
-**FR-6.** The factory shall give each agent it starts the turn cap the project sets for that agent,
-else the factory's default for it, each time it starts or resumes the agent.
+**FR-528-1.** The factory shall give each agent it starts a turn cap of 150% of the agent's turn
+budget, rounded down, each time it starts or resumes the agent.
+
+*Why:* the turn budget is what an issue is sized to fit, and the turn cap only stops an agent that
+has gone off course. A start that goes a little past its budget still finishes, instead of ending
+the run with no PR and throwing its work away.
+
+**FR-528-2.** The turn budget of each agent the factory starts shall be the one the project sets for
+that agent, else the factory's default for it.
 
 **FR-99.** When a run or the review command reads the settings a project sets, the factory shall
 read them from the commit the work started from, not from the work.
 
 *Why:* the work then can't change the settings it's reviewed with, such as a PR that raises its own
-turn caps.
+turn budgets.
 
 **FR-80.** When a job after the admission phase aborts, the factory shall end the run.
 
@@ -530,6 +538,13 @@ accepted the implementer's answer, and its reason.
 **FR-73.** Where a run has acceptance test files, the comment on the run's PR (FR-89) shall list
 each acceptance test file the implementer changed.
 
+**FR-528-3.** The comment on a run's PR (FR-89) shall list each time the factory started or resumed
+an agent that took more turns than its turn budget, with the agent, its turn budget and the turns
+it took.
+
+*Why:* issues are sized to fit the implementer's turn budget. When many runs go past it, the budget
+or the guidance for sizing an issue needs to change.
+
 **FR-90.** The comments that the factory posts on a PR shall each name every reviewer that reviewed
 the work.
 
@@ -575,6 +590,9 @@ session had used with each model and what they had cost by the end of that time.
 *Why:* the owner compares runs by what they used, such as what a change to the factory did to a
 run's cost, or the average cost of a PR. Those comparisons can only be made later if each run's
 token and cost detail is kept as it runs.
+
+**FR-528-4.** The factory shall list in the run folder, with each time it started or resumed an
+agent (FR-46), that agent's turn budget.
 
 **FR-101.** Where the owner doesn't choose the factory code that a run or the review command uses,
 the factory shall use the code at the head of the main branch of the factory's repo on GitHub when

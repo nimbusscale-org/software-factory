@@ -45,7 +45,7 @@ async def run_fact_checker(
         await make("setup", TargetFolder(path, "the fact checker's check copy", user))
         definition = replace(
             fact_checker([n.finding_id for n in findings], issue_tool),
-            turn_cap=review_context.turn_caps.fact_checker,
+            turn_budget=review_context.turn_budgets.fact_checker,
         )
         outcome = await review_context.runner.start(
             definition, fact_checker_message(work, findings), path, user

@@ -90,10 +90,11 @@ def test_plan_reviewer_resumes_its_session_for_its_second_review() -> None:
     assert [options.resume for options in query.options] == [None, SESSION]
 
 
-def test_plan_reviewers_turn_cap_is_its_own_setting() -> None:
-    # FR-6.
+def test_plan_reviewers_turn_budget_is_its_own_setting() -> None:
+    # FR-528-2.
     assert (
-        a_plan_reviewer().turn_cap == factory_config().settings.turn_caps.plan_reviewer
+        a_plan_reviewer().turn_budget
+        == factory_config().settings.turn_budgets.plan_reviewer
     )
 
 

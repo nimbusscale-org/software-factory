@@ -258,6 +258,12 @@ gives a model.
 *Why:* the comment lists the spec items the prompt restates, for whoever changes one of them. It
 isn't an instruction for the model.
 
+**TD-528-1.** No role's prompt, and no message the workflow sends a role, states the role's turn
+budget. This meets FR-528-1.
+
+*Why:* an agent that knew its budget could cut its work short to fit it. The budget only shows
+whether its issue was too big.
+
 **TD-35.** The implementer can start explore agents, which search the working copy and hand back
 what they found. This meets TR-36.
 

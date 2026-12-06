@@ -1,6 +1,7 @@
-<!-- Restates FR-6, FR-48, FR-49, FR-80, FR-81, FR-117, FR-406-1, FR-406-2, FR-406-5, FR-406-6,
+<!-- Restates FR-48, FR-49, FR-80, FR-81, FR-117, FR-406-1, FR-406-2, FR-406-5, FR-406-6,
 FR-406-15, FR-406-18, FR-406-19, FR-406-22, FR-406-25, FR-406-32, FR-406-33, FR-406-34, FR-429-1,
-TD-406-5 and TR-21 for projects, which can't read the factory's specs. -->
+FR-528-1, FR-528-2, FR-528-3, TD-406-5 and TR-21 for projects, which can't read the factory's
+specs. -->
 
 # GitHub work
 
@@ -163,11 +164,16 @@ the owner relies on.
 
 ## An issue's size
 
-A task issue or a bug issue has to fit in one run. The implementer gets a limited number of turns
-each time the factory starts or resumes it, set by its turn cap. A project can set its own cap,
-else the implementer gets the factory's default. Its first start does most of the work, so that's
-the one an issue has to fit. Size an issue to fit the cap the project's runs use: its own, else the
-default. When an issue looks too big for it, the fix is to split the issue, not to raise the cap.
+A task issue or a bug issue has to fit in one run. The implementer has a turn budget: the turns
+its work is sized to fit each time the factory starts or resumes it. A project can set its own
+budget, else the implementer gets the factory's default. Its turn cap is 150% of its budget,
+rounded down, and a start that reaches the cap ends the run partway, with no PR. Its first start
+does most of the work, so that's the one an issue has to fit. Size an issue to fit the budget the
+project's runs use: its own, else the default.
+
+A run's PR comment lists each start that went past its turn budget. When it lists the
+implementer, that's a sign the run's issue was too big. When an issue looks too big for the budget,
+or its run went past it, the fix is to split the issue, not to raise the budget.
 
 Suggest splitting an issue when either of these holds:
 
@@ -176,15 +182,15 @@ Suggest splitting an issue when either of these holds:
 2. It changes more than one layer of the system, such as an image, the scripts, CI and the app's
    code.
 
-*Why:* an issue too big for the cap ends the run partway, with no PR. A run that reaches the cap
-is taken as a sign that its issue is too big, not that the cap is too low. In the factory's own
-runs, the longer an issue's body, the more turns its run takes. Both signs can be seen while the
-issue is written. The files and lines a change touches track the turns too, but the implementer
-chooses them, so they can't be known then. The numbers fit the factory's default cap. They're set
-to flag an issue well before it would reach the cap, so they also flag some issues that turn out
-to be small. One sign is enough, since more, smaller issues are better than fewer, larger
-ones. A long body can still be a small job when the work is new code with little existing code
-around it to read.
+*Why:* an issue too big for the budget can reach the cap, which ends the run partway, with no PR. A
+run that goes past the budget is taken as a sign that its issue is too big, not that the budget is
+too low. In the factory's own runs, the longer an issue's body, the more turns its run takes. Both
+signs can be seen while the issue is written. The files and lines a change touches track the turns
+too, but the implementer chooses them, so they can't be known then. The numbers fit the factory's
+default budget. They're set to flag an issue well before it would go past the budget, so they also
+flag some issues that turn out to be small. One sign is enough, since more, smaller issues are
+better than fewer, larger ones. A long body can still be a small job when the work is new code with
+little existing code around it to read.
 
 When you split an issue, split it so its parts can be done at the same time, where the work
 allows it. One way is a small first issue that sets up what the others build on, such as the types,

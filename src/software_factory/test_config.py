@@ -5,7 +5,7 @@ from software_factory.config import FactoryConfig, StatusKey
 
 STATUS = {"name": "In review", "color": "BLUE", "description": "Ready."}
 SETTINGS = {
-    "turn_caps": {
+    "turn_budgets": {
         "implementer": 100,
         "quality_reviewer": 100,
         "doc_reviewer": 100,
