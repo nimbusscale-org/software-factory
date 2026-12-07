@@ -23,7 +23,10 @@
 # Each run gets a run folder, which holds its transcripts, the list of its roles, run.json with
 # what the run used, and the --factory checkout's changes not committed (FR-39). It's made in the
 # folder FACTORY_RUNS_FOLDER names in the same file, else in
-# ${XDG_DATA_HOME:-~/.local/share}/software-factory/runs.
+# ${XDG_DATA_HOME:-~/.local/share}/software-factory/runs. A run of the implementation loop also
+# gets a folder named for its run folder with -copies after it, next to it, which holds the copies
+# folder the SFE mounts at /home/sfe/copies. The script removes it when the run leaves the copies
+# folder empty.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -123,16 +126,21 @@ if [[ -z "$factory" && -z "$chosen_image" ]]; then
   fi
 fi
 
+# Meets TR-381-6. Everything below reads the image by its ID, and the SFE starts from it, so the
+# image that runs is the one run.json records, even when another call of this script builds a new
+# image under the same name meanwhile.
+image_id="$(docker image inspect --format '{{.Id}}' "$image")"
+
 # Claude Code in the SFE writes each file as its user, so the files would belong to someone else
 # here, and could fail to be written, if the user IDs differed.
-image_uid="$(docker image inspect --format '{{ index .Config.Labels "software-factory.sfe-uid" }}' "$image")"
+image_uid="$(docker image inspect --format '{{ index .Config.Labels "software-factory.sfe-uid" }}' "$image_id")"
 if [[ "$image_uid" != "$(id -u)" ]]; then
   echo "The SFE's user in $image has user ID $image_uid, and yours is $(id -u)." \
     "Build the image as yourself with tools/build-sfe.sh." >&2
   exit 1
 fi
 if [[ -z "$version" ]]; then
-  version="$(docker image inspect --format '{{ index .Config.Labels "software-factory.version" }}' "$image")"
+  version="$(docker image inspect --format '{{ index .Config.Labels "software-factory.version" }}' "$image_id")"
 fi
 
 # The run folder's name says when the run started, which command the SFE ran when it isn't the
@@ -155,16 +163,17 @@ echo "The run folder is $run_folder" >&2
 # Meets FR-44. Python, since it writes the arguments as JSON whatever they hold.
 python3 -c '
 import json, sys
-started_at, version, image, entrypoint, *arguments = sys.argv[1:]
+started_at, version, image, image_id, entrypoint, *arguments = sys.argv[1:]
 run = {
     "started_at": started_at,
     "factory_version": version,
     "image": image,
+    "image_id": image_id,
     "entrypoint": entrypoint or None,
     "arguments": arguments,
 }
 print(json.dumps(run, indent=2))
-' "$started_at" "$version" "$image" "$entrypoint" "$@" > "$run_folder/run.json"
+' "$started_at" "$version" "$image" "$image_id" "$entrypoint" "$@" > "$run_folder/run.json"
 # Meets FR-45. Files git ignores, such as .env, are left out, since they aren't the factory's.
 if [[ -n "$factory" ]]; then
   changes="$run_folder/factory-changes.diff"
@@ -193,12 +202,49 @@ for part in name email; do
   docker_args+=(--env "GIT_AUTHOR_${part^^}=$value" --env "GIT_COMMITTER_${part^^}=$value")
 done
 
+# Meets TD-381-1, for a run of the implementation loop. The SFE gets only the copies folder, at the
+# same path for every run, so a copy's path in the SFE depends only on its run and its job
+# (TD-381-2). Only the owner can open the holder, as for the run folder (FR-91), so no one else on
+# the machine reaches the copies. Made last, so a refusal above leaves no holder.
+holder=""
+if [[ -z "$entrypoint" ]]; then
+  holder="$run_folder-copies"
+  copies_folder="$holder/copies"
+  mkdir --mode 700 "$holder"
+  # Other users can go through it but not list it, since each role runs as a user of its own
+  # (TD-32), and its copies are in this folder (TD-381-1).
+  mkdir --mode 711 "$copies_folder"
+  docker_args+=(--volume "$copies_folder:/home/sfe/copies")
+fi
+
 # --env with a name and no value takes the value from this command's environment, so neither token
 # is on a command line, where other users of the machine could see it.
-CLAUDE_CODE_OAUTH_TOKEN="$claude_token" GH_TOKEN="$github_token" exec docker run \
+# Docker runs as a child, not in place of this shell, so the holder can be removed once it ends.
+# Job control puts it in a process group of its own, so a Ctrl-C in the terminal reaches it once,
+# through the trap below, not twice.
+set -m
+CLAUDE_CODE_OAUTH_TOKEN="$claude_token" GH_TOKEN="$github_token" docker run \
   --rm --init \
   --env CLAUDE_CODE_OAUTH_TOKEN \
   --env GH_TOKEN \
   "${docker_args[@]}" \
-  "$image" \
-  "$@"
+  "$image_id" \
+  "$@" &
+docker_pid=$!
+set +m
+# So stopping this script still stops the SFE.
+trap 'kill -INT "$docker_pid" 2>/dev/null || true' INT
+trap 'kill -TERM "$docker_pid" 2>/dev/null || true' TERM
+# A trapped signal ends wait early, while Docker still runs, so it waits again until Docker ends.
+while :; do
+  docker_exit=0
+  wait "$docker_pid" || docker_exit=$?
+  kill -0 "$docker_pid" 2>/dev/null || break
+done
+
+# rmdir removes only an empty folder, so a holder with copies in it stays, whatever Docker's exit
+# code was.
+if [[ -n "$holder" ]] && rmdir "$copies_folder" 2>/dev/null; then
+  rmdir "$holder"
+fi
+exit "$docker_exit"
