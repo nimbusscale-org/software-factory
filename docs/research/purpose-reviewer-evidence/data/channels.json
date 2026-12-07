@@ -1,0 +1,98 @@
+[
+ {
+  "pr": 185,
+  "miss": "The implementer's new 'When to stop' prompt section didn't say that a command failing from the role's own mistake isn't a reason to stop (TR-29 gap).",
+  "raised_first_by": "reviewer",
+  "how": "The run's quality reviewer raised it as nit R1-1, but only for quality-reviewer.md:129, not the implementer's prompt. The session running the issues (3cec7041) passed the nit to the owner at 2026-11-29T18:52 ('A reviewer could stop a run over its own error ... It's a one-sentence fix'). The owner said at 18:55 'let's go ahead and fix 185's [nit] as well', and the session, reading both 'When to stop' sections, applied it to the implementer's prompt too.",
+  "fixed_by": "issue orchestrator, at the owner's yes (commit b6b0f0c6a5, 18:57)",
+  "reached_main": false,
+  "started_in_issue": true,
+  "note": "The issue said to write the stop rules 'as phase 6 says', and phase 6 of docs/blueprints/doc-reviewer.md had the same gap ('a command it runs to settle a candidate that fails to run'). This is the same phase 6 stop rule that issue #204 later wanted the doc reviewer to flag."
+ },
+ {
+  "pr": 186,
+  "miss": "The rubric told the quality reviewer both to judge code against its docstring (F1) and not to judge code against docs (new paragraph).",
+  "raised_first_by": "later agent run such as an eval or review command",
+  "how": "The run's reviewers didn't raise it. The owner asked the session (20d73749) to run the review command on three merged PRs to try out the doc reviewer (19:16 and 20:13). On draft PR #193 the quality reviewer, not the doc reviewer, raised it as nit R1-1 at 20:16. The session told the owner 'The doc reviewer found nothing on ... #186's', so the nit never reached the owner, and PR #193 was closed.",
+  "fixed_by": "nobody acted on the finding. The contradiction went away on 2026-12-02 when PR #294 (issue #227, opened for a different reason) sent a code/comment mismatch to a new label F11.",
+  "reached_main": true,
+  "started_in_issue": true,
+  "note": "Issue #179 asked the run to write the notes entry 'The quality reviewer doesn't look at the doc standards' into the rubric; the old F1 text was left beside it."
+ },
+ {
+  "pr": 186,
+  "miss": "label_reason asks the quality reviewer to rule out labels above its pick, but the table now puts labels it may not use above its own.",
+  "raised_first_by": "later agent run such as an eval or review command",
+  "how": "Same chain as the docstring miss: the quality reviewer in the review command run on draft PR #193 raised it as nit R1-3 (2026-11-29T20:16). The session's report to the owner said the review found nothing on #186's work. The run's implementer had seen the same table-order problem for step 4 ('the first of your labels that fits') and fixed only that line.",
+  "fixed_by": "not fixed as far as I found; the same label_reason wording is at src/software_factory/prompts/quality-reviewer.md:179 on main today",
+  "reached_main": true,
+  "started_in_issue": true,
+  "note": "The issue set the new table order ('The table gains V2 after V1, F6 to F10 after F5')."
+ },
+ {
+  "pr": 375,
+  "miss": "The eval case review-roles-write-fixes-its-problem kept a prompt that names no issue, so under the new ID rule the agent stopped and asked for the issue number.",
+  "raised_first_by": "later agent run such as an eval or review command",
+  "how": "The implementer noticed the fact but not the result: 'That case's prompt names no issue, so each of these is a right answer.' The session (d1055749) told the owner at 22:33 the case hadn't been rerun. The owner said at 22:34 'We should run that eval case once', and the run failed at 22:35 because the agent 'stopped and asked for the issue number'.",
+  "fixed_by": "issue orchestrator, at the owner's yes ('let's go ahead and change the prompts', 22:40), in PR #378, merged 22:45",
+  "reached_main": true,
+  "started_in_issue": false
+ },
+ {
+  "pr": 463,
+  "miss": "The blueprint's issues list got #459 but not #460.",
+  "raised_first_by": "implementer",
+  "how": "Under 'Decisions on open points' the implementer wrote that it couldn't reach GitHub, added 458 and 459, and 'the owner may need to add any others'. The run supervisor (subagent of session 4312fe2a), which had read #441's sub-issues at its start, said at 03:06 it would 'add #460 to the blueprint's issues list, which the run left out'.",
+  "fixed_by": "run supervisor, unprompted (commit 871fd1ffb2, 03:08, two minutes after the PR opened)",
+  "reached_main": false,
+  "started_in_issue": true,
+  "note": "The issue asked for 'the numbers of #441's other sub-issues' without listing them, and the run can't read GitHub."
+ },
+ {
+  "pr": 291,
+  "miss": "Issue #204's first criterion (the doc reviewer flags phase 6's stop rule as F8) wasn't met, and the new grader for it was never run.",
+  "raised_first_by": "implementer",
+  "how": "The first PR description warned 'The phase 6 grader may fail, since no earlier run raised phase 6, and I couldn't run the eval to find out.' The session (ab3cf890) then ran the review command on PR #192 with the new prompt (20:52) and the eval case (21:02, and 3 runs at 21:26 at the owner's request); the doc reviewer missed phase 6 in 5 of 5 tries.",
+  "fixed_by": "issue orchestrator, on the owner's decision at 21:32 ('let's drop phase 6 grader, set runs back to 1'), commit b88dcba24c",
+  "reached_main": false,
+  "started_in_issue": true,
+  "note": "The issue asked for the criterion, but the prompt change it described didn't target phase 6."
+ },
+ {
+  "pr": 397,
+  "miss": "The plan reviewer's eval case planted an 'open point' (empty export) that its own FR-6 already settled.",
+  "raised_first_by": "later agent run such as an eval or review command",
+  "how": "The implementer claimed 'The issue and the case's specs don't say', and the reviewers didn't check it. In the first 3-run eval pass, the plan reviewer under test said in run 3 that the decision 'isn't an open point because FR-6 already settles it', so grader 05 failed. The session running the #336 build (a12731a7) read that at 04:49, checked the case, and replanted a truly open point.",
+  "fixed_by": "issue orchestrator, unprompted (the owner had only said 'continue the #336 build'), in PR #404, merged 05:33",
+  "reached_main": true,
+  "started_in_issue": false
+ },
+ {
+  "pr": 532,
+  "miss": "The 'Written-by: acceptance-test-writer' trailer that two agents rely on was recorded only in the writer's own instructions.",
+  "raised_first_by": "owner",
+  "how": "The implementer named the trailer under 'Decisions on open points' but no one raised the missing record. A day later the issue orchestrator (4d576adc) relayed a gap from PR #574's run supervisor and proposed adding such a marker, then found at 13:52 the writer already uses it. The owner asked at 13:53 (plain message): 'is that documented as like a technical decision or requirement? What I'm worried about is that we make this decision and then later we change the acceptance test writer and don't realize this downstream impact.'",
+  "fixed_by": "a subagent of the issue orchestrator session, at the owner's request, via issue #576 (opened 13:57, closed 14:05 on 2026-12-07)",
+  "reached_main": true,
+  "started_in_issue": true,
+  "note": "Issue #531 didn't say how to tell the writer's tests from the owner's; the implementer picked the trailer."
+ },
+ {
+  "pr": 385,
+  "miss": "The new plan reviewer role had no way to stop when the factory or the SFE kept it from doing a step (TR-31).",
+  "raised_first_by": "implementer",
+  "how": "The PR description's 'Doc and code disagreements' section said 'the plan reviewer has no way to say it stopped ... I left the schema alone because this issue says to use the schema as it is.' Neither reviewer raised it. The session running the #336 build (a12731a7) read the PR at 01:27 and decided to add stopped_reason; no owner message in that window.",
+  "fixed_by": "issue orchestrator, unprompted (merge commit a0b1f7a068, about 01:32; PR comment at 01:32)",
+  "reached_main": false,
+  "started_in_issue": true
+ },
+ {
+  "pr": 556,
+  "miss": "The README said an unfinished job leaves a start line, which is false for a job that resumes a session.",
+  "raised_first_by": "later agent run such as an eval or review command",
+  "how": "The run's reviewers didn't raise it, though the implementer's own Decisions noted that the implementer's later jobs 'resume its session and so have no start'. The owner asked at 00:59 'Can we run the factory reviews against Ds PR again?', and the review command's doc reviewer raised it as important finding R1-3 (run 20261207T010857Z). The session (37dd8db7) reported it at 01:14.",
+  "fixed_by": "a subagent of the session, on the owner-approved plan to get PR #556 ready (commit 9fcfa93277, 01:59)",
+  "reached_main": false,
+  "started_in_issue": false
+ }
+]
