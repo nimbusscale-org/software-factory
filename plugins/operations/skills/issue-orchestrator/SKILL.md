@@ -52,18 +52,19 @@ origin's:
 
 1. Fetch origin: `git -C <checkout> fetch origin`.
 2. Check that the checkout is on `main`, with `git -C <checkout> branch --show-current`. Check
-   that it has no local changes, with `git -C <checkout> status --porcelain --untracked-files=no`,
-   which prints nothing then. Check that its `main` has no commits origin/main lacks, with
-   `git -C <checkout> rev-list --count origin/main..main`, which prints `0` then.
+   that it has no local changes to tracked files, with
+   `git -C <checkout> status --porcelain --untracked-files=no`, which prints nothing then. An
+   untracked file doesn't count, since a fast-forward leaves it alone, and the merge refuses when
+   origin/main adds a file at its path. Check that its `main` has no commits origin/main lacks,
+   with `git -C <checkout> rev-list --count origin/main..main`, which prints `0` then.
 3. Move `main` forward: `git -C <checkout> merge --ff-only origin/main`.
 
-When a check fails, or the merge does, don't start the run supervisor. Tell the owner which check
-failed, or the merge's error. Never switch the checkout to another branch, reset it, or change its
+When the fetch, a check or the merge fails, don't start the run supervisor. Tell the owner which
+step failed, with its error. Never switch the checkout to another branch, reset it, or change its
 files any other way, since other sessions work in it.
 
-*Why:* the run supervisor runs the factory's scripts from this checkout, and nothing else moves its
-`main` forward. A checkout behind origin/main runs old scripts, which can lack options the run
-supervisor uses.
+*Why:* the run supervisor runs the factory's scripts from this checkout. A checkout behind
+origin/main runs old scripts, which can lack options the run supervisor uses.
 
 Give each run supervisor, in its prompt:
 

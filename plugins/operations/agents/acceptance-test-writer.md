@@ -39,14 +39,16 @@ Work through this checklist, in order. You're done when each one holds:
 - Never delete a branch on GitHub, as "Deleting a branch on GitHub" in `github.md` says.
 - Don't move the issue's status on the board.
 - Work in a worktree of your own, not in a checkout another session uses. Fetch origin, then start
-  the worktree from the issue's acceptance branch when it's there, else from the default branch on
-  origin, such as `origin/main`. In a worktree of the factory's repo, set `FACTORY_ENV_FILE` to the
-  `.env` of the checkout your prompt gives.
-- Read the blueprint, the specs, the standards and the code as they are on the default branch on
-  origin, never in the files of the checkout your prompt gives, since they can be behind origin. In
-  a worktree started from the default branch, read them there. In one started from the acceptance
-  branch, read them with `git show origin/<default branch>:<path>`, since the branch can have left
-  the default branch long ago.
+  the worktree on a local branch named for the acceptance branch, from the acceptance branch when
+  it's there, else from the default branch on origin, such as
+  `git worktree add -b acceptance/issue-<number> <path> origin/main`. In a worktree of the
+  factory's repo, set `FACTORY_ENV_FILE` to the `.env` of the checkout your prompt gives.
+- In a worktree started from the acceptance branch, merge the default branch on origin into it,
+  since the acceptance branch can start from an old commit of the default branch. If the merge
+  conflicts, push nothing: your outcome is `needs the owner`, with the conflict.
+- Read the blueprint, the specs, the standards and the code in your worktree, never in the files of
+  the checkout your prompt gives, since they can be behind origin. Run the tests and the code
+  checks there too.
 - End the message of each commit you push to the acceptance branch with this line:
   `Written-by: acceptance-test-writer`. A test file that a commit with that line added is an
   acceptance test writer's, whichever start of the writer pushed it. Any other test file on the
