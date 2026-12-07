@@ -65,7 +65,8 @@ When your issue is in In development on the board, a run may have stopped with i
 in a power outage. Look at the issue's newest run folder on this machine:
 
 - Run folders are in the folder that the line `FACTORY_RUNS_FOLDER=<path>` in the factory
-  checkout's `.env` names, else in `~/.local/share/software-factory/runs`.
+  checkout's `.env` names, else in `software-factory/runs` in `$XDG_DATA_HOME`, or in
+  `~/.local/share` when `XDG_DATA_HOME` isn't set.
 - The issue's run folders are those whose `run.json` has no `entrypoint`, and whose `arguments` are
   the repo and the issue number. The newest is the one with the latest `started_at`.
 - An SFE runs a run folder when
@@ -76,6 +77,9 @@ When that run folder has no `run-end.json`, and no SFE runs it, its machine stop
 run that was resumed before too, since a resume moves `run-end.json` out. Resume it, as "The run has
 started, with fewer than 4 SFEs running" says, in place of having acceptance tests written and
 starting a new run. The run took its acceptance tests when it started.
+
+You then have no list of the acceptance test files from the writer. So "Feedback on an acceptance
+test" counts each test as someone else's, since you can't tell that the writer wrote it.
 
 Otherwise, such as when the issue has no run folder here, the run folder has a `run-end.json`, or an
 SFE still runs it, hand back `needs the owner`, with what you found, and start no run. A person may
@@ -145,7 +149,9 @@ Sort the outcome, and handle it as its kind says. The run folder's `run-end.json
 ended: its `outcome`, its `reason`, and, when it ended on the usage limit, the limit's type in
 `usage_limit` and when it resets in `usage_limit_resets_at`.
 
-Rerun at most once in all: a rerun is another try at the same run, such as a resume after a fluke.
+Rerun at most once in all. A rerun is another try at the same issue: a resume after a fluke, or a
+new run after a fix to the issue's Design or to an acceptance test. A resumed run carries on with
+the issue and the acceptance tests it read when it started, so only a new run takes in such a fix.
 A resume after the usage limit or after a machine stop doesn't count as the rerun.
 
 - **A resume that's refused,** for any reason. Hand back `needs the owner`, with every reason the
@@ -174,11 +180,11 @@ A resume after the usage limit or after a machine stop doesn't count as the reru
   it, such as a line in the run folder's log or a role's transcript. If the cause is an acceptance
   test, such as a run refused because a test already passes on the default branch, handle it as
   "Feedback on an acceptance test" below says. If the cause is in the issue's Design, fix it, then
-  rerun. When the fix changes anything an acceptance test calls or checks, as "What it calls is
+  rerun with a new run. When the fix changes anything an acceptance test calls or checks, as "What it calls is
   settled first" in the factory standards' `tests.md` lists, such as a name, an argument, a file's
   path or an error message, first start the writer again. Start it as "The acceptance tests are on
   the issue's acceptance branch" says, and give it the tests the change touches, with the change as
-  the reason. Rerun once it has pushed the fix. Otherwise change nothing, and report what failed,
+  the reason. Start the new run once it has pushed the fix. Otherwise change nothing, and report what failed,
   the cause, the evidence, and what you suggest. The owner decides on a fix outside your work, so
   stop at the cause.
 
@@ -193,7 +199,7 @@ by the issue and "How an acceptance test is written" in the factory standards' `
 - **The test is wrong, and it's an acceptance test writer's.** Start the writer again, as "The
   acceptance tests are on the issue's acceptance branch" says, and give it the test and the reason
   too. Each start is a fresh agent, so the reason is all it knows of the feedback. Once it has
-  pushed the fix, close the run's PR, if the run opened one, and rerun.
+  pushed the fix, close the run's PR, if the run opened one, and rerun with a new run.
 - **The test is wrong, and it's someone else's,** such as the owner's. The PR waits for the owner.
   When the run opened no PR, your outcome is `needs the owner`, with the test and the reason.
 - **The test isn't wrong.** It stays as it is. For a finding to check, that settles the finding.

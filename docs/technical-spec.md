@@ -605,6 +605,30 @@ again. This meets FR-381-2.
 *Why:* a new run and a resumed run then go through the same code. A resume needs no code of its own
 to find where the run stopped, and no tests of its own to keep that code right.
 
+**TD-527-1.** A job's record in the run folder (TD-381-4) is the last thing the job writes, after
+its commit and after its lines in the run folder's other lists (FR-46, FR-63, FR-444-7, FR-448-2).
+This meets FR-381-2.
+
+*Why:* a resumed run doesn't run a job that has a record again (TD-381-6). A record written first
+would let a stop after it lose whatever the job hadn't written yet.
+
+*Accepted gap:* a stop after a job's other lines and before its record runs the job again in a
+resume, and can leave a second line for it in another list. It's accepted because the gap is a few
+milliseconds long.
+
+**TD-527-2.** A job's record in the run folder (TD-381-4) holds each fact about the job that the
+workflow's code reads after the job, such as each commit the job made and the commit it started
+from. The workflow's code reads no such fact from a copy. This meets FR-381-2.
+
+*Why:* a resumed run hands back the record in place of running the job again (TD-381-6). By then a
+later job can have changed the copy, such as the working copy's last commit.
+
+**TD-527-3.** No two jobs of the same kind run at the same time. This meets FR-381-2.
+
+*Why:* a job's record (TD-381-4) is found by its kind and its place among the run's jobs of that
+kind. Two jobs of one kind that ran at once would take their places in whichever order they began,
+so a resumed run could match a record to the wrong job.
+
 **TD-523-1.** The record of how a run ended (FR-429-2) holds the type of the usage limit the run
 ended on, and the limit's reset time, as fields of their own. Both are empty when the run didn't end
 on the usage limit. This meets FR-381-11.

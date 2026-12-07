@@ -68,7 +68,8 @@ class RunBranchLine(JobLine):
 class StartLine(JobLine):
     line: Literal["start"] = "start"
     kind: JobKind
-    # The job's place among the run's jobs of its kind, counted from 1.
+    # The job's place among the run's jobs of its kind, counted from 1. It names one job
+    # only because no two jobs of a kind run at once (TD-527-3).
     count: int
     # The ID the workflow gave the session.
     session_id: str
