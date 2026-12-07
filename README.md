@@ -125,9 +125,17 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   planner's result with the status `stopped` too, but not a plan reviewer's or a doc reviewer's
   result that aborts its job.
 - `run.json`, with the factory version, the image, the arguments and the time the run started.
+  Its `image_id` is the ID Docker gives the image the SFE started from, so it still names that
+  image once a new image is built under the same name.
 - `factory-changes.diff`, for a run with `--factory`, with the checkout's changes not committed,
   new files included. A PR's commits stay on GitHub under `refs/pull/<number>/head` after a squash
   merge, so a factory version's commit can still be fetched later once it's pushed.
+
+A run of the implementation loop also gets a folder next to its run folder, with `-copies` after
+the run folder's name, such as `20261127T143000Z-nimbusscale-dust-law-1-copies`. Only you can open
+it. It holds one folder, `copies`, which the SFE mounts at `/home/sfe/copies`, for the run's copies
+of the project's repo. When the SFE ends and `copies` is empty, `run-sfe.sh` removes the folder.
+The review command and the plan command get no such folder.
 
 The SFE's user has the user ID of whoever built the image, so the files in the run folder are
 yours. `run-sfe.sh` refuses an image built by another user.

@@ -15,22 +15,27 @@ from software_factory.git.command import REPO_ENV_VARS
 
 REPO_ROOT = Path(__file__).parents[3]
 EVALS = REPO_ROOT / "evals"
+IMAGE_ID = "sha256:0123456789abcdef"
 
-# `docker image inspect` hands back this user's ID as the image's user's.
-# `docker run` first makes the file DOCKER_RUN_SLEEPS names and sleeps, when that's set.
+# `docker image inspect` hands back IMAGE_ID as the image's ID, and this user's ID as
+# the image's user's.
+# `docker run` first makes the file DOCKER_RUN_SLEEPS names and sleeps, when that's set,
+# until SIGINT ends it, as the docker CLI passes it on to the container.
 # It writes its arguments, and the values of the variables the eval run gets, to the
 # file DOCKER_RUN names, one a line. Then it writes a summary and a transcript
 # into the folder it mounts at /home/sfe/run, as an eval run does.
 FAKE_DOCKER = """#!/usr/bin/env bash
 case "$1" in
   image)
-    id -u
+    if [[ "$*" == *.Id* ]]; then echo "$IMAGE_ID"; else id -u; fi
     ;;
   run)
     shift
     if [[ -n "${DOCKER_RUN_SLEEPS:-}" ]]; then
+      sleep 30 &
+      trap 'kill $!; exit 130' INT
       touch "$DOCKER_RUN_SLEEPS"
-      sleep 30
+      wait
     fi
     {
       printf '%s\\n' "$@"
@@ -81,6 +86,7 @@ def script_environment(tmp_path: Path) -> dict[str, str]:
         "XDG_DATA_HOME": str(tmp_path / "data"),
         "FACTORY_ENV_FILE": str(env_file),
         "DOCKER_RUN": str(tmp_path / "docker-run"),
+        "IMAGE_ID": IMAGE_ID,
         "FACTORY_TEST_MODEL": "claude-haiku-5-5",
     }
 
@@ -141,7 +147,7 @@ def pytest_arguments(tmp_path: Path) -> list[str]:
     """What `docker run` got after the SFE's image, which goes to pytest."""
     # The last 3 lines are the variables the eval run gets.
     arguments = (tmp_path / "docker-run").read_text().splitlines()[:-3]
-    return arguments[arguments.index("software-factory-sfe:latest") + 1 :]
+    return arguments[arguments.index(IMAGE_ID) + 1 :]
 
 
 @pytest.mark.parametrize(

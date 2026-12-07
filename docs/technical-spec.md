@@ -644,6 +644,12 @@ SFE is made from.
 *Why:* a resume needs the exact image the run started with (FR-381-8). A tag such as `latest` moves
 to each new image, so a resume that went by the tag could get newer factory code.
 
+**TR-522-1.** When a run's SFE ends, and the run's copies folder is empty, the factory shall remove
+the folder that holds it.
+
+*Why:* most runs open their PR, and the workflow then empties their copies folder. Without this,
+each of those runs would leave an empty folder next to its run folder.
+
 **TD-381-5.** A resumed run's SFE is made from the image whose ID the run's run folder records. This
 meets FR-381-8.
 
