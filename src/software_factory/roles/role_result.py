@@ -47,7 +47,8 @@ class Streamed:
     mirror_errors: list[str] = field(default_factory=list)
     # The ID of each reply the role's model made, outside any subagent.
     reply_ids: set[str] = field(default_factory=set)
-    # The usage limit named by the last rate limit event that said a limit was reached.
+    # The usage limit the last rate limit event said was reached, or None when it said
+    # none was.
     usage_limit: UsageLimit | None = None
 
     async def read(self, messages: AsyncIterator[Message]) -> None:
@@ -56,7 +57,7 @@ class Streamed:
                 if isinstance(message, ResultMessage):
                     self.result_message = message
                 elif isinstance(message, RateLimitEvent):
-                    self.usage_limit = reached_limit(message) or self.usage_limit
+                    self.usage_limit = reached_limit(message)
                 elif isinstance(message, MirrorErrorMessage):
                     self.mirror_errors.append(message.error)
                 elif (

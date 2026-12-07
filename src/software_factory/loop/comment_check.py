@@ -322,7 +322,7 @@ async def ask(query: Query, prompt: str) -> tuple[CommentAnswer, float]:
             if isinstance(streamed, ResultMessage):
                 result = streamed
             elif isinstance(streamed, RateLimitEvent):
-                limit = reached_limit(streamed) or limit
+                limit = reached_limit(streamed)
     except ClaudeSDKError as error:
         message = f"A call of the comment check failed: {error}"
         raise CommentCheckError(message, limit) from error

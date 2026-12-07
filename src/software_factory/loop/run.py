@@ -273,8 +273,7 @@ def unhandled_reason(error: Exception) -> str:
 
 
 def usage_limit_of(error: Exception) -> UsageLimit | None:
-    """The usage limit the job that `error` aborted reached, or None when it reached
-    none."""
+    """The usage limit `error` says its job reached, or None when it names none."""
     if isinstance(error, (RoleFailedError, CommentCheckError)):
         return error.usage_limit
     return None

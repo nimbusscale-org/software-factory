@@ -25,10 +25,14 @@ class UsageLimit:
 
 def reached_limit(event: RateLimitEvent) -> UsageLimit | None:
     """The limit the event says was reached, or None when it says the session is within
-    its limits, or doesn't say which limit or when it resets."""
+    its limits, or goes on with extra usage, or doesn't say which limit or when it
+    resets."""
     info = event.rate_limit_info
+    # Claude Code sends the status `rejected` with an overage status of `allowed` or
+    # `allowed_warning` when extra usage lets the session go on past the limit.
     if (
         info.status != "rejected"
+        or info.overage_status in {"allowed", "allowed_warning"}
         or info.rate_limit_type is None
         or info.resets_at is None
     ):

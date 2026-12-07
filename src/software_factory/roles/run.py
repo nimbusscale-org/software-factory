@@ -96,7 +96,8 @@ class RoleRunner:
         self._agent_list = agent_list
         self._transcripts = transcripts
         self._new_sessions = new_sessions
-        # Each start or resume this runner made, as the list in the run folder gives
+        # Each start or resume this runner made, and each one made by a runner that
+        # `telling` made from it or that made it, as the list in the run folder gives
         # it, whether or not the runner keeps that list.
         self.starts: list[AgentListEntry] = []
 
@@ -177,10 +178,10 @@ class RoleRunner:
         handed_back = fitting_result(call.definition, streamed)
         if handed_back is not None:
             call.definition.handed_back(handed_back)
-        # Raised ahead of the role's own reasons, since a role whose tool failed may
-        # still hand back a result, or stop because of the failure.
-        raise_tool_failure(call.definition)
         try:
+            # Raised ahead of the role's own reasons, since a role whose tool failed
+            # may still hand back a result, or stop because of the failure.
+            raise_tool_failure(call.definition)
             result_message = ended_with_result(name, streamed)
             result = read_result(call.definition, result_message)
         except RoleFailedError as error:
