@@ -1,6 +1,14 @@
 ---
 name: issue-orchestrator
 description: See a list of GitHub issues through the factory to merge, starting a run supervisor for each. Use when the owner asks a session to run one issue, several issues, or a parent issue's sub-issues through the factory.
+# Notes for whoever edits this skill:
+# - A run supervisor does each issue's work, because an issue's work, such as its tests, its run
+#   and its PR, fills a context fast. A session that did every issue's work itself would re-read
+#   all of it on each model call. A run supervisor's context ends with its issue, and only its
+#   summary reaches the issue orchestrator.
+# - The checkout's main is brought up to date before each run supervisor starts, because the run
+#   supervisor runs the factory's scripts from this checkout. A checkout behind origin/main runs
+#   old scripts, which can lack options the run supervisor uses.
 ---
 
 # The issue orchestrator
@@ -11,10 +19,6 @@ doesn't do an issue's work itself. For each issue, it starts a run supervisor, a
 everything one issue's run needs: it has the acceptance test writer, an agent of its own, write the
 issue's acceptance tests, starts the run, settles the run's PR and merges it, and hands back a short
 summary.
-
-*Why:* an issue's work, such as its tests, its run and its PR, fills a context fast. A session that
-did every issue's work itself would re-read all of it on each model call. A run supervisor's
-context ends with its issue, and only its summary reaches the issue orchestrator.
 
 The run supervisor is this plugin's `run-supervisor` agent. Start it with the Agent tool,
 in the background, even for a list of one issue.
@@ -62,9 +66,6 @@ origin's:
 When the fetch, a check or the merge fails, don't start the run supervisor. Tell the owner which
 step failed, with its error. Never switch the checkout to another branch, reset it, or change its
 files any other way, since other sessions work in it.
-
-*Why:* the run supervisor runs the factory's scripts from this checkout. A checkout behind
-origin/main runs old scripts, which can lack options the run supervisor uses.
 
 Give each run supervisor, in its prompt:
 
