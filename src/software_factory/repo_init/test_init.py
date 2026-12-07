@@ -24,7 +24,9 @@ from software_factory.repo_init.conftest import (
 from software_factory.repo_init.fake_init_github import REPO_NAME, FakeInitGitHub
 from software_factory.repo_init.files import (
     MAKEFILE,
+    MARKETPLACE,
     SETTINGS_FILE,
+    STANDARDS_PLUGIN,
     WORKFLOW_FILE,
     InitError,
 )
@@ -214,3 +216,15 @@ def test_settings_that_arent_utf_8_stop_the_script_with_a_reason(
     with pytest.raises(InitError, match="isn't UTF-8"):
         init(github, remote)
     assert not set(github.operations) - READS
+
+
+def test_the_marketplace_renames_the_old_plugin_name_to_the_standards_plugin() -> None:
+    marketplace = json.loads(
+        (REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8")
+    )
+
+    # Bug: a project set up before the standards plugin's rename turned on a plugin
+    # the marketplace didn't list, which Claude Code reports as an error.
+    assert f"{marketplace['renames']['software-factory']}@{MARKETPLACE}" == (
+        STANDARDS_PLUGIN
+    )

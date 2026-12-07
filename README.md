@@ -191,7 +191,9 @@ Claude Code plugin, `software-factory-standards`, in `plugins/standards/`, with 
 `software-factory-standards:standards`. `.claude-plugin/marketplace.json` lists the standards
 plugin, so a session on any machine can install it from this repo on GitHub. A run loads it from
 `/factory/plugins/standards` in the SFE. The marketplace also lists the operations plugin,
-`software-factory-operations`, in `plugins/operations/`, which the SFE never loads.
+`software-factory-operations`, in `plugins/operations/`, which the SFE never loads. The
+marketplace's `renames` map moves a project that turns on the standards plugin's old ID,
+`software-factory@software-factory`, to the new one.
 
 A project asks for the standards plugin in its `.claude/settings.json`, so each person's session in
 the project offers to install it. `uv run init-repo` adds these entries:

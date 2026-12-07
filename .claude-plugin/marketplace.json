@@ -15,5 +15,8 @@
       "source": "./plugins/operations",
       "description": "Runs the software factory from a person's session: the issue orchestrator, which sees issues through the factory to merge, the run supervisor it starts for each issue, and the acceptance test writer each run supervisor starts."
     }
-  ]
+  ],
+  "renames": {
+    "software-factory": "software-factory-standards"
+  }
 }

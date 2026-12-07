@@ -140,10 +140,9 @@ copy that could be older.
 
 **AD-432-1.** The operations plugin is never loaded in the SFE.
 
-*Why:* in the factory's own repo, CLAUDE.md points to the standards' files, so a session there
-doesn't load the standards plugin, or its agents would get the standards twice. So the agents and
-other parts that run the factory from a session can't be in the standards plugin, which AD-14 loads
-in the SFE, and are in the operations plugin.
+*Why:* a session in the factory's own repo doesn't load the standards plugin (AD-14). So the agents
+and other parts that run the factory from a session can't be in the standards plugin, which AD-14
+also loads in the SFE, and are in the operations plugin.
 
 **AD-17.** The factory's repos and its board belong to the GitHub organization nimbusscale-org, on
 GitHub Free.
