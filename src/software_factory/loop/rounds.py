@@ -6,6 +6,7 @@ from software_factory.git.working_copy import head, reading_repo
 from software_factory.github.pull_request import RunRecord
 from software_factory.github.review_findings import NumberedFinding
 from software_factory.loop.comment_answer import answer_comment_check
+from software_factory.loop.copies import round_copies
 from software_factory.loop.fact_check import (
     FactChecked,
     apply_fact_check,
@@ -190,6 +191,7 @@ async def review(
             context.settings.turn_budgets,
             context.role_users,
             has_parent_issue=context.issue.parent is not None,
+            copies=round_copies(context.copies, round_number),
         )
         findings = await run_reviewers(
             review_context,

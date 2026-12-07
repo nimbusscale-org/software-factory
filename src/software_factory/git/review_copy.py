@@ -64,17 +64,27 @@ async def same_files(repo: Path, diff: ReviewDiff) -> bool:
 
 @asynccontextmanager
 async def review_copy(
-    repo: Path, diff: ReviewDiff, user: RoleUser
+    repo: Path, diff: ReviewDiff, user: RoleUser, folder: Path | None = None
 ) -> AsyncIterator[Path]:
-    """A new folder that holds the review copy (TD-28, TD-29), removed when the block
-    ends.
+    """A new folder that holds the review copy (TD-28, TD-29).
 
     `repo` is a repo of the workflow's own that holds each of the diff's commits. The
     review copy belongs to the workflow's user, and the reviewer's user `user` reads
     and writes it through its group.
+
+    `folder` is the run's folder for the copy's job, which holds the copy at `user`'s
+    name, or None for a temporary folder. A copy in a run's folder that was made in full
+    is removed only when the block ends without an error, so a job that didn't finish
+    keeps its copy (TR-524-2). A copy whose making failed, and a temporary folder, are
+    removed whenever the block ends.
     """
-    path = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix="review-copy-"))
+    if folder is None:
+        path = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix="review-copy-"))
+    else:
+        path = folder / user.name
+        await asyncio.to_thread(make_copy_folder, path)
     shared = False
+    finished = False
     try:
         await git("init", "--quiet", cwd=path)
         await commit_files(repo, diff.start, path)
@@ -85,13 +95,24 @@ async def review_copy(
         await asyncio.to_thread(share_tree, path, user)
         shared = True
         yield path
+        finished = True
     finally:
         # The reviewer's user empties it, since the project setup or the quality
         # reviewer's commands leave files of that user's in it.
-        if shared:
-            await remove_as(user, path)
-        else:
+        if not shared:
             await asyncio.to_thread(remove, path)
+        elif finished or folder is None:
+            await remove_as(user, path)
+
+
+def make_copy_folder(path: Path) -> None:
+    """Makes the folder at `path`, which only the workflow's user can open, in a folder
+    whose names other users can't list."""
+    # chmod, since mkdir's mode is masked by the umask.
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.chmod(0o711)
+    path.mkdir()
+    path.chmod(0o700)
 
 
 async def commit_files(repo: Path, commit: CommitId, path: Path) -> None:

@@ -49,21 +49,6 @@ These hold for every phase.
 These spec items wait for the phase that builds them, since the code and the docs cite the items
 they replace, and those citations move in the same change as the code.
 
-Phase 4 replaces TR-8 with the two requirements below, in T-SEC-10, and adds the second one to the
-requirements TD-381-1 says it meets. Each gets its ID from phase 4's issue, as new items do.
-
-The first: "When a run opens its PR, or is refused, the workflow shall remove the run's copies."
-
-The second: "When a run ends after the admission phase without opening its PR, the workflow shall
-keep the run's copies." Its Why: a resume needs them, for the reason TR-381-5 gives. Its accepted
-gap: the copies of a run that's never resumed stay on the machine until the owner deletes them.
-Some of their files belong to the roles' users (TD-32), so deleting them by hand can need root.
-This is accepted because few runs stop partway.
-
-Each citation of TR-8 moves to the one of the two that fits it. TR-8 is cited in the code, the
-tests, `docs/factory-overview.html`, and the retired blueprints `implementation-loop.md` and
-`running-on-a-project.md`.
-
 Phase 9 replaces TR-23, TR-51, TR-439-2 and TR-381-8 with one requirement, in T-SEC-4, which gets
 its ID from phase 9's issue: "When the workflow starts or resumes a role whose shell isn't limited
 to set commands, the role's copy shall hold the environment the project setup builds." Its Why is
@@ -120,8 +105,8 @@ Phase 3 builds the folder in `tools/run-sfe.sh`. Phase 4 puts the run's copies i
 - The workflow puts each of a run's copies in the copies folder, at a path that names its job
   (TD-381-2), such as the working copy, or the round and the reviewer a review copy is for. A copy's
   path is never a temporary folder's random name. Each job still gets a copy of its own (TD-23).
-- A copy other than the working copy is still removed when its job finishes, as today. The two
-  requirements under "Spec changes the build makes" are about the copies a run has when it ends.
+- A copy other than the working copy is still removed when its job finishes, as today. TR-524-1
+  and TR-524-2 are about the copies a run has when it ends.
 - When the run opens its PR or is refused, the workflow empties the copies folder, each copy as its
   role's user, as it removes a copy today. The workflow can't remove the folder itself, since it's
   a mount.
@@ -329,9 +314,8 @@ empty leaves no holder behind.
 
 - Put each of a run's copies in the copies folder, at a path that names its job, as "The copies
   folder" says.
-- Keep the copies when a run ends without a PR, and remove them when it opens its PR or is refused.
-  Replace TR-8 with the two requirements under "Spec changes the build makes", and move each
-  citation of TR-8.
+- Keep the copies when a run ends without a PR, and remove them when it opens its PR or is refused
+  (TR-524-1, TR-524-2).
 - Change the code comment that says a role's changes not yet committed would be lost with the SFE,
   since the working copy now outlives it.
 

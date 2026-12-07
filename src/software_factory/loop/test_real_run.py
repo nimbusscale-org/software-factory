@@ -130,7 +130,7 @@ def run_on_project(remote: Path, shared: Path) -> ReadingQuery:
     services = Services(
         graphql=github,
         runner=RoleRunner(reading),
-        home=shared / "home",
+        copies=shared / "copies",
         remote=lambda _: Remote(str(remote)),
         factory_version=FACTORY_VERSION,
         run_folder_name=RUN_FOLDER,

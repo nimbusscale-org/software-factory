@@ -93,7 +93,7 @@ watches the board, each start a run the same way, with these inputs.
 
 **The working copy.** The SFE clones the project's repo for each run, outside `/factory`, and
 makes the run branch in that clone. It keeps no clone from one run to the next. The review copies
-go beside the working copy. TR-8 holds once the SFE is thrown away. FR-88 applies when an issue is
+go beside the working copy. TR-524-1 holds once the SFE is thrown away. FR-88 applies when an issue is
 closed, when no run is going, so whatever starts runs deletes the branches, not the SFE.
 
 Nothing in an SFE outlasts the run, branches included. Whatever has to outlast it goes to GitHub.

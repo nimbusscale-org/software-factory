@@ -3,8 +3,6 @@ import grp
 from datetime import UTC, datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
-import pytest
-
 from software_factory.conftest import commit_file, run_git
 from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.git.command import CommitId, git
@@ -106,25 +104,6 @@ def test_later_run_leaves_an_earlier_run_branch_as_it_is(
     assert tip(remote, RUN_BRANCH) == earlier_commit
 
 
-class RunFailedError(Exception):
-    pass
-
-
-def test_run_end_removes_the_working_copy(remote: Path, tmp_path: Path) -> None:
-    async def run_that_fails() -> None:
-        async with started(remote, tmp_path / "work") as copy:
-            (copy.path / "TILES.md").write_text("Tiles\n")
-            await commit(copy, "Add the tiles")
-            (copy.path / "RULES.md").write_text("Not committed\n")
-            raise RunFailedError
-
-    with pytest.raises(RunFailedError):
-        asyncio.run(run_that_fails())
-
-    # TR-8.
-    assert not (tmp_path / "work").exists()
-
-
 def test_commit_holds_every_change_with_the_given_message(
     remote: Path, tmp_path: Path
 ) -> None:
@@ -217,19 +196,3 @@ def test_push_uses_none_of_the_working_copys_git_config(
     assert tip(remote, RUN_BRANCH) == committed
     assert not leak.exists()
     assert not run_git("branch", "--list", cwd=elsewhere)
-
-
-def test_run_end_removes_a_folder_the_run_made_read_only(
-    remote: Path, tmp_path: Path
-) -> None:
-    async def run() -> None:
-        async with started(remote, tmp_path / "work") as copy:
-            locked = copy.path / "build"
-            locked.mkdir()
-            (locked / "out.txt").write_text("Built\n")
-            locked.chmod(0o555)
-
-    asyncio.run(run())
-
-    # TR-8.
-    assert not (tmp_path / "work").exists()

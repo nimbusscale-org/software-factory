@@ -38,7 +38,9 @@ async def run_fix_validator(
         answers,
         changed_no_file=await same_files(review_context.repo, diff),
     )
-    async with review_copy(review_context.repo, diff, user) as path:
+    async with review_copy(
+        review_context.repo, diff, user, review_context.copies
+    ) as path:
         # Meets TR-439-2 and TR-439-3.
         await make(
             "setup", TargetFolder(path, "the fix validator's validation copy", user)

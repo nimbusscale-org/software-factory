@@ -107,8 +107,8 @@ def test_run_with_an_important_finding(remote: Path, tmp_path: Path) -> None:
     assert "**R1-2**" not in comment
     # FR-104.
     assert board_status(github) == "In review"
-    # TR-8.
-    assert not any((tmp_path / "home" / "working-copies").rglob("*.md"))
+    # TR-524-1.
+    assert list((tmp_path / "home").iterdir()) == []
 
 
 def test_run_folder_keeps_each_review_with_its_finding_ids(
