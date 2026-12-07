@@ -83,7 +83,7 @@ class FactoryConfig(ConfigModel):
     issue_types: dict[str, IssueType]
     # Each label by its name.
     labels: dict[str, RepoLabel]
-    # The factory's default for each setting (FR-558-2).
+    # The factory's default for each setting.
     settings: Settings
 
     @field_validator("statuses")
