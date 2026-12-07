@@ -160,6 +160,36 @@ arguments. Run B's other departure leaves the clone out of the admission job. Ru
 such as making `Reviewer` a Protocol with a generic class behind it, so the type checker accepts
 one list of reviewers whose results differ in type.
 
+### A second review of runs A and D
+
+Runs A and D used the same words-only blueprint, so they compare the implementer's effort. Each
+PR got a second review from the review command, after its run's fixes, from the factory at
+bbca01b. Run D's PR had its base set to `issue-518-run-d-words-only-base` first, so the review saw
+only the implementer's work. A's review cost $3.54 and D's $3.00. The review folders are
+`20261207T010857Z-review-nimbusscale-org-software-factory-534` and `-556`.
+
+The counts below leave out the findings on the acceptance tests' comments, which aren't the
+implementer's work. Both second reviews raised them again, as important.
+
+| The implementer's own work | A: high | D: medium |
+|---|---|---|
+| Important, first round | 4 | 1 |
+| Important, second review | 0 | 1 |
+| Nits, both reviews | 7 | 4 |
+| To check, second review | 0 | 1 |
+
+- **Both** had the extra usage bug in the first round. Both second reviews raised the same new
+  question: if Claude Code sends an event for another limit type after the `rejected` one, the
+  code forgets the limit. A's review marked it a nit, and D's a finding to check.
+- **A's other important findings** were three comments that said something false or nothing the
+  code didn't say. A ran under the older code comment standard, which may account for some of
+  them.
+- **D's other important finding** was a sentence in the README saying a job that didn't finish
+  leaves a start line. A job that resumes a session writes no start line, so that's wrong for it.
+
+So across two reviews, the implementer at medium drew no more findings than the one at high, and
+no worse ones.
+
 ## What the results show
 
 The wager doesn't hold for this issue. Medium effort saved money, but the code design added more
@@ -167,6 +197,9 @@ than it saved. The run with a code design at medium (B) cost more than the run w
 and the cheapest run was the one with neither and medium effort (D). The quality of the four was
 much the same: every run's check step passed first time, the fix validator accepted every fix,
 and the one real bug came from the blueprints, which a reviewer had to catch.
+
+On the question of effort alone, medium held up. Without a code design, the implementer at medium
+cost 31% less than at high, and over two reviews its work drew fewer findings, none worse.
 
 Two things this test can't show:
 
