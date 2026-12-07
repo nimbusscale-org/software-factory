@@ -596,6 +596,13 @@ token and cost detail is kept as it runs.
 **FR-528-4.** The factory shall list in the run folder, with each time it started or resumed an
 agent (FR-46), that agent's turn budget.
 
+**FR-591-1.** When a job done by code, not by an agent, calls a model, the factory shall list in the
+run folder, for that job, the tokens its calls used with each model and what they cost.
+
+*Why:* the owner compares runs by what they used, as FR-46 says, and weighs whether such a job,
+such as the comment check, pays for itself. Without this list, what the job costs could only be
+estimated.
+
 **FR-101.** Where the owner doesn't choose the factory code that a run or the review command uses,
 the factory shall use the code at the head of the main branch of the factory's repo on GitHub when
 the run or the review command starts.

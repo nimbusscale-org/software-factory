@@ -628,8 +628,8 @@ again. This meets FR-381-2.
 to find where the run stopped, and no tests of its own to keep that code right.
 
 **TD-527-1.** A job's record in the run folder (TD-381-4) is the last thing the job writes, after
-its commit and after its lines in the run folder's other lists (FR-46, FR-63, FR-444-7, FR-448-2).
-This meets FR-381-2.
+its commit and after its lines in the run folder's other lists (FR-46, FR-63, FR-444-7, FR-448-2,
+FR-591-1). This meets FR-381-2.
 
 *Why:* a resumed run doesn't run a job that has a record again (TD-381-6). A record written first
 would let a stop after it lose whatever the job hadn't written yet.

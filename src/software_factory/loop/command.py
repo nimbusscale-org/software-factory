@@ -38,6 +38,7 @@ AGENT_LIST = "agents.jsonl"
 REVIEW_LIST = "reviews.jsonl"
 PLANNING_LIST = "planning.jsonl"
 FLAGGED_COMMENTS = "flagged-comments.jsonl"
+MODEL_CALL_LIST = "model-calls.jsonl"
 RUN_END = "run-end.json"
 JOB_LIST = "jobs.jsonl"
 
@@ -108,6 +109,7 @@ def main() -> None:
         comment_check_query=query,
         review_list=RUN_FOLDER / REVIEW_LIST,
         flagged_comments=RUN_FOLDER / FLAGGED_COMMENTS,
+        model_call_list=RUN_FOLDER / MODEL_CALL_LIST,
         run_end=RUN_FOLDER / RUN_END,
         job_list=RUN_FOLDER / JOB_LIST,
     )

@@ -112,6 +112,9 @@ class Services:
     # The run folder's list of the comments the comment check flagged (FR-444-7), or
     # None to keep no list.
     flagged_comments: Path | None = None
+    # The run folder's list of what the model calls of each job done by code used and
+    # cost (FR-591-1), or None to keep no list.
+    model_call_list: Path | None = None
     # The file in the run folder that records how the run ended (FR-429-2), or None to
     # keep no record.
     run_end: Path | None = None
@@ -316,6 +319,7 @@ async def run_in(
                 services.standards_plugin,
                 services.comment_check_query,
                 services.flagged_comments,
+                services.model_call_list,
                 jobs,
                 services.copies,
             )
