@@ -1,11 +1,20 @@
 """The run folder's job list: the run's branch, each new session a role's job starts
-(TD-381-3), and what each job hands back when it finishes (TD-381-4)."""
+(TD-381-3), and what each job hands back when it finishes (TD-381-4). A resumed run
+reads it back, so each job with a finish hands back its record (TD-381-6)."""
 
+import json
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    TypeAdapter,
+    ValidationError,
+)
 
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fact_checker import FACT_CHECKER
@@ -40,6 +49,11 @@ ROLE_JOB_KINDS: dict[str, JobKind] = {
 }
 
 
+class JobListError(Exception):
+    """The run folder's job list doesn't fit its schema (TR-14). The message says
+    why."""
+
+
 class JobLine(BaseModel):
     model_config = ConfigDict(
         extra="forbid", frozen=True, validate_by_name=True, serialize_by_alias=True
@@ -70,18 +84,72 @@ class FinishLine(JobLine):
     handed_back: dict[str, JsonValue]
 
 
+ANY_LINE: TypeAdapter[RunBranchLine | StartLine | FinishLine] = TypeAdapter(
+    Annotated[RunBranchLine | StartLine | FinishLine, Field(discriminator="line")]
+)
+
+
+@dataclass(frozen=True)
+class Recorded:
+    """The lines a resumed run's job list held as the resume started."""
+
+    run_branch: str
+    # The last start of each job, by its kind and count.
+    starts: dict[tuple[JobKind, int], StartLine]
+    finishes: dict[tuple[JobKind, int], FinishLine]
+
+
+@dataclass(frozen=True)
+class NextJob:
+    """What a resumed run's job list holds for the next job of a kind."""
+
+    # What the job handed back, or None when it has no finish.
+    handed_back: dict[str, JsonValue] | None = None
+    # The job's start, when it has one and no finish.
+    start: StartLine | None = None
+    # Whether it's the resumed run's first job with no finish, which carries on where
+    # the run stopped.
+    first_unfinished: bool = False
+
+
 @dataclass
 class JobList:
-    """Writes the run folder's job list at `path`, or keeps no list when it's None."""
+    """Writes the run folder's job list at `path`, or keeps no list when it's None.
+
+    `recorded` is what the list held as a resumed run started, or None for a run that
+    isn't resumed.
+    """
 
     path: Path | None
-    # How many jobs of each kind the run has begun.
+    recorded: Recorded | None = None
+    # How many jobs of each kind the run has begun, a resumed run's finished ones too.
     begun: Counter[JobKind] = field(default_factory=Counter)
     # The kinds of the jobs that have a start and no finish.
     unfinished_starts: set[JobKind] = field(default_factory=set)
+    # Whether the resumed run has come to a job with no finish.
+    passed_the_stop: bool = False
 
     def run_branch(self, name: str) -> None:
         self._add(RunBranchLine(run_branch=name))
+
+    def next_job(self, kind: JobKind) -> NextJob:
+        """What the list held for the next job of `kind` as the resumed run started.
+
+        A job with a finish counts as begun, and adds nothing to the list. Each other
+        job adds its lines as in a run that isn't resumed.
+        """
+        if self.recorded is None:
+            return NextJob()
+        count = self.begun[kind] + 1
+        finish = self.recorded.finishes.get((kind, count))
+        if finish is not None:
+            self.begun[kind] = count
+            return NextJob(handed_back=finish.handed_back)
+        first = not self.passed_the_stop
+        self.passed_the_stop = True
+        return NextJob(
+            start=self.recorded.starts.get((kind, count)), first_unfinished=first
+        )
 
     def started(self, role: str, session_id: str, cwd: Path) -> None:
         """Adds the start of a job of the role named `role`, in a new session."""
@@ -96,6 +164,12 @@ class JobList:
                 copy_path=str(cwd),
             )
         )
+
+    def carried_on(self, kind: JobKind) -> None:
+        """Counts the next job of `kind`, whose start the list already holds, as begun.
+        It carries on the session its start names, so it adds no start of its own."""
+        self.begun[kind] += 1
+        self.unfinished_starts.add(kind)
 
     def finished(self, kind: JobKind, handed_back: dict[str, JsonValue]) -> None:
         """Adds the finish of the job of `kind` that has a start, or else of the next
@@ -115,7 +189,67 @@ class JobList:
             file.write(line.model_dump_json() + "\n")
 
 
+def resumed_job_list(path: Path | None) -> JobList:
+    """The job list at `path`, for a run that's resumed.
+
+    Raises JobListError when a line doesn't fit its schema, or the list names no run
+    branch. A last line that a machine stop cut off counts as not written, and is
+    removed, so the next line starts on a line of its own.
+    """
+    if path is None or not path.is_file():
+        message = "The run folder has no job list, so the run can't be resumed."
+        raise JobListError(message)
+    text = path.read_text(encoding="utf-8")
+    whole, _, cut_off = text.rpartition("\n")
+    if cut_off:
+        with path.open("r+b") as file:
+            file.truncate(len(text.encode()) - len(cut_off.encode()))
+    lines = []
+    for number, each in enumerate(whole.splitlines(), start=1):
+        try:
+            lines.append(ANY_LINE.validate_json(each))
+        except ValidationError as error:
+            message = f"Line {number} of the job list doesn't fit its schema: {error}"
+            raise JobListError(message) from error
+    return JobList(path, recorded_from(lines))
+
+
+def recorded_from(lines: list[RunBranchLine | StartLine | FinishLine]) -> Recorded:
+    branches = [line.run_branch for line in lines if isinstance(line, RunBranchLine)]
+    if not branches:
+        message = "The job list names no run branch."
+        raise JobListError(message)
+    return Recorded(
+        run_branch=branches[0],
+        starts={
+            (line.kind, line.count): line
+            for line in lines
+            if isinstance(line, StartLine)
+        },
+        finishes={
+            (line.kind, line.count): line
+            for line in lines
+            if isinstance(line, FinishLine)
+        },
+    )
+
+
 def as_json(value: object) -> JsonValue:
     """`value`, a Pydantic model or a dataclass, as JSON."""
     dumped: JsonValue = TypeAdapter(type(value)).dump_python(value, mode="json")
     return dumped
+
+
+def from_json[T](kind: type[T], value: JsonValue) -> T:
+    """`value`, as `as_json` gives a `kind`.
+
+    Raises JobListError when it doesn't fit, such as a finish that lacks a field its
+    job hands back.
+    """
+    try:
+        return TypeAdapter(kind).validate_json(json.dumps(value), by_name=True)
+    except ValidationError as error:
+        message = (
+            f"A finish in the job list doesn't fit what its job hands back: {error}"
+        )
+        raise JobListError(message) from error

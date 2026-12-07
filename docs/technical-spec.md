@@ -261,6 +261,13 @@ change means it didn't do the work.
 *Why:* a shorter list of tools means fewer choices for the agent, so it's less likely to be
 confused, and it can't use a tool it doesn't need.
 
+**TR-526-1.** When the workflow starts or resumes a role whose shell isn't limited to set commands,
+the role's copy shall hold the environment the project setup builds.
+
+*Why:* such a role runs the project's code, such as its tests, and the code fails without its
+environment. The role would then spend turns chasing failures the work didn't cause. A resumed run's
+SFE is new, so the environment built before the stop is gone.
+
 **TR-410-1.** When a setting changes what a role's model calls cost, the role shall use the
 cheaper choice once its effect on the role's effectiveness is known, and only when it makes the
 role no less effective or the owner accepts the loss.
@@ -310,12 +317,6 @@ bugs the author missed. A reviewer learns which checks passed, since otherwise i
 what they already settle, such as whether a spec ID exists. A reviewer gets the issue's number,
 since a new spec item's ID carries the number of the issue it was added for, so without it the
 reviewer can't check that ID.
-
-**TR-23.** When the quality reviewer's review starts, its review copy shall hold the environment the
-project setup builds.
-
-*Why:* the quality reviewer runs the project's code to check a candidate, and the code needs its
-environment to run.
 
 **TR-34.** When the project setup fails in the quality reviewer's review copy, the quality
 reviewer's job shall abort.
@@ -393,12 +394,6 @@ the round's review diff added. This meets TR-50.
 
 *Why:* the reason TD-28 gives for a review copy's commit holds for the check copy.
 
-**TR-51.** When the fact checker's check starts, its check copy shall hold the environment the
-project setup builds.
-
-*Why:* the fact checker runs the project's code to find out a fact, and the code needs its
-environment to run.
-
 **TR-52.** When the project setup fails in the fact checker's check copy, the fact checker's job
 shall abort.
 
@@ -444,12 +439,6 @@ comment, not a role. This meets FR-444-1.
 
 *Why:* a role is an agent, which makes its own calls on what to read and what to run. A call that
 gets everything it needs in its message needs no session, tools, turn cap or user of its own.
-
-**TR-439-2.** When the fix validator's check starts, its validation copy shall hold the environment
-the project setup builds.
-
-*Why:* the fix validator runs the project's code to check a fix, and the code needs its environment
-to run.
 
 **TR-439-3.** When the project setup fails in the fix validator's validation copy, the fix
 validator's job shall abort.
@@ -649,13 +638,6 @@ carry on worked in isn't on the machine, the factory shall refuse the resume.
 
 *Why:* a resumed agent's session holds the changes it made to its copy's files. Without the copy,
 the agent would carry on from changes its files don't have.
-
-**TR-381-8.** When the workflow resumes, in a resumed run, a role whose shell isn't limited to set
-commands, the role's copy shall hold the environment the project setup builds.
-
-*Why:* such a role runs the project's code, such as its tests, and the code fails without its
-environment. The role would then spend turns chasing failures the work didn't cause. A resumed run's
-SFE is new, so the environment built before the stop is gone.
 
 **TR-381-7.** Where a run's admission phase ended before the run was resumed, when the project setup
 fails in the run's working copy in the resumed run, the workflow shall end the run.

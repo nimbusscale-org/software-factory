@@ -49,17 +49,14 @@ These hold for every phase.
 These spec items wait for the phase that builds them, since the code and the docs cite the items
 they replace, and those citations move in the same change as the code.
 
-Phase 9 replaces TR-23, TR-51, TR-439-2 and TR-381-8 with one requirement, in T-SEC-4, which gets
-its ID from phase 9's issue: "When the workflow starts or resumes a role whose shell isn't limited
-to set commands, the role's copy shall hold the environment the project setup builds." Its Why is
-TR-381-8's. TR-381-8 holds the part of it that resumes need until then, since it replaces no item
-and nothing cites it yet.
+Phase 9 puts TR-526-1, in T-SEC-4, in place of four requirements: one for each of the quality
+reviewer's, the fact checker's and the fix validator's copies, and one for a role a resumed run
+resumes. Its Why is the last one's.
 
-Each citation of the four items moves to the new one. TR-23, TR-51 and TR-439-2 are cited in the
-code, the tests, the fact checker's and the fix validator's prompts,
-`plugin/skills/standards/project-contract.md`, `docs/factory-overview.html`, and the retired
-blueprints `doc-reviewer.md` and `fact-checker.md`. The project contract's text about `make setup`
-in the quality reviewer's copy then covers each such role, and a resumed run.
+Each citation of the four moves to TR-526-1: in the code, the tests, the fact checker's and the fix
+validator's prompts, `plugin/skills/standards/project-contract.md`, `docs/factory-overview.html`,
+and the retired blueprints `doc-reviewer.md` and `fact-checker.md`. The project contract's text
+about `make setup` in the quality reviewer's copy then covers each such role, and a resumed run.
 
 ## How a resumed run carries on
 
@@ -272,7 +269,7 @@ Phase 8 builds it, from TD-381-6. Phase 9 adds the environment.
   commit. So a result whose changes are all in that commit still changes files (TR-35), and still
   goes through the check step (FR-162). The review diff (TR-3) then holds the same changes as it
   would with no stop.
-- **The environment,** which phase 9 adds (TR-381-8). As the resume starts, before any job, a run
+- **The environment,** which phase 9 adds (TR-526-1). As the resume starts, before any job, a run
   whose admission phase had ended runs the project setup in the working copy, as the implementer's
   user (TD-33). The run ends when it fails (TR-381-7). Each other copy whose role is resumed gets
   the project setup before the role resumes, when the role's shell isn't limited to set commands.
@@ -367,8 +364,8 @@ when it's resumed, and a resumed run that stops again can be resumed again.
 
 - Run the project setup in the working copy as a resume starts, and in each copy a resumed role
   works in, as "Carrying on from the job list" says.
-- Replace TR-23, TR-51, TR-439-2 and TR-381-8 with the requirement phase 9 has under "Spec changes
-  the build makes", and move each of their citations.
+- Put TR-526-1 in place of the four requirements phase 9 has under "Spec changes the build makes",
+  and move each of their citations.
 
 Done when each resumed role whose shell isn't limited to set commands works in a copy that holds
 the project's environment, and a setup that fails in the working copy ends the resumed run

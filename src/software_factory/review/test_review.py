@@ -133,7 +133,7 @@ def test_reviews_the_prs_changes_since_it_branched_off(
     # TR-25.
     assert changed_files(copy) == ["TILES.md"]
     assert not (copy / "RULES.md").exists()
-    # TR-23.
+    # TR-526-1.
     assert (copy / ".venv" / "ready").exists()
 
 

@@ -76,12 +76,14 @@ async def review_copy(
     name, or None for a temporary folder. A copy in a run's folder that was made in full
     is removed only when the block ends without an error, so a job that didn't finish
     keeps its copy (TR-524-2). A copy whose making failed, and a temporary folder, are
-    removed whenever the block ends.
+    removed whenever the block ends. What a job that didn't finish left at the copy's
+    path is removed first, since it can be half made.
     """
     if folder is None:
         path = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix="review-copy-"))
     else:
         path = folder / user.name
+        await remove_left(path, user)
         await asyncio.to_thread(make_copy_folder, path)
     shared = False
     finished = False
@@ -103,6 +105,29 @@ async def review_copy(
             await asyncio.to_thread(remove, path)
         elif finished or folder is None:
             await remove_as(user, path)
+
+
+@asynccontextmanager
+async def left_review_copy(folder: Path, user: RoleUser) -> AsyncIterator[Path]:
+    """The review copy that a job that didn't finish left in the run's folder for the
+    copy's job, at `user`'s name, as it is. It's removed as `review_copy` removes a
+    copy in a run's folder that was made in full."""
+    path = folder / user.name
+    yield path
+    await remove_as(user, path)
+
+
+async def remove_left(path: Path, user: RoleUser) -> None:
+    """Removes the copy at `path`, if there's one, as the reviewer's user `user` once
+    the copy has its group."""
+    if not await asyncio.to_thread(path.exists):
+        return
+    # A copy that never got the role's group holds only the workflow's files, and the
+    # role's user can't open it.
+    if await asyncio.to_thread(path.group) == user.group:
+        await remove_as(user, path)
+    else:
+        await asyncio.to_thread(remove, path)
 
 
 def make_copy_folder(path: Path) -> None:

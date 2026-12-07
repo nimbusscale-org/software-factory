@@ -4,11 +4,11 @@ does with the fact checker's result."""
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
-from software_factory.git.review_copy import review_copy
 from software_factory.github.review_findings import FactCheck
 from software_factory.loop.contract import TargetFolder, make
 from software_factory.loop.messages import fact_checker_message
-from software_factory.roles.fact_checker import fact_checker
+from software_factory.loop.reviewers import job_copy
+from software_factory.roles.fact_checker import FACT_CHECKER, fact_checker
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -39,19 +39,21 @@ async def run_fact_checker(
     """Runs the fact checker on `findings`, in a check copy of its own of the review
     diff (TD-59, TD-63), and hands back its result."""
     user = review_context.role_users.fact_checker
+    session = review_context.resumed.sessions.get(FACT_CHECKER)
     # A check copy is made the way a review copy is, since TD-63 asks the same of it.
-    async with review_copy(
-        review_context.repo, review_context.diff, user, review_context.copies
-    ) as path:
-        # Meets TR-51 and TR-52.
+    async with job_copy(review_context, user, session) as path:
+        # Meets TR-526-1 and TR-52.
         await make("setup", TargetFolder(path, "the fact checker's check copy", user))
         definition = replace(
             fact_checker([n.finding_id for n in findings], issue_tool),
             turn_budget=review_context.turn_budgets.fact_checker,
         )
-        outcome = await review_context.runner.start(
-            definition, fact_checker_message(work, findings), path, user
-        )
+        message = fact_checker_message(work, findings)
+        runner = review_context.runner
+        if session is None:
+            outcome = await runner.start(definition, message, path, user)
+        else:
+            outcome = await runner.carry_on(definition, message, path, user, session)
     return outcome.result
 
 

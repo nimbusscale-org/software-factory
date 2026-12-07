@@ -34,8 +34,9 @@ from software_factory.roles.transcripts import (
     TranscriptError,
     TranscriptStore,
     claude_config_folder,
-    copy_tool_results,
+    kept_transcript,
     put_back_session,
+    transcripts_of,
 )
 from software_factory.roles.usage_limit import with_limit
 
@@ -197,6 +198,14 @@ class RoleRunner:
         call = RoleCall(definition, message, user, resumed=True)
         return await self._run(call, options)
 
+    def has_transcript(self, session_id: str) -> bool:
+        """Whether the run folder holds a transcript of the session with a line in it.
+        A session with none never started."""
+        return any(
+            path.stat().st_size > 0
+            for path in transcripts_of(self._transcripts, session_id)
+        )
+
     async def _run[ResultT: ResultModel](
         self, call: RoleCall[ResultT], options: ClaudeAgentOptions
     ) -> RoleOutcome[ResultT]:
@@ -287,25 +296,6 @@ def as_role_user(
         # partway leaves each step it took.
         session_store_flush="eager",
     )
-
-
-async def kept_transcript(
-    store: TranscriptStore, user: RoleUser, mirror_errors: list[str]
-) -> TranscriptError | None:
-    """Copies the session's tool results into the run folder, when every line of its
-    transcript reached it. Hands back why the session's transcript isn't all in the run
-    folder, or None when it is."""
-    if mirror_errors:
-        message = (
-            "Lines of a role's transcript couldn't be written to the run folder:"
-            f" {'; '.join(mirror_errors)}"
-        )
-        return TranscriptError(message)
-    try:
-        await copy_tool_results(store, user)
-    except TranscriptError as error:
-        return error
-    return None
 
 
 def holds_message(transcript: str, message: str) -> bool:

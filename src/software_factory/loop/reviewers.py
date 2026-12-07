@@ -1,32 +1,41 @@
 """The reviewers that review the work, and how the workflow runs them together."""
 
 import asyncio
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
-from software_factory.git.review_copy import review_copy
+from software_factory.git.review_copy import left_review_copy, review_copy
 from software_factory.loop.contract import TargetFolder, make
 from software_factory.loop.findings import (
     doc_reviewer_findings,
     quality_reviewer_findings,
 )
-from software_factory.roles.doc_reviewer import DOC_REVIEWER, doc_reviewer
+from software_factory.loop.job_list import from_json
+from software_factory.roles.doc_reviewer import (
+    DOC_REVIEWER,
+    DocReviewerResult,
+    doc_reviewer,
+)
 from software_factory.roles.quality_reviewer import (
     QUALITY_REVIEWER,
     UNCOMMITTED_CHANGES,
+    QualityReviewerResult,
     quality_reviewer,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Sequence
+    from collections.abc import Awaitable, Callable, Mapping, Sequence
+    from contextlib import AbstractAsyncContextManager
     from pathlib import Path
+
+    from pydantic import JsonValue
 
     from software_factory.config import TurnBudgets
     from software_factory.git.review_copy import ReviewDiff
     from software_factory.github.review_findings import ReviewerFinding
     from software_factory.role_users import RoleUser, RoleUsers
-    from software_factory.roles.definition import ResultModel
-    from software_factory.roles.run import RoleRunner
+    from software_factory.roles.definition import ResultModel, RoleDefinition
+    from software_factory.roles.run import RoleOutcome, RoleRunner
 
 
 @dataclass(frozen=True)
@@ -37,6 +46,18 @@ class Review:
     # What the reviewer handed back.
     result: ResultModel
     findings: list[ReviewerFinding]
+
+
+@dataclass(frozen=True)
+class ResumedJobs:
+    """What a resumed run's job list holds for the jobs of a `ReviewContext`, by each
+    role's name."""
+
+    # Each review whose finish the job list holds (TD-381-6).
+    finished: Mapping[str, Review] = field(default_factory=dict)
+    # The session that each role's job with no finish carries on (TD-381-3), in the
+    # copy its stopped run left.
+    sessions: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -54,6 +75,21 @@ class ReviewContext:
     # The run's folder that holds each role's copy for the job, at its user's name, or
     # None for a temporary folder for each.
     copies: Path | None = None
+    # What a resumed run's job list holds for the jobs.
+    resumed: ResumedJobs = field(default_factory=ResumedJobs)
+
+
+def job_copy(
+    review_context: ReviewContext, user: RoleUser, session: str | None
+) -> AbstractAsyncContextManager[Path]:
+    """The copy that a role's job runs in: the one the job's stopped run left, when the
+    job carries on `session` in a resumed run, or else a new review copy of the review
+    diff."""
+    if session is not None and review_context.copies is not None:
+        return left_review_copy(review_context.copies, user)
+    return review_copy(
+        review_context.repo, review_context.diff, user, review_context.copies
+    )
 
 
 @dataclass(frozen=True)
@@ -65,6 +101,20 @@ class ReviewerStart:
     user: RoleUser
     turn_budgets: TurnBudgets
     has_parent_issue: bool
+    # The session the reviewer carries on in a resumed run (TD-381-3), or None to start
+    # it in a new session.
+    session: str | None = None
+
+    async def run[ResultT: ResultModel](
+        self, definition: RoleDefinition[ResultT]
+    ) -> RoleOutcome[ResultT]:
+        if self.session is None:
+            return await self.runner.start(
+                definition, self.message, self.path, self.user
+            )
+        return await self.runner.carry_on(
+            definition, self.message, self.path, self.user, self.session
+        )
 
 
 @dataclass(frozen=True)
@@ -74,21 +124,23 @@ class Reviewer:
     review: Callable[[ReviewerStart], Awaitable[Review]]
     # The reviewer's user, of the role users.
     user: Callable[[RoleUsers], RoleUser]
+    # Makes the reviewer's review from its result, as its finish in a job list holds
+    # it.
+    recorded: Callable[[JsonValue], Review]
 
 
 async def quality_review(start: ReviewerStart) -> Review:
-    # Meets TR-23, and TR-34 through the error it raises when it fails.
+    # Meets TR-526-1, and TR-34 through the error it raises when it fails.
     await make("setup", TargetFolder(start.path, "the review copy", start.user))
     definition = replace(
         quality_reviewer(UNCOMMITTED_CHANGES),
         turn_budget=start.turn_budgets.quality_reviewer,
     )
-    outcome = await start.runner.start(
-        definition, start.message, start.path, start.user
-    )
-    return Review(
-        QUALITY_REVIEWER, outcome.result, quality_reviewer_findings(outcome.result)
-    )
+    return quality_review_of((await start.run(definition)).result)
+
+
+def quality_review_of(result: QualityReviewerResult) -> Review:
+    return Review(QUALITY_REVIEWER, result, quality_reviewer_findings(result))
 
 
 async def doc_review(start: ReviewerStart) -> Review:
@@ -97,16 +149,27 @@ async def doc_review(start: ReviewerStart) -> Review:
         doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=start.has_parent_issue),
         turn_budget=start.turn_budgets.doc_reviewer,
     )
-    outcome = await start.runner.start(
-        definition, start.message, start.path, start.user
-    )
-    return Review(DOC_REVIEWER, outcome.result, doc_reviewer_findings(outcome.result))
+    return doc_review_of((await start.run(definition)).result)
+
+
+def doc_review_of(result: DocReviewerResult) -> Review:
+    return Review(DOC_REVIEWER, result, doc_reviewer_findings(result))
 
 
 # Meets FR-61 and FR-47. This order is the order of a round's finding IDs.
 REVIEWERS = (
-    Reviewer(QUALITY_REVIEWER, quality_review, lambda users: users.quality_reviewer),
-    Reviewer(DOC_REVIEWER, doc_review, lambda users: users.doc_reviewer),
+    Reviewer(
+        QUALITY_REVIEWER,
+        quality_review,
+        lambda users: users.quality_reviewer,
+        lambda result: quality_review_of(from_json(QualityReviewerResult, result)),
+    ),
+    Reviewer(
+        DOC_REVIEWER,
+        doc_review,
+        lambda users: users.doc_reviewer,
+        lambda result: doc_review_of(from_json(DocReviewerResult, result)),
+    ),
 )
 
 
@@ -128,15 +191,18 @@ async def run_reviewers[KeptT](
 
     `message` gives the message that starts the reviewer it's given the name of. Hands
     each review that ended to `keep`, in the order of `reviewers`, and hands back what
-    `keep` hands back.
+    `keep` hands back. A review whose finish a resumed run's job list holds counts as
+    ended, and its reviewer doesn't run.
     """
-    ended: dict[str, Review] = {}
+    finished = review_context.resumed.finished
+    ended: dict[str, Review] = dict(finished)
+    to_run = [reviewer for reviewer in reviewers if reviewer.name not in finished]
     # The reviewers run at the same time (TD-22). When one reviewer's job aborts, which
     # ends the run or the review command's review (FR-80, FR-95), the task group stops
     # the other reviewers, since their work can't be used.
     try:
         async with asyncio.TaskGroup() as group:
-            for reviewer in reviewers:
+            for reviewer in to_run:
                 group.create_task(
                     review_in_copy(review_context, reviewer, message, ended)
                 )
@@ -168,9 +234,8 @@ async def review_in_copy(
 ) -> None:
     """Runs the reviewer, and adds its review to `ended` by the reviewer's name."""
     user = reviewer.user(review_context.role_users)
-    async with review_copy(
-        review_context.repo, review_context.diff, user, review_context.copies
-    ) as path:
+    session = review_context.resumed.sessions.get(reviewer.name)
+    async with job_copy(review_context, user, session) as path:
         # Added before the review copy is removed, since the task group can stop the
         # task while it's being removed.
         ended[reviewer.name] = await reviewer.review(
@@ -181,5 +246,6 @@ async def review_in_copy(
                 user,
                 review_context.turn_budgets,
                 review_context.has_parent_issue,
+                session,
             )
         )

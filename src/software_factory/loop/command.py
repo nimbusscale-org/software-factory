@@ -1,4 +1,4 @@
-"""The command that starts a run (FR-1).
+"""The command that starts a run (FR-1), or resumes one.
 
 It runs only in an SFE, which `tools/run-sfe.sh` starts with the command's arguments.
 """
@@ -51,6 +51,11 @@ def parse_request(argv: list[str] | None = None) -> RunRequest:
     parser = argparse.ArgumentParser(
         description="Runs the implementation loop on one issue of a project."
     )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="resume the issue's run whose folder is mounted in the SFE",
+    )
     parser.add_argument("repo", help="the project's repo, owner/name")
     parser.add_argument("issue", type=int, help="the issue's number")
     args = parser.parse_args(argv)
@@ -60,7 +65,10 @@ def parse_request(argv: list[str] | None = None) -> RunRequest:
     except ValueError as error:
         parser.error(str(error))
     issue: int = args.issue
-    return RunRequest(repo=repo, issue_number=issue, started_at=datetime.now(UTC))
+    resume: bool = args.resume
+    return RunRequest(
+        repo=repo, issue_number=issue, started_at=datetime.now(UTC), resume=resume
+    )
 
 
 def from_environment(name: str) -> str:
