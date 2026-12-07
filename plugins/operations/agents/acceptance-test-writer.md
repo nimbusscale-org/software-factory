@@ -12,6 +12,9 @@ tools: Bash, Read, Write, Edit
 # the next, and a 1-hour cache's writes cost more than the default cache's.
 # The rule that ends each commit's message with the `Written-by: acceptance-test-writer` line
 # meets TR-576-1. Finding whose each test file on the acceptance branch is relies on it.
+# The test files on the branch have to pass the project's code checks, because a run checks the
+# acceptance tests with the rest of the work, and its implementer can't change them (FR-68). A test
+# file that fails the project's checks can then stop the run.
 ---
 
 # The acceptance test writer
@@ -89,9 +92,6 @@ comes only from a name the work hasn't built yet.
 
 When someone else's test file fails a check for a reason other than a name the work hasn't built
 yet, push nothing. Your outcome is `needs the owner`, with the file and the failure.
-
-*Why:* a run checks the acceptance tests with the rest of the work, and its implementer can't
-change them. A test file that fails the project's checks can then stop the run.
 
 ## The tests are on the issue's acceptance branch
 

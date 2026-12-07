@@ -1,20 +1,39 @@
-<!-- Restates TD-27, FR-23, FR-25, FR-82, FR-84, FR-110, FR-111, FR-112 and FR-113 for the reviewers, which can't read the factory's specs. -->
+<!-- Restates TD-27, FR-23, FR-25, FR-82, FR-84, FR-110, FR-111, FR-112 and FR-113 for the reviewers, which can't read the factory's specs.
+
+Notes for whoever edits the rubric:
+- It describes kinds of findings, not real cases, so a finding can be labeled with it without
+  pointing to one.
+- The steps for checking a doc change stay in reviewing.md for the reason TD-34 gives.
+- Every reviewer's labels are in this one rubric. When reviewers get confused by labels that
+  aren't theirs, such as the doc reviewer raising a label about tests, split it into one rubric for
+  each reviewer.
+- V2 isn't sent to the implementer, because the implementer can't settle a rule or a reason that
+  nothing in the issue or the docs settles. If it cut the guess from the spec, the code would still
+  hold it, and the two would disagree. A new choice that nothing settles goes to the owner, not
+  back and forth between agents.
+- A wrong test is a fix and a missing one isn't, because a wrong test gives false confidence,
+  which is worse than having no test.
+- One fact in two items is a fix while duplicate code is a note, because duplicate code is often
+  scoped differently, but docs are all at the same scope.
+- A comment in the wrong place in its file is a note, because an agent nearly always reads a file
+  before it edits it (code-comments.md), so it still sees the comment.
+- A note about a doc is a nit like any other. If a doc note always went to the implementer, it
+  would be no different from a fix. A note that turns out to matter moves to a fix label, and the
+  route for notes stays the same.
+-->
 
 # Review rubric
 
 The rubric of finding labels every reviewer gives its findings. It's part of each reviewer's
 prompt. "Label" in this rubric always means a finding label. Each reviewer's prompt names the
 labels it looks for, and the reviewer uses only those. The label decides whether the finding is
-fixed in the run, and it gives the finding its mark. The rubric describes kinds of findings, not
-real cases, so a finding can be labeled with it without pointing to one. It works for any project.
-Where a label hangs on a fact about one project, such as who reads the app's text or what its
-threat model is, the rubric points to the project's own docs.
+fixed in the run, and it gives the finding its mark. It works for any project. Where a label hangs
+on a fact about one project, such as who reads the app's text or what its threat model is, the
+rubric points to the project's own docs.
 
 Each file this rubric names, such as `reviewing.md` or `tests.md`, is in the folder of the
 `software-factory:standards` skill. `reviewing.md` holds the steps for checking a doc change. This
-rubric says how each finding from those steps is labeled and marked. The steps stay in
-`reviewing.md` because people's own sessions and the doc curator use them too, and those don't mark
-findings.
+rubric says how each finding from those steps is labeled and marked.
 
 The quality reviewer checks whether the code is fit for use: whether it works. Other reviewers
 check the rest. The purpose reviewer checks whether the work meets each acceptance criterion in its
@@ -27,10 +46,6 @@ The quality reviewer doesn't look at the doc standards, and doesn't judge the co
 docs. Code comments are part of the docs, so checking a comment means checking the specs as well,
 and a comment can't be checked on its own. The quality reviewer reads the project's docs only for
 the two facts F2 and F4 need: which agents the app runs, and its threat model.
-
-Every reviewer's labels are in this one rubric. When reviewers get confused by labels that aren't
-theirs, such as the doc reviewer raising a label about tests, it's split into one rubric for each
-reviewer.
 
 ## The labels
 
@@ -90,9 +105,7 @@ starts". Or a vague word in place of one the source never defines, such as "ever
 fits it" for "eligible public content". Or a Why the implementer made up. Or a change that makes a
 rule cover refunds as well as orders, while its Why still gives the reason for orders only, and
 nothing gives the reason for refunds. It's a finding to check: the implementer doesn't get it, and
-the owner decides it once the run's PR is open. The implementer can't settle such a rule either.
-If it cut the guess from the spec, the code would still hold it, and the two would disagree. A new
-choice that nothing settles goes to the owner, not back and forth between agents. For a reason
+the owner decides it once the run's PR is open. For a reason
 with a part left out, the suggested answer narrows the Why or the comment to the part it covers.
 The implementer isn't asked to find the rest, so it isn't pushed to guess one.
 
@@ -189,7 +202,7 @@ code is right, such as a test that reads the real clock and breaks on a set date
 checks the real thing but misses a case or a path is a missing test, not a wrong one. So is one
 that checks the result but leaves one piece of it out, such as a check that compares every field
 of a loaded object except its name. A missing test isn't a finding here, as the opening of this
-rubric says. A wrong test gives false confidence, which is worse than having no test.
+rubric says.
 
 ## Notes
 
@@ -235,8 +248,7 @@ whose home is somewhere else. That includes a Why that states a fact about the r
 today, such as "no check uses this yet", which `specs.md` keeps out of a Why. A code comment that
 states a fact about other code isn't such a copy, and neither is one that repeats the code. F9 and
 N7 say how each is labeled. One fact in two items
-is a fix because an agent may read any doc, so the two copies can drift apart and cause a bug.
-Duplicate code is often scoped differently, but docs are all at the same scope. Two facts in one
+is a fix because an agent may read any doc, so the two copies can drift apart and cause a bug. Two facts in one
 item is a fix because a later change that drops one of the facts may delete the whole item and lose
 the other. "Nothing was dropped" should catch that loss, but the shape makes the mistake likely.
 
@@ -272,8 +284,7 @@ A comment that states a fact about other code, such as how another module builds
 code reads, is F9 only when it misleads a reader who believes it, in one of the two ways above. For
 example, it says another module drops empty names, and that module keeps them. That's F9, not F11,
 since the other code isn't the code the comment explains. When the fact is true and misleads no
-one, the comment is N7. `code-comments.md` keeps such facts out of comments, since nothing in the
-other code points back to the comment, so whoever changes that code never sees it.
+one, the comment is N7.
 
 **F10: a fact whose home is a spec is written only somewhere else.** For example, a requirement
 written only in a blueprint, or a fact new code could break left in a retired blueprint. Work that
@@ -288,9 +299,7 @@ built.
   place, a Why that isn't needed by the tests in `specs.md`, and an item in a spec whose home is
   somewhere else, such as a fact with no other option.
 - **N7: a code comment breaks a comment standard, but misleads no reader and holds no copy,** such
-  as history, a comment that isn't needed, or a comment in the wrong place in its file. A comment
-  in the wrong place in its file is a note because an agent nearly always reads a file before it
-  edits it, as `code-comments.md` says, so it still sees the comment. A comment that states a
+  as history, a comment that isn't needed, or a comment in the wrong place in its file. A comment that states a
   true fact about code in another file, and misleads no one, is N7 too. One that misleads is F9.
 
 ## From a label to a mark
@@ -310,7 +319,5 @@ A note about a problem that was there before is dropped, with "a note about an o
 its reason. A note about a problem the change caused is always a nit, however small or unlikely it
 is. A note about a doc or a code comment is a nit like a note about the code. So it reaches the
 implementer only in a round with an important finding, and otherwise waits in the PR's comment.
-If a doc note always went to the implementer, it would be no different from a fix.
-A note that turns out to matter moves to a fix label, and the route for notes stays the same.
 
 Among the labels, only D1 and a note about an older problem drop a candidate.

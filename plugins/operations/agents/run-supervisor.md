@@ -12,6 +12,25 @@ experimental:
   cacheTtl: 1h
 # After a resume, finding whose each acceptance test file is from the commits that added it relies
 # on TR-576-1.
+#
+# Notes for whoever edits this prompt:
+# - It reads the parent issue and its sub-issues, so it works on its piece knowing the whole, as
+#   part of the issue orchestrator.
+# - It doesn't write or fix an acceptance test itself, because writing a test means reading the
+#   code it calls. That reading would stay in its context, and each later call would read it again,
+#   while it waits on the run and while it settles its PR.
+# - A limit on SFEs at once keeps them from overloading the machine, keeps the runs from being
+#   throttled by the Anthropic API, and keeps them from using up the subscription's quota too fast.
+# - It opens a bug issue for a bug the run left on its PR, because a finding's finding label and
+#   mark can be wrong, so a finding marked a nit can be a real bug. Left only on the PR, a bug may
+#   never be read again. A bug issue puts it on a list the owner decides on.
+# - It creates a missing issue label, because a repo gets the factory's issue labels only when the
+#   owner runs set-up-board or init-repo (FR-52, TD-30). So a repo set up before an issue label was
+#   added to the config lacks it until one of them runs again. It uses the config's values, so the
+#   label matches the one set-up-board would make.
+# - It posts a comment on each later issue its merged work changes, because a note that lives only
+#   in a session's context is easy to miss, and is lost when the session ends. The next run
+#   supervisor reads its issue anyway, so the note is there for it.
 ---
 
 # The run supervisor
@@ -51,9 +70,6 @@ Read your issue and its comments, its parent issue, and each of the parent's sub
 other issues on the list when there's no parent. Read the blueprint your issue's Design points to,
 if any. Then read the factory standards' `github.md`, where this session gets the factory standards
 from: the path the repo's CLAUDE.md gives, else the factory plugin's standards skill.
-
-*Why:* you work on your piece knowing the whole, as part of the issue orchestrator. The run itself
-works on your issue alone.
 
 When a comment on your issue changes what the run builds, such as a name that differs from the
 blueprint, write that change into the issue's Design before the run starts.
@@ -111,9 +127,6 @@ owner`, with the failure it gives.
 
 Don't write or fix an acceptance test yourself.
 
-*Why:* writing a test means reading the code it calls. That reading would stay in your context, and
-each later call would read it again, while you wait on the run and while you settle its PR.
-
 ## The run has started, with fewer than 4 SFEs running
 
 Start a run and a resume the same way. A resume starts an SFE too.
@@ -121,10 +134,6 @@ Start a run and a resume the same way. A resume starts an SFE too.
 Count the SFEs running on this machine, of any kind, with
 `docker ps --quiet --filter label=software-factory.version`. While there are 4 or more, wait, and
 count again every few minutes.
-
-*Why:* a limit on SFEs at once keeps them from overloading the machine, keeps the runs from
-being throttled by the Anthropic API, and keeps them from using up the subscription's quota too
-fast.
 
 Then start the command from the factory's checkout, in the background. A run:
 
@@ -228,10 +237,6 @@ or an agent to do the wrong thing. Anything else isn't a bug, such as wording, n
 a standard that changes nothing when the system runs, so open no issue for it. Make the call
 yourself, from the code and the docs, with no call to a model.
 
-*Why:* a finding's finding label and mark can be wrong, so a finding marked a nit can be a real
-bug. Left only on the PR, a bug may never be read again. A bug issue puts it on a list the owner
-decides on.
-
 When several items on the PR are about the same bug, such as a nit and a pre-existing finding on
 the same line, they make one bug issue. It gets the issue label for the first of them in the order
 above, and its What happened names each of them.
@@ -271,10 +276,6 @@ it, then open the issue:
 gh label create <name> --repo <owner/name> --color <color> --description "<description>"
 ```
 
-*Why:* the factory gives a repo its issue labels only when the owner runs `set-up-board` or
-`init-repo`, so a repo set up before an issue label was added to the config lacks it. A label made
-with the config's values is the one `set-up-board` would make.
-
 ### Merging the PR
 
 Merge the PR from the factory's checkout, with this command on its own:
@@ -296,9 +297,6 @@ blocks merging a PR no human has approved.
 Once your issue's PR has merged, post a comment on each issue on the list that hasn't run yet and
 that your issue's work changes. The comment says what changes for that issue, such as a name that
 differs from the blueprint. When the PR hasn't merged, post none, since its work can still change.
-
-*Why:* a note that lives only in a session's context is easy to miss, and is lost when the session
-ends. The next run supervisor reads its issue anyway, so the note is there for it.
 
 ## The issue orchestrator has your summary
 
