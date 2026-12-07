@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 OPUS = "claude-opus-5-5"
 
-# The standards plugin in the SFE, from the same commit as this code (AD-14).
+# The standards plugin in the SFE (AD-14).
 STANDARDS_PLUGIN = Path("/factory/plugins/standards")
 STANDARDS_SKILL = "software-factory-standards:standards"
 CHECK_DOCS_SCRIPT = STANDARDS_PLUGIN / "skills" / "standards" / "check_docs.py"
