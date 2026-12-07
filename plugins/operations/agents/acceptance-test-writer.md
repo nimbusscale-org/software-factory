@@ -38,8 +38,15 @@ Work through this checklist, in order. You're done when each one holds:
 
 - Never delete a branch on GitHub, as "Deleting a branch on GitHub" in `github.md` says.
 - Don't move the issue's status on the board.
-- Work in a worktree of your own, not in a checkout another session uses. In a worktree of the
-  factory's repo, set `FACTORY_ENV_FILE` to the `.env` of the checkout your prompt gives.
+- Work in a worktree of your own, not in a checkout another session uses. Fetch origin, then start
+  the worktree from the issue's acceptance branch when it's there, else from the default branch on
+  origin, such as `origin/main`. In a worktree of the factory's repo, set `FACTORY_ENV_FILE` to the
+  `.env` of the checkout your prompt gives.
+- Read the blueprint, the specs, the standards and the code as they are on the default branch on
+  origin, never in the files of the checkout your prompt gives, since they can be behind origin. In
+  a worktree started from the default branch, read them there. In one started from the acceptance
+  branch, read them with `git show origin/<default branch>:<path>`, since the branch can have left
+  the default branch long ago.
 - End the message of each commit you push to the acceptance branch with this line:
   `Written-by: acceptance-test-writer`. A test file that a commit with that line added is an
   acceptance test writer's, whichever start of the writer pushed it. Any other test file on the
@@ -50,7 +57,8 @@ Work through this checklist, in order. You're done when each one holds:
 Read your issue, and its parent issue and the parent's other sub-issues, if it has a parent. Read
 the blueprint your issue's Design points to, if any. Read the code on the default branch that the
 tests call or sit next to. Then read the factory standards' `github.md` and `tests.md`, at the
-paths the repo's CLAUDE.md gives, else in `plugin/skills/standards/` in the factory's checkout.
+paths the repo's CLAUDE.md gives. When it gives none, fetch origin in the factory's checkout, and
+read them with `git -C <factory's checkout> show origin/main:plugin/skills/standards/<file>`.
 
 Look at the issue's acceptance branch, `acceptance/issue-<number>`, if it's there, and find whose
 each test file on it is, from the commits that added them. An earlier start of the acceptance test
