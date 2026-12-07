@@ -1,0 +1,177 @@
+# Code design and implementer effort: four runs of one issue
+
+2026-12-07. A record of what was measured on this date. It isn't kept up to date.
+
+Issue: #518. It wagers that a planner who writes a code design into each blueprint phase lets
+the implementers that build from it run at Opus medium effort instead of high, at lower cost, with
+results as good or better.
+
+## Why this was measured
+
+To test the wager, the factory built one issue four times. The runs differed in two things: whether
+the blueprint had a code design, and the implementer's effort. Each run's PR was settled but not
+merged, so each one could be read and compared.
+
+## What was measured
+
+The issue was #523, "Name the usage limit a run hit, and record each job in a job list". It builds
+phases 2 and 5 of `docs/blueprints/resuming-a-run.md`. Every run used the same issue body and the
+same acceptance tests, from `acceptance/issue-523` at cf67870. Every role ran on
+`claude-opus-5-5`.
+
+| Run | Blueprint | Implementer effort | PR | Run folder |
+|---|---|---|---|---|
+| A | words only | high | PR #534 | `20261206T203043Z-nimbusscale-org-software-factory-523` |
+| B | with code design | medium | PR #554 | `20261206T231713Z-nimbusscale-org-software-factory-523` |
+| C | with code design | high | PR #555 | `20261206T235531Z-nimbusscale-org-software-factory-523` |
+| D | words only | medium | PR #556 | `20261207T000508Z-nimbusscale-org-software-factory-523` |
+
+The run folders are in `~/.local/share/software-factory/runs/` on the machine that ran them.
+
+The words-only blueprint is the one PR #520 planned. The code design blueprint is the one PR #549
+planned. That plan read mirror issues #542-#548 in place of #521-#527, so the planner never saw
+run A's PR or what run A learned.
+
+A run always starts from the repo's default branch, and by run D that branch held the code design
+blueprint. So run D's factory checkout was changed to start the run branch from
+`issue-518-run-d-words-only-base`: main as run B saw it, plus one commit that puts back the
+words-only blueprint. Run D's PR shows that commit too. It isn't the implementer's work, and the
+diff sizes below leave it out.
+
+To print the tables again, run this, with each label set to its run folder:
+
+```
+python3 compare.py A=<folder> B=<folder> C=<folder> D=<folder>
+```
+
+### What else differed between the runs
+
+- **Run A's factory was older.** Runs B, C and D used the factory at 23567b7. Run A used it at
+  05ccb9f, before the code comment, test and doc standards changed. Those standards are what the
+  implementer and the reviewers follow. So A differs from D in the standards as well as the
+  effort.
+- **Run C saw three more spec items.** Main gained AD-164-1, CS-164-1 and a bullet in CS-9 between
+  runs B and C. None of them is about the code the issue changes.
+- **Each arm ran once.** The reviewers differ from run to run, as the round's findings below show.
+  A difference of a few findings, or of a dollar, may be noise.
+
+So the clean comparisons are B against C, for effort with a code design, and B against D, for the
+code design at medium. A against D compares effort without a code design, with the standards
+change mixed in.
+
+## Results
+
+### Cost
+
+| | A: words, high | B: design, medium | C: design, high | D: words, medium |
+|---|---|---|---|---|
+| Implementer | $7.75 | $8.91 | $10.31 | $5.34 |
+| Quality reviewer | $1.11 | $1.29 | $1.35 | $1.02 |
+| Doc reviewer | $1.04 | $1.51 | $1.34 | $1.53 |
+| Fact checker | $0.45 | $0.49 | none ran | $0.36 |
+| Fix validator | $0.48 | $0.21 | $0.28 | $0.18 |
+| **Run total** | **$10.84** | **$12.40** | **$13.29** | **$8.44** |
+| Run, start to PR | 29 min | 31 min | 37 min | 32 min |
+
+The plan runs cover the whole blueprint: ten phases, built by six issues. The words-only plan cost
+$13.92 and the code design plan $16.52, each in about half an hour. Shared over six issues, that's
+about $2.32 and $2.75 an issue. Adding that share to each run gives $13.16 for A, $15.15 for B,
+$16.04 for C and $10.76 for D.
+
+Runs C and D ran at the same time. Run D's fact checker took 8.6 minutes, against about a minute in
+the other runs, which is most of D's longer time to PR.
+
+### The implementer
+
+Each implementer had three sessions: its first start, a resume to answer the comment check, and a
+resume to answer the round's findings. The figures are the three together, except where a row says
+first start. A reply is one model response; the budget counts replies, and it was 100 for each
+start.
+
+| | A: words, high | B: design, medium | C: design, high | D: words, medium |
+|---|---|---|---|---|
+| Cost | $7.75 | $8.91 | $10.31 | $5.34 |
+| Replies, first start | 84 | 97 | 100 | 61 |
+| Replies, all | 95 | 103 | 106 | 74 |
+| Minutes | 18.7 | 20.2 | 26.7 | 13.9 |
+| Output tokens | 99,780 | 117,517 | 150,147 | 66,023 |
+| Output tokens a reply | 1,050 | 1,141 | 1,416 | 892 |
+| Cache reads | 17.8M | 20.5M | 23.4M | 11.7M |
+| Cache writes | 275k | 308k | 328k | 211k |
+| Cost a reply | $0.082 | $0.087 | $0.097 | $0.072 |
+| Thinking blocks | 67 | 75 | 79 | 51 |
+| Bash calls | 68 | 72 | 76 | 43 |
+| Read calls | 33 | 30 | 30 | 28 |
+| Edit and Write calls | 7 | 24 | 10 | 25 |
+
+What the change held, measured from the commit each run started from:
+
+| | A | B | C | D |
+|---|---|---|---|---|
+| Code, not tests | +604 / −179 | +976 / −343 | +973 / −338 | +691 / −301 |
+| Tests the implementer wrote | +184 | +157 | +156 | +100 |
+
+The test lines leave out the two acceptance test files, which are the same in every run. Run D
+also made small changes to 21 existing test files.
+
+**Medium effort cost less, with or without a code design.** With a code design, B's implementer
+cost 14% less than C's. Without one, D's cost 31% less than A's. At medium, the implementer took
+fewer replies, wrote fewer output tokens in each reply, and read less.
+
+**The code design made the implementer's job bigger.** At the same effort, the implementer with a
+code design cost 33% more at high (C against A) and 67% more at medium (B against D). Its change
+held 40% to 60% more code. The design asks for more than the words-only blueprint does. For
+example, phase 5's design replaces how the run keeps the implementer's result with a job that
+records its own start commit, and gives every reviewer a job record. The words-only blueprint left
+those choices to the implementer, who made smaller ones.
+
+**With a code design, the first start ran close to its budget.** B's first start used 97 of its
+100 replies, and C's used all 100. Both still finished, and the check step passed first time in
+every run.
+
+### The round
+
+| | A | B | C | D |
+|---|---|---|---|---|
+| Important findings | 4 | 3 | 3 | 1 |
+| Nits | 3 | 3 | 4 | 2 |
+| Findings to check left for the owner | 1 | 0 | 0 | 2 |
+| Fixes the fix validator accepted | 4 of 4 | 3 of 3 | 4 of 4 | 2 of 2 |
+| Departures from the code design | no design | 2 | 6 | no design |
+
+Apart from one, the important findings were about code comments. That one was a real bug. Claude
+Code sends a rate limit event with status `rejected` while extra usage still serves the session's
+calls, so `rejected` alone doesn't mean a run hit the usage limit. Both blueprints, code design
+included, count any `rejected` event as the limit. No implementer caught it alone:
+
+- In runs A, B and D, the quality reviewer raised it as a finding to check. The fact checker read
+  the Claude Code CLI bundled with the Agent SDK and settled it as important, and the implementer
+  fixed it.
+- In run C, the quality reviewer didn't raise it, so PR #555 still has the bug.
+
+The findings left for the owner are all about the acceptance tests' comments, which cite TD-381-4,
+FR-381-11 and FR-429-2 for rules those items don't hold. The tests were the same in every run, yet
+the doc reviewer raised this in runs A and D and not in B or C. That and run C's missed bug are
+the reviewers' variation from run to run, not the implementers'.
+
+Runs B and C departed from the code design in different ways. Both added a `start_session` method
+to `RoleRunner` in place of a new argument on `start`, since the lint allows at most four
+arguments. Run B's other departure leaves the clone out of the admission job. Run C made five more,
+such as making `Reviewer` a Protocol with a generic class behind it, so the type checker accepts
+one list of reviewers whose results differ in type.
+
+## What the results show
+
+The wager doesn't hold for this issue. Medium effort saved money, but the code design added more
+than it saved. The run with a code design at medium (B) cost more than the run with neither (A),
+and the cheapest run was the one with neither and medium effort (D). The quality of the four was
+much the same: every run's check step passed first time, the fix validator accepted every fix,
+and the one real bug came from the blueprints, which a reviewer had to catch.
+
+Two things this test can't show:
+
+- **Whether the bigger change pays off later.** The code design's change builds structure that
+  later phases use, such as each implementer job recording its start commit, which phase 8 needs
+  to carry on a resumed run. A words-only run may leave that work for a later issue, which would
+  then cost more.
+- **How much of the gap is noise.** Each arm ran once.
