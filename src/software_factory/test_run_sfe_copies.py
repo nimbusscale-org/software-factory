@@ -155,7 +155,7 @@ def test_a_run_that_leaves_its_copies_folder_empty_leaves_no_holder(
     returncode, docker_args = run_sfe(tmp_path, "example-org/example-repo", "1")
 
     assert returncode == 0
-    # TD-381-1: the copies folder was mounted, and is gone with its holder.
+    # TR-522-1: the run's copies folder is empty, so the folder that holds it is gone.
     copies = copies_volume(docker_args)
     assert not copies.parent.exists()
     assert [path.name for path in runs_folder(tmp_path).iterdir()] == [
@@ -171,7 +171,7 @@ def test_a_failed_run_that_leaves_its_copies_folder_empty_leaves_no_holder(
     )
 
     assert returncode != 0
-    # TD-381-1: the holder goes whatever Docker's exit code was.
+    # TR-522-1: an SFE that ends with an error still ends, so the folder goes too.
     copies = copies_volume(docker_args)
     assert not copies.parent.exists()
 
