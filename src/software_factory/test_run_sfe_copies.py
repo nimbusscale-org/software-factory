@@ -6,6 +6,7 @@ import itertools
 import json
 import os
 import shutil
+import stat
 from pathlib import Path
 
 from software_factory import test_run_sfe
@@ -147,6 +148,17 @@ def test_mounts_a_copies_folder_next_to_the_run_folder(tmp_path: Path) -> None:
     assert copies.parent == holder
     # TD-381-1: a run that leaves copies keeps them on the machine's disk.
     assert (copies / "working-copy" / "notes.txt").exists()
+
+
+def test_only_the_owner_can_open_the_holder_of_a_runs_copies(tmp_path: Path) -> None:
+    returncode, docker_args = run_sfe(
+        tmp_path, "example-org/example-repo", "1", leave_a_copy=True
+    )
+
+    assert returncode == 0
+    holder = copies_volume(docker_args).parent
+    # TR-521-1.
+    assert stat.S_IMODE(holder.stat().st_mode) == 0o700
 
 
 def test_a_run_that_leaves_its_copies_folder_empty_leaves_no_holder(

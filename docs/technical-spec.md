@@ -551,6 +551,12 @@ keep the run's copies.
 deletes them. Some of their files belong to the roles' users (TD-32), so deleting them by hand can
 need root. This is accepted because few runs stop partway.
 
+**TR-521-1.** The factory shall make each run's copies on the machine that hosts the run's SFE
+reachable from outside the SFE only by the owner.
+
+*Why:* the roles' users (TD-32) have user IDs that other people on the machine can have, so the
+copies' own modes don't keep those people out.
+
 **TR-32.** When a git command the workflow runs fails, the job it runs in shall abort.
 
 **TD-7.** The workflow commits the implementer's changes to the run branch in the working copy.
