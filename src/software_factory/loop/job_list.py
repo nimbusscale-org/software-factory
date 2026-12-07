@@ -1,6 +1,6 @@
 """The run folder's job list: the run's branch, each new session a role's job starts
-(TD-381-3), and what each job hands back when it finishes (TD-381-4). A resumed run
-reads it back, so each job with a finish hands back its record (TD-381-6)."""
+(TD-381-3), and what each job hands back when it finishes (TD-381-4), which it gives
+back to a resumed run."""
 
 import json
 from collections import Counter

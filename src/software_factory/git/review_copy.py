@@ -109,9 +109,8 @@ async def review_copy(
 
 @asynccontextmanager
 async def left_review_copy(folder: Path, user: RoleUser) -> AsyncIterator[Path]:
-    """The review copy that a job that didn't finish left in the run's folder for the
-    copy's job, at `user`'s name, as it is. It's removed as `review_copy` removes a
-    copy in a run's folder that was made in full."""
+    """The copy at `user`'s name in the run's folder `folder` for the copy's job, as it
+    is. It's removed only when the block ends without an error."""
     path = folder / user.name
     yield path
     await remove_as(user, path)

@@ -199,8 +199,8 @@ class RoleRunner:
         return await self._run(call, options)
 
     def has_transcript(self, session_id: str) -> bool:
-        """Whether the run folder holds a transcript of the session with a line in it.
-        A session with none never started."""
+        """Whether the run folder holds a transcript of the session with a line in
+        it."""
         return any(
             path.stat().st_size > 0
             for path in transcripts_of(self._transcripts, session_id)

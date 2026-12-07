@@ -121,8 +121,8 @@ class FixCheck:
 
 
 async def fix_check(context: RunContext, kept: Kept, check: FixCheck) -> FixValidated:
-    """Runs the check on the answer, which ends where the implementer's last job's
-    changes end, and keeps it in the run folder and in `kept`. A check whose finish a
+    """Runs the check on the answer, which ends at `kept.work_end`, and keeps it in the
+    run folder and in `kept`. A check whose finish a
     resumed run's job list holds hands back its record."""
     job = context.jobs.next_job("fix_validator")
     if job.handed_back is not None:

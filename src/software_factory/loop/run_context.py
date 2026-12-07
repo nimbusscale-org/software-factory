@@ -245,8 +245,8 @@ async def keep_result(
     copy, taken, result = context.working_copy, context.taken, outcome.result
     for declined in result.declined:
         kept.declined[declined.finding_id] = declined
-    # Not the working copy's last commit, since a run that stopped during the job
-    # committed the changes the job had made by then (TD-9).
+    # Not the working copy's last commit, which can be the commit of this job's changes
+    # that TD-9 gives a run that stopped during the job.
     started_from = kept.work_end
     put_back_files = [] if taken is None else await put_back(copy, taken)
     await commit(copy, result.commit_message)

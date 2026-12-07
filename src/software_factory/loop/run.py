@@ -332,7 +332,7 @@ async def before_implementation(
     before the implementation phase."""
     issue = admitted.issue
     if admitted.before_resume:
-        # Meets FR-381-9 and TR-526-1, and TR-381-7 through the error `make` raises.
+        # Meets FR-381-9, TR-526-1 and TR-381-7.
         await move_issue(services.graphql, issue, Moment.RUN_RESUMED)
         await make("setup", working_copy_folder(admitted.working_copy))
     if jobs.next_job("factory_label").handed_back is None:

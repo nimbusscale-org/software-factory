@@ -75,7 +75,7 @@ def resume(services: Services) -> PullRequest:
 
 def failed_quality_review(timing: Timing = AT_ONCE) -> RoleTurn:
     """The quality reviewer writes notes in its copy, and then its session ends with an
-    error, so its job aborts."""
+    error."""
 
     def play(cwd: Path) -> list[RawMessage]:
         (cwd / NOTES).write_text("Look at the deal\n")
@@ -140,7 +140,7 @@ def test_resumed_run_carries_on_a_reviewer_in_the_copy_its_stopped_run_left(
     # TR-381-4.
     assert prompt.startswith(RESUMED_RUN_NOTICE)
     [(kept_notes, setup_ran)] = seen
-    # TD-381-3: it carries on in the review copy its stopped run left.
+    # TD-381-2: it carries on in the review copy its stopped run left.
     assert kept_notes
     # TR-526-1.
     assert setup_ran
