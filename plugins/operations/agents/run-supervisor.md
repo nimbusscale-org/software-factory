@@ -24,9 +24,10 @@ experimental:
 # - It opens a bug issue for a bug the run left on its PR, because a finding's finding label and
 #   mark can be wrong, so a finding marked a nit can be a real bug. Left only on the PR, a bug may
 #   never be read again. A bug issue puts it on a list the owner decides on.
-# - It creates a missing issue label, because the init script gives a repo the factory's issue
-#   labels (FR-52), so a repo set up before an issue label was added to the config lacks it. It uses
-#   the config's values, so the label matches the one the init script would make.
+# - It creates a missing issue label, because a repo gets the factory's issue labels only when the
+#   owner runs set-up-board or init-repo (FR-52, TD-30). So a repo set up before an issue label was
+#   added to the config lacks it until one of them runs again. It uses the config's values, so the
+#   label matches the one set-up-board would make.
 # - It posts a comment on each later issue its merged work changes, because a note that lives only
 #   in a session's context is easy to miss, and is lost when the session ends. The next run
 #   supervisor reads its issue anyway, so the note is there for it.

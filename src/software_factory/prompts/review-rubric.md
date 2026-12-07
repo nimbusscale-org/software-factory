@@ -7,13 +7,16 @@ Notes for whoever edits the rubric:
 - Every reviewer's labels are in this one rubric. When reviewers get confused by labels that
   aren't theirs, such as the doc reviewer raising a label about tests, split it into one rubric for
   each reviewer.
-- V2 isn't sent to the implementer, because it can't settle such a rule either. If it cut the guess
-  from the spec, the code would still hold it, and the two would disagree. A new choice that
-  nothing settles goes to the owner, not back and forth between agents.
+- V2 isn't sent to the implementer, because the implementer can't settle a rule or a reason that
+  nothing in the issue or the docs settles. If it cut the guess from the spec, the code would still
+  hold it, and the two would disagree. A new choice that nothing settles goes to the owner, not
+  back and forth between agents.
 - A wrong test is a fix and a missing one isn't, because a wrong test gives false confidence,
   which is worse than having no test.
-- One fact in two docs is a fix while duplicate code is a note, because duplicate code is often
+- One fact in two items is a fix while duplicate code is a note, because duplicate code is often
   scoped differently, but docs are all at the same scope.
+- A comment in the wrong place in its file is a note, because an agent nearly always reads a file
+  before it edits it (code-comments.md), so it still sees the comment.
 - A note about a doc is a nit like any other. If a doc note always went to the implementer, it
   would be no different from a fix. A note that turns out to matter moves to a fix label, and the
   route for notes stays the same.
