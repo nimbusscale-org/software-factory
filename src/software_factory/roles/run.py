@@ -1,17 +1,10 @@
 import asyncio
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
 import claude_agent_sdk
-from claude_agent_sdk import (
-    AssistantMessage,
-    ClaudeAgentOptions,
-    ClaudeSDKError,
-    Message,
-    MirrorErrorMessage,
-    ResultMessage,
-)
+from claude_agent_sdk import ClaudeAgentOptions, Message, ResultMessage
 from pydantic import ValidationError
 
 from software_factory.role_users import CLAUDE_AS_ROLE
@@ -22,6 +15,7 @@ from software_factory.roles.agent_list import (
     stopped_entry,
 )
 from software_factory.roles.definition import ResultModel, RoleDefinition, role_options
+from software_factory.roles.streamed import Streamed
 from software_factory.roles.transcripts import (
     TRANSCRIPTS,
     TranscriptError,
@@ -29,6 +23,7 @@ from software_factory.roles.transcripts import (
     claude_config_folder,
     copy_tool_results,
 )
+from software_factory.roles.usage_limit import UsageLimit, limit_sentence
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -54,6 +49,11 @@ class RoleFailedError(Exception):
     The message says why, in words for the owner.
     """
 
+    def __init__(self, message: str, *, usage_limit: UsageLimit | None = None) -> None:
+        super().__init__(message)
+        # The usage limit the role's session reached, when the job aborts on it.
+        self.usage_limit = usage_limit
+
 
 @dataclass(frozen=True)
 class RoleOutcome[ResultT: ResultModel]:
@@ -65,6 +65,18 @@ class RoleOutcome[ResultT: ResultModel]:
 
 
 @dataclass(frozen=True)
+class NewSession:
+    """A new session of a role."""
+
+    # The folder the role runs in.
+    cwd: Path
+    # The role's user, which the session runs as (TD-32).
+    user: RoleUser
+    # The session's ID, or None to let Claude Code pick it.
+    session_id: str | None = None
+
+
+@dataclass(frozen=True)
 class RoleCall[ResultT: ResultModel]:
     """One time the workflow starts or resumes a role."""
 
@@ -72,36 +84,6 @@ class RoleCall[ResultT: ResultModel]:
     prompt: str
     user: RoleUser
     resumed: bool
-
-
-@dataclass
-class Streamed:
-    """What a role's session sent, read to its end. The Agent SDK hands the session
-    store the transcript's lines until then, which can be after the result, such as
-    while a subagent runs in the background."""
-
-    result_message: ResultMessage | None = None
-    sdk_error: ClaudeSDKError | None = None
-    # Why lines of the session's transcript couldn't be written to the run folder.
-    mirror_errors: list[str] = field(default_factory=list)
-    # The ID of each reply the role's model made, outside any subagent.
-    reply_ids: set[str] = field(default_factory=set)
-
-    async def read(self, messages: AsyncIterator[Message]) -> None:
-        try:
-            async for message in messages:
-                if isinstance(message, ResultMessage):
-                    self.result_message = message
-                elif isinstance(message, MirrorErrorMessage):
-                    self.mirror_errors.append(message.error)
-                elif (
-                    isinstance(message, AssistantMessage)
-                    and message.parent_tool_use_id is None
-                    and message.message_id is not None
-                ):
-                    self.reply_ids.add(message.message_id)
-        except ClaudeSDKError as error:
-            self.sdk_error = error
 
 
 class RoleRunner:
@@ -128,9 +110,19 @@ class RoleRunner:
         cwd: Path,
         user: RoleUser,
     ) -> RoleOutcome[ResultT]:
-        """Starts the role in `cwd`, as the role's user `user` (TD-32)."""
-        options = role_options(definition, cwd, session_id=None)
-        call = RoleCall(definition, prompt, user, resumed=False)
+        """Starts the role in `cwd`, as the role's user `user` (TD-32), in a new session
+        whose ID Claude Code picks."""
+        return await self.start_session(definition, prompt, NewSession(cwd, user))
+
+    async def start_session[ResultT: ResultModel](
+        self,
+        definition: RoleDefinition[ResultT],
+        prompt: str,
+        session: NewSession,
+    ) -> RoleOutcome[ResultT]:
+        """Starts the role in the new session `session`."""
+        options = role_options(definition, session.cwd, session_id=session.session_id)
+        call = RoleCall(definition, prompt, session.user, resumed=False)
         return await self._run(call, options)
 
     async def resume[ResultT: ResultModel](
@@ -141,7 +133,7 @@ class RoleRunner:
         cwd: Path,
     ) -> RoleOutcome[ResultT]:
         """Resumes the role's session in `cwd`, as the user it started as."""
-        options = role_options(definition, cwd, session_id=outcome.session_id)
+        options = role_options(definition, cwd, resume=outcome.session_id)
         call = RoleCall(definition, prompt, outcome.user, resumed=True)
         return await self._run(call, options)
 
@@ -186,8 +178,16 @@ class RoleRunner:
         # Raised ahead of the role's own reasons, since a role whose tool failed may
         # still hand back a result, or stop because of the failure.
         raise_tool_failure(call.definition)
-        result_message = ended_with_result(name, streamed)
-        result = read_result(call.definition, result_message)
+        try:
+            result_message = ended_with_result(name, streamed)
+            result = read_result(call.definition, result_message)
+        except RoleFailedError as error:
+            limit = streamed.usage_limit
+            if limit is None or not streamed.ended_with_error():
+                raise
+            # Meets FR-381-11.
+            reason = f"{error} {limit_sentence(limit)}"
+            raise RoleFailedError(reason, usage_limit=limit) from error
         if transcript_error is not None:
             raise transcript_error
         return RoleOutcome(

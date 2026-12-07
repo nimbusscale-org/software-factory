@@ -130,9 +130,13 @@ def read_prompt(file_name: str) -> str:
 def role_options[ResultT: ResultModel](
     definition: RoleDefinition[ResultT],
     cwd: Path,
-    session_id: str | None,
+    resume: str | None = None,
+    session_id: str | None = None,
 ) -> ClaudeAgentOptions:
-    """The options a role starts with, or resumes with when `session_id` is given."""
+    """The options a role starts with, or resumes the session `resume` with.
+
+    `session_id` is the ID a new session gets, or None to let Claude Code pick one.
+    """
     return ClaudeAgentOptions(
         model=definition.model,
         effort=definition.effort,
@@ -187,7 +191,8 @@ def role_options[ResultT: ResultModel](
             "schema": definition.result_model.model_json_schema(),
         },
         cwd=cwd,
-        resume=session_id,
+        resume=resume,
+        session_id=session_id,
     )
 
 

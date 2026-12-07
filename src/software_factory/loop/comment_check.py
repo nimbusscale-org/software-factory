@@ -3,7 +3,12 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKError, ResultMessage
+from claude_agent_sdk import (
+    ClaudeAgentOptions,
+    ClaudeSDKError,
+    RateLimitEvent,
+    ResultMessage,
+)
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from software_factory.git.command import git
@@ -15,6 +20,7 @@ from software_factory.loop.code_comments import (
     has_comments,
 )
 from software_factory.roles.definition import read_prompt
+from software_factory.roles.usage_limit import UsageLimit, limit_sentence, reached_limit
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -107,7 +113,10 @@ class CommentChecks:
 
 
 class CommentCheckError(Exception):
-    pass
+    def __init__(self, message: str, *, usage_limit: UsageLimit | None = None) -> None:
+        super().__init__(message)
+        # The usage limit the call reached, when the call ended on it.
+        self.usage_limit = usage_limit
 
 
 @dataclass(frozen=True)
@@ -305,20 +314,25 @@ async def ask(query: Query, prompt: str) -> tuple[CommentAnswer, float]:
     """One call's answer, checked against CommentAnswer (TR-14), and what the call
     cost."""
     result = None
+    limit = None
     try:
         async for streamed in query(prompt=prompt, options=call_options()):
             if isinstance(streamed, ResultMessage):
                 result = streamed
+            elif isinstance(streamed, RateLimitEvent):
+                # The last event counts, since each one says the limit's state changed.
+                limit = reached_limit(streamed)
     except ClaudeSDKError as error:
         message = f"A call of the comment check failed: {error}"
-        raise CommentCheckError(message) from error
+        raise call_error(message, limit) from error
     if result is None:
         message = "A call of the comment check sent no result."
-        raise CommentCheckError(message)
+        raise call_error(message, limit)
     if result.is_error or result.structured_output is None:
         errors = "; ".join(result.errors or []) or "no error given"
         message = f"A call of the comment check ended with {result.subtype}: {errors}"
-        raise CommentCheckError(message)
+        failed = result.is_error or result.subtype != "success"
+        raise call_error(message, limit if failed else None)
     try:
         answer = CommentAnswer.model_validate(result.structured_output)
     except ValidationError as error:
@@ -327,3 +341,12 @@ async def ask(query: Query, prompt: str) -> tuple[CommentAnswer, float]:
         )
         raise CommentCheckError(message) from error
     return answer, result.total_cost_usd or 0.0
+
+
+def call_error(message: str, limit: UsageLimit | None) -> CommentCheckError:
+    """The error for a call that ended with an error. `limit` is the usage limit the
+    call reached, or None."""
+    if limit is None:
+        return CommentCheckError(message)
+    # Meets FR-381-11.
+    return CommentCheckError(f"{message} {limit_sentence(limit)}", usage_limit=limit)

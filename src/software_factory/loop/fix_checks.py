@@ -4,8 +4,10 @@ round's important findings, and gives the implementer back what it didn't accept
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
-from software_factory.git.review_copy import review_diff
-from software_factory.git.working_copy import head, reading_repo
+from pydantic import TypeAdapter
+
+from software_factory.git.review_copy import ReviewDiff
+from software_factory.git.working_copy import reading_repo
 from software_factory.loop.fix_validation import (
     apply_fix_validation,
     run_fix_validator,
@@ -13,12 +15,20 @@ from software_factory.loop.fix_validation import (
 from software_factory.loop.messages import FindingAnswers, given_back_message
 from software_factory.loop.review_list import add_entry, fix_check_entry
 from software_factory.loop.reviewers import ReviewContext
-from software_factory.loop.run_context import checked, keep_result, task_issue
+from software_factory.loop.run_context import (
+    ImplementerCall,
+    apply_implementer_job,
+    checked,
+    implementer_job,
+    task_issue,
+)
+from software_factory.roles.fix_validator import FixValidatorResult
 
 if TYPE_CHECKING:
     from software_factory.git.command import CommitId
     from software_factory.github.review_findings import NumberedFinding
     from software_factory.loop.fix_validation import FixValidated
+    from software_factory.loop.job_list import JobId
     from software_factory.loop.run_context import (
         ImplementerSession,
         Kept,
@@ -46,7 +56,6 @@ async def validate_fixes(
 ) -> RoleOutcome[ImplementerResult]:
     """Meets FR-440-1, FR-440-4 and FR-440-5. Hands back the implementer's last
     outcome."""
-    copy = context.working_copy
     important = answered.important
     first = await fix_check(
         context,
@@ -55,6 +64,7 @@ async def validate_fixes(
             answered.round_number,
             important,
             answered.reviewed,
+            kept.head,
             FindingAnswers(declined=kept.decline_reasons(important)),
         ),
     )
@@ -66,13 +76,15 @@ async def validate_fixes(
         declined=kept.decline_reasons(given_back), earlier_reasons=first.rejected
     )
     kept.give(given_back)
-    answer_start = await head(copy)
-    outcome = await context.runner.resume(
-        outcome, session.role, given_back_message(given_back, earlier), copy.path
+    answer_start = kept.head
+    call = ImplementerCall(
+        session.role, given_back_message(given_back, earlier), outcome
     )
+    job = await implementer_job(context, kept, call)
+    outcome = apply_implementer_job(context, kept, job)
     # An answer that changes no file, such as one that declines each finding, passed
     # the check step already.
-    if await keep_result(copy, context.taken, outcome.result, kept) is not None:
+    if job.commit is not None:
         outcome = await checked(context, session.role, outcome, kept)
     second = await fix_check(
         context,
@@ -81,6 +93,7 @@ async def validate_fixes(
             answered.round_number,
             given_back,
             answer_start,
+            kept.head,
             FindingAnswers(
                 declined=kept.decline_reasons(given_back),
                 earlier_reasons=first.rejected,
@@ -104,30 +117,41 @@ class FixCheck:
 
     round_number: int
     findings: list[NumberedFinding]
-    # The commit the answer starts from.
+    # The commits the answer starts from and ends at.
     start: CommitId
+    end: CommitId
     answers: FindingAnswers
 
 
+FIX_VALIDATOR_RESULT = TypeAdapter(FixValidatorResult)
+
+
 async def fix_check(context: RunContext, kept: Kept, check: FixCheck) -> FixValidated:
-    """Runs the check on the answer, which ends at the working copy's last commit, and
-    keeps it in the run folder and in `kept`."""
-    diff = await review_diff(context.working_copy, check.start)
-    async with reading_repo(context.working_copy) as repo:
-        review_context = ReviewContext(
-            context.runner,
-            repo,
-            diff,
-            context.settings.turn_budgets,
-            context.role_users,
-            has_parent_issue=context.issue.parent is not None,
+    """Runs the check on the answer as a `fix_validator` job, and keeps it in the run
+    folder and in `kept`."""
+
+    async def job(job_id: JobId) -> FixValidatorResult:
+        async with reading_repo(context.working_copy) as repo:
+            review_context = ReviewContext(
+                context.runner,
+                repo,
+                ReviewDiff(check.start, check.end),
+                context.settings.turn_budgets,
+                context.role_users,
+                has_parent_issue=context.issue.parent is not None,
+                jobs=context.jobs,
+                job=job_id,
+            )
+            result = await run_fix_validator(
+                review_context, task_issue(context), check.findings, check.answers
+            )
+        add_entry(
+            context.review_list,
+            fix_check_entry(check.round_number, result, check.findings),
         )
-        result = await run_fix_validator(
-            review_context, task_issue(context), check.findings, check.answers
-        )
-    add_entry(
-        context.review_list, fix_check_entry(check.round_number, result, check.findings)
-    )
+        return result
+
+    result = await context.jobs.run("fix_validator", job, FIX_VALIDATOR_RESULT)
     validated = apply_fix_validation(check.findings, result)
     kept.update(validated.findings)
     return validated

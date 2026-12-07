@@ -28,12 +28,12 @@ from software_factory.role_users import remove_as, run_as, share_folder
 from software_factory.roles.definition import FACTORY_PLUGIN, ROLE_ENVIRONMENT
 from software_factory.roles.run import (
     RoleFailedError,
-    Streamed,
     as_role_user,
     ended_with_result,
     error_text,
     kept_transcript,
 )
+from software_factory.roles.streamed import Streamed
 from software_factory.roles.transcripts import TranscriptStore
 
 if TYPE_CHECKING:

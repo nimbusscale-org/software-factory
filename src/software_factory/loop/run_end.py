@@ -2,13 +2,14 @@
 
 from typing import TYPE_CHECKING, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
     from software_factory.github.changes import GitHubChange
+    from software_factory.roles.usage_limit import UsageLimit
 
 
 class RecordedChange(BaseModel):
@@ -30,18 +31,36 @@ class RunEnd(BaseModel):
     # The URL of the run's PR, or None when it opened none.
     pull_request: str | None
     github_changes: list[RecordedChange]
+    # The type of the usage limit the run ended on, as the rate limit event gives it,
+    # such as `five_hour` (FR-381-11). None when the run didn't end on a usage limit, or
+    # the event gave no type.
+    usage_limit: str | None
+    # When that limit resets, in UTC. None when the run didn't end on a usage limit, or
+    # the event gave no time.
+    usage_limit_resets_at: AwareDatetime | None
 
 
 def record_refused(path: Path | None, reason: str) -> None:
     write(
         path,
-        RunEnd(outcome="refused", reason=reason, pull_request=None, github_changes=[]),
+        RunEnd(
+            outcome="refused",
+            reason=reason,
+            pull_request=None,
+            github_changes=[],
+            usage_limit=None,
+            usage_limit_resets_at=None,
+        ),
     )
 
 
 def record_ended_without_pr(
-    path: Path | None, reason: str, changes: Sequence[GitHubChange]
+    path: Path | None,
+    reason: str,
+    changes: Sequence[GitHubChange],
+    usage_limit: UsageLimit | None,
 ) -> None:
+    """`usage_limit` is the usage limit the run ended on, or None."""
     write(
         path,
         RunEnd(
@@ -49,6 +68,10 @@ def record_ended_without_pr(
             reason=reason,
             pull_request=None,
             github_changes=recorded(changes),
+            usage_limit=None if usage_limit is None else usage_limit.limit_type,
+            usage_limit_resets_at=None
+            if usage_limit is None
+            else usage_limit.resets_at,
         ),
     )
 
@@ -63,6 +86,8 @@ def record_opened_pr(
             reason=None,
             pull_request=pull_request,
             github_changes=recorded(changes),
+            usage_limit=None,
+            usage_limit_resets_at=None,
         ),
     )
 
