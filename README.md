@@ -108,8 +108,8 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   comment's `path`, its first and last lines as `start` and `end`, counted from 1, its `text` as
   its file holds it, and `breaks`, which says each rule it breaks, with the words that break it.
   A run whose comment check flags no comment has no such file.
-- `jobs.jsonl`, the job list, with a line for each of a run's jobs as it happens. Each line's `line`
-  says what kind of line it is. The first, `run_branch`, names the run branch. A `start` line is
+- `jobs.jsonl`, the job list, with lines added as the run's jobs start sessions and finish. Each
+  line's `line` says what kind of line it is. The first, `run_branch`, names the run branch. A `start` line is
   written as a role's job starts a new session: the job's `kind` and `count`, the `session_id` the
   workflow gave the session, and `copy`, the folder the role works in. A `finish` line has a job's `kind` and `count`, and
   `handed_back`, what the job handed back. The `kind` is one of `admission`, `factory_label`,

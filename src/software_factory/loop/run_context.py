@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from pydantic import TypeAdapter
 
 from software_factory.git.command import CommitId
-from software_factory.git.working_copy import commit
+from software_factory.git.working_copy import commit, head
 from software_factory.loop.acceptance import put_back
 from software_factory.loop.check_step import (
     CheckFailure,
@@ -74,7 +74,9 @@ def task_issue(context: RunContext) -> TaskIssue:
 class Kept:
     """What a run keeps from its jobs, its round and the implementer's answers to it."""
 
-    # The working copy's last commit.
+    # The working copy's last commit, as the jobs' records give it. The run reads it
+    # here, not from the working copy, since a resumed run runs its code again from the
+    # records (TD-381-6), and by then the working copy can hold later commits.
     head: CommitId
     # As `FactChecked.findings` holds them, with the fix validator's last verdict on
     # each one it checked, and the mark FR-440-6 gives.
@@ -137,7 +139,8 @@ class ImplementerJob:
     session_id: str
     # The working copy's last commit before the implementer ran.
     started_from: str
-    # The commit of its changes (TD-8), or None when it changed no file.
+    # The working copy's last commit once the job committed its changes (TD-8), or None
+    # when it's still `started_from`.
     commit: str | None
     # Each acceptance test file it changed, which the job put back (FR-68).
     put_back: list[str]
@@ -166,11 +169,15 @@ async def implementer_job(
         # First, so the commit leaves the acceptance test files as the run's first
         # commit has them.
         put = [] if context.taken is None else await put_back(copy, context.taken)
+        await commit(copy, outcome.result.commit_message)
+        # The working copy's last commit, not only the one made here, so a commit the
+        # implementer made itself counts too.
+        last = await head(copy)
         return ImplementerJob(
             result=outcome.result,
             session_id=outcome.session_id,
             started_from=kept.head,
-            commit=await commit(copy, outcome.result.commit_message),
+            commit=None if last == kept.head else last,
             put_back=put,
         )
 

@@ -30,7 +30,8 @@ def reached_limit(event: RateLimitEvent) -> UsageLimit | None:
 
 
 def limit_sentence(limit: UsageLimit) -> str:
-    """A sentence that names the limit and when it resets (FR-381-11)."""
+    """A sentence that names the limit and when it resets, leaving out each of the two
+    the limit doesn't give (FR-381-11)."""
     named = (
         "a usage limit of the Claude subscription"
         if limit.limit_type is None

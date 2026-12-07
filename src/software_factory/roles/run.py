@@ -66,8 +66,6 @@ class RoleOutcome[ResultT: ResultModel]:
 
 @dataclass(frozen=True)
 class NewSession:
-    """A new session of a role."""
-
     # The folder the role runs in.
     cwd: Path
     # The role's user, which the session runs as (TD-32).
@@ -120,7 +118,6 @@ class RoleRunner:
         prompt: str,
         session: NewSession,
     ) -> RoleOutcome[ResultT]:
-        """Starts the role in the new session `session`."""
         options = role_options(definition, session.cwd, session_id=session.session_id)
         call = RoleCall(definition, prompt, session.user, resumed=False)
         return await self._run(call, options)
