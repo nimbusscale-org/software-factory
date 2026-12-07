@@ -57,7 +57,7 @@ class CheckFailure:
 async def check_step(
     working_copy: WorkingCopy,
     taken: TakenTests | None,
-    factory_plugin: Path,
+    standards_plugin: Path,
     issue_number: int,
 ) -> list[CheckFailure]:
     """Each part of the check step that fails on the implementer's committed result
@@ -75,10 +75,10 @@ async def check_step(
             if how is not None:
                 check = f"The acceptance test file `{file}`"
                 failures.append(CheckFailure(check, how))
-    how = await doc_check_failure(working_copy, factory_plugin)
+    how = await doc_check_failure(working_copy, standards_plugin)
     if how is not None:
         failures.append(CheckFailure("The doc check", how))
-    how = await failed_test_check(working_copy, factory_plugin)
+    how = await failed_test_check(working_copy, standards_plugin)
     if how is not None:
         failures.append(CheckFailure("The test check", how))
     how = await new_item_ids_failure(working_copy, issue_number)
@@ -135,13 +135,13 @@ def how_it_failed(result: TargetResult, left: Sequence[str]) -> str:
 
 
 async def doc_check_failure(
-    working_copy: WorkingCopy, factory_plugin: Path
+    working_copy: WorkingCopy, standards_plugin: Path
 ) -> str | None:
     """How the doc check failed on the last commit, or None when it passed.
 
     A RULE line fails it, and so does a run of the script that fails.
     """
-    ran = await run_doc_check(working_copy, factory_plugin)
+    ran = await run_doc_check(working_copy, standards_plugin)
     if ran.exit_code != 0:
         return script_failure(ran)
     rules = rule_lines(ran)
@@ -151,7 +151,7 @@ async def doc_check_failure(
 
 
 async def check_default_branch_docs(
-    working_copy: WorkingCopy, factory_plugin: Path
+    working_copy: WorkingCopy, standards_plugin: Path
 ) -> None:
     """Meets FR-360-1. Call it before the run changes the working copy, since it
     checks the docs in the copy as they stand.
@@ -162,7 +162,7 @@ async def check_default_branch_docs(
     """
     if not await start_has_folder(working_copy, DOCS):
         return
-    ran = await run_doc_check(working_copy, factory_plugin)
+    ran = await run_doc_check(working_copy, standards_plugin)
     if ran.exit_code != 0:
         # The project's docs may be fine, so the reason doesn't ask the owner to fix
         # them.
@@ -184,10 +184,10 @@ async def check_default_branch_docs(
     raise ContractError(message)
 
 
-async def run_doc_check(working_copy: WorkingCopy, factory_plugin: Path) -> ScriptRun:
+async def run_doc_check(working_copy: WorkingCopy, standards_plugin: Path) -> ScriptRun:
     """Runs the doc check script against the commit the run branch started from, which
     is on the branch the run's PR merges into."""
-    script = factory_plugin.joinpath(*DOC_CHECK_SCRIPT)
+    script = standards_plugin.joinpath(*DOC_CHECK_SCRIPT)
     command = ("python3", str(script), DOCS, working_copy.start)
     return await run_script(command, working_copy)
 
@@ -207,13 +207,13 @@ def broken_rules(rules: Sequence[str], most_lines: int) -> str:
 
 
 async def failed_test_check(
-    working_copy: WorkingCopy, factory_plugin: Path
+    working_copy: WorkingCopy, standards_plugin: Path
 ) -> str | None:
     """How the test check failed on the last commit, or None when it passed.
 
     A test it flags fails it (FR-169), and so does a run of the script that fails.
     """
-    script = factory_plugin.joinpath(*TEST_CHECK_SCRIPT)
+    script = standards_plugin.joinpath(*TEST_CHECK_SCRIPT)
     ran = await run_script(("python3", str(script)), working_copy)
     if ran.exit_code == 0:
         return None
@@ -261,7 +261,7 @@ class ScriptRun:
 
 
 async def run_script(command: Sequence[str], working_copy: WorkingCopy) -> ScriptRun:
-    """Runs one of the factory plugin's scripts in the working copy, as its user."""
+    """Runs one of the standards plugin's scripts in the working copy, as its user."""
     folder = working_copy_folder(working_copy)
     with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
         process = await start_in_folder(

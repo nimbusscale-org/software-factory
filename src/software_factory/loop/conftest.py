@@ -46,8 +46,8 @@ RUN_BRANCH = "factory/issue-7-20261124-213000"
 IMPLEMENTER_SESSION = "implementer-session"
 FACTORY_VERSION = "0123456789ab"
 RUN_FOLDER = "20261124T213000Z-example-org-example-repo-7"
-# This repo's own factory plugin, so a run's doc check needs no SFE.
-FACTORY_PLUGIN = Path(__file__).parents[3] / "plugin"
+# This repo's own standards plugin, so a run's doc check needs no SFE.
+STANDARDS_PLUGIN = Path(__file__).parents[3] / "plugins" / "standards"
 
 
 def fake_github() -> FakeGitHub:
@@ -353,7 +353,7 @@ def services(
         run_folder_name=RUN_FOLDER,
         comment_check_query=flagging_no_comment,
         role_users=FAKE_ROLE_USERS,
-        factory_plugin=FACTORY_PLUGIN,
+        standards_plugin=STANDARDS_PLUGIN,
     )
 
 

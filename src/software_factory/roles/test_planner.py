@@ -10,7 +10,9 @@ from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
 from software_factory.roles.planner import PlannerResult, planner, status_mismatch
 
 PLAN_COPY = Path("/plan/copy")
-CHECK_DOCS = "python3 /factory/plugin/skills/standards/check_docs.py docs HEAD"
+CHECK_DOCS = (
+    "python3 /factory/plugins/standards/skills/standards/check_docs.py docs HEAD"
+)
 
 
 def shell_refuses(command: str) -> bool:

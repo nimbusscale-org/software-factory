@@ -1,13 +1,13 @@
 {
   "name": "software-factory",
-  "description": "The software factory's own plugin.",
+  "description": "The software factory's plugins.",
   "owner": {
     "name": "nimbusscale-org"
   },
   "plugins": [
     {
-      "name": "software-factory",
-      "source": "./plugin",
+      "name": "software-factory-standards",
+      "source": "./plugins/standards",
       "description": "The software factory's standards for a project's docs, code comments, tests and GitHub work, with the doc check script."
     },
     {

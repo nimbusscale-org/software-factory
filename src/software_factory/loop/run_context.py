@@ -57,8 +57,8 @@ class RunContext:
     taken: TakenTests | None
     # Given to the fact checker.
     issue_tool: WorkflowTool
-    # The folder of the factory plugin, which holds the doc check script.
-    factory_plugin: Path
+    # The folder of the standards plugin, which holds the doc check script.
+    standards_plugin: Path
     comment_check_query: Query
     # The run folder's list of the comments the comment check flagged (FR-444-7).
     flagged_comments: Path | None
@@ -207,7 +207,7 @@ async def checked(
         if job.handed_back is not None:
             return from_json(list[CheckFailure], job.handed_back.get("failures"))
         failures = await check_step(
-            copy, context.taken, context.factory_plugin, context.issue.number
+            copy, context.taken, context.standards_plugin, context.issue.number
         )
         context.jobs.finished(
             "check_step", {"failures": [as_json(failure) for failure in failures]}

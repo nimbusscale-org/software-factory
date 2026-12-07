@@ -8,7 +8,7 @@ in the how-to doc for that setting.
 
 ## T-SEC-1. Terms
 
-- **Ablation run.** A skill run without the factory plugin.
+- **Ablation run.** A skill run without the standards plugin.
 - **Acceptance test writer.** The agent that writes an issue's acceptance tests and pushes them to
   the issue's acceptance branch.
 - **Core eval case.** An eval case the owner has chosen for the smallest kind of eval run (TR-48).
@@ -74,11 +74,11 @@ fresh.
 *Why:* the workflow has no client to share code with, and building it in Python shows the owner
 how such a workflow looks in that language.
 
-**AD-16.** The factory plugin's scripts are written in Python 3.10 or newer, using only the
+**AD-16.** The standards plugin's scripts are written in Python 3.10 or newer, using only the
 standard library.
 
-*Why:* a plugin script runs on the machine of each person who loads the plugin, with whatever
-Python they have, which may be older than the factory's own.
+*Why:* a script in the standards plugin runs on the machine of each person who loads the
+standards plugin, with whatever Python they have, which may be older than the factory's own.
 
 **AD-6.** The workflow is a plain process that any machine can host, such as the owner's computer
 or a cloud VM.
@@ -131,12 +131,19 @@ of Claude Code from changing the task. Claude Code's system prompt is kept for i
 Claude Code's tools.
 
 **AD-14.** The factory standards reach the roles, and a person's own session in any repo but the
-factory's own, as a skill in the factory plugin.
+factory's own, as a skill in the standards plugin.
 
 *Why:* a run and a person's session then follow the same standards, found the same way, on any
 machine. The factory's own repo is left out because the standards are changed there. A session
-there has to read the version on its branch, and an installed factory plugin would be a second copy
-that could be older.
+there has to read the version on its branch, and an installed standards plugin would be a second
+copy that could be older.
+
+**AD-432-1.** The operations plugin is never loaded in the SFE.
+
+*Why:* in the factory's own repo, CLAUDE.md points to the standards' files, so a session there
+doesn't load the standards plugin, or its agents would get the standards twice. So the agents and
+other parts that run the factory from a session can't be in the standards plugin, which AD-14 loads
+in the SFE, and are in the operations plugin.
 
 **AD-17.** The factory's repos and its board belong to the GitHub organization nimbusscale-org, on
 GitHub Free.
@@ -152,7 +159,7 @@ one board, not two.
 
 ## T-SEC-3. Code standards
 
-How the factory's code is written, apart from the factory plugin's scripts, which follow AD-16.
+How the factory's code is written, apart from the standards plugin's scripts, which follow AD-16.
 Examples are given where they help. A standard gets a Why only when its reason isn't clear from it.
 
 **CS-2.** When code goes over a size limit that a check sets, it's split into smaller parts, and
@@ -366,7 +373,7 @@ reviewer, without changing what its finding label means.
 checker picks one, is part of each reviewer's prompt and of the fact checker's, not of the factory
 standards. This meets FR-82 and FR-111.
 
-*Why:* the factory standards are in the factory plugin for the agents in people's sessions too,
+*Why:* the factory standards are in the standards plugin for the agents in people's sessions too,
 and those agents never label or mark findings. A role can also skip a file its prompt tells it to
 read, but it can't skip text in its prompt.
 
@@ -958,7 +965,7 @@ a wrong verdict.
 graders holds.
 
 **TR-43.** Where a skill run isn't an ablation run, the eval shall start the skill run's session with
-the factory plugin, as AD-14 gives it to a person's session.
+the standards plugin, as AD-14 gives it to a person's session.
 
 *Why:* a skill run checks the factory standards as a person's session gets them.
 
@@ -972,7 +979,7 @@ checks that the session does.
 skill runs, how many of its skill runs that aren't ablation runs passed, and how many of its
 ablation runs passed.
 
-*Why:* an eval case that passes as often without the factory plugin isn't testing the factory
+*Why:* an eval case that passes as often without the standards plugin isn't testing the factory
 standards.
 
 **TR-48.** When the owner starts an eval run, the eval shall run the eval cases this table gives for
@@ -986,7 +993,7 @@ the kind of eval run the owner names.
 
 *Why:* eval runs are billed. The core eval cases are worth their cost after every change. The
 others are worth it only after a change that could undo much of what they check, and an eval case
-that passes as often without the factory plugin checks the model more than the factory.
+that passes as often without the standards plugin checks the model more than the factory.
 
 **TR-49.** When the owner starts an eval run without naming its kind, the eval shall refuse to
 start it.
@@ -1123,7 +1130,7 @@ disagreed on, and what the calls cost.
 in its file at that commit, the comment check's test set script shall stop before it makes any
 call, and name the comment.
 
-## T-SEC-13. The factory plugin's scripts
+## T-SEC-13. The standards plugin's scripts
 
 **TR-62.** The test check script shall flag each test whose body has no rule comment, in each file
 that git doesn't ignore and that the project's `[check_tests] ignore` setting doesn't match. A test

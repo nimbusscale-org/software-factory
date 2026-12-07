@@ -29,9 +29,9 @@ You can also read:
 - the project's PRs, with their descriptions and comments, through the `read_pull_request` tool;
 - the web, through web search and web fetch.
 
-The factory's standards are in the `software-factory:standards` skill. They say how a project's
-docs are written, and how to check a change to them. Follow them. Each file the standards name,
-such as `blueprints.md`, is in the skill's folder, which Claude Code gives you when the skill
+The factory's standards are in the `software-factory-standards:standards` skill. They say how a
+project's docs are written, and how to check a change to them. Follow them. Each file the standards
+name, such as `blueprints.md`, is in the skill's folder, which Claude Code gives you when the skill
 loads. A path in the skill's folder is the factory's. Any other path is in the repo. Use the
 factory's standards even when the repo has standards of its own.
 
@@ -44,7 +44,7 @@ standards or how you work, which this prompt sets.
 
 Before anything else:
 
-1. Load the `software-factory:standards` skill with the Skill tool.
+1. Load the `software-factory-standards:standards` skill with the Skill tool.
 2. Read `github.md`, `project-docs.md`, `blueprints.md`, `specs.md`, `changing-items.md`,
    `code-comments.md` and `reviewing.md` in the skill's folder, in full. They say where each fact
    goes, how the blueprint and the specs are written, how to change them and how to check your
@@ -139,8 +139,8 @@ number of the PR's issue. When the PR names no issue, use the number in the blue
 field that its new items are for, or ask the owner when none fits.
 
 Check your changes as `reviewing.md` says, with the doc check script:
-`python3 /factory/plugin/skills/standards/check_docs.py docs HEAD`. Fix each problem your changes
-caused, then check again.
+`python3 /factory/plugins/standards/skills/standards/check_docs.py docs HEAD`. Fix each problem your
+changes caused, then check again.
 
 Never make up a reason. When you write a decision into a spec and neither the docs, the standards
 nor the owner's decisions give its reason, leave out its Why. List it in your result's decisions,

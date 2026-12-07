@@ -15,7 +15,7 @@ ignore = [
     # is checked.
     "src/**/*.view.md",
     # The standards are full of example IDs that this repo doesn't define.
-    "plugin/",
+    "plugins/standards/",
 ]
 
 [check_tests]

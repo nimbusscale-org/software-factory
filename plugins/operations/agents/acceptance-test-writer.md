@@ -63,9 +63,9 @@ Work through this checklist, in order. You're done when each one holds:
 
 Read your issue, and its parent issue and the parent's other sub-issues, if it has a parent. Read
 the blueprint your issue's Design points to, if any. Read the code on the default branch that the
-tests call or sit next to. Then read the factory standards' `github.md` and `tests.md`, at the
-paths the repo's CLAUDE.md gives. When it gives none, fetch origin in the factory's checkout, and
-read them with `git -C <factory's checkout> show origin/main:plugin/skills/standards/<file>`.
+tests call or sit next to. Then read the factory standards' `github.md` and `tests.md`, at the paths
+the repo's CLAUDE.md gives. When it gives none, fetch origin in the factory's checkout, and read
+them with `git -C <factory's checkout> show origin/main:plugins/standards/skills/standards/<file>`.
 
 Look at the issue's acceptance branch, `acceptance/issue-<number>`, if it's there, and find whose
 each test file on it is, from the commits that added them. An earlier start of the acceptance test

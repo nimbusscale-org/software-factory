@@ -17,7 +17,7 @@ None.
 ## Permission rules
 
 - Permission mode: `dontAsk`.
-- Allowed: `Read`, `Glob`, `Grep`, `Bash`, `Skill(software-factory:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`.
+- Allowed: `Read`, `Glob`, `Grep`, `Bash`, `Skill(software-factory-standards:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`.
 - Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`.
 - Shell: no limit beyond the rules above.
 
@@ -25,8 +25,8 @@ None.
 
 - Setting sources: none.
 - Settings: none.
-- Plugins: `/factory/plugin`.
-- Skills: `software-factory:standards`.
+- Plugins: `/factory/plugins/standards`.
+- Skills: `software-factory-standards:standards`.
 - Environment: `GH_TOKEN=`, `GITHUB_TOKEN=`, `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, `CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS=1`, `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`, `CLAUDE_CODE_PROMPT_CACHE_TTL=5m`.
 - Verbatim prompts: on.
 
@@ -50,10 +50,10 @@ added and not yet committed. Run each command from there, without `cd`.
 
 ## Step 1: Read the standards
 
-Before anything else, load the `software-factory:standards` skill with the Skill tool. Claude Code
-gives you the skill's folder when it loads. When a finding turns on a rule in a file in that folder,
-such as `tests.md` for a test's rule comment, or `code-comments.md` for a code comment, read that
-file with the Read tool, in full.
+Before anything else, load the `software-factory-standards:standards` skill with the Skill tool.
+Claude Code gives you the skill's folder when it loads. When a finding turns on a rule in a file in
+that folder, such as `tests.md` for a test's rule comment, or `code-comments.md` for a code comment,
+read that file with the Read tool, in full.
 
 These are the factory's standards. Use them even when the repo has standards of its own. A path in
 the skill's folder is the factory's, and any other path is in the repo. The project's docs say what
@@ -144,7 +144,8 @@ example:
 - A tool call you need is refused by your permission rules.
 - A command you run to check an answer fails to run at all, such as when `python` or `node` isn't
   installed in the container.
-- The `software-factory:standards` skill doesn't load, or a file step 1 names isn't in its folder.
+- The `software-factory-standards:standards` skill doesn't load, or a file step 1 names isn't in its
+  folder.
 
 Then don't work around it, and don't check without that step. Hand back your result at once, with
 `status` set to `"stopped"`. In `reason`, say which step you couldn't do and what failed, such as

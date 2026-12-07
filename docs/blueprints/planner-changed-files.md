@@ -113,10 +113,10 @@ text already holds the comment (FR-406-23), so it holds the list too.
 
 ### The copies of the spec items
 
-`plugin/skills/standards/github.md` restates the plan command's spec items for projects, and names
-them in its top comment. In "The factory's plan of a draft blueprint's PR", the sentence on what
-the comment lists also names each file the plan command put back because the planner may not
-change it. The sentence on the push says the push leaves those files out, and pushes nothing when
+`plugins/standards/skills/standards/github.md` restates the plan command's spec items for projects,
+and names them in its top comment. In "The factory's plan of a draft blueprint's PR", the sentence
+on what the comment lists also names each file the plan command put back because the planner may
+not change it. The sentence on the push says the push leaves those files out, and pushes nothing when
 one can't be left out (FR-406-32). Its top comment adds FR-516-1 and FR-516-2.
 
 The planner's prompt restates FR-406-32 too, and says the workflow pushes the planner's changes.

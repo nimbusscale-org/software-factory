@@ -21,10 +21,10 @@ if TYPE_CHECKING:
 
 OPUS = "claude-opus-5-5"
 
-# The factory plugin in the SFE, from the same commit as this code (AD-14).
-FACTORY_PLUGIN = Path("/factory/plugin")
-STANDARDS_SKILL = "software-factory:standards"
-CHECK_DOCS_SCRIPT = FACTORY_PLUGIN / "skills" / "standards" / "check_docs.py"
+# The standards plugin in the SFE, from the same commit as this code (AD-14).
+STANDARDS_PLUGIN = Path("/factory/plugins/standards")
+STANDARDS_SKILL = "software-factory-standards:standards"
+CHECK_DOCS_SCRIPT = STANDARDS_PLUGIN / "skills" / "standards" / "check_docs.py"
 
 # Meets AD-7 for the shell, and TD-7 for commits.
 DENIED_COMMANDS = ("Bash(gh:*)", "Bash(git push:*)", "Bash(git commit:*)")
@@ -163,9 +163,9 @@ def role_options[ResultT: ResultModel](
         hooks=role_hooks(definition, cwd),
         # No settings file and no CLAUDE.md, the project's or any other (AD-13).
         setting_sources=[],
-        # Meets AD-14. Only the standards skill, since any other skill would give the
-        # role instructions that aren't the factory's (AD-13).
-        plugins=[{"type": "local", "path": str(FACTORY_PLUGIN)}],
+        # Meets AD-14 and AD-432-1. Only the standards skill, since any other skill
+        # would give the role instructions that aren't the factory's (AD-13).
+        plugins=[{"type": "local", "path": str(STANDARDS_PLUGIN)}],
         skills=[STANDARDS_SKILL],
         env={
             **ROLE_ENVIRONMENT,

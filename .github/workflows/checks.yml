@@ -35,7 +35,7 @@ jobs:
       - name: Run the doc check
         run: |
           set -o pipefail
-          python3 plugin/skills/standards/check_docs.py docs HEAD^1 | tee "$RUNNER_TEMP/doc-check.txt"
+          python3 plugins/standards/skills/standards/check_docs.py docs HEAD^1 | tee "$RUNNER_TEMP/doc-check.txt"
           if grep -q '^RULE ' "$RUNNER_TEMP/doc-check.txt"; then
             echo "::error::The doc check printed RULE lines, above, each a broken rule."
             exit 1
@@ -54,7 +54,7 @@ jobs:
       - name: See whether the change can affect a run
         id: changes
         run: |
-          if git diff --quiet HEAD^1 HEAD -- src plugin tools Dockerfile pyproject.toml uv.lock \
+          if git diff --quiet HEAD^1 HEAD -- src plugins/standards tools Dockerfile pyproject.toml uv.lock \
             .python-version .github/workflows; then
             echo "affects_run=false" >> "$GITHUB_OUTPUT"
           else

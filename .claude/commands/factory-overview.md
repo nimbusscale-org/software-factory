@@ -80,10 +80,10 @@ Then open the page in the owner's browser, with `xdg-open docs/factory-overview.
 When nothing changed but the commit and date line, the page is up to date. Tell the owner, remove
 the worktree, and stop.
 
-Otherwise, read `plugin/skills/standards/github.md` for the PR's title and description. Commit the
-page, push the branch, and open the PR. The PR has no issue. Its title is "Update the factory
-overview". Its summary says what changed in the factory since the last version of the page, such
-as a new step or a gap that's now built.
+Otherwise, read `plugins/standards/skills/standards/github.md` for the PR's title and description.
+Commit the page, push the branch, and open the PR. The PR has no issue. Its title is "Update the
+factory overview". Its summary says what changed in the factory since the last version of the page,
+such as a new step or a gap that's now built.
 
 Give the owner the PR's link, and say in a few sentences what changed on the page.
 
