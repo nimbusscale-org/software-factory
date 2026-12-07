@@ -238,7 +238,28 @@ repaired them. #559's round didn't, so they'd have merged.
 
 #### #528 and its rerun, #558
 
-The results aren't in yet.
+| | #528 at high | #558 at medium |
+|---|---|---|
+| Implementer, first start | 85 replies, 9.4 min, $4.88 | 77 replies, 12.4 min, $4.25 |
+| Implementer, all | 91 replies, $5.38 | 83 replies, $4.67 |
+| Output tokens | 51,634 | 42,244 |
+| Run total | $8.20 | $7.23 |
+| Change | 75 files, +563 / −256 | 74 files, +571 / −253 |
+| Important findings in the round | 1 | 3 |
+
+Medium cost 13% less, in fewer replies, though its first start took three minutes longer.
+
+Here medium did slightly worse. Its first start left three slips that #528's didn't, all in
+comments and docs:
+
+- A comment said the run's list of starts is "in order", when the code adds each one as its
+  session ends.
+- A test's rule comment left out the new spec item whose list the assert counts.
+- The README restated the rule for the turn cap instead of citing its spec item.
+
+The round caught all three, and the fix round repaired them. Both implementers also left an
+example in another blueprint that the change made wrong: it still set a turn cap, which a project
+no longer sets. #528's round caught it. #558's didn't, so PR #561 still has it.
 
 ## What the results show
 
@@ -248,8 +269,11 @@ and the cheapest run was the one with neither and medium effort (D). The quality
 much the same: every run's check step passed first time, the fix validator accepted every fix,
 and the one real bug came from the blueprints, which a reviewer had to catch.
 
-On the question of effort alone, medium held up. Without a code design, the implementer at medium
-cost 31% less than at high, and over two reviews its work drew fewer findings, none worse.
+On the question of effort alone, medium held up over three issues: #523, #528 and #531. Its
+implementer cost less on each, 13% to 41% in all, and never more on a first start. Its work had the
+same real problems as high's each time, with small slips in comments and docs on #528 and fewer
+findings on #523. What decided each PR's quality was more what its round happened to catch than
+the effort.
 
 Two things this test can't show:
 
