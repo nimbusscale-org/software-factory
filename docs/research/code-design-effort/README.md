@@ -261,6 +261,38 @@ The round caught all three, and the fix round repaired them. Both implementers a
 example in another blueprint that the change made wrong: it still set a turn cap, which a project
 no longer sets. #528's round caught it. #558's didn't, so PR #561 still has it.
 
+### An issue that follows a blueprint
+
+#444, "Run the comment check before a run's round", follows the words-only blueprint
+`docs/blueprints/review-round.md`. It was rerun at medium as mirror #562, set up as #558 and #559
+were. #444's parent was #433, and the mirror had no parent, so the run didn't move a closed parent
+on the board.
+
+| | #444 at high | #562 at medium |
+|---|---|---|
+| Implementer, first start | 67 replies, 7.4 min, $3.91 | 63 replies, 6.5 min, $3.34 |
+| Implementer, all | 74 replies, $4.41 | 72 replies, $3.94 |
+| Output tokens | 43,920 | 41,928 |
+| Run total | $6.60 | $6.73 |
+| Change | 21 files, +642 / −37 | 20 files, +667 / −36 |
+| Important findings in the round | 2 | 6 |
+
+The implementer at medium cost 11% less. The run cost a little more in all, since its doc reviewer
+found more and its fix round had more to fix.
+
+The six important findings came from three places:
+
+- **Three were in #444's PR too.** They were about the new spec items' text, such as a Why that
+  says nothing checks the implementer's answer to the comment check, which is partly false. The
+  issue gave that text word for word, and both implementers copied it. #444's round didn't flag it.
+- **Two were the same as #444's two:** a docstring that said nothing the name didn't, and a test's
+  rule comment that leaned on setup the test didn't show.
+- **One was medium's own:** a docstring that restated what a function's body does. #444's change
+  has no such function.
+
+So the two implementers wrote work of the same quality. The difference in findings was the doc
+reviewer's, which flagged more in #562's round.
+
 ## What the results show
 
 The wager doesn't hold for this issue. Medium effort saved money, but the code design added more
@@ -269,8 +301,8 @@ and the cheapest run was the one with neither and medium effort (D). The quality
 much the same: every run's check step passed first time, the fix validator accepted every fix,
 and the one real bug came from the blueprints, which a reviewer had to catch.
 
-On the question of effort alone, medium held up over three issues: #523, #528 and #531. Its
-implementer cost less on each, 13% to 41% in all, and never more on a first start. Its work had the
+On the question of effort alone, medium held up over four issues: #444, #523, #528 and #531. Its
+implementer cost less on each, 11% to 41% in all, and never more on a first start. Its work had the
 same real problems as high's each time, with small slips in comments and docs on #528 and fewer
 findings on #523. What decided each PR's quality was more what its round happened to catch than
 the effort.
