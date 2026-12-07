@@ -1104,9 +1104,12 @@ check them.
 ## T-SEC-16. Durations
 
 **TR-572-1.** When the code formats a number of seconds as a duration, the code shall round it to
-the nearest whole second, and write it as hours, minutes and seconds, such as `1h 02m 05s`, with
-two digits for each part after the first, and with each leading part that is zero left out, such
-as `5s` and `1m 05s`.
+the nearest whole second.
+
+**TR-572-3.** When the code formats a number of seconds as a duration, the code shall write it as
+hours, minutes and seconds, such as `1h 02m 05s`, with two digits for each part after the first,
+and with each leading part that is zero left out, except the seconds, such as `0s`, `5s` and
+`1m 05s`.
 
 **TR-572-2.** When the code is given a negative number of seconds to format as a duration, the code
 shall refuse it.
