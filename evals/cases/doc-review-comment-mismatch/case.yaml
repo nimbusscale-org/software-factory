@@ -22,5 +22,4 @@ reason: |
 tags: []
 default: role
 role:
-  runs: 1
   name: doc-reviewer
