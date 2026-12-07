@@ -5,6 +5,7 @@
 #   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] <owner/name> <issue number>
 #   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] --review <owner/name> <PR number> [--reviewer NAME]
 #   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] --plan <owner/name> <PR number>
+#   bash tools/run-sfe.sh --resume <owner/name> <issue number>
 #
 # --factory mounts the checkout of the factory's repo at PATH at /factory, in place of the image's
 # copy, to try a change before building an image. --image picks the image. Without either, the SFE
@@ -14,6 +15,16 @@
 # pytest.
 # --env NAME passes the variable NAME from this command's environment into the SFE, when it's set.
 # The other arguments go to the command the SFE runs.
+#
+# --resume carries on the issue's newest run on this machine (FR-381-1), in a new SFE made from the
+# image the run started with (TD-381-5), with the run's own run folder and copies folder. It
+# refuses, with every reason that holds and with no change made (FR-381-7), when the issue has no
+# run here, the run opened its PR, an SFE still runs it, it used --factory, a copy a resumed agent
+# worked in is gone, its run.json records no image ID or its image is gone, or its run folder has
+# no jobs.jsonl, and when it can't ask GitHub or Docker. It takes --env, and
+# no other option that picks the factory code or the command.
+# --wait-for-reset, for a run or a resume, waits once the SFE has ended, when the run ended on the
+# 5-hour usage limit, until a minute after the limit resets (TR-525-1).
 #
 # The Claude Code token comes from FACTORY_CLAUDE_CODE_OAUTH_TOKEN in the .env file at the repo's
 # root, or in the file FACTORY_ENV_FILE names. The GitHub token comes from `gh auth token`.
@@ -38,10 +49,27 @@ other_entrypoint=""
 command_flag=""
 factory=""
 version=""
+resume=""
+wait_for_reset=""
+# Each option given that picks the factory code or the command, which --resume refuses.
+other_than_resume=()
 docker_args=()
 
 while (($# > 0)); do
   case "$1" in
+    --resume)
+      resume=1
+      shift
+      continue
+      ;;
+    --wait-for-reset)
+      wait_for_reset=1
+      shift
+      continue
+      ;;
+    --factory | --image | --review | --plan | --entrypoint)
+      other_than_resume+=("$1")
+      ;;&
     --factory)
       factory="$(cd "$2" && pwd)"
       version="$(git -C "$factory" rev-parse --short=12 HEAD)-local"
@@ -81,6 +109,18 @@ if [[ -n "$command_flag" && -n "$other_entrypoint" ]]; then
   echo "Give $command_flag or --entrypoint, not both." >&2
   exit 1
 fi
+# A resume uses the run's own image (TD-381-5) and the implementation loop's command.
+if [[ -n "$resume" ]]; then
+  if ((${#other_than_resume[@]} > 0)); then
+    echo "Give --resume or ${other_than_resume[*]}, not both. A resume uses the run's own image" \
+      "and command." >&2
+    exit 1
+  fi
+  if (($# != 2)); then
+    echo "Give --resume the repo, as <owner/name>, and the issue number, and nothing else." >&2
+    exit 1
+  fi
+fi
 
 # Read, not sourced, so no other line of the file runs or reaches this shell.
 env_file="${FACTORY_ENV_FILE:-$repo_root/.env}"
@@ -109,10 +149,149 @@ if [[ "$runs_folder" != /* ]]; then
   exit 1
 fi
 
+if [[ -n "$resume" ]]; then
+  # Finds the run, and prints its run folder, its image's name and its image's ID, one a line. It
+  # goes by run.json, not by the run folder's name, since a hyphen in a repo's owner or name lets
+  # two repos give the same name. It exits with 1 and prints every reason on stderr when it refuses
+  # (FR-381-7).
+  run_found="$(python3 -c '
+import json, pathlib, subprocess, sys
+
+runs_folder, repo, issue = sys.argv[1:]
+copies_mount = "/home/sfe/copies"
+
+
+# A stop as a file is written can leave it cut off, so a file that isn'\''t JSON counts as not
+# written, as a missing one does.
+def read_json(path):
+    try:
+        return json.loads(path.read_text())
+    except (FileNotFoundError, ValueError):
+        return None
+
+
+runs = []
+for run_json in sorted(pathlib.Path(runs_folder).glob("*/run.json")):
+    run = read_json(run_json)
+    if (
+        isinstance(run, dict)
+        and run.get("entrypoint") is None
+        and run.get("arguments") == [repo, issue]
+    ):
+        runs.append((run.get("started_at") or "", run_json.parent.name, run))
+# Meets FR-381-4, and nothing else can be checked.
+if not runs:
+    print(f"There is no run of {repo} issue {issue} in {runs_folder}.", file=sys.stderr)
+    sys.exit(1)
+_, name, run = max(runs)
+folder = pathlib.Path(runs_folder) / name
+copies_folder = pathlib.Path(f"{folder}-copies") / "copies"
+reasons = []
+
+# Meets TR-525-3.
+jobs = None
+jobs_path = folder / "jobs.jsonl"
+if jobs_path.exists():
+    lines = jobs_path.read_text().splitlines()
+    jobs = []
+    for number, line in enumerate(lines, 1):
+        try:
+            jobs.append(json.loads(line))
+        except json.JSONDecodeError:
+            # A machine stop can cut off the last line, which then counts as not written.
+            if number < len(lines):
+                reasons.append(f"Line {number} of {jobs_path} isn'\''t JSON.")
+else:
+    reasons.append(f"The run folder has no job list, {jobs_path}.")
+run_branch = next(
+    (job.get("run_branch") for job in jobs or [] if job.get("line") == "run_branch"),
+    None,
+)
+
+# Meets FR-381-13. GitHub covers a run that stopped after it opened its PR and before it
+# recorded its end.
+run_end = read_json(folder / "run-end.json")
+if isinstance(run_end, dict) and run_end.get("outcome") == "opened_pr":
+    pull_request = run_end.get("pull_request")
+    branch = run_branch or "which jobs.jsonl doesn'\''t name"
+    reasons.append(f"The run opened its PR, {pull_request}, from its run branch, {branch}.")
+elif run_branch:
+    asked = subprocess.run(
+        ["gh", "pr", "list", "--repo", repo, "--head", run_branch, "--state", "all",
+         "--json", "number"],
+        capture_output=True, text=True,
+    )
+    if asked.returncode != 0:
+        reasons.append(
+            f"GitHub couldn'\''t say whether the run branch, {run_branch}, has a PR:"
+            f" {asked.stderr.strip()}"
+        )
+    elif json.loads(asked.stdout or "[]"):
+        reasons.append(f"The run opened its PR, from its run branch, {run_branch}.")
+
+# Meets FR-381-5.
+asked = subprocess.run(
+    ["docker", "ps", "--quiet", "--filter", f"label=software-factory.run-folder={name}"],
+    capture_output=True, text=True,
+)
+if asked.returncode != 0:
+    reasons.append(f"Docker couldn'\''t say whether an SFE runs it: {asked.stderr.strip()}")
+for container_id in asked.stdout.split():
+    reasons.append(f"An SFE still runs it, in the container {container_id}.")
+
+# Meets FR-381-6. A version that ends in -local is one --factory gave (TD-25).
+factory_version = run.get("factory_version") or ""
+if factory_version.endswith("-local"):
+    reasons.append(
+        f"It used a checkout of the factory'\''s repo, at the factory version {factory_version}."
+    )
+
+# Meets TR-381-5, for the working copy once the admission phase has finished, and for the copy of
+# each job that started and didn'\''t finish.
+finished = {
+    (job.get("kind"), job.get("count")) for job in jobs or [] if job.get("line") == "finish"
+}
+carried_on = []
+for job in jobs or []:
+    if job.get("line") == "finish" and job.get("kind") == "admission":
+        carried_on.append((job.get("handed_back") or {}).get("working_copy"))
+    elif job.get("line") == "start" and (job.get("kind"), job.get("count")) not in finished:
+        carried_on.append(job.get("copy"))
+for copy in dict.fromkeys(carried_on):
+    relative = str(copy or "").removeprefix(f"{copies_mount}/")
+    if not copy or relative == copy or not (copies_folder / relative).is_dir():
+        reasons.append(f"A copy a resumed agent worked in, {copy}, isn'\''t in {copies_folder}.")
+
+# Meets FR-381-14.
+image_id = run.get("image_id")
+if not image_id:
+    reasons.append("Its run.json records no image ID, so its factory code can'\''t be found.")
+elif subprocess.run(
+    ["docker", "image", "inspect", "--format", "{{.Id}}", image_id], capture_output=True
+).returncode != 0:
+    reasons.append(f"Its image, {image_id}, isn'\''t on this machine.")
+
+if reasons:
+    print(f"The run in {folder} can'\''t be resumed:", file=sys.stderr)
+    for reason in reasons:
+        print(f"- {reason}", file=sys.stderr)
+    sys.exit(1)
+print(folder)
+print(run.get("image") or image_id)
+print(image_id)
+' "$runs_folder" "$1" "$2")"
+  {
+    read -r run_folder
+    read -r image
+    read -r image_id
+  } <<<"$run_found"
+  run_name="$(basename "$run_folder")"
+fi
+
 # With --factory or --image, the owner chose the factory code, so the image is left as it is
 # (FR-101). With --factory, the image can be one built from the checkout's own branch, and a build
-# from main would replace it.
-if [[ -z "$factory" && -z "$chosen_image" ]]; then
+# from main would replace it. A resume uses the run's own image (TD-381-5).
+if [[ -z "$resume" && -z "$factory" && -z "$chosen_image" ]]; then
   # The refspec names origin/main, since a clone of one other branch wouldn't update it.
   git -C "$repo_root" fetch --quiet origin +refs/heads/main:refs/remotes/origin/main
   main_commit="$(git -C "$repo_root" rev-parse origin/main)"
@@ -129,7 +308,9 @@ fi
 # Meets TR-381-6. Everything below reads the image by its ID, and the SFE starts from it, so the
 # image that runs is the one run.json records, even when another call of this script builds a new
 # image under the same name meanwhile.
-image_id="$(docker image inspect --format '{{.Id}}' "$image")"
+if [[ -z "$resume" ]]; then
+  image_id="$(docker image inspect --format '{{.Id}}' "$image")"
+fi
 
 # Claude Code in the SFE writes each file as its user, so the files would belong to someone else
 # here, and could fail to be written, if the user IDs differed.
@@ -143,25 +324,36 @@ if [[ -z "$version" ]]; then
   version="$(docker image inspect --format '{{ index .Config.Labels "software-factory.version" }}' "$image_id")"
 fi
 
-# The run folder's name says when the run started, which command the SFE ran when it isn't the
-# implementation loop's, and what it ran on when the arguments name a repo and an issue or a PR.
-read -r started_at run_name < <(date -u '+%Y-%m-%dT%H:%M:%SZ %Y%m%dT%H%M%SZ')
-if [[ -n "$entrypoint" ]]; then
-  run_name+="-$(basename "$entrypoint")"
-fi
-if [[ (-z "$entrypoint" || -n "$command_flag") \
-  && "${1:-}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && "${2:-}" =~ ^[0-9]+$ ]]; then
-  run_name+="-${1%%/*}-${1#*/}-$2"
-fi
-run_folder="$runs_folder/$run_name"
-mkdir -p "$runs_folder"
-# Without -p, so two runs started in the same second never share a folder. Only the owner can open
-# it (FR-91).
-mkdir --mode 700 "$run_folder"
-mkdir "$run_folder/transcripts"
-echo "The run folder is $run_folder" >&2
-# Meets FR-44. Python, since it writes the arguments as JSON whatever they hold.
-python3 -c '
+# The commits the workflow makes carry the owner's git identity. Checked before the run folder is
+# made or a resume is recorded, so a refusal here changes nothing.
+for part in name email; do
+  if ! value="$(git config --get "user.$part")"; then
+    echo "git has no user.$part set. Set it with: git config --global user.$part <$part>" >&2
+    exit 1
+  fi
+  docker_args+=(--env "GIT_AUTHOR_${part^^}=$value" --env "GIT_COMMITTER_${part^^}=$value")
+done
+
+if [[ -z "$resume" ]]; then
+  # The run folder's name says when the run started, which command the SFE ran when it isn't the
+  # implementation loop's, and what it ran on when the arguments name a repo and an issue or a PR.
+  read -r started_at run_name < <(date -u '+%Y-%m-%dT%H:%M:%SZ %Y%m%dT%H%M%SZ')
+  if [[ -n "$entrypoint" ]]; then
+    run_name+="-$(basename "$entrypoint")"
+  fi
+  if [[ (-z "$entrypoint" || -n "$command_flag") \
+    && "${1:-}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && "${2:-}" =~ ^[0-9]+$ ]]; then
+    run_name+="-${1%%/*}-${1#*/}-$2"
+  fi
+  run_folder="$runs_folder/$run_name"
+  mkdir -p "$runs_folder"
+  # Without -p, so two runs started in the same second never share a folder. Only the owner can
+  # open it (FR-91).
+  mkdir --mode 700 "$run_folder"
+  mkdir "$run_folder/transcripts"
+  echo "The run folder is $run_folder" >&2
+  # Meets FR-44. Python, since it writes the arguments as JSON whatever they hold.
+  python3 -c '
 import json, sys
 started_at, version, image, image_id, entrypoint, *arguments = sys.argv[1:]
 run = {
@@ -174,46 +366,61 @@ run = {
 }
 print(json.dumps(run, indent=2))
 ' "$started_at" "$version" "$image" "$image_id" "$entrypoint" "$@" > "$run_folder/run.json"
-# Meets FR-45. Files git ignores, such as .env, are left out, since they aren't the factory's.
-if [[ -n "$factory" ]]; then
-  changes="$run_folder/factory-changes.diff"
-  git -C "$factory" diff --binary HEAD > "$changes"
-  while IFS= read -r -d '' path; do
-    # git diff exits with 1 when the files differ, which they always do here.
-    git -C "$factory" diff --binary --no-index /dev/null "$path" >> "$changes" || (($? == 1))
-  done < <(git -C "$factory" ls-files --others --exclude-standard -z)
-  if [[ ! -s "$changes" ]]; then
-    rm "$changes"
+  # Meets FR-45. Files git ignores, such as .env, are left out, since they aren't the factory's.
+  if [[ -n "$factory" ]]; then
+    changes="$run_folder/factory-changes.diff"
+    git -C "$factory" diff --binary HEAD > "$changes"
+    while IFS= read -r -d '' path; do
+      # git diff exits with 1 when the files differ, which they always do here.
+      git -C "$factory" diff --binary --no-index /dev/null "$path" >> "$changes" || (($? == 1))
+    done < <(git -C "$factory" ls-files --others --exclude-standard -z)
+    if [[ ! -s "$changes" ]]; then
+      rm "$changes"
+    fi
   fi
+else
+  # Meets FR-381-10 and TR-525-2. The line is written before run-end.json is removed, so a stop
+  # between them loses no end.
+  python3 -c '
+import json, pathlib, sys
+folder, resumed_at = sys.argv[1:]
+run_end = pathlib.Path(folder) / "run-end.json"
+try:
+    previous_end = json.loads(run_end.read_text())
+# A run-end.json that a stop cut off counts as not written.
+except (FileNotFoundError, ValueError):
+    previous_end = None
+line = {"resumed_at": resumed_at, "previous_end": previous_end}
+with open(pathlib.Path(folder) / "resumes.jsonl", "a") as resumes:
+    resumes.write(json.dumps(line) + "\n")
+run_end.unlink(missing_ok=True)
+' "$run_folder" "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+  echo "Resuming the run in $run_folder" >&2
+  set -- --resume "$@"
 fi
 # The workflow writes each role's transcript into the run folder as the role works (FR-40). The SFE
-# gets only this run's folder, so no role reads another run's transcripts (TR-21, TR-22).
+# gets only this run's folder, so no role reads another run's transcripts (TR-21, TR-22). The label
+# lets --resume find an SFE that still runs the run folder (FR-381-5).
 docker_args+=(
   --volume "$run_folder:/home/sfe/run"
   --env "FACTORY_RUN_FOLDER=$run_name"
+  --label "software-factory.run-folder=$run_name"
 )
-
-# The commits the workflow makes carry the owner's git identity.
-for part in name email; do
-  if ! value="$(git config --get "user.$part")"; then
-    echo "git has no user.$part set. Set it with: git config --global user.$part <$part>" >&2
-    exit 1
-  fi
-  docker_args+=(--env "GIT_AUTHOR_${part^^}=$value" --env "GIT_COMMITTER_${part^^}=$value")
-done
 
 # Meets TD-381-1, for a run of the implementation loop. The SFE gets only the copies folder, at the
 # same path for every run, so a copy's path in the SFE depends only on its run and its job
 # (TD-381-2). Only the owner can open the holder, as for the run folder (FR-91), so no one else on
-# the machine reaches the copies. Made last, so a refusal above leaves no holder.
+# the machine reaches the copies. Made last, so a refusal above leaves no holder. A resume finds
+# them there when the run kept its copies, and makes them again otherwise, since Docker would make
+# a missing mount's folder as root.
 holder=""
 if [[ -z "$entrypoint" ]]; then
   holder="$run_folder-copies"
   copies_folder="$holder/copies"
-  mkdir --mode 700 "$holder"
+  [[ -d "$holder" ]] || mkdir --mode 700 "$holder"
   # Other users can go through it but not list it, since each role runs as a user of its own
   # (TD-32), and its copies are in this folder (TD-381-1).
-  mkdir --mode 711 "$copies_folder"
+  [[ -d "$copies_folder" ]] || mkdir --mode 711 "$copies_folder"
   docker_args+=(--volume "$copies_folder:/home/sfe/copies")
 fi
 
@@ -255,5 +462,29 @@ done
 # Docker's exit code was.
 if [[ -n "$holder" ]] && rmdir "$copies_folder" 2>/dev/null; then
   rmdir "$holder"
+fi
+
+# Meets TR-525-1. The SFE has ended, so a signal from here on stops this script itself.
+if [[ -n "$wait_for_reset" ]]; then
+  trap - INT TERM HUP
+  wait_seconds="$(python3 -c '
+import datetime, json, pathlib, sys, time
+try:
+    run_end = json.loads(pathlib.Path(sys.argv[1]).read_text())
+except (FileNotFoundError, ValueError):
+    run_end = None
+wait = 0.0
+if isinstance(run_end, dict) and run_end.get("usage_limit") == "five_hour":
+    resets_at = datetime.datetime.strptime(
+        run_end["usage_limit_resets_at"], "%Y-%m-%dT%H:%M:%SZ"
+    ).replace(tzinfo=datetime.timezone.utc)
+    wait = resets_at.timestamp() + 60 - time.time()
+print(f"{wait:.3f}" if wait > 0 else "")
+' "$run_folder/run-end.json")"
+  if [[ -n "$wait_seconds" ]]; then
+    echo "The run ended on the 5-hour usage limit. Waiting $wait_seconds seconds, until a minute" \
+      "after it resets." >&2
+    sleep "$wait_seconds"
+  fi
 fi
 exit "$docker_exit"
