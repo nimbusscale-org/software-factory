@@ -1,5 +1,3 @@
-<!-- Restates FR-518-1 for projects, which can't read the factory's specs. -->
-
 # Blueprints
 
 The standards for a blueprint: what it holds, and how it changes. The questions in "Which doc a
@@ -9,14 +7,6 @@ Read by the agents building the code it describes. It holds whatever is useful t
 before the code exists, and nothing is ruled out. It can link to other docs, but other docs don't
 link to it, since it's archived once the code is built. It's edited freely until then. It never
 names a skill, since skills change and are used in other projects.
-
-## Code design
-
-Once a blueprint is planned, each of its phases has a code design, under a heading of its own in
-the phase. It names the existing code the phase builds on, the new code it adds and where that code
-joins the existing code, and gives each decision that reading the code settles, with its reason.
-It leaves out what's settled while the code is written, such as each function's body and the tests'
-names.
 
 ## Status
 
