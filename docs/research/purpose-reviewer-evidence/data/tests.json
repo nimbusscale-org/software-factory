@@ -1,0 +1,2160 @@
+{
+ "summary": {
+  "prs_looked_at": 109,
+  "requirement": {
+   "new_items": 91,
+   "prs_adding_items": 34,
+   "untested_at_merge": 6,
+   "prs_with_an_untested_item": 5,
+   "untested_then_tested_later": 0,
+   "by_prefix": {
+    "FR": 68,
+    "TR": 23
+   },
+   "sorts": {
+    "a": 1,
+    "b": 5
+   }
+  },
+  "decision": {
+   "new_items": 25,
+   "prs_adding_items": 15,
+   "untested_at_merge": 9,
+   "prs_with_an_untested_item": 5,
+   "untested_then_tested_later": 0,
+   "by_prefix": {
+    "TD": 24,
+    "CS": 1
+   },
+   "sorts": {
+    "b": 3,
+    "c": 2,
+    "a": 4
+   }
+  },
+  "prs_with_any_untested_item": 9
+ },
+ "items": [
+  {
+   "pr": 160,
+   "id": "FR-50",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-50.** When the init script runs on a project's repo, the init script shall add the factory plugin to the repo's `.claude/settings.json`.",
+   "test_files_at_merge": [
+    "src/software_factory/repo_init/test_init.py"
+   ],
+   "later_commit": "d70f1a35240a",
+   "later_is_full_week": true,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 160,
+   "id": "FR-51",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-51.** Where the init script has set up a project's repo, when an issue is opened in the repo, the factory shall add the issue to the board.",
+   "test_files_at_merge": [
+    "src/software_factory/repo_init/test_init.py"
+   ],
+   "later_commit": "d70f1a35240a",
+   "later_is_full_week": true,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 160,
+   "id": "FR-52",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-52.** When the init script runs on a project's repo, the init script shall give the repo the factory's labels, in place of GitHub's default labels.",
+   "test_files_at_merge": [
+    "src/software_factory/repo_init/test_init.py"
+   ],
+   "later_commit": "d70f1a35240a",
+   "later_is_full_week": true,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 160,
+   "id": "FR-53",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-53.** When the init script runs on a project's repo, the init script shall link the repo to the board.",
+   "test_files_at_merge": [
+    "src/software_factory/repo_init/test_init.py"
+   ],
+   "later_commit": "d70f1a35240a",
+   "later_is_full_week": true,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 160,
+   "id": "FR-54",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-54.** When the init script runs on a project's repo, the init script shall add each file that the repo lacks and that FR-35, FR-36 and FR-37 need for a run to start.",
+   "test_files_at_merge": [
+    "src/software_factory/repo_init/test_init.py"
+   ],
+   "later_commit": "d70f1a35240a",
+   "later_is_full_week": true,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 160,
+   "id": "FR-55",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": false,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-55.** The init script shall add no issue to the board.",
+   "test_files_at_merge": [
+    "src/software_factory/repo_init/test_init.py"
+   ],
+   "later_commit": "d70f1a35240a",
+   "later_is_full_week": true,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 160,
+   "id": "FR-56",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-56.** Where a part of a project's repo is already set up as F-SEC-8 asks, when the init script runs on the repo, the init script shall leave that part as it is, without failing on it.",
+   "test_files_at_merge": [
+    "src/software_factory/repo_init/test_init.py"
+   ],
+   "later_commit": "d70f1a35240a",
+   "later_is_full_week": true,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 160,
+   "id": "FR-57",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-57.** When the init script runs in its check mode, the init script shall list each part of the repo it would set up, and change nothing.",
+   "test_files_at_merge": [
+    "src/software_factory/repo_init/test_init.py"
+   ],
+   "later_commit": "d70f1a35240a",
+   "later_is_full_week": true,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 160,
+   "id": "FR-58",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-58.** When the init script adds or changes a file in a project's repo, the init script shall do it through a PR.",
+   "test_files_at_merge": [
+    "src/software_factory/repo_init/test_init.py"
+   ],
+   "later_commit": "d70f1a35240a",
+   "later_is_full_week": true,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 160,
+   "id": "TD-15",
+   "kind": "decision",
+   "tested_at_merge": true,
+   "tested_later": false,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TD-15.** Each repo the init script sets up has a GitHub Actions workflow that runs `actions/add-to-project` on each new issue. This meets FR-51.",
+   "test_files_at_merge": [
+    "src/software_factory/repo_init/test_init.py"
+   ],
+   "later_commit": "d70f1a35240a",
+   "later_is_full_week": true,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 160,
+   "id": "TD-16",
+   "kind": "decision",
+   "tested_at_merge": true,
+   "tested_later": false,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TD-16.** The GitHub Actions workflow TD-15 calls for writes to the board with a GitHub App's token, which it makes on each run from the App's ID and private key. This meets FR-51.",
+   "test_files_at_merge": [
+    "src/software_factory/repo_init/test_init.py"
+   ],
+   "later_commit": "d70f1a35240a",
+   "later_is_full_week": true,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 160,
+   "id": "TD-17",
+   "kind": "decision",
+   "tested_at_merge": false,
+   "tested_later": false,
+   "sort": "b",
+   "reason": "Names a GitHub App and its permissions: a GitHub setting.",
+   "item_text": "**TD-17.** The App whose token TD-16 calls for is `nimbusscale-sfe-board`, an App of its own that belongs to nimbusscale-org, apart from the App the factory acts as. Its only permissions are the organization's projects, read and write, and issues, read. This meets FR-51.",
+   "test_files_at_merge": [],
+   "later_commit": "d70f1a35240a",
+   "later_is_full_week": true,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 160,
+   "id": "TD-18",
+   "kind": "decision",
+   "tested_at_merge": false,
+   "tested_later": false,
+   "sort": "b",
+   "reason": "Where a GitHub App is installed: a GitHub setting.",
+   "item_text": "**TD-18.** The App TD-17 names is installed on all of nimbusscale-org's repos. This meets FR-51.",
+   "test_files_at_merge": [],
+   "later_commit": "d70f1a35240a",
+   "later_is_full_week": true,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 160,
+   "id": "TD-19",
+   "kind": "decision",
+   "tested_at_merge": true,
+   "tested_later": false,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TD-19.** The ID and private key of the App TD-17 names are an organization variable and an organization secret, both open to all of nimbusscale-org's repos. This meets FR-51.",
+   "test_files_at_merge": [
+    "src/software_factory/repo_init/test_init.py"
+   ],
+   "later_commit": "d70f1a35240a",
+   "later_is_full_week": true,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 160,
+   "id": "TD-20",
+   "kind": "decision",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TD-20.** The init script sets up only the repo it runs on, and leaves the board's own settings and its owner's issue types to the code TD-14 names. This meets FR-52 and FR-53.",
+   "test_files_at_merge": [
+    "src/software_factory/repo_init/test_init.py"
+   ],
+   "later_commit": "d70f1a35240a",
+   "later_is_full_week": true,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 170,
+   "id": "FR-59",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": false,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-59.** When the init script adds a `Makefile` to a project's repo, the init script shall tell the owner that the `Makefile`'s `check` target does nothing until the project gives it its checks.",
+   "test_files_at_merge": [
+    "src/software_factory/repo_init/test_init.py",
+    "src/software_factory/repo_init/test_init_messages.py"
+   ],
+   "later_commit": "f645450f6043",
+   "later_is_full_week": true,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 170,
+   "id": "FR-60",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-60.** Where a project's repo is private, when the init script runs on the repo, the init script shall warn the owner that, on GitHub Free, the repo's GitHub Actions workflows can't read the organization's secrets, so the issues opened in the repo won't be added to the board.",
+   "test_files_at_merge": [
+    "src/software_factory/repo_init/test_init.py",
+    "src/software_factory/repo_init/test_init_messages.py"
+   ],
+   "later_commit": "f645450f6043",
+   "later_is_full_week": true,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 170,
+   "id": "TD-21",
+   "kind": "decision",
+   "tested_at_merge": true,
+   "tested_later": false,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TD-21.** Each of the init script's PRs comes from a branch of its own, made from the default branch when the init script has no PR open, so the init script never force pushes. While the init script's PR is open, the init script adds its commits to that PR's branch. This meets FR-58.",
+   "test_files_at_merge": [
+    "src/software_factory/repo_init/test_init_pr.py"
+   ],
+   "later_commit": "f645450f6043",
+   "later_is_full_week": true,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 205,
+   "id": "FR-76",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-76.** While a review in a run has reported a finding to check, when the run opens its PR, the implementation loop shall post a comment on the issue that says the issue's PR waits on the owner because of the findings to check, links the PR, and gives each finding to check by its ID, where it is and what it says.",
+   "test_files_at_merge": [
+    "src/software_factory/github/test_pull_request.py"
+   ],
+   "later_commit": "bbca01b90169",
+   "later_is_full_week": true,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 224,
+   "id": "FR-102",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-102.** When the init script adds a `Makefile` to a project's repo, the init script shall tell the owner that the `Makefile`'s `check` target does nothing until the project gives it its checks, and that its `test` target does nothing until the project gives it its tests.",
+   "test_files_at_merge": [
+    "src/software_factory/repo_init/test_init.py",
+    "src/software_factory/repo_init/test_init_messages.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 230,
+   "id": "FR-103",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-103.** Where a run has acceptance test files, when the run ends after the admission phase without opening a PR, the comment that FR-14 calls for shall list each acceptance test file the implementer changed.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_acceptance.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 231,
+   "id": "FR-106",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": false,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-106.** While no review in a round reports an important finding, when the factory gives the implementer the round's failing acceptance test files (FR-70), the factory shall give it none of the round's findings.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_acceptance_rounds.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 231,
+   "id": "FR-108",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-108.** When an acceptance test file's run after one of the implementer's results adds or changes a file that the project's repo doesn't ignore, the factory shall count the acceptance test file as failing.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_acceptance_rounds.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 231,
+   "id": "FR-109",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-109.** When an acceptance test file's run after one of the implementer's results adds or changes a file that the project's repo doesn't ignore, the factory shall put back each such file as the run's last commit has it.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_acceptance_rounds.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 231,
+   "id": "FR-107",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": false,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-107.** While no acceptance test file fails, whether or not the implementer thinks a test in it is wrong (FR-69), when no review in a round reports an important finding, the factory shall make that round the run's last.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_acceptance_rounds.py",
+    "src/software_factory/loop/test_run_reviewers.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 231,
+   "id": "FR-104",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-104.** While no review in a run has reported a finding to check and none of the run's acceptance test files fails, when the run opens its PR, the factory shall show on the board that the run's PR is ready for the owner.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_real_run.py",
+    "src/software_factory/loop/test_run.py",
+    "src/software_factory/loop/test_run_acceptance_rounds.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": "FR-28",
+   "similarity": 0.87
+  },
+  {
+   "pr": 231,
+   "id": "FR-105",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": false,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-105.** While one of a run's acceptance test files fails, when the run opens its PR, the factory shall show on the board that the issue needs the owner before work on it can go on.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_acceptance_rounds.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 243,
+   "id": "TD-34",
+   "kind": "decision",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TD-34.** The review rubric, which defines the finding labels and how a reviewer picks one, is part of each reviewer's prompt, not of the factory standards. This meets FR-82.",
+   "test_files_at_merge": [
+    "src/software_factory/roles/test_doc_reviewer.py",
+    "src/software_factory/roles/test_quality_reviewer.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 321,
+   "id": "FR-119",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-119.** While the implementer has changed one of a run's acceptance test files, when the run opens its PR, the factory shall show on the board that the issue needs the owner before work on it can go on.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_acceptance_needs_owner.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": "FR-105",
+   "similarity": 0.91
+  },
+  {
+   "pr": 321,
+   "id": "FR-120",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-120.** While the implementer thinks one of a run's acceptance tests is wrong (FR-69), when the run opens its PR, the factory shall show on the board that the issue needs the owner before work on it can go on.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_acceptance_needs_owner.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": "FR-105",
+   "similarity": 0.88
+  },
+  {
+   "pr": 322,
+   "id": "FR-121",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-121.** The factory shall give the finding labels the fact checker gives, and what the fact checker ran or read and what that showed, only in what it gives the implementer, in what the review command prints and in the run folder (FR-63), not in any comment it posts.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_fact_checks_in_run_folder.py",
+    "src/software_factory/review/test_review_fact_checked.py",
+    "src/software_factory/review/test_review_fact_checks_in_run_folder.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 328,
+   "id": "TR-54",
+   "kind": "requirement",
+   "tested_at_merge": false,
+   "tested_later": false,
+   "sort": "a",
+   "reason": "The code builds the reviewer's earlier-findings message (messages.py); a test can check the 'dropped by the fact checker' heading and no evidence. An acceptance test did check it, but cited it as 'The new technical requirement', not by ID.",
+   "item_text": "**TR-54.** The findings from earlier rounds that a reviewer gets shall say of each finding the fact checker dropped that the fact checker dropped it, with none of the fact checker's evidence.",
+   "test_files_at_merge": [],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 332,
+   "id": "FR-122",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-122.** When the factory refuses a run, the factory shall give whoever started the run the reason, naming the files the reason is about up to a set number, with how many more there are.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_refused.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": "FR-77",
+   "similarity": 0.89
+  },
+  {
+   "pr": 332,
+   "id": "FR-123",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": false,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-123.** When the factory refuses a run for any reason but a setting the run was started with that isn't valid, the factory shall show on the board that the issue needs the owner before work on it can go on.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_refused.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 332,
+   "id": "FR-124",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": false,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-124.** When the factory refuses a run for any reason but a setting the run was started with that isn't valid, the factory shall post a comment on the issue that gives the reason FR-122 calls for.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_refused.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 332,
+   "id": "FR-125",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": false,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-125.** When the factory can't post the comment that FR-124 calls for, or can't show on the board what FR-123 calls for, the reason that FR-122 calls for shall say so, and why.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_refused.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 356,
+   "id": "FR-162",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-162.** When the implementer hands back a result, the factory shall run the check step on the result before any review of it and before the run's PR opens: the project checks, each acceptance test file on its own, and the doc check script against the branch the run's PR merges into.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_check_step.py",
+    "src/software_factory/loop/test_run_check_step_files.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 356,
+   "id": "FR-165",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-165.** When an acceptance test file fails in the check step, the factory shall count the check step as failing, whether or not the implementer thinks a test in it is wrong (FR-69).",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_check_step_rules.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 356,
+   "id": "FR-166",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-166.** When the doc check script runs in the check step, the factory shall count the check step as failing on each broken rule the script reports, and on nothing it reports as only worth a look.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_check_step_rules.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 356,
+   "id": "FR-163",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-163.** When the check step fails on one of the implementer's results, the factory shall give the implementer what failed, with its output and none of a round's findings, as a try outside the run's rounds, up to 2 tries after its result for the work the issue asks for and after each answer to a round's findings.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_acceptance_rounds.py",
+    "src/software_factory/loop/test_run_check_step.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 356,
+   "id": "FR-164",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-164.** When the check step still fails after the last try that FR-163 gives the implementer, the factory shall end the run, with what failed and its output as the reason.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_check_step.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 372,
+   "id": "CS-13",
+   "kind": "decision",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**CS-13.** The factory's own `[check_tests] ignore` setting matches only the eval cases' files.",
+   "test_files_at_merge": [
+    "src/software_factory/test_check_tests_ignore.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 372,
+   "id": "TR-62",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-62.** The test check script shall flag each test whose body has no rule comment, in each file that git doesn't ignore and that the project's `[check_tests] ignore` setting doesn't match. A test is a function named `test_...` at the top of a Python file named `test_*.py` or `*_test.py`, or a method named `test_...` of a test class there, or an `it(...)` or `test(...)` call in a TypeScript file named `*.test.ts`, `*.test.tsx`, `*.spec.ts` or `*.spec.tsx`. A test class is a class at the top of the file, or in another test class, whose name starts with `Test` or that has a base other than `object`. A rule comment is a comment, starting with `#` in Python or `//` in TypeScript, that names an ID shaped like a spec item's or a spec section's, such as `FR-1` or `F-SEC-2`, whether or not the project's specs define it, or whose text after the marker starts with `Bug:`.",
+   "test_files_at_merge": [
+    "src/software_factory/test_check_tests.py",
+    "src/software_factory/test_check_tests_edges.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 372,
+   "id": "TR-63",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-63.** When the test check script can't read a test file, the test check script shall fail.",
+   "test_files_at_merge": [
+    "src/software_factory/test_check_tests_edges.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 373,
+   "id": "FR-167",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-167.** Where the run's issue has a parent issue, the doc reviewer shall raise work the run's work doesn't do as a problem only when the issue asks for that work, or when the run's work makes a doc false without it.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_no_parent_issue.py",
+    "src/software_factory/loop/test_run_sub_issue.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 373,
+   "id": "FR-168",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-168.** While the review command runs, the doc reviewer shall follow FR-167 with the issue the PR closes in place of the run's issue, and as for an issue with no parent issue when the PR closes no issue or more than one.",
+   "test_files_at_merge": [
+    "src/software_factory/review/test_review_no_sub_issue.py",
+    "src/software_factory/review/test_review_sub_issue.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 373,
+   "id": "TD-69",
+   "kind": "decision",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TD-69.** The workflow looks up on GitHub whether the run's issue, or the issue the PR closes in the review command, has a parent issue. It adds FR-167's rule to the doc reviewer's prompt only when it has one, so the prompt never holds the rule for the other case. This meets FR-167 and FR-168.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_no_parent_issue.py",
+    "src/software_factory/loop/test_run_sub_issue.py",
+    "src/software_factory/review/test_review_no_sub_issue.py",
+    "src/software_factory/review/test_review_sub_issue.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 379,
+   "id": "FR-360-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-360-1.** When the doc check script, run against the branch the run's PR merges into, reports a line that FR-166 counts as failing the check step, the factory shall refuse the run in the admission phase.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_admission_doc_check.py",
+    "src/software_factory/loop/test_run_refused_doc_check.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 379,
+   "id": "FR-360-2",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-360-2.** When the factory refuses a run under FR-360-1, the reason that FR-122 calls for shall give each broken rule the doc check script reported, up to the same set number that FR-122 uses for files, with how many more broken rules there are.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_admission_doc_check.py",
+    "src/software_factory/loop/test_run_refused_doc_check.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 380,
+   "id": "FR-170",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-170.** When the review command is called with a project's repo, a PR's number and a reviewer, the review command shall review the PR's work with only that reviewer.",
+   "test_files_at_merge": [
+    "src/software_factory/review/test_command.py",
+    "src/software_factory/review/test_review_one_reviewer.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": "FR-47",
+   "similarity": 0.9
+  },
+  {
+   "pr": 380,
+   "id": "FR-377-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-377-1.** Where the review command reviews a PR with only one reviewer (FR-170), the review command shall say that only that reviewer reviewed the PR's work, both in what it prints under FR-48 and in the comment that FR-49 calls for.",
+   "test_files_at_merge": [
+    "src/software_factory/review/test_review_one_reviewer.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 393,
+   "id": "FR-342-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": false,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-342-1.** When the plan reviewer's first review of a plan raises no concern, and the planner gets no finding from the doc reviewer's review of the plan (FR-159), the factory shall count the plan as settled, with no second review.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_planning_reviews.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 401,
+   "id": "FR-390-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": false,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-390-1.** When GitHub refuses the planner's acceptance test files because the issue's acceptance branch changed during the run, the factory shall end the run without posting the plan comment.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_after_planning.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 415,
+   "id": "TR-410-1",
+   "kind": "requirement",
+   "tested_at_merge": false,
+   "tested_later": false,
+   "sort": "b",
+   "reason": "A policy on choosing cheaper model settings once their effect is measured; it's an owner/cost judgment, not code behaviour.",
+   "item_text": "**TR-410-1.** When a setting changes what a role's model calls cost, the role shall use the cheaper choice once its effect on the role's effectiveness is known, and only when it makes the role no less effective or the owner accepts the loss.",
+   "test_files_at_merge": [],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 415,
+   "id": "TD-410-1",
+   "kind": "decision",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TD-410-1.** A role the workflow never resumes uses the 5-minute prompt cache, and a role it resumes uses the 1-hour prompt cache. Each role sets its cache life, so none takes Claude Code's default. This meets TR-410-1.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_prompt_cache.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 452,
+   "id": "FR-443-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-443-1.** The comment check shall flag each code comment that states a fact about the rest of the system, as the factory standards define it.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_comment_check.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 452,
+   "id": "FR-443-2",
+   "kind": "requirement",
+   "tested_at_merge": false,
+   "tested_later": false,
+   "sort": "b",
+   "reason": "Whether a comment misstates a spec item is the comment check's model verdict; an eval case fits, not a unit test.",
+   "item_text": "**FR-443-2.** The comment check shall flag each code comment that cites a spec item whose text doesn't say what the comment says of it.",
+   "test_files_at_merge": [],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 452,
+   "id": "TD-443-1",
+   "kind": "decision",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TD-443-1.** The comment check's calls use Sonnet. This meets FR-443-1 and FR-443-2.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_comment_check.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 452,
+   "id": "TR-443-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-443-1.** The comment check's call for a code comment shall have only the comment, its file's path, the code around it, and the text of each spec item the comment cites.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_comment_check.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 452,
+   "id": "TD-443-2",
+   "kind": "decision",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TD-443-2.** The comment check calls the model 3 times on each code comment, and flags the comment when at least 2 of the calls flag it. This meets FR-443-1 and FR-443-2.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_comment_check.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 452,
+   "id": "TR-443-2",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-443-2.** The comment check's test set script shall run the comment check's calls on each comment in its test set, with the comment's context cut from its file at the commit the test set gives, and print how many it flagged of the comments that break a rule in a way a reviewer marks important, how many it flagged of the comments that break no rule, how many comments the calls disagreed on, and what the calls cost.",
+   "test_files_at_merge": [
+    "src/software_factory/evals/test_comment_test_set.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 452,
+   "id": "TR-443-3",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-443-3.** When a comment's commit isn't in the repo, or the comment's text isn't at its lines in its file at that commit, the comment check's test set script shall stop before it makes any call, and name the comment.",
+   "test_files_at_merge": [
+    "src/software_factory/evals/test_comment_test_set.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 454,
+   "id": "TD-439-1",
+   "kind": "decision",
+   "tested_at_merge": false,
+   "tested_later": false,
+   "sort": "c",
+   "reason": "The fix validator being its own role is structure; tests already run it as its own role user but cite FR-440-1, so a separate test adds little.",
+   "item_text": "**TD-439-1.** The fix validator is a role of its own, apart from the reviewers and the fact checker. This meets TR-439-1.",
+   "test_files_at_merge": [],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 454,
+   "id": "TR-439-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-439-1.** The fix validator shall have access only to the body of the run's issue, the docs and code as they stand after the answer it checks, that answer's changes, the findings it checks, with what the fact checker ran or read and what that showed for each one the fact checker marked, the implementer's answer to each, its own reason for each from its first check when it checks a second time, and the factory standards.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_fix_validator_inputs.py",
+    "src/software_factory/loop/test_run_fix_validator.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 454,
+   "id": "TD-439-2",
+   "kind": "decision",
+   "tested_at_merge": false,
+   "tested_later": false,
+   "sort": "a",
+   "reason": "Testable: the fix validator runs in its own validation copy. Tests do check the validation copy (test_run_fix_validator.py) but cite TR-439-1, not TD-439-2.",
+   "item_text": "**TD-439-2.** The fix validator works in a validation copy of its own. This meets TR-439-1.",
+   "test_files_at_merge": [],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 454,
+   "id": "TD-439-3",
+   "kind": "decision",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TD-439-3.** Each validation copy is a git repo with one commit of the factory's own, which holds the docs and code as they stood before the answer it checks, with the answer's changes not yet committed. This meets TR-439-1.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_fix_validator_inputs.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 454,
+   "id": "TR-439-2",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": false,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-439-2.** When the fix validator's check starts, its validation copy shall hold the environment the project setup builds.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_fix_validator.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": false,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 454,
+   "id": "TR-439-3",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-439-3.** When the project setup fails in the fix validator's validation copy, the fix validator's job shall abort.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_fix_validator.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 454,
+   "id": "TR-439-4",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-439-4.** The fix validator shall start each check in a new session.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_fix_validator.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 454,
+   "id": "TR-439-5",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-439-5.** When the fix validator's result doesn't say, exactly once for each finding it was given, whether it accepts the implementer's answer to it, the fix validator's job shall abort.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_fix_validator.py",
+    "src/software_factory/roles/test_fix_validator_result.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 454,
+   "id": "TR-439-6",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-439-6.** When the fix validator's result gives a verdict for a finding it wasn't given, the fix validator's job shall abort.",
+   "test_files_at_merge": [
+    "src/software_factory/roles/test_fix_validator_result.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 457,
+   "id": "FR-440-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-440-1.** When the implementer's answer to the findings of the run's last round passes the check step, the factory shall have the fix validator check the implementer's answer to each of that round's important findings.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run.py",
+    "src/software_factory/loop/test_run_as_role_users.py",
+    "src/software_factory/loop/test_run_fix_checks.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 457,
+   "id": "FR-440-2",
+   "kind": "requirement",
+   "tested_at_merge": false,
+   "tested_later": false,
+   "sort": "b",
+   "reason": "When the fix validator accepts a fix is the agent's judgment, set by its prompt.",
+   "item_text": "**FR-440-2.** The fix validator shall accept a fix only when it solves the problem its finding raised, in every case the finding covers.",
+   "test_files_at_merge": [],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 457,
+   "id": "FR-440-3",
+   "kind": "requirement",
+   "tested_at_merge": false,
+   "tested_later": false,
+   "sort": "b",
+   "reason": "When the fix validator accepts a decline is the agent's judgment, set by its prompt.",
+   "item_text": "**FR-440-3.** The fix validator shall accept a decline only when its reason holds, such as when the finding is wrong, or the issue doesn't ask for the work.",
+   "test_files_at_merge": [],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 457,
+   "id": "FR-440-4",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-440-4.** When the fix validator's first check doesn't accept the implementer's answer to a finding, the factory shall give the implementer each finding whose answer it didn't accept, with the fix validator's reason.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_fix_validation.py",
+    "src/software_factory/loop/test_run_fix_checks.py",
+    "src/software_factory/loop/test_run_given_back.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 457,
+   "id": "FR-440-5",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-440-5.** When the implementer's answer to the findings that FR-440-4 gives it passes the check step, the factory shall have the fix validator check the implementer's answer to each of those findings again.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_fix_checks.py",
+    "src/software_factory/loop/test_run_given_back.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 457,
+   "id": "FR-440-6",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-440-6.** When the fix validator's second check doesn't accept the implementer's answer to a finding, the factory shall make the finding a finding to check, with the fix validator's reason as what to check.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_fix_checks.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 461,
+   "id": "FR-448-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-448-1.** The comment on a run's PR (FR-89) shall list each important finding the fix validator checked, apart from one that FR-440-6 makes a finding to check, with whether its last check accepted the implementer's answer, and its reason.",
+   "test_files_at_merge": [
+    "src/software_factory/github/test_pull_request.py",
+    "src/software_factory/loop/test_run_fix_verdicts_on_pr.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 461,
+   "id": "FR-448-2",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-448-2.** The factory shall keep in the run folder of each run what the fix validator handed back from each check.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_fix_checks.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 463,
+   "id": "FR-458-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-458-1.** The factory shall give each run one round.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run.py",
+    "src/software_factory/loop/test_run_one_round.py",
+    "src/software_factory/loop/test_run_reviewers.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 469,
+   "id": "TR-467-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-467-1.** When the implementer's answer that the fix validator checks changes no file, the fix validator's message shall say that the answer changed no file.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_answer_changed_no_file.py",
+    "src/software_factory/loop/test_run_issue_number.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 470,
+   "id": "FR-468-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-468-1.** When the check step runs on one of the implementer's results, the factory shall check that each spec item the run's work adds has an ID made of its prefix, the run's issue number and a count.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_check_step_new_ids.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 470,
+   "id": "TD-468-1",
+   "kind": "decision",
+   "tested_at_merge": false,
+   "tested_later": false,
+   "sort": "b",
+   "reason": "Says where the FR-468-1 check lives (factory code, not the doc check script); the behaviour is FR-468-1's, which tests cite.",
+   "item_text": "**TD-468-1.** The check of FR-468-1 is the factory's own code, apart from the doc check script. It meets FR-468-1.",
+   "test_files_at_merge": [],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 473,
+   "id": "FR-444-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-444-1.** When the implementer's result for the work the issue asks for, or a try that FR-163 gives it after that result, passes the check step, the factory shall have the comment check check each code comment the implementer added or changed in that work, other than a comment at the end of a line of code.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_comment_check.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 473,
+   "id": "FR-444-4",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-444-4.** When the comment check flags a code comment, the factory shall give the implementer each code comment the comment check flagged, with what breaks the rule.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_comment_check.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 473,
+   "id": "FR-444-5",
+   "kind": "requirement",
+   "tested_at_merge": false,
+   "tested_later": false,
+   "sort": "b",
+   "reason": "What the implementer changes and whether it gives reasons is the agent's behaviour, set by its prompt.",
+   "item_text": "**FR-444-5.** When the implementer gets the code comments the comment check flagged, the implementer shall change those it agrees need it, and give no reason for one it keeps.",
+   "test_files_at_merge": [],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 473,
+   "id": "FR-444-6",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-444-6.** When the comment check flags no code comment, or the implementer's answer to what it flagged passes the check step, the factory shall start the run's round.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_comment_check.py",
+    "src/software_factory/loop/test_run_one_round.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 473,
+   "id": "FR-444-7",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-444-7.** The factory shall keep in the run folder of each run each code comment the comment check flagged, with what breaks the rule.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_comment_check.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 473,
+   "id": "TD-444-1",
+   "kind": "decision",
+   "tested_at_merge": false,
+   "tested_later": false,
+   "sort": "c",
+   "reason": "Job-not-role is structure; the 'model call on each comment' part is testable and tests citing FR-444-1 check each comment, but none cites TD-444-1.",
+   "item_text": "**TD-444-1.** The comment check is a job the workflow's code does, with model calls on each code comment, not a role. This meets FR-444-1.",
+   "test_files_at_merge": [],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 484,
+   "id": "TD-483-1",
+   "kind": "decision",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TD-483-1.** A kept eval run's transcripts go in a folder of the machine's data, outside every checkout of the factory's repo, under the same name as its summary. This meets TR-39.",
+   "test_files_at_merge": [
+    "src/software_factory/evals/test_accept_eval_run.py",
+    "src/software_factory/evals/test_accepted_eval_run_transcripts.py",
+    "src/software_factory/evals/test_eval_scripts.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 498,
+   "id": "TD-423-1",
+   "kind": "decision",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TD-423-1.** In a role run of the planner, the judge also sees the diff of what the planner changed in its copy, new files included, and the eval run's summary holds that diff. This meets TR-39 and TR-42.",
+   "test_files_at_merge": [
+    "src/software_factory/evals/test_planning_role_runs.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 511,
+   "id": "FR-428-2",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-428-2.** When a run's issue has no issue type, or an issue type other than Task or Bug, the factory shall refuse the run.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_issue_rules.py",
+    "src/software_factory/loop/test_run_refused_issue_rules.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 511,
+   "id": "FR-428-3",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-428-3.** When a run's issue has a sub-issue, the factory shall refuse the run.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_refused_issue_rules.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 511,
+   "id": "FR-428-4",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-428-4.** When none of the lines of a run's issue's body is the `##` heading of a section that the factory standards give the body of an issue of its issue type, the factory shall refuse the run, naming each such section.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_issue_rules.py",
+    "src/software_factory/loop/test_run_refused_issue_rules.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 511,
+   "id": "FR-428-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-428-1.** When the factory refuses a run, the factory shall give, in the reason FR-122 calls for, the reason from each check of the admission phase that can run without each check that refused the run.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_contract.py",
+    "src/software_factory/loop/test_run_refused_every_reason.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 512,
+   "id": "FR-429-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-429-1.** When a run's admission phase ends without refusing the run, the factory shall add the `factory` issue label to the run's issue.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_factory_label.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 512,
+   "id": "FR-429-2",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-429-2.** When a run ends, the factory shall record in its run folder how it ended: refused, ended without a PR, or opened its PR, with the reason if it was refused or ended without a PR, and whether each change the run's end made on GitHub, such as a comment or a status, got through.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_end_record.py",
+    "src/software_factory/loop/test_run_end_unhandled.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 515,
+   "id": "FR-514-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-514-1.** When the factory refuses a run, the factory shall make no change on GitHub.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_refused_changes_nothing.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 530,
+   "id": "FR-528-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-528-1.** The factory shall give each agent it starts a turn cap of 150% of the agent's turn budget, rounded down, each time it starts or resumes the agent.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_fact_checker_turn_budget.py",
+    "src/software_factory/loop/test_fix_validator_inputs.py",
+    "src/software_factory/loop/test_turn_budgets.py",
+    "src/software_factory/plan/test_plan_turn_budgets.py",
+    "src/software_factory/review/test_review_turn_budgets.py",
+    "src/software_factory/roles/test_run.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 530,
+   "id": "FR-528-2",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-528-2.** The turn budget of each agent the factory starts shall be the one the project sets for that agent, else the factory's default for it.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_fact_checker_turn_budget.py",
+    "src/software_factory/loop/test_fix_validator_inputs.py",
+    "src/software_factory/loop/test_fix_validator_turn_budget.py",
+    "src/software_factory/loop/test_plan_turn_budget_settings.py",
+    "src/software_factory/loop/test_settings.py",
+    "src/software_factory/loop/test_turn_budgets.py",
+    "src/software_factory/plan/test_plan_turn_budgets.py",
+    "src/software_factory/review/test_review_turn_budgets.py",
+    "src/software_factory/roles/test_plan_reviewer_setup.py",
+    "src/software_factory/roles/test_planner_role.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 530,
+   "id": "FR-528-3",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-528-3.** The comment on a run's PR (FR-89) shall list each time the factory started or resumed an agent that took more turns than its turn budget, with the agent, its turn budget and the turns it took.",
+   "test_files_at_merge": [
+    "src/software_factory/github/test_pull_request.py",
+    "src/software_factory/loop/test_turn_budgets.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 530,
+   "id": "FR-528-4",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**FR-528-4.** The factory shall list in the run folder, with each time it started or resumed an agent (FR-46), that agent's turn budget.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_turn_budgets.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 530,
+   "id": "TD-528-1",
+   "kind": "decision",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TD-528-1.** No role's prompt, and no message the workflow sends a role, states the role's turn budget. This meets FR-528-1.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_turn_budgets.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 556,
+   "id": "TD-523-1",
+   "kind": "decision",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TD-523-1.** The record of how a run ended (FR-429-2) holds the type of the usage limit the run ended on, and the limit's reset time, as fields of their own. Both are empty when the run didn't end on the usage limit. This meets FR-381-11.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_usage_limit.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 567,
+   "id": "TR-522-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-522-1.** When a run's SFE ends, and the run's copies folder is empty, the factory shall remove the folder that holds it.",
+   "test_files_at_merge": [
+    "src/software_factory/test_run_sfe_copies.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 569,
+   "id": "TR-525-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-525-1.** Where the factory is asked to wait for the usage limit's reset, when a run or a resume of a run ends on the 5-hour usage limit of the owner's Claude subscription, the factory shall wait until a minute after the limit resets before it exits.",
+   "test_files_at_merge": [
+    "src/software_factory/test_run_sfe_wait_for_reset.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 569,
+   "id": "TR-525-2",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-525-2.** When the factory resumes a run, the factory shall move the record of how the run ended, if it has one, into the record of the resume (FR-381-10).",
+   "test_files_at_merge": [
+    "src/software_factory/test_run_sfe_resume_record.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 569,
+   "id": "TR-525-3",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-525-3.** When the factory is asked to resume a run whose run folder has no job list (TD-381-4), the factory shall refuse the resume.",
+   "test_files_at_merge": [
+    "src/software_factory/test_run_sfe_resume_refusals.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 570,
+   "id": "TR-524-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-524-1.** When a run opens its PR, or is refused, the workflow shall remove the run's copies.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_copies.py",
+    "src/software_factory/loop/test_run.py",
+    "src/software_factory/loop/test_run_copies.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 570,
+   "id": "TR-524-2",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-524-2.** When a run ends after the admission phase without opening its PR, the workflow shall keep the run's copies.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_run_copies.py",
+    "src/software_factory/loop/test_run_ends.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 570,
+   "id": "TR-524-3",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-524-3.** When the workflow resumes an agent whose job didn't finish, in a resumed run's SFE, the workflow shall give the agent, after the notice TR-381-4 gives, a message that asks it to carry on its task and hand back its result, and that holds the job's own message only when the session's transcript doesn't hold it.",
+   "test_files_at_merge": [
+    "src/software_factory/roles/test_carry_on.py",
+    "src/software_factory/roles/test_resume_from_transcript.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 570,
+   "id": "TR-524-4",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-524-4.** When the workflow first resumes an agent in a resumed run's SFE for a job that starts after the resume, the workflow shall give the job's own message after the notice TR-381-4 gives, with no request to carry on a task.",
+   "test_files_at_merge": [
+    "src/software_factory/roles/test_resume_from_transcript.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 571,
+   "id": "TR-526-1",
+   "kind": "requirement",
+   "tested_at_merge": true,
+   "tested_later": true,
+   "sort": null,
+   "reason": null,
+   "item_text": "**TR-526-1.** When the workflow starts or resumes a role whose shell isn't limited to set commands, the role's copy shall hold the environment the project setup builds.",
+   "test_files_at_merge": [
+    "src/software_factory/loop/test_contract.py",
+    "src/software_factory/loop/test_resumed_run_carry_on.py",
+    "src/software_factory/loop/test_resumed_run_implementer.py",
+    "src/software_factory/loop/test_run_as_role_users.py",
+    "src/software_factory/loop/test_run_fact_checker.py",
+    "src/software_factory/loop/test_run_fix_validator.py",
+    "src/software_factory/review/test_review.py"
+   ],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": "TR-381-8",
+   "similarity": 0.92
+  },
+  {
+   "pr": 574,
+   "id": "TD-527-1",
+   "kind": "decision",
+   "tested_at_merge": false,
+   "tested_later": false,
+   "sort": "a",
+   "reason": "Testable: a job's record is written last, after its commit and its lines in the other lists; a test can check the write order.",
+   "item_text": "**TD-527-1.** A job's record in the run folder (TD-381-4) is the last thing the job writes, after its commit and after its lines in the run folder's other lists (FR-46, FR-63, FR-444-7, FR-448-2). This meets FR-381-2.",
+   "test_files_at_merge": [],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 574,
+   "id": "TD-527-2",
+   "kind": "decision",
+   "tested_at_merge": false,
+   "tested_later": false,
+   "sort": "a",
+   "reason": "Testable: the job record holds each commit the job made and the commit it started from, and the code reads them from the record.",
+   "item_text": "**TD-527-2.** A job's record in the run folder (TD-381-4) holds each fact about the job that the workflow's code reads after the job, such as each commit the job made and the commit it started from. The workflow's code reads no such fact from a copy. This meets FR-381-2.",
+   "test_files_at_merge": [],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  },
+  {
+   "pr": 574,
+   "id": "TD-527-3",
+   "kind": "decision",
+   "tested_at_merge": false,
+   "tested_later": false,
+   "sort": "a",
+   "reason": "Testable: no two jobs of one kind run at once; job_list.py's per-kind count relies on it, and a test can check the workflow never overlaps them.",
+   "item_text": "**TD-527-3.** No two jobs of the same kind run at the same time. This meets FR-381-2.",
+   "test_files_at_merge": [],
+   "later_commit": "0c1091e79267",
+   "later_is_full_week": false,
+   "still_in_spec_later": true,
+   "same_text_as_older_id": null,
+   "similarity": null
+  }
+ ]
+}

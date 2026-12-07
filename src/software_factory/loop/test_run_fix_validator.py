@@ -197,10 +197,10 @@ def test_validation_copy_holds_the_code_before_the_answer_with_the_answer_added(
 
     [kept] = seen.copies
     [options] = roles.options_of(FIX_VALIDATOR)
-    # TR-439-1: a copy of its own, with the code as it stands after the answer, and
-    # the answer's changes.
+    # TD-439-2.
     assert options.cwd is not None
     assert Path(options.cwd) != repo
+    # TR-439-1: the code as it stands after the answer, and the answer's changes.
     assert (kept / "src/tiles.py").read_text() == (
         "def count_tiles(tiles):\n    return len(tiles)\n"
     )

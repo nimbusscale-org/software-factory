@@ -1,0 +1,1763 @@
+[
+ {
+  "pr": 150,
+  "issue": [
+   145
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "none: no run folder or reviews.jsonl on this machine; the PR comment lists only five dropped candidates"
+  },
+  "notes": "No late commits. Issue 208 later found the same GIT_DIR bug in the repo_init tests, but those tests were written after this PR, so it is not a problem in this run's work. Issue 152 only cites issue 145 as an example of an issue left off the board."
+ },
+ {
+  "pr": 160,
+  "issue": [
+   152
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 1,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "R1-F3 (V1, to check): the quality reviewer asked whether the add-to-board workflow really works with an App token, since if it doesn't, FR-51 isn't met."
+  },
+  "notes": "No reviews.jsonl in this run folder; findings read from agents.jsonl. No late commits. The only later mention (issue #147's closing comment) reports init worked on two repos and a second run changed nothing."
+ },
+ {
+  "pr": 166,
+  "issue": [],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "none"
+  },
+  "notes": "Not a factory run: init opened this PR, with no issue, run folder or reviewers. PR #168 later took out the factory plugin entries it added to the factory's own .claude/settings.json ('Sessions here read the standards from the repo's own files, so the plugin gave them a second copy'). That would be a design problem if a run had made it, but there was no run to miss it."
+ },
+ {
+  "pr": 170,
+  "issue": [
+   165
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "None. This run had only the quality reviewer, and no reviews.jsonl; agents.jsonl shows 3 code-logic nits (R1-F1 to R1-F3, e.g. an open PR from the old factory/init branch isn't found)."
+  },
+  "notes": "Late commit cc0c96f454 (owner) adds an 'Accepted gap' note to FR-51: a private repo on GitHub Free can't add issues to the board. FR-51 was already untrue for that case before the run, and the implementer raised it itself under Decisions on open points ('I left FR-51 as it is'). The owner chose to record the gap rather than leave it. I treat that as an owner decision on a point the run surfaced, not a miss. Issue 219 only cites the run's decision about warnings and --check."
+ },
+ {
+  "pr": 185,
+  "issue": [
+   184
+  ],
+  "misses": [
+   {
+    "check": 3,
+    "what": "The implementer's new 'When to stop' prompt section, like the quality reviewer's, said to stop when a command fails to run but didn't say that a command failing from the role's own mistake (a typo, bare python in a uv project) isn't a reason to stop. That conflicts with TR-29, which limits stopping to the factory or the SFE not working. The reviewer raised the gap only for the quality reviewer's prompt.",
+    "evidence": "Late commit b6b0f0c6a5: \"Both prompts now say to fix the command and run it again. The implementer's prompt had the same gap. Raised as R1-1 on the PR.\" R1-1 (a nit) names only src/software_factory/prompts/quality-reviewer.md:129.",
+    "found_by": "late commit by session",
+    "grade": "minor",
+    "why_grade": "A prompt wording gap. An implementer could end a run over its own typo, which costs a rerun, but nothing is lost and the same text was flagged one file over.",
+    "would_later_catch": "Mostly caught already: the session extended R1-1 to the second prompt. A careful read of R1-1 against both prompts finds it."
+   }
+  ],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-1 (from the PR comment; the run folder has no reviews.jsonl): the quality reviewer's 'When to stop' section doesn't cover a command failing from the reviewer's own mistake, a prompt gap against TR-29."
+  },
+  "notes": "The run folder has no reviews.jsonl, so overlap is taken from the PR's factory comment. Issue #204 says '#185's review later raised the same gap' (a blueprint letting the quality reviewer stop in more cases than TR-29 names); that was raised by a reviewer, so not a miss. Do step 5 (retire the blueprint) was rightly skipped since other phases hadn't merged; PR #191 retired it."
+ },
+ {
+  "pr": 186,
+  "issue": [
+   179
+  ],
+  "misses": [
+   {
+    "check": 3,
+    "what": "The rubric the run wrote told the quality reviewer two opposite things. A new paragraph says it doesn't judge code against the docs, and code comments are docs. But the F1 label still says code is wrong when it differs from its docstring.",
+    "evidence": "PR #193 (review-check PR that re-reviewed PR #186's work with the doc reviewer), R1-1: \"So the rubric now tells the quality reviewer both to judge code against its docstring and not to.\"",
+    "found_by": "later PR",
+    "grade": "moderate",
+    "why_grade": "Nothing breaks, but the contradiction sits in instructions every quality reviewer reads on every run, so it can steer its labeling.",
+    "would_later_catch": "The doc reviewer, which didn't exist yet when this run happened; the review command with the doc reviewer is what caught it."
+   },
+   {
+    "check": 3,
+    "what": "The quality reviewer's prompt asks it, in label_reason, to say why the labels above its pick in the rubric's table don't fit. After this change the table puts labels the quality reviewer may not use (V2, F6 to F10) above its own, so the prompt asks it to rule out labels it can't use.",
+    "evidence": "PR #193, R1-3: \"for each NF or N finding, the line asks it to explain why labels it may not use don't fit, which goes against step 3's 'first of your labels'.\"",
+    "found_by": "later PR",
+    "grade": "minor",
+    "why_grade": "Costs some wasted reasoning in label_reason; doesn't change which findings are raised.",
+    "would_later_catch": "Doc reviewer review, as above."
+   }
+  ],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 2,
+   "4": 0,
+   "example": "R1-1 (N3): the quality reviewer's prompt still said 'a note about older code' after the rubric renamed that drop reason. The late commit 1ea31f637a fixed this, so it is not a miss."
+  },
+  "notes": "No reviews.jsonl; findings read from agents.jsonl. PR #193's R1-2 (the prompt says another reviewer checks the docs, but no doc reviewer exists yet) is left out: the doc reviewer was being built by sibling issues of #173, so that was planned. I found no sign that PR #193's R1-1 or R1-3 were ever acted on."
+ },
+ {
+  "pr": 187,
+  "issue": [
+   182
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 1,
+   "example": "R1-1 (from the PR comment): the edited test still has no comment naming the rule it checks, such as FR-25 (tests.md)."
+  },
+  "notes": "The run folder has no reviews.jsonl (it predates FR-63, which this PR added), so overlap is counted from the PR comment's nit list. Later mentions (#183 comment, PR #191, PR #194) only cite the PR; the review-command check on PR #194 found nothing."
+ },
+ {
+  "pr": 188,
+  "issue": [
+   180
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 3,
+   "4": 0,
+   "example": "R1-N3 (from agents.jsonl; no reviews.jsonl): reviewing.md says the comment check flags 'dates', but COMMENT_HISTORY matches only ISO dates. Also R1-F1 and R2-F1: the docstring says only added lines are checked, but moved files were flagged in full."
+  },
+  "notes": "Late commit 2be03dea24 (owner) removes about 50 lines that guessed at unstaged moves with difflib. That code was the run's fix for a reviewer's round 2 finding. The owner judged it too much code for a rare case. That's a simplicity call by the owner, not a four-check miss. The run added no automated test for the plugin script (the implementer said so in the PR); CS-7 exempts plugin scripts from other code standards, and nothing later raised it. PR 191 only cites PR 188."
+ },
+ {
+  "pr": 190,
+  "issue": [
+   181
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "None. The only kept finding, R1-1 (NF1, git diff --output lets the doc reviewer write files), is a logic/security note, not a purpose check."
+  },
+  "notes": "R1-1 was raised as a nit and not fixed in the run. The owner fixed it later in 219bf423 ('Refuse git's --output in a role's shell', 2026-12-04). Since a reviewer raised it, it is not a miss. One could argue it touches TR-28 (criterion 1), but git diff --output is still 'git diff', so TR-28's text is met."
+ },
+ {
+  "pr": 191,
+  "issue": [
+   183
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-1 (F1): review() wrote reviews only after every reviewer returned, which broke what add_review()'s docstring promises; fixed in round 2."
+  },
+  "notes": "Issue #219 only cites a decision from this run as an example of a decision that might belong in a spec."
+ },
+ {
+  "pr": 205,
+  "issue": [
+   161
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "none; findings were a board-move ordering bug (quality) and docstring wording"
+  },
+  "notes": "No later commits or mentions."
+ },
+ {
+  "pr": 209,
+  "issue": [
+   208
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "None. The only finding was a code-comment nit (R1-1)."
+  },
+  "notes": "The fix is in a test helper and the run added no regression test (it argues the existing repo_init tests catch it when the variables are set). Nothing later raised this, so it isn't counted. Issues 236, 241 and 252 cite this run only as an example of the implementer reading tests.md but not code-comments.md, which is a process point, not a problem in the work."
+ },
+ {
+  "pr": 214,
+  "issue": [
+   213
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 1,
+   "example": "R1-1 (N5, nit): eight renamed tests in roles/test_run.py name no rule they check, while the matching tests in test_doc_reviewer.py carry '# TR-31.' (tests.md)."
+  },
+  "notes": "No late commits. Issue #215 cites '#210 and #214' as having reworded spec items, but PR #214 changed no spec; it reads as a citation, not a report of a problem."
+ },
+ {
+  "pr": 223,
+  "issue": [
+   198
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-10 (to check): project-contract.md still listed only the setup and check make targets after the change made runs call `make test FILE=<path>`."
+  },
+  "notes": "Late commit 8044d994c7 fixes the doc reviewer's own nits R1-6, R1-8 and R1-9. Issues #228, #229, #237, #368 and #582 cite R1-10 or those nits as examples; none reports a new problem. R1-10 was later judged out of scope for a sub-issue (#229), so it was a reviewer over-reach, not a miss."
+ },
+ {
+  "pr": 224,
+  "issue": [
+   197
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 2,
+   "4": 0,
+   "example": "R2-1: a file only the probe's make generates is never checked, so 'FR-38 is not enforced for it'. Also R1-4: a comment cites FR-65 for something FR-65 doesn't say."
+  },
+  "notes": "All six later mentions (#582, #282, #229, #228, #226, #112) cite R1-7 or PR #223 as examples of findings to check; none reports a problem in this PR's work. The implementer itself flagged that docs/blueprints/running-on-a-project.md still says two Makefile targets; nobody acted on it later, so not counted."
+ },
+ {
+  "pr": 230,
+  "issue": [
+   199
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 1,
+   "2": 0,
+   "3": 2,
+   "4": 4,
+   "example": "R1-8 (question): nothing says whether a result that only changed acceptance test files counts as 'without changing any file' under TR-35 / 'changes nothing' under TR-5. Others: R1-1 put-back missing when a run ends without a PR (FR-68); R2-5 rule for the no-PR comment held by no spec item; R1-6, R2-1, R2-2, R2-4 test rule comments naming the wrong item or none (tests.md)."
+  },
+  "notes": "Late commit 228b35dd53 settles R1-8 and R2-5, both findings to check the doc reviewer raised. Not misses. PR 456 says the round 1 fix to R1-6 credited FR-69 with a rule it doesn't state; the round 2 doc reviewer caught that (R2-2), so it was raised in the run. Issues 112 and 447 only cite the PR."
+ },
+ {
+  "pr": 231,
+  "issue": [
+   200
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 1,
+   "2": 1,
+   "3": 8,
+   "4": 0,
+   "example": "R1-6 (F8): docs/blueprints/implementation-loop.md:73 says a round with no important finding is the last (FR-103), but FR-103 also needs no failing acceptance test file."
+  },
+  "notes": "The slice lists no late commits, but merge commit 99661be42d (17:48, after the PR opened at 16:33) renumbers to FR-107 and adds FR-108/FR-109. The message says 'Joe agreed to both on review of R2-6', so it answers a reviewer's question (V2), not a miss. Check 1 overlap is R2-5 (Do step 6, retire the blueprint); check 2 is R1-5 (a test comment cites FR-23 for a rule FR-23 doesn't hold)."
+ },
+ {
+  "pr": 243,
+  "issue": [
+   236
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 2,
+   "3": 4,
+   "4": 0,
+   "example": "R1-4 (V2, to check): nothing settles stripping the rubric's top comment, and the rubric body still cited FR-23 and FR-25. Late commit 13366769e8 answers it."
+  },
+  "notes": "Check 2 overlap is R2-1 and R2-2 (F5: the change deleted the only assert that the rubric's top comment is stripped). Check 3 is R1-1, R1-2 (test comments cite TD-34 for a rule it doesn't hold), R1-3 (spec notes still call the rubric a standards file) and R1-4."
+ },
+ {
+  "pr": 254,
+  "issue": [
+   252
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "none; both findings were comment wording"
+  },
+  "notes": "No later commits or mentions."
+ },
+ {
+  "pr": 255,
+  "issue": [
+   253
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "None under the four checks. Findings were code comments (R1-1, R1-2) and the to-check R1-3 about a comment's reason for CLAUDE_CODE_DISABLE_BACKGROUND_TASKS."
+  },
+  "notes": "Late commits d4a5a350f9 and 9773eba80a (owner) fix and then drop the claude-marked test's check that the explore agent runs on its own model (Do step 5, tied to AD-19). The test compared the transcript's model to the alias claude-haiku-4-5, which the transcript doesn't record. The quality reviewer raised this exact candidate and dropped it as a false claim. So it's arguably a test that didn't work for a criterion (check 2), but a reviewer did raise it and it's test-logic work the quality reviewer owns. The owner then removed the check, which is a direction change. I left it out of misses; the owner may want to count it. PR 257 answers R1-3, a finding to check the doc reviewer raised."
+ },
+ {
+  "pr": 262,
+  "issue": [
+   261
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 1,
+   "3": 0,
+   "4": 0,
+   "example": "R1-10 (F9): the comment in src/software_factory/evals/test_eval_run.py:160 cites TD-48, but the asserts check per-run transcript folders, nothing TD-48 says."
+  },
+  "notes": "Late commit cae4d31c95 adds the first real eval run's summary; it answers the V1 finding to check (R1-3, does the judge get StructuredOutput with tools=[]) and is not a miss. Later, PR #277 (judges give reason before verdict) fixed a judge flaw, but the verdict-then-reason schema order came from the issue's Do text and the flaw is LLM behaviour found in real runs, not a four-check problem. README restating spec items (R1-12, R1-13) counted as doc style, not overlap."
+ },
+ {
+  "pr": 272,
+  "issue": [
+   264
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 3,
+   "4": 2,
+   "example": "R1-5 (F9): a test comment cited TD-50 for a default of 3 runs that no spec item holds."
+  },
+  "notes": "Check 3: R1-4, R1-5, R1-6. Check 4: R2-2 and R2-3 (N5: tests that name no rule, against tests.md). R1-1 (run-docs-evals.sh breaks after the move) was raised and then dropped in round 2 because the sibling issue replaces that script. PR #279 and issue #260 only cite this PR."
+ },
+ {
+  "pr": 273,
+  "issue": [
+   265
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 1,
+   "example": "R2-6: a test's rule comment carries a reason, not just the item ID and the detail the asserts check, as tests.md allows."
+  },
+  "notes": "The owner settled R1-6 and R2-8 (findings to check) in a comment with no change. Issue #260's status comments cite the PR; PR #276 and PR #277 fixed flaws in other parts of the eval runner (ablation runs, judge order), not in this PR's grader code."
+ },
+ {
+  "pr": 274,
+  "issue": [
+   266
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "None under the four checks. R1-6 and R1-7 were findings to check about the reasons in code comments; the rest were comment or code-quality nits."
+  },
+  "notes": "Late commit abb3bb385b answers R1-6, R1-7 and R2-1, all reviewer findings. PR 276 (later, part of #260) found that ablation runs did nothing because the shared CLAUDE.md told a session without the plugin to stop, and replaced TR-44 with TR-46. PR 274 met TR-44 as written, so this was a flaw in the spec and eval design, fixed by an owner decision. Not counted. Issue 282 cites R1-7 only as an example."
+ },
+ {
+  "pr": 275,
+  "issue": [
+   267
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 2,
+   "4": 0,
+   "example": "R1-3 (F7): evals/README.md:210's rerun step uses '-k <name>', but run-evals.sh puts '-m default' first, so the README's command runs the wrong test for a non-default kind of run."
+  },
+  "notes": "Issue #260's later comments name two fixes needed to get the evals working after the build: PR #276 (an ablation run's repo had no CLAUDE.md) and PR #277 (judge reason before verdict). Both trace to code from PR #274 (#266) and PR #262/#273, not to PR #275's work, so neither is counted here."
+ },
+ {
+  "pr": 286,
+  "issue": [
+   285
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 2,
+   "4": 0,
+   "example": "R1-3 (F6): evals/README.md said the two new keys both set what a run gives in a later round, which was false for acceptance_test_files."
+  },
+  "notes": "Check 3: R1-3 and R1-6 (a test comment says TR-47 holds the error text rule). Other F9s were comment-placement rules, counted as doc style. No late commits or later mentions."
+ },
+ {
+  "pr": 291,
+  "issue": [
+   204
+  ],
+  "misses": [
+   {
+    "check": 1,
+    "what": "The issue's first criterion asked that, on #178's work, the doc reviewer flag phase 6's stop rule as an F8 finding. The run's prompt change didn't make it do that, and the run added a grader for it without running the eval.",
+    "evidence": "Late commit b88dcba24c: 'The doc reviewer missed phase 6's stop rule for the quality reviewer in 5 of 5 tries, and catching it isn't what this issue changes.' The PR description was then edited to add 'Different from the issue: The doc reviewer doesn't raise phase 6's stop rule as an F8 finding, which is the second half of the first acceptance criterion.'",
+    "found_by": "late commit by session",
+    "grade": "minor",
+    "why_grade": "A criterion was not met, but the owner then decided it was out of scope and dropped the grader, and nothing in a run breaks. The implementer had warned in the first PR description that 'The phase 6 grader may fail, since no earlier run raised phase 6, and I couldn't run the eval to find out.'",
+    "would_later_catch": "The eval run the owner asked for before merging (runs: 3) caught it. A purpose reviewer couldn't run the billed eval either; at most it could say the criterion wasn't shown to be met."
+   }
+  ],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-1: the prompt says a V1 finding 'gives that reason', but the to_check item's fields have no place for it."
+  },
+  "notes": "Borderline. The owner then changed the criterion, which the brief says not to count, but the unmet criterion was in the run's work and was only found by the eval runs after the run."
+ },
+ {
+  "pr": 292,
+  "issue": [
+   281
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-1: the new Why in github.md said 'A factory review sees an issue's body', which copies part of TR-26 and is false for a PR that closes no issue or several."
+  },
+  "notes": "No late commits or later mentions."
+ },
+ {
+  "pr": 293,
+  "issue": [
+   283
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 5,
+   "3": 1,
+   "4": 1,
+   "example": "Second run R1-4 (F9): test_eval_tests.py:70 says 'TR-45: an eval run lists ablation runs only when --ablation asks for them', but TR-45 is about recording counts; the rule is in the spec notes."
+  },
+  "notes": "Two run folders (two runs on #283); overlap counts both. The bug issue #189's comment cites ('#283: the eval summary counted the runs a user didn't pick as failed. Round 1's fix caused it.') was raised by the quality reviewer in round 2 of both runs (R2-1, F1) and fixed in 795acbcc7b before the PR opened, so it is not a miss. Merge commit ef9d6ef6ce after the PR opened only merges main. The final counts are over the runs pytest picked, which departs from Do step 3's 'counted over the whole eval case' only when -k picks part of a case; the reviewers raised it, so not a miss."
+ },
+ {
+  "pr": 307,
+  "issue": [
+   305
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-2 (F11): the docstring of without_web_tools said every web tool is removed, but the code left some in place."
+  },
+  "notes": "R1-1 (V1: do deny rules reach subagents?) was settled by a session test and found true. No later mentions."
+ },
+ {
+  "pr": 308,
+  "issue": [
+   299
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 2,
+   "3": 2,
+   "4": 0,
+   "example": "R1-6: a test comment names FR-113 for a finding left open, which is FR-112's case. R1-3: the README's run-folder fields don't say round_number is kept and finding_ids isn't."
+  },
+  "notes": "Issue #364 cites R1-6 as a labeling example, but the run fixed it in round 2 (it now cites FR-112). Issue #357 says the run 'dropped a note the same way'. The round 2 notes dropped as older were about how the PR comment indents evidence and about docstring wording, so they aren't four-check problems. PR #445 only cites the PR."
+ },
+ {
+  "pr": 309,
+  "issue": [
+   300
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 2,
+   "example": "R2-3: '# TR-33: a reply that fits its schema leaves the job to go on.' names TR-33, which is about a reply that doesn't fit (tests.md). Also R1-4: a test names no spec item."
+  },
+  "notes": "Issue 353 cites this run's comment problems, but they are the doc reviewer's own findings, so not misses."
+ },
+ {
+  "pr": 312,
+  "issue": [
+   301
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 4,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "R1-1 (quality reviewer, F4): the fact checker's shell can curl GitHub's API and read the project's PRs, so TR-50, an acceptance criterion, isn't fully met. R1-2, R2-1 and R2-2 are other routes around TR-50 (www.github.com, raw.githubusercontent.com/codeload.github.com, web search)."
+  },
+  "notes": "No late commits. Issue #357 and issue #325 both point back to PR #312, but only to problems the reviewers raised: R1-1 (shell can curl GitHub, declined by the implementer as outside the owner's decisions) and R2-1 (web fetch on raw.githubusercontent.com and codeload.github.com not refused). R2-1 was marked pre-existing, so the implementer never got it and it merged unfixed. That is a marking failure, not a miss under this brief, since the reviewer did raise it in the PR comment. The session's settling comment (R1-3, R1-6, R2-2, R2-4 all settled false) found no problem. Doc reviewer findings R1-4, R1-5, R1-6, R2-3, R2-4 are code comment standards, not counted. Overlap note from the merger: the doc reviewer's to_check items R1-6 (the Dockerfile comment claims TR-50 holds, but tools/claude-as-role.sh hands every CLAUDE_* variable to Claude Code) and R2-4 (an unchecked claim about web fetch redirects) live outside the findings list, and may not be in the counts above. R1-6 would add one more under check 1."
+ },
+ {
+  "pr": 314,
+  "issue": [
+   303
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": ""
+  },
+  "notes": "PR #324 fixed the top comment of github.md that R2-1 raised (pre-existing), plus two lines over 100 characters. Both are doc style or already raised, so neither is a miss. The reviewers' findings here were all doc-standard ones, not counted as overlap."
+ },
+ {
+  "pr": 315,
+  "issue": [
+   302
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-2: the rubric's new V1 text describes the fact checker, which the review command never runs."
+  },
+  "notes": "Issue #326 follows R1-1, which the quality reviewer raised and the implementer declined. Not a miss. The session's merge comment fixed two functions that do the same thing; they came from PR #314 merging in parallel."
+ },
+ {
+  "pr": 316,
+  "issue": [
+   304
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "None. Two nits: nested IssueLink/IssueComment ignore extra keys (quality), README restates IssueDetails fields (doc style)."
+  },
+  "notes": "Only a plain merge of main after the PR opened (58e141cd78). No later mentions."
+ },
+ {
+  "pr": 321,
+  "issue": [
+   319
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 1,
+   "example": "R1-1 (doc reviewer, F8): FR-104 restated the conditions of FR-29, FR-105, FR-119 and FR-120 without citing them, breaking the spec standard 'One item for each fact'. Fixed in round 2."
+  },
+  "notes": "No late commits. The only later mention, PR #322, cites #319 only to say it took FR-119 and FR-120 (so #318's new item became FR-121). R1-2 (N6, a citation nit) not counted."
+ },
+ {
+  "pr": 322,
+  "issue": [
+   318
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 4,
+   "4": 0,
+   "example": "R1-5 (F9, to check): an acceptance-test comment cited FR-89 for a rule FR-89 doesn't hold; a session added FR-121 and pointed the asserts at it."
+  },
+  "notes": "Check 3: R1-3 (blueprint states a rule no spec item holds), R1-5, R1-6, R1-7. The session's merge comment settles R1-5 to R1-7, all raised by the reviewer. Issue #189 cites R2-1 (FR-119 readable two ways) as a round-2 find, so it was caught in the run."
+ },
+ {
+  "pr": 327,
+  "issue": [
+   323
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 1,
+   "3": 0,
+   "4": 0,
+   "example": "R1-1: a test's Bug comment doesn't name the detail its assert checks (no third try)."
+  },
+  "notes": "No later commits or mentions."
+ },
+ {
+  "pr": 328,
+  "issue": [
+   326
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 3,
+   "4": 0,
+   "example": "R1-3: TR-20 and the new TR-54 don't say whether the dropped mark replaces TR-20's mark or goes beside it. Also R1-1 and R1-2: the reviewer prompts say the fact checker found a dropped finding 'doesn't hold', which the fact-checker prompt contradicts for pre-existing problems."
+  },
+  "notes": "No late commits or later mentions."
+ },
+ {
+  "pr": 332,
+  "issue": [
+   331
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 2,
+   "4": 2,
+   "example": "R1-4 (doc reviewer, V2): the code and two test comments cite FR-122 for a rule FR-122 doesn't hold (the reason says the issue wasn't updated when GitHub fails); the owner settled it by adding FR-125. Check 3 also R1-5 (a code comment adds a second exception to FR-123). Check 4: R1-2 and R2-2 (FR-13's accepted gap lost its reason, breaking changing-items.md and specs.md)."
+  },
+  "notes": "Late commit 3ed08338ed (owner session) carries out the owner's answers to the three findings to check (R1-4, R1-5, R2-2), so it isn't a miss. While settling R1-5 it also fixed the command printing 'The run didn't start' after the run had opened its PR when removing the working copy failed. That is a code logic bug (quality reviewer's job), and it isn't clear whether the run introduced it, so it's not counted. No later mentions."
+ },
+ {
+  "pr": 356,
+  "issue": [
+   349
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 8,
+   "4": 0,
+   "example": "R1-1 (F1): the check step failed on every RULE line, but the implementer's prompt tells it to leave a missing-Why flag in place, so every such run would fail."
+  },
+  "notes": "Check 3: R1-1, R1-3, R1-4, R1-5, R1-9, R2-2, R2-3, R2-5. Late commit cc66a74901 renumbers IDs because main took FR-160/161 (a change on main). 7b9e68f0f2 answers R2-5, which the doc reviewer raised. The owner's choices on R1-1 and R1-2 went to PR #365 and issue #360."
+ },
+ {
+  "pr": 359,
+  "issue": [
+   354
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-1: the new code cites FR-127, which the functional spec defines twice."
+  },
+  "notes": "The session's fix after the run (renumbering to FR-161) came from PR #358 merging on main, so it isn't counted. Issue #362 is a flaky container test that the fact checker caused, not this PR's work."
+ },
+ {
+  "pr": 361,
+  "issue": [
+   357
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 2,
+   "4": 0,
+   "example": "R1-3: the fact-checker prompt says the first commit holds the docs and code 'as they stood before the run's work', but TD-28 says 'before the implementer's work'. Also R1-5 (pre-existing): the fact-checker blueprint's git diff HEAD step misses the run's earlier work."
+  },
+  "notes": "Issue 189's comment only cites #357 ('Since #357, a later round hands such a problem back')."
+ },
+ {
+  "pr": 363,
+  "issue": [
+   362
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "none; the only kept finding, R1-1, is a comment-placement nit."
+  },
+  "notes": "Late commit e91424ca4d only moves a comment, answering the doc reviewer's nit R1-1. The owner's comment shows a real-Haiku check that the fix works. No later mentions."
+ },
+ {
+  "pr": 367,
+  "issue": [
+   350
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-1 (N3): the reviewers' message named 'a type error' as settled though the project contract doesn't require a type checker."
+  },
+  "notes": "Late commit ea4070981b fixes R2-1, a nit the quality reviewer raised."
+ },
+ {
+  "pr": 372,
+  "issue": [
+   351
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 2,
+   "3": 4,
+   "4": 0,
+   "example": "R2-12: the script counts only the test_ functions pytest collects, but TR-62 says 'each function named test_...'. R2-3: a test's newer-syntax case can't fail on the project's Python 3.14."
+  },
+  "notes": "Late commit 7dafbcf3ba settles R2-12 and R2-13, which the doc reviewer raised as findings to check. It also drops a doc-check ignore entry for src/software_factory/test_check_tests.py by changing the acceptance tests' sample IDs from FR-5 to TR-62. That looks like the owner's tidy-up, not a problem the run made, so it isn't counted. PR #376 renumbers an FR-167 clash with PR #373 merging in parallel, which comes from a change on main."
+ },
+ {
+  "pr": 373,
+  "issue": [
+   368
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "None under the four checks; findings were code comments, term names, and a quality nit that evals always pass has_parent_issue=False."
+  },
+  "notes": "PR 376 renumbered a duplicate FR-167 that PR 373 and PR 372 both added minutes apart. That came from two parallel merges, not from this run's work. Issue 229 only says the work was done here."
+ },
+ {
+  "pr": 374,
+  "issue": [
+   371
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "none; the only kept finding, R1-1, is a comment nit (the workflow comment implies doc-check is a required check)."
+  },
+  "notes": "No late commits and no later mentions."
+ },
+ {
+  "pr": 375,
+  "issue": [
+   370
+  ],
+  "misses": [
+   {
+    "check": 3,
+    "what": "The run changed the ID rule so a new spec item's ID comes from its issue's number. It updated the review-roles-write-fixes-its-problem eval case's grader and description, but not its prompt, which named no issue. Under the new rule the agent stopped and asked for the issue number, and the case failed.",
+    "evidence": "PR #378: \"Under the new ID rule from #370, a new item's ID comes from its issue's number, and the case's prompt named no issue. In one run, the agent stopped and asked for the issue number instead of giving an ID, and the case failed.\"",
+    "found_by": "later PR",
+    "grade": "minor",
+    "why_grade": "Only an eval case broke, and the next eval run showed it at once; fixed about 30 minutes after merge.",
+    "would_later_catch": "Running the eval case, which is what caught it."
+   }
+  ],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 4,
+   "4": 0,
+   "example": "R1-3 (F7): the spec templates still gave plain IDs after the new rule; fixed in round 2."
+  },
+  "notes": "Check 3: R1-1 (overview page regex reads only plain IDs), R1-2 and R2-1 (the eval grader didn't fit the new rule), R1-3. So the reviewers did look at this eval case but missed its prompt."
+ },
+ {
+  "pr": 379,
+  "issue": [
+   360
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 1,
+   "2": 1,
+   "3": 0,
+   "4": 0,
+   "example": "R1-2: FR-360-1 drops the issue's ask that the reason gives each RULE line. R1-5: the refusal test cites FR-37, which covers the project checks."
+  },
+  "notes": "The run stopped at the usage limit in round 2, and the PR was opened by hand. The review command (the same two reviewers, run after the run, folder 20261203T232408Z-review-...-379) found six problems, including FR-360-1 copying FR-166's list and the test citing FR-37. Late commit a6fb5a4455 fixed all six. These were caught by the existing reviewers, so they aren't misses."
+ },
+ {
+  "pr": 380,
+  "issue": [
+   377
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 1,
+   "2": 0,
+   "3": 2,
+   "4": 1,
+   "example": "R1-1: with one reviewer, the printed findings still open with 'The reviewers reviewed your change' and name no reviewer, against the criterion that they name only that reviewer. Also R1-3 (no spec item holds the printed-text rule), R1-4 (the Review command term conflicts with FR-170), and to-check R1-7 (the acceptance test cites FR-49 for a rule it doesn't hold)."
+  },
+  "notes": "The run stopped at the usage limit after round 1, before the implementer saw that round's findings. PR 380 was opened by hand, and the review command was run on it. Late commit 9c31ea5204 fixes the review command's findings, which repeat the run's own round 1 findings (R1-1, F6, F8, F9). So these were raised in the run, just never answered because the run stopped. Not misses."
+ },
+ {
+  "pr": 382,
+  "issue": [
+   338
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 3,
+   "4": 0,
+   "example": "R2-1 (doc reviewer, F7, marked pre-existing): the technical spec's Terms defined the issue tool as the fact checker's tool for reading issues, while TD-66 and the code have it read PRs too. Also R1-3 (comments named a 'PR tool' the spec doesn't define) and R1-2 (the tool's description, which agents read, says 'all its comments' but leaves out review summaries)."
+  },
+  "notes": "Late commit 2f6813a4f2 (owner session) fixes R2-1, which the doc reviewer raised but marked pre-existing, so it isn't a miss. Later mention #336 only cites the PR. R1-1 (V1 on GitHub's NOT_FOUND shape) was settled false by the fact checker."
+ },
+ {
+  "pr": 383,
+  "issue": [
+   337
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 3,
+   "4": 0,
+   "example": "R1-5 (V2, to check): a test comment gave a reason for the newest-plan-comment-wins rule that the blueprint contradicts; fixed in round 2."
+  },
+  "notes": "Check 3: R1-4, R1-5, R2-4. Late commit 146c0e7e7f fixes an acceptance test (written before the run, flagged by the implementer), not the run's work. PR #485's mention is about how issue #337 was written."
+ },
+ {
+  "pr": 384,
+  "issue": [
+   339
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 1,
+   "3": 4,
+   "4": 0,
+   "example": "R2-2: blueprint step 2 now commits the acceptance files in the admission phase, but FR-67 says when the implementation phase starts."
+  },
+  "notes": "Late commit bb876920f1 only starts CI. Issue #189's comment cites R2-2 as something a second round caught; the implementer's last fixes answered it."
+ },
+ {
+  "pr": 385,
+  "issue": [
+   341
+  ],
+  "misses": [
+   {
+    "check": 3,
+    "what": "The new plan reviewer role had no way to stop and say why when the factory or the SFE kept it from doing a step, as TR-31 requires of every role. Its result schema had no stop field and nothing aborted its job on one.",
+    "evidence": "Merge commit a0b1f7a068 (session, after the PR opened; it's missing from the slice's late-commit list): 'Merge main, let the plan reviewer stop (TR-31), and make a wrong rule comment more than a minor point.' It adds stopped_reason to PlanReviewerResult and a 'When to stop' section to the prompt. The PR comment at 01:32 says: 'TR-31. The plan reviewer had no way to say it stopped. PlanReviewerResult now has stopped_reason ... a result that sets it aborts the job, as the fact checker's stopped status does.' TR-31: 'When a role can't do a step its task needs because the factory or the SFE doesn't work as expected ... the role's job shall abort.' Neither reviewer raised it in either round of reviews.jsonl.",
+    "found_by": "late commit by session",
+    "grade": "moderate",
+    "why_grade": "Nothing started the plan reviewer from a run yet (the issue says so), so nothing broke. But the role broke a spec item that holds for every role. Once wired in, a plan reviewer whose issue tool or standards skill failed would have worked around it and reviewed anyway, without anyone being told.",
+    "would_later_catch": "Probably the later issue that wires the plan reviewer into the planning loop, or a real planning run where a tool failed. The fact checker already had the same field, so a reviewer comparing roles could have seen it."
+   }
+  ],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 2,
+   "4": 1,
+   "example": "R1-4: the prompt's step 5 says a break of something settled is never a minor point, which contradicts FR-146. Also R1-8 (to check): the prompt calls a wrong rule comment a minor point, against tests.md. R1-6: the tools share one comment, against CS-11."
+  },
+  "notes": "The same session commit also answered R1-8, a finding to check the doc reviewer raised. Not a miss. Issues 342, 343 and 344 cite this run only for using 98 of 100 turns. Issue 189 cites 'quoted backslashes in #341' as a nit-driven round 2 fix."
+ },
+ {
+  "pr": 386,
+  "issue": [
+   340
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 1,
+   "2": 1,
+   "3": 4,
+   "4": 2,
+   "example": "R1-1 (quality reviewer, F2): the edit guard's refusal told the planner to use `wrong_acceptance_tests`, a field its result doesn't have (prompt text vs code). Check 1: R1-2 (FR-136's lock bypassable through `git diff --output`). Check 2: R1-9 (a test comment cites TR-55 for a detail TR-55 doesn't say). Check 3 also R1-4, R2-4 (prompt's top comment misses spec items it restates), R2-2. Check 4: R1-8, R2-6 (the issue's Do step 2 asked for a comment on each tool saying what part of the task needs it)."
+  },
+  "notes": "No late commits. PR #391 changed the planner from xhigh to high effort, but the owner's decision 'The planner runs on Opus at high effort, not xhigh' was added to #340's body at 2026-12-04T01:45:50Z, after the PR merged (issue edit history). Before that the issue named no effort, and the PR description reported xhigh as a decision on an open point. So it's a later change of direction, not a miss. The owner's merge comment moves two points into #342 (put back a planner-changed acceptance file, from declined R1-2; match the planner's messages to its prompt); both were raised or reported in the run."
+ },
+ {
+  "pr": 392,
+  "issue": [
+   346
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": ""
+  },
+  "notes": "Only a comment-style F9. Issue #411 cites the run's harmless F9 as an example."
+ },
+ {
+  "pr": 393,
+  "issue": [
+   342
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-9: nothing in the specs says a first review with no concern settles the plan."
+  },
+  "notes": "Late commit 4e6d693ee2 writes FR-342-1 to settle R1-9, which the doc reviewer raised. The decline of R1-2 stands. Issue #336 only cites the PR."
+ },
+ {
+  "pr": 394,
+  "issue": [
+   347
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 6,
+   "4": 0,
+   "example": "R2-1: github.md told a session to delete a comment only when its first line exactly matches one of the two plan lines, but plan_state matches any line that starts with the marker. Also R1-1 (deleting the newest plan comment makes an older one the plan), R1-4 (drops the plan reviewer's concerns from FR-151), R1-5 (contradicts 'Issue types and labels'), R1-6 (contradicts FR-132/133), R2-2 (to check, planner test files when a session settles a plan)."
+  },
+  "notes": "Late commit a9799c1a79 fixes R2-1 and R2-2. The quality reviewer raised R2-1 but labeled it a nit, so the implementer never got it; issue 472 cites it as a real bug mislabeled as a nit. Since a reviewer raised it, I didn't count it as a miss, but it shows the run can raise a problem and still not fix it. PR 456 only cites the run as a correct-fix example."
+ },
+ {
+  "pr": 395,
+  "issue": [
+   387
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "Round 1 quality reviewer N3 (messages.py:204): the loop now writes the mark 'not given to the planner', but the doc reviewer's prompt only tells it to drop a finding marked 'not given to the implementer' (prompt vs code). Fixed in the run."
+  },
+  "notes": "No late commits. Later mentions (#447, the #189 comment, PR #456) cite this run as a fix-validator test case: 'the plan's edits lost a binary file when it came last in the patch'. The quality reviewer already raised that exact case in round 1 (NF1, plan_doc_review.py:132), and it is a logic bug, so it is not counted. Seven F9 findings about comments that leave out the plan case are comment-vs-code, not counted in overlap."
+ },
+ {
+  "pr": 396,
+  "issue": [
+   344
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 3,
+   "4": 0,
+   "example": "R2-3 (N6): evals/README.md read as if every role run checks main has its files, but only the planner's and plan reviewer's do."
+  },
+  "notes": "Check 3: R1-4 (test comment cites TR-38 for an unrelated rule), R2-3, R2-4 (test comment names TR-47 for what the asserts don't check). Issues #336 and #189 only cite this PR."
+ },
+ {
+  "pr": 397,
+  "issue": [
+   389
+  ],
+  "misses": [
+   {
+    "check": 4,
+    "what": "The case was meant to plant an open point that the plan settles with a reasonable choice (an empty export writes the header row alone). But the case's own FR-6 already settles that, so grader 05 didn't test the behavior the blueprint asked for.",
+    "evidence": "PR #404 (session, after the first real eval runs): 'The plan reviewer's case planted an \"open point\" that its own FR-6 already settled: an empty export writes the header row alone. It now plants one that's truly open: what an export does to a file that already exists.' FR-6 in the case's issue.md: 'The file holds the header row room,day,start,end, then one row for each booking'.",
+    "found_by": "later PR",
+    "grade": "minor",
+    "why_grade": "An eval case tested a weaker behavior than intended. No run or project is hurt, and the first real eval run, which was already planned, caught it.",
+    "would_later_catch": "The first real eval runs, which the parent issue #336's session ran after merge."
+   }
+  ],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-1: grader 04's example approaches leave the guest message that FR-8 in the case forbids."
+  },
+  "notes": "Late commit 4e99842b46 fixes R1-1 (a nit) and R1-2 (a pre-existing finding) that reviewers raised, so neither is a miss."
+ },
+ {
+  "pr": 398,
+  "issue": [
+   388
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 1,
+   "example": "R1-1 (to check): the test comment says the owner's test is on the acceptance branch, but the asserts check main's working tree. Also R1-2: the README's description of files/ (base/ and change/) didn't cover the new case."
+  },
+  "notes": "Merge commit 527926f74b (session) answers R1-1 and R1-2 and merges R1-3's fix from main. All were reviewer findings. Issue 336 says planner-core then passed 2 of 3 on grader 02 and PR 404 tuned the prompt; that's eval tuning after real runs, not a problem in this work."
+ },
+ {
+  "pr": 399,
+  "issue": [
+   343
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 1,
+   "example": "Round 1 doc reviewer F9 (test_run_planning_ends.py:88): '# FR-139, FR-80, FR-14.' sits over an assert that checks FR-13, which tests.md says each assert group must name. Fixed in the run."
+  },
+  "notes": "Late commit c43ed16 (session) fixed a CI failure: the container-only test test_run_as_role_users.py raised KeyError because the loop's fake issue now had a settled plan, so the implementer's prompt gained a section the test's ROLE_USERS table didn't map. Later issue #400 reports the same and generalises the fix. This is a broken existing test that the run could not see (the test is skipped outside the SFE), not one of the four checks, so it is not counted. The run supervisor's comment left two quality nits (R2-1, R2-2) and said 'FR-155 and the settled path are #390's', which matches the issue's split."
+ },
+ {
+  "pr": 401,
+  "issue": [
+   390
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 4,
+   "4": 0,
+   "example": "R1-5 (V2, to check): the run ended without the plan comment when the push was refused, but no spec item said so; the late commit 4dfda46f0c added FR-390-1."
+  },
+  "notes": "Check 3: R1-4, R1-5, R2-2, R2-3. Issue #189 notes round 2 caught an incomplete round-1 fix (old acceptance-branch tip), so it was caught in the run. Issues #406, #411 and #447 only cite this PR."
+ },
+ {
+  "pr": 403,
+  "issue": [
+   400
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "none; both findings were about one comment"
+  },
+  "notes": "Later mentions (#411, #406, #336, #189) only cite the run."
+ },
+ {
+  "pr": 415,
+  "issue": [
+   410
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 1,
+   "example": "R1-2: TD-410-1 names no FR or TR it meets, which specs.md calls a sign of a problem."
+  },
+  "notes": "Late commits e805497e4c and 6bc0b66de6 add a sentence to TD-410-1 and a new TR-410-1, both owner decisions recorded in the issue after the run. The missing requirement was raised by the implementer and the doc reviewer (R1-2). Not misses."
+ },
+ {
+  "pr": 434,
+  "issue": [
+   352
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 2,
+   "4": 2,
+   "example": "Round 1 quality reviewer NF1 (evals/role.py:83): the implementer role run never checks that make setup left no untracked file, which a run does, so it doesn't run the role 'as a run does' (TR-38). Round 2 NF1 (role.py:96) found role_diff still held setup's file though TD-46 says role_diff is the diff a judge read. Check 4: F8 (evals/README.md:132 restates TD-42 and TD-46, against 'Point, don't restate') and N5 (test comment '# TD-46.' over an assert TD-46 doesn't cover, against tests.md)."
+  },
+  "notes": "No late commits and no later mentions."
+ },
+ {
+  "pr": 446,
+  "issue": [
+   416
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 1,
+   "example": "R1-3 (N7): a test comment named only TR-50 for an assert that also checks TD-60, against tests.md."
+  },
+  "notes": "R1-1 (the Dockerfile's safe.directory loop leaves out the planner and plan-reviewer users) was raised by the quality reviewer as a nit and left unfixed. Issues #472 and #486 later call it a real bug still on main. It is not a miss under the brief, since a reviewer raised it, but it shows a real bug getting a nit label. Late commit ae6fd9e03b trims a comment in an acceptance test the session wrote."
+ },
+ {
+  "pr": 451,
+  "issue": [
+   438
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-1: the aborts_job_for docstring cites TR-30, which doesn't cover wrong IDs."
+  },
+  "notes": "The session's comments on #448 and #440 say 'No tests cover fix_verdict or fix_check_entry yet, since no spec item covered them.' That's a known gap with a follow-up named, not a missed spec item, so it isn't counted. The first run ended without a PR because the acceptance test file failed mypy. That was the test's fault, not the run's."
+ },
+ {
+  "pr": 452,
+  "issue": [
+   443
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 1,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "R1-6 (to check): cut_comment might stop the test set script on the real 87-entry test set, so the script couldn't run as TR-443-2 asks. A session settled it as not happening."
+  },
+  "notes": "Issues 444 and 562 and PR 474 only cite what #443 added."
+ },
+ {
+  "pr": 454,
+  "issue": [
+   439
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 2,
+   "3": 3,
+   "4": 0,
+   "example": "Check 2: quality reviewer N5 and doc reviewer F9 (test_fix_validator_result.py:93) found a test case (a verdict for an ID the role wasn't given) that cites TR-439-5, which doesn't hold that rule; the run added TR-439-6 for it. Check 3: F8 TD-439-2 holds two decisions, F8 the prompt restates TR-439-5 without naming it in its top comment, F6 the docstring dropped the reason for the extra-ID abort."
+  },
+  "notes": "Late commit ed8c9de (session) changed run_fix_validator to take one FindingAnswers argument. It answers the quality reviewer's R1-1, which the run declined; the session's comment says 'The cause was the Design, not the run' (the Design gave 5 arguments against a lint limit of 4). Raised by a reviewer, so not a miss. PR #456 later found that 'the fix validator as #439 built it accepted every fix, including one that clearly fell short'. That is the prompt's judgement being too lenient on real data, found by an eval on past runs; the prompt followed the blueprint's steps, so I treat it as tuning, not a four-check miss."
+ },
+ {
+  "pr": 455,
+  "issue": [
+   442
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": ""
+  },
+  "notes": "Only doc-standard nits. Issue #481 mentions this PR only because the run supervisor couldn't merge it (a chained command); PR #474 lists it."
+ },
+ {
+  "pr": 457,
+  "issue": [
+   440
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 1,
+   "3": 0,
+   "4": 0,
+   "example": "R1-2: two test comments name FR-440-1 and FR-440-5, but their asserts check FR-104's board status."
+  },
+  "notes": "Late commit 617113d161 settles R1-2. Late commit 594398c25a adds the fix validator to the container role-users test, which broke in CI because the run can't run container tests. That's a broken test, not a four-check problem. The session also noted that 'no spec item says a prompt's top comment stays out of what the model gets'. That was an open-point call the implementer disclosed, and it was left as it is, so it's not counted. The fix validator's missing issue number came from #439's work (later #467)."
+ },
+ {
+  "pr": 461,
+  "issue": [
+   448
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "None. Both reviewers kept no findings."
+  },
+  "notes": "Issues 433 and 562 and PR 474 only cite the PR."
+ },
+ {
+  "pr": 462,
+  "issue": [
+   459
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "No kept findings in either review."
+  },
+  "notes": "No late commits. Later mentions (#441 comment, PR #463, PR #474) only cite it. PR #463 added 459 to the review-round blueprint's issues list, but #458's issue asked for that, not #459's, so not counted."
+ },
+ {
+  "pr": 463,
+  "issue": [
+   458
+  ],
+  "misses": [
+   {
+    "check": 1,
+    "what": "The issue asked the run to add this issue's number and the numbers of all of #441's other sub-issues to the blueprint's issues list. The run added #459 but not #460.",
+    "evidence": "Late commit 871fd1ffb2 and the session's PR comment: \"The issue asked for the numbers of all of #441's other sub-issues, which are #459 and #460. The run couldn't look them up and added only #459.\"",
+    "found_by": "late commit by session",
+    "grade": "minor",
+    "why_grade": "A front-matter list in a blueprint; one-line fix with no effect on behaviour.",
+    "would_later_catch": "Probably nothing automatic. The instruction is in the issue's Do list, not its acceptance criteria. Neither the implementer nor a reviewer could read #441's sub-issues, so even a purpose reviewer would at best flag it as a point to check."
+   }
+  ],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 4,
+   "4": 0,
+   "example": "R1-2 (F8): the testing-a-run blueprint still said the default is 2 rounds after FR-458-1 gave each run one round."
+  },
+  "notes": "Check 3: R1-2, R1-3, R2-1, R2-2. PR #479 fixed R2-1 and R2-2, which the doc reviewer raised. Late commit d1cee90c31 and part of 871fd1ffb2 drop rounds=1 from tests that PRs on main (#461, #469) added, so they come from changes on main. A session comment says claude-tests failed because the fix validator couldn't confirm FR-7-1 without the issue number. That gap is in the fix validator's earlier work, not this run's, so it isn't counted."
+ },
+ {
+  "pr": 469,
+  "issue": [
+   467
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 3,
+   "4": 0,
+   "example": "R1-3, R1-4: the plan-command blueprint's first messages still lack the issue number after TR-406-1/2 changed. R1-1: the prompt says the number is given, but eval role runs give none."
+  },
+  "notes": "PR #477 later fixed evals/README.md, which still said a role gets issue.md 'as a run gives the role the run's issue'. The implementer had listed this under 'Doc and code disagreements' and left it because the issue said the README doesn't change. It was disclosed and caused by the issue, so it isn't counted."
+ },
+ {
+  "pr": 470,
+  "issue": [
+   468
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 1,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "R1-1 (nit): item_ids reads only the two spec files, so a new item in a third spec-shaped doc isn't checked under FR-468-1."
+  },
+  "notes": "Issue 562 only cites #468."
+ },
+ {
+  "pr": 471,
+  "issue": [
+   460
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "Round 1 doc reviewer F8 (prompts/doc-reviewer.md:1): step 5 restates TR-406-3 but the prompt's top comment still names only TR-21 and TR-26. Fixed and accepted by the fix validator."
+  },
+  "notes": "No late commits. Issue #562 says the blueprint's phase 8 spec changes 'were written before #439, #440, #448, #458, #460 and #468 merged', which is about the blueprint going stale, not a problem in this PR. The PR's own 'Doc and code disagreements' notes that the factory overview page's spec-items block is stale and its refresh tool fails on old citations; that predates the run."
+ },
+ {
+  "pr": 473,
+  "issue": [
+   444
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-1 (N3): the implementer's result schema still described 'declined' as findings only, though comment-check flags now go through it."
+  },
+  "notes": "Issue #562 is a mirror of #444 for an effort test, and PR #474 only lists this PR."
+ },
+ {
+  "pr": 474,
+  "issue": [
+   449
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 1,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "R1-1: F8's entry still caught a true comment about other code before N7, which would defeat the issue's goal."
+  },
+  "notes": "Issue #364's comment lists work still to do under #364's own steps, not gaps in this PR. #559 and #531 only cite the run's cost."
+ },
+ {
+  "pr": 484,
+  "issue": [
+   483
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 1,
+   "2": 0,
+   "3": 1,
+   "4": 1,
+   "example": "R1-1: a relative XDG_DATA_HOME could put kept transcripts inside a checkout, against TD-483-1. Also R1-3: a test cites TD-483-1 for asserts that don't check it; R1-4: TD-483-1's Why says the baseline would be lost, which isn't true."
+  },
+  "notes": "No late commits or later mentions."
+ },
+ {
+  "pr": 487,
+  "issue": [
+   480
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 2,
+   "4": 0,
+   "example": "Round 1 doc reviewer F6 (run-supervisor.md:117): the new comment step dropped the old 'only once merged' condition the orchestrator's skill held (the quality reviewer raised the same as F1). F7 (run-supervisor.md:66): two lines give different sources for the names the tests call. Both fixed and accepted."
+  },
+  "notes": "No late commits. Later mentions (#489, the #453 comment) only cite it."
+ },
+ {
+  "pr": 488,
+  "issue": [
+   481
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 2,
+   "4": 0,
+   "example": "R1-3 (V1, to check): the run supervisor's prompt said a project's CLAUDE.md lists its checks, which the fact checker found false for a real project; fixed in the run."
+  },
+  "notes": "Check 3: R1-1 (the new step didn't square with github.md's rule to keep owner tests as they are) and R1-3. Later mentions in #453, #486, #489 and #527 only cite this PR."
+ },
+ {
+  "pr": 492,
+  "issue": [
+   486
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 3,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "R1-1: the from-* labels don't exist on a repo, so 'gh issue create --label' fails (criterion 2). R1-7, R1-8: the issue doesn't cover an issue closed as completed or put-back acceptance files."
+  },
+  "notes": "The run supervisor settled R1-7 and R1-8 with no change. #527 and #453 only cite the PR."
+ },
+ {
+  "pr": 493,
+  "issue": [
+   418
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "None under the four checks. R1-3 was a prompt's top comment missing two restated items (doc style); the quality nits were about result checks the later loop owns."
+  },
+  "notes": "No late commits or later mentions."
+ },
+ {
+  "pr": 494,
+  "issue": [
+   417
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 1,
+   "example": "R1-5 (doc reviewer, F9): the planner prompt's top comment didn't name every spec item the prompt restates (FR-406-30, FR-406-32, FR-406-33 and others), against 'Point, don't restate' in project-docs.md; fixed in the run."
+  },
+  "notes": "Late commit 591089d367 (run supervisor) added a 'stopped' status so the planner's job aborts per TR-31 (a role's job aborts when the factory keeps it from a step). This is a check-3 problem, but not counted as a miss: the implementer itself listed it under 'Doc and code disagreements' in the PR description (the issue's Design gave only 'questions' and 'finished'), so it was found in the run, just not fixed there, because the issue's Design caused it. No reviewer raised it. Later commit a63b730f60 only restarts CI. The quality reviewer's R1-1 (decisions made before a questions result are never reported) was declined and accepted by the fix validator; the supervisor left it to the planning-loop issue. That is a design gap, not counted."
+ },
+ {
+  "pr": 495,
+  "issue": [
+   419
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 1,
+   "2": 0,
+   "3": 2,
+   "4": 0,
+   "example": "R1-4 (NF1): the planning list never holds a stopped result, so FR-406-27 (keep what each role handed back) wasn't fully met."
+  },
+  "notes": "Check 1: R1-4. Check 3: R1-1 (the loop ignored answers the planner's prompt asks for, so FR-406-22's list was incomplete) and R1-8 (docstrings said the planner answers every review). No late commits or later mentions."
+ },
+ {
+  "pr": 496,
+  "issue": [
+   421
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "none counted; R1-1 is a regex bug the quality reviewer raised against TD-406-5"
+  },
+  "notes": "No later commits or mentions."
+ },
+ {
+  "pr": 497,
+  "issue": [
+   420
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-2 (to check): whether FR-406-9 brings FR-167's sub-issue rule into the plan command's doc review."
+  },
+  "notes": "Issue 535 and PR 499: PR 497 and PR 498 merged one after the other and broke make check on main, because PR 498 used a class PR 497 moved. That came from two parallel PRs, not from a problem in PR 497's work."
+ },
+ {
+  "pr": 498,
+  "issue": [
+   423
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 3,
+   "4": 1,
+   "example": "R1-3 (doc reviewer, F7): TR-38 and TR-47 said 'as a run does', but a run never starts the planner or plan reviewer, so the specs gave the code's planning inputs no basis; fixed by widening both items. Also two README nits (N6 at evals/README.md:126 and :120) where the README no longer matched the code (check 3), and R1-2 (F8, one item per fact, check 4), declined because the criteria gave TD-423-1's wording."
+  },
+  "notes": "Issue #535 and PR #499 say PR #498 broke main's `make check`: it imported PlanReviewer from loop.planning and called first_review() with no diff, while PR #497 (merged around the same time) moved the class and changed the signature. That is a merge race with a concurrent change on main, so it's excluded. No late commits on the PR."
+ },
+ {
+  "pr": 504,
+  "issue": [
+   501
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": ""
+  },
+  "notes": "Only a comment-standard finding and a logic nit. Issue #422 only cites this PR."
+ },
+ {
+  "pr": 505,
+  "issue": [
+   500
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 1,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "R1-1: handed_back stays False on a tool failure or transcript error, so FR-406-32's push doesn't happen."
+  },
+  "notes": "The run supervisor's merge commit 837fc7f made two changes. (1) PlanningAborted now carries the decisions of every result. This followed PR #504 on main, so it isn't counted. (2) It reverted the run's rewrite of the shared run_git test helper in conftest.py and the unrelated tests changed to fit it. The run had done that to suit an acceptance-test mistake (comparing with a trailing newline) instead of reporting the test as wrong. This could be a scope or standards problem under check 4, but it's unclear the run broke a written rule, so it isn't counted."
+ },
+ {
+  "pr": 506,
+  "issue": [
+   425
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 1,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "R1-1: a grader's condition was the wrong way round, so no correct finding could pass it, against the criterion of a working grader for each behavior."
+  },
+  "notes": "Two earlier runs on #425 have no reviews.jsonl. Overlap is from the third run, which opened the PR."
+ },
+ {
+  "pr": 507,
+  "issue": [
+   424
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "none: both reviewers kept 0 findings"
+  },
+  "notes": "No late commits and no later mentions. Main later changed the case in 693dec5 (adds `runs: 1` and tightens the planner prompt's rule on where code goes) after the real eval runs, which the issue said would come after merge. That is eval tuning, not a problem in the run's work."
+ },
+ {
+  "pr": 508,
+  "issue": [
+   502
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 1,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "R1-2 (V2, to check): the new github.md section told a session to fix an aborted plan's cause on its own, against the issue's Do and the owner's decision. The late commit 11fbf3ec70 answers it."
+  },
+  "notes": "R1-1 (the ending printed twice) is a nit the session left as is."
+ },
+ {
+  "pr": 511,
+  "issue": [
+   428
+  ],
+  "misses": [
+   {
+    "check": 3,
+    "what": "The run made a refused run stop changing GitHub, as Do step 2 asked: it deleted FR-123 to FR-125 and their code. But no spec item says a refused run makes no change on GitHub, and no test checks it, so a later change could quietly bring the old behavior back.",
+    "evidence": "Issue #514: 'A refused run leaves the issue where the owner put it, and posts nothing ... No spec item says so, so no test checks it, and a later change could make a refused run change GitHub again without any check failing.' Owner, quoted there: 'we should consider fixing this'.",
+    "found_by": "later issue",
+    "grade": "moderate",
+    "why_grade": "Nothing breaks today, but the behavior the owner decided has no spec item or test, so nothing would catch a regression. The issue asked only to delete the old items, not to add one, so part of the gap is in the issue.",
+    "would_later_catch": "Nothing automatic. It was found when someone read the specs."
+   },
+   {
+    "check": 4,
+    "what": "The spec notes entry that says a refused run gives every reason at once and posts no comment stayed in factory-spec-notes.md after FR-428-1 put that decision in the spec. So the same fact sat in two places.",
+    "evidence": "Late commit 2cd65a3793 and its PR comment: 'The run left it in place, since Do 4 named only the entry on checking the issue against the rules for issues ... A notes entry stays only until its decision is in the spec.'",
+    "found_by": "late commit by session",
+    "grade": "minor",
+    "why_grade": "A small doc-hygiene slip under the spec-notes rule. It's cheap to fix and misleads little. The issue's Do step 4 named only the other entry.",
+    "would_later_catch": "The next person to read that notes section, or the blueprint retire step."
+   }
+  ],
+  "overlap": {
+   "1": 1,
+   "2": 0,
+   "3": 2,
+   "4": 0,
+   "example": "R1-1: the doc check still runs after check_specs refuses, against FR-428-1. R1-2, R1-3: FR-428-2 and FR-428-4 don't say what the source settles."
+  },
+  "notes": "For the first miss, it's arguable whether check 2 or check 3 fits better. It's listed under check 3 because the spec doesn't say what the code does."
+ },
+ {
+  "pr": 512,
+  "issue": [
+   429
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 1,
+   "2": 0,
+   "3": 4,
+   "4": 0,
+   "example": "R1-1 (nit): an exception outside ADMISSION_ERRORS leaves run() with no run-end record, against FR-429-2. Also R1-2 (FR-429-2 left out the issue Design's rule on which outcomes carry a reason) and R1-3 to R1-5 (spec notes still gave the factory label its old meaning, against FR-429-1)."
+  },
+  "notes": "No late commits or later mentions."
+ },
+ {
+  "pr": 515,
+  "issue": [
+   514
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 0,
+   "example": "none: both reviewers kept 0 findings"
+  },
+  "notes": "No late commits and no later mentions."
+ },
+ {
+  "pr": 530,
+  "issue": [
+   528
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-1 (F8): the testing-a-run blueprint still said a test sets a turn cap of 0, though projects now set a turn budget."
+  },
+  "notes": "Late commit 378c29ab49 only rewraps a long line in github.md. Issue #558 is a mirror of #528 for an effort test."
+ },
+ {
+  "pr": 532,
+  "issue": [
+   531
+  ],
+  "misses": [
+   {
+    "check": 3,
+    "what": "The run added the 'Written-by: acceptance-test-writer' commit trailer, and both the writer and the run supervisor rely on it to tell the writer's tests from the owner's. No spec item or note recorded that contract outside the writer's own instructions.",
+    "evidence": "Issue #576: 'Nothing outside the writer's own instructions records this, so someone could change the writer's rule without seeing that the run supervisor depends on it.' Owner: 'What I'm worried about is that we make this decision and then later we change the acceptance test writer and don't realize this downstream impact.'",
+    "found_by": "later issue",
+    "grade": "moderate",
+    "why_grade": "Nothing breaks today, but two agents depend on a rule that no doc states, so a later change to one agent could break the other without anyone seeing it.",
+    "would_later_catch": "Nothing automatic. The owner noticed it in a session."
+   }
+  ],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-4: the writer's prompt says to copy a checklist into its task list, but its tools list has no task-list tools."
+  },
+  "notes": "The run added the trailer while fixing R1-3, which the quality reviewer raised, but no reviewer asked for it to be recorded. Issue #576 is not in the later-mentions list; it was found by searching. Issue #576's second part, about the resume path, is #527's work. Issue #580 is a cost decision by the owner. R1-1 was settled by the run supervisor with no change."
+ },
+ {
+  "pr": 556,
+  "issue": [
+   523
+  ],
+  "misses": [
+   {
+    "check": 3,
+    "what": "The README the run wrote said 'A role's job that didn't finish has its start and no finish.' That's false for a job that resumes a session, such as the implementer's answer to a round, which writes no start line. The README also contradicted its own earlier sentence and the blueprint.",
+    "evidence": "The review command's doc reviewer on PR 556 (run folder 20261207T010857Z-review-...-556), R1-3 (F6): 'The new README text says \"A role's job that didn't finish has its start and no finish.\" That is false for a role's job that resumes a session.' Fixed in late commit 9fcfa93277: 'It also said a role's job that didn't finish has its start. A job that resumed a session writes no start ... Answers R1-3 and R1-4 of the factory review.' The run's own reviewers (reviews.jsonl of run 20261207T000508Z) didn't raise it.",
+    "found_by": "comment",
+    "grade": "minor",
+    "why_grade": "It's a wrong sentence about a corner case in a doc. The job list is the input to the resume work (#526), so an agent building resume could have been misled. But the blueprint stated the rule correctly, and the fix was one sentence.",
+    "would_later_catch": "The review command's doc reviewer did catch it. The #526 run's reviewers might have caught it too, since they read the job list docs."
+   }
+  ],
+  "overlap": {
+   "1": 2,
+   "2": 0,
+   "3": 0,
+   "4": 2,
+   "example": "R1-1 (to check, settled by the fact checker): a 'rejected' rate limit event during extra usage would be named as the limit for an unrelated error, against FR-381-11. Also R1-2 (a tool failure hides the limit), and R1-4 and R1-5 (test comments cite FR-381-11/FR-429-2/TD-381-4 for rules those items don't hold, tests.md)."
+  },
+  "notes": "Overlap uses the run that opened PR 556 (20261207T000508Z); the other three run folders were separate runs of #523 for the code-design test (PR 534 came from one). Late commit 5f91a31e3a fixes the test rule citations and adds TD-523-1. The run's doc reviewer had already raised these as findings to check (R1-4, R1-5), so they're not misses. The review command's quality reviewer also found that the run's fix for R1-1 overcorrected: an 'allowed' event for another limit type cleared a reached limit. PR 563 fixed it. That would break FR-381-11 only if Claude Code sends events in that order, which nobody had shown. It's also code logic the quality reviewer owns, so I left it out of misses. PR 565 and issue 518 are about the code-design experiment (an owner direction). The other mentions are mirror comments."
+ },
+ {
+  "pr": 567,
+  "issue": [
+   522
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 1,
+   "3": 0,
+   "4": 0,
+   "example": "R1-4 (doc reviewer, F9, to check): two acceptance tests that check removing an empty holder cited TD-381-1, which doesn't hold that rule. No spec item did. The owner settled it by adding TR-522-1, and late commit b4a1fba134 made the change."
+  },
+  "notes": "Late commit b4a1fba134 answers the reviewer's R1-4, so it's not a miss. A comment on #524 says the blueprint's phase 3 called for `COPIES = Path(\"/home/sfe/copies\")` in loop/command.py and PR #567 didn't add it. But the blueprint at PR #567's base (docs/blueprints/resuming-a-run.md, 'Phase 3' and 'The copies folder') doesn't mention command.py or COPIES, so the run followed the blueprint as written. Not counted. The implementer also noted that the holder's mode, no holder for the review and plan commands, and signal passing are only in the blueprint, with no spec item and no test. It said this in the PR, so it's not a miss."
+ },
+ {
+  "pr": 569,
+  "issue": [
+   525
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-6 (F7): README.md said every run-sfe.sh call makes a run folder, which --resume doesn't."
+  },
+  "notes": "Issue comments on #526 and #527 restate what PR #569 built, for the issues that build on it. Neither reports a problem."
+ },
+ {
+  "pr": 570,
+  "issue": [
+   524
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 1,
+   "2": 0,
+   "3": 1,
+   "4": 0,
+   "example": "R1-3: a clone that fails with an OSError skips remove_copies, against TR-524-1 (fixed in the run). R1-6: a kept copy blocks a resumed run's copy at the same path that TD-381-2 sets."
+  },
+  "notes": "R1-6 was declined and handed to #526 on purpose, per the #526 comment. The fact checker dropped R1-1."
+ },
+ {
+  "pr": 571,
+  "issue": [
+   526
+  ],
+  "misses": [
+   {
+    "check": 3,
+    "what": "The run left a resumed run's PR comment listing only the agents started after the resume. FR-528-3 says the comment lists each start or resume that went past its turn budget. The implementer made this choice under 'Decisions on open points' and neither reviewer flagged the conflict with FR-528-3.",
+    "evidence": "Late commit 5d38220dda (session): 'FR-528-3 asks the PR's comment to list each start or resume past its turn budget. A resumed run's runner knew only the starts made in its own SFE, so the command now loads the run folder's agent list into it on a resume.' PR comment at 06:16: 'The run left a resumed run's PR comment listing only the agents started after the resume. That goes against FR-528-3.' Nothing about FR-528-3 or RunRecord.starts appears in the run's reviews.jsonl.",
+    "found_by": "late commit by session",
+    "grade": "moderate",
+    "why_grade": "Nothing breaks, but the owner would read an incomplete turn-budget list on every resumed run's PR. That list is how over-budget agents get noticed. The code differed from a spec item, and the implementer wrote down the gap and nobody checked it against the spec.",
+    "would_later_catch": "A purpose check that compares each 'Decision on open points' with the spec items it touches. Otherwise, probably the owner reading a resumed run's PR comment."
+   }
+  ],
+  "overlap": {
+   "1": 1,
+   "2": 0,
+   "3": 2,
+   "4": 0,
+   "example": "R1-1: a reviewer's copy was removed before its finish was written, so a stop in that window left a job that couldn't be carried on, against FR-381-2. Also R1-3 (a failed setup on resume didn't push the stopped run's work, against FR-34) and R1-10 (the project contract's resume sentence covers more than TR-526-1)."
+  },
+  "notes": "Issue 527's comment only summarizes what PR 571 settled."
+ },
+ {
+  "pr": 574,
+  "issue": [
+   527
+  ],
+  "misses": [],
+  "overlap": {
+   "1": 0,
+   "2": 0,
+   "3": 4,
+   "4": 1,
+   "example": "R1-4, R1-5, R1-6 (doc reviewer, F10): job-record rules were only in the blueprint being retired, so they were moved into the technical spec as TD-527-1..3. NF1 (quality reviewer): the prompt says run folders default to ~/.local/share, but run-sfe.sh uses XDG_DATA_HOME (prompt vs code). R1-7 (F7, check 4): 'rerun' given two meanings, against 'One meaning for each term'."
+  },
+  "notes": "Late commit cce554d593 (run supervisor) set the resuming-a-run blueprint back to active. The run had retired it, but parent issue #521 says to retire it only after a trial resume. Not counted as a miss: #527's Design pointed to the blueprint, and the blueprint's 'Retiring' section said phase 10's issue retires it. So the work followed #527's Design and criteria. The conflict was between the parent issue and the blueprint. A purpose reviewer would catch it only if it read the parent issue. The quality reviewer's R1-1 (a resume after a fix wouldn't take in the fix) is a logic problem, so it's not counted in overlap."
+ }
+]
