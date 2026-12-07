@@ -17,10 +17,10 @@ from software_factory.github.api import Repo, gh_graphql
 from software_factory.github.pull_request import OpenedPullRequestError, PullRequest
 from software_factory.loop.admission import RunRefusedError
 from software_factory.loop.run import (
+    CopiesLeftError,
     RunEndedError,
     RunRequest,
     Services,
-    WorkingCopyLeftError,
     github_remote,
     run,
 )
@@ -31,6 +31,8 @@ if TYPE_CHECKING:
 
 # Where tools/run-sfe.sh mounts the run folder.
 RUN_FOLDER = Path("/home/sfe/run")
+# The run's copies folder in the SFE (TD-381-1).
+COPIES = Path("/home/sfe/copies")
 AGENT_LIST = "agents.jsonl"
 REVIEW_LIST = "reviews.jsonl"
 PLANNING_LIST = "planning.jsonl"
@@ -80,7 +82,7 @@ def main() -> None:
     services = Services(
         graphql=gh_graphql,
         runner=RoleRunner(query, agent_list=RUN_FOLDER / AGENT_LIST),
-        home=factory_home(),
+        copies=COPIES,
         remote=lambda repo: github_remote(repo, token),
         factory_version=from_environment("FACTORY_VERSION"),
         run_folder_name=from_environment("FACTORY_RUN_FOLDER"),
@@ -94,7 +96,7 @@ def main() -> None:
         pull_request = asyncio.run(run(request, services))
     except (RunRefusedError, RunEndedError, OpenedPullRequestError) as error:
         sys.exit(outcome_message(error))
-    except WorkingCopyLeftError as error:
+    except CopiesLeftError as error:
         if not isinstance(error.outcome, PullRequest):
             sys.exit(f"{outcome_message(error.outcome)}\n\n{error}")
         sys.stderr.write(f"{error}\n")

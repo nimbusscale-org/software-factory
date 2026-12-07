@@ -51,6 +51,9 @@ class ReviewContext:
     # a parent issue, or in the review command, the PR closes exactly one issue and it
     # has a parent issue (FR-168).
     has_parent_issue: bool
+    # The run's folder that holds each role's copy for the job, at its user's name, or
+    # None for a temporary folder for each.
+    copies: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -165,7 +168,9 @@ async def review_in_copy(
 ) -> None:
     """Runs the reviewer, and adds its review to `ended` by the reviewer's name."""
     user = reviewer.user(review_context.role_users)
-    async with review_copy(review_context.repo, review_context.diff, user) as path:
+    async with review_copy(
+        review_context.repo, review_context.diff, user, review_context.copies
+    ) as path:
         # Added before the review copy is removed, since the task group can stop the
         # task while it's being removed.
         ended[reviewer.name] = await reviewer.review(

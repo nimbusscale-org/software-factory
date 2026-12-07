@@ -70,19 +70,20 @@ SFE_ROLE_USERS = RoleUsers(
 )
 
 
-async def run_as(user: RoleUser, *command: str) -> bytes:
-    """Runs `command` as the role's user, and hands back what it printed.
+async def run_as(user: RoleUser, *command: str, given: bytes | None = None) -> bytes:
+    """Runs `command` as the role's user, with `given` on its standard input, and hands
+    back what it printed.
 
     Raises RoleCommandError when it fails.
     """
     process = await asyncio.create_subprocess_exec(
         *user.command(*command),
         cwd=ANY_ROLE_CAN_OPEN,
-        stdin=asyncio.subprocess.DEVNULL,
+        stdin=asyncio.subprocess.DEVNULL if given is None else asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
-    stdout, stderr = await process.communicate()
+    stdout, stderr = await process.communicate(given)
     if process.returncode != 0:
         error = stderr.decode(errors="replace").strip()
         message = f"{' '.join(command)} failed as the user {user.name}: {error}"

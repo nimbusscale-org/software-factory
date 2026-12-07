@@ -550,7 +550,16 @@ hold for this way only.
 
 ## T-SEC-10. The working copy and run branch
 
-**TR-8.** When a run ends, the workflow shall remove the run's working copy.
+**TR-524-1.** When a run opens its PR, or is refused, the workflow shall remove the run's copies.
+
+**TR-524-2.** When a run ends after the admission phase without opening its PR, the workflow shall
+keep the run's copies.
+
+*Why:* a resume needs them, for the reason TR-381-5 gives.
+
+*Accepted gap:* the copies of a run that's never resumed stay on the machine until the owner
+deletes them. Some of their files belong to the roles' users (TD-32), so deleting them by hand can
+need root. This is accepted because few runs stop partway.
 
 **TR-32.** When a git command the workflow runs fails, the job it runs in shall abort.
 
@@ -572,7 +581,7 @@ so. This meets FR-15 and FR-34.
 knows that history. A run that ends without a result has no message from the implementer to use.
 
 **TD-381-1.** Each run's copies are on the disk of the machine that hosts the run's SFE, in a folder
-next to the run's run folder, which the SFE mounts. This meets FR-381-2.
+next to the run's run folder, which the SFE mounts. This meets FR-381-2 and TR-524-2.
 
 *Why:* a machine that stops loses the SFE but keeps its disk, so the copies survive in step with the
 agents' transcripts, which the run folder keeps step by step (FR-40). Pushing the run branch after
@@ -621,6 +630,18 @@ kept.
 *Why:* an agent that thinks it's in the same SFE would count on things that are gone, such as a
 server it started or a file it left in `/tmp`. It would then spend turns working out why they're
 missing.
+
+**TR-524-3.** When the workflow resumes an agent whose job didn't finish, in a resumed run's SFE,
+the workflow shall give the agent, after the notice TR-381-4 gives, a message that asks it to carry
+on its task and hand back its result, and that holds the job's own message only when the session's
+transcript doesn't hold it.
+
+*Why:* the job's own message can be missing from the transcript, such as when the machine stopped
+as the workflow sent it.
+
+**TR-524-4.** When the workflow first resumes an agent in a resumed run's SFE for a job that starts
+after the resume, the workflow shall give the job's own message after the notice TR-381-4 gives,
+with no request to carry on a task.
 
 **TR-381-5.** When the factory is asked to resume a run, and a copy that an agent the resume would
 carry on worked in isn't on the machine, the factory shall refuse the resume.

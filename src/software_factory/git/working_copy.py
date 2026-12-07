@@ -57,29 +57,33 @@ def run_branch_name(issue_number: int, started_at: datetime) -> str:
 async def working_copy(
     remote: Remote, run_branch: str, path: Path, user: RoleUser
 ) -> AsyncIterator[WorkingCopy]:
-    """Clones the remote at `path`, on a new run branch, and removes it at the end.
+    """`clone_working_copy`'s working copy, removed when the block ends."""
+    try:
+        yield await clone_working_copy(remote, run_branch, path, user)
+    finally:
+        await remove_as(user, path)
+
+
+async def clone_working_copy(
+    remote: Remote, run_branch: str, path: Path, user: RoleUser
+) -> WorkingCopy:
+    """Clones the remote at `path`, on a new run branch.
 
     The working copy belongs to `user` and its group, and gives other users no access.
     """
-    try:
-        await asyncio.to_thread(path.parent.mkdir, parents=True, exist_ok=True)
-        # The role's user makes the working copy in this folder, and other users
-        # can't reach it.
-        await asyncio.to_thread(share_folder, path.parent, user, 0o770)
-        await run_as(user, "mkdir", "--mode=750", "--", str(path))
-        async with bundle_of(remote, user) as bundle:
-            await git(
-                "clone", "--quiet", "--", str(bundle), str(path), cwd=path, user=user
-            )
-        await git("remote", "set-url", "origin", remote.url, cwd=path, user=user)
-        start = CommitId(await git("rev-parse", "HEAD^{commit}", cwd=path, user=user))
-        await git("switch", "--quiet", "--create", run_branch, cwd=path, user=user)
-        yield WorkingCopy(
-            path=path, remote=remote, run_branch=run_branch, start=start, user=user
-        )
-    finally:
-        # Meets TR-8.
-        await remove_as(user, path)
+    await asyncio.to_thread(path.parent.mkdir, parents=True, exist_ok=True)
+    # The role's user makes the working copy in this folder, and other users can't
+    # reach it.
+    await asyncio.to_thread(share_folder, path.parent, user, 0o770)
+    await run_as(user, "mkdir", "--mode=750", "--", str(path))
+    async with bundle_of(remote, user) as bundle:
+        await git("clone", "--quiet", "--", str(bundle), str(path), cwd=path, user=user)
+    await git("remote", "set-url", "origin", remote.url, cwd=path, user=user)
+    start = CommitId(await git("rev-parse", "HEAD^{commit}", cwd=path, user=user))
+    await git("switch", "--quiet", "--create", run_branch, cwd=path, user=user)
+    return WorkingCopy(
+        path=path, remote=remote, run_branch=run_branch, start=start, user=user
+    )
 
 
 @asynccontextmanager

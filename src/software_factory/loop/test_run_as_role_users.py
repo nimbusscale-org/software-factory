@@ -190,7 +190,7 @@ class WatchingQuery:
 
 @pytest.fixture
 def workflow_home() -> Iterator[Path]:
-    """The folder for the run's working copy.
+    """The run's copies folder.
 
     Outside pytest's own temporary folder, which only the workflow's user can open, so
     the role users can reach what the run makes in it.
@@ -221,7 +221,7 @@ def test_each_role_reaches_only_its_own_copy(
     services = Services(
         graphql=github,
         runner=RoleRunner(watching),
-        home=workflow_home,
+        copies=workflow_home,
         remote=lambda _: Remote(str(remote)),
         factory_version=FACTORY_VERSION,
         run_folder_name=RUN_FOLDER,

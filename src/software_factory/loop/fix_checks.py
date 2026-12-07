@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from software_factory.git.review_copy import review_diff
 from software_factory.git.working_copy import head, reading_repo
+from software_factory.loop.copies import fix_check_copies
 from software_factory.loop.fix_validation import (
     apply_fix_validation,
     run_fix_validator,
@@ -54,6 +55,7 @@ async def validate_fixes(
         kept,
         FixCheck(
             answered.round_number,
+            1,
             important,
             answered.reviewed,
             FindingAnswers(declined=kept.decline_reasons(important)),
@@ -80,6 +82,7 @@ async def validate_fixes(
         kept,
         FixCheck(
             answered.round_number,
+            2,
             given_back,
             answer_start,
             FindingAnswers(
@@ -104,6 +107,8 @@ class FixCheck:
     """One check of the fix validator on the implementer's `answers` to `findings`."""
 
     round_number: int
+    # Its place among the fix validator's checks of the round's answers, from 1.
+    check_number: int
     findings: list[NumberedFinding]
     # The commit the answer starts from.
     start: CommitId
@@ -122,6 +127,9 @@ async def fix_check(context: RunContext, kept: Kept, check: FixCheck) -> FixVali
             context.settings.turn_budgets,
             context.role_users,
             has_parent_issue=context.issue.parent is not None,
+            copies=fix_check_copies(
+                context.copies, check.round_number, check.check_number
+            ),
         )
         result = await run_fix_validator(
             review_context, task_issue(context), check.findings, check.answers

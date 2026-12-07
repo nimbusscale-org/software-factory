@@ -3,7 +3,8 @@
 Claude Code writes a role's transcript in the role user's own home folder, which only
 that user can read, so the workflow gets each line through the Agent SDK's session
 store and writes it into the run folder itself. The files are then the workflow's
-user's, which is the owner outside the SFE (FR-91).
+user's, which is the owner outside the SFE (FR-91). A session from another SFE is put
+back from there into the role user's home folder (TD-381-3).
 """
 
 import asyncio
@@ -118,6 +119,69 @@ async def copy_tool_results(store: TranscriptStore, user: RoleUser) -> None:
                 f" into the run folder: {error}"
             )
             raise TranscriptError(message) from error
+
+
+async def put_back_session(folder: Path, session_id: str, user: RoleUser) -> str | None:
+    """Puts the files of the session `session_id` back from `folder` in the role user's
+    Claude Code config folder, under the project key `folder` files them under: its
+    transcript, its subagents' transcripts and its tool results. Hands back its
+    transcript, or None when `folder` holds none.
+
+    The role's user writes them, since only that user can open its home folder (TD-32).
+    """
+    found = await asyncio.to_thread(transcripts_of, folder, session_id)
+    if not found:
+        return None
+    project = found[0].parent
+    projects = claude_config_folder(user) / PROJECTS / project.name
+    try:
+        transcript, archive = await asyncio.to_thread(
+            session_archive, project, session_id
+        )
+        await run_as(user, "mkdir", "--parents", "--", str(projects))
+        await run_as(
+            user,
+            *("tar", "--extract", "--file=-", f"--directory={projects}"),
+            given=archive,
+        )
+    except (RoleCommandError, OSError, tarfile.TarError) as error:
+        message = (
+            f"The session {session_id} couldn't be put back from the run folder:"
+            f" {error}"
+        )
+        raise TranscriptError(message) from error
+    return transcript
+
+
+def transcripts_of(folder: Path, session_id: str) -> list[Path]:
+    """The transcript of the session `session_id` under each project key in `folder`."""
+    return sorted(folder.glob(f"*/{session_id}.jsonl"))
+
+
+def session_archive(project: Path, session_id: str) -> tuple[str, bytes]:
+    """The session's transcript, and an archive of each of its files in `project`, by
+    their paths in it."""
+    transcript = project / f"{session_id}.jsonl"
+    session = project / session_id
+    files = [transcript]
+    if session.is_dir():
+        files.extend(sorted(path for path in session.rglob("*") if path.is_file()))
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w") as archive:
+        for path in files:
+            data = path.read_bytes()
+            if path.suffix == ".jsonl":
+                data = whole_lines(data)
+            entry = tarfile.TarInfo(str(path.relative_to(project)))
+            entry.size = len(data)
+            entry.mode = 0o600
+            archive.addfile(entry, io.BytesIO(data))
+    return whole_lines(transcript.read_bytes()).decode(), buffer.getvalue()
+
+
+def whole_lines(data: bytes) -> bytes:
+    """`data` with no last line that a machine stop cut off before its end."""
+    return data[: data.rfind(b"\n") + 1]
 
 
 def extract(archive: bytes, folder: Path) -> None:

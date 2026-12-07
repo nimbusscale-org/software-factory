@@ -10,8 +10,8 @@ from software_factory.loop import command
 from software_factory.loop.admission import RunRefusedError
 from software_factory.loop.command import parse_request
 from software_factory.loop.run import (
+    CopiesLeftError,
     RunEndedError,
-    WorkingCopyLeftError,
 )
 
 if TYPE_CHECKING:
@@ -109,7 +109,7 @@ def test_command_prints_the_pr(
 def test_command_prints_the_pr_when_the_working_copy_isnt_removed(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    left = WorkingCopyLeftError(pull_request(), OSError("Permission denied"))
+    left = CopiesLeftError(pull_request(), OSError("Permission denied"))
     monkeypatch.setattr(command, "run", fake_run(left))
     monkeypatch.setattr(sys, "argv", ["run", "example-org/example-repo", "7"])
 
@@ -121,13 +121,13 @@ def test_command_prints_the_pr_when_the_working_copy_isnt_removed(
     assert printed.out == (
         "The run opened its PR: https://github.com/example-org/example-repo/pull/100\n"
     )
-    assert printed.err == "The run's working copy wasn't removed: Permission denied\n"
+    assert printed.err == "The run's copies weren't removed: Permission denied\n"
 
 
 def test_command_says_why_a_run_ended_when_the_working_copy_isnt_removed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    left = WorkingCopyLeftError(RunEndedError("No result."), OSError("Busy."))
+    left = CopiesLeftError(RunEndedError("No result."), OSError("Busy."))
     monkeypatch.setattr(command, "run", fake_run(left))
     monkeypatch.setattr(sys, "argv", ["run", "example-org/example-repo", "7"])
 
@@ -138,5 +138,5 @@ def test_command_says_why_a_run_ended_when_the_working_copy_isnt_removed(
     # say the run didn't start.
     assert exited.value.code == (
         "The run ended without a PR. No result.\n\n"
-        "The run's working copy wasn't removed: Busy."
+        "The run's copies weren't removed: Busy."
     )

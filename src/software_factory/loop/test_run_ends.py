@@ -7,6 +7,7 @@ import pytest
 
 from software_factory.conftest import run_git
 from software_factory.git.working_copy import Remote
+from software_factory.github.fake_github import REPO
 from software_factory.loop.conftest import (
     RUN_BRANCH,
     RUN_FOLDER,
@@ -62,8 +63,8 @@ def test_role_with_no_result_ends_the_run(remote: Path, tmp_path: Path) -> None:
         start_run(services(github, roles, remote, tmp_path / "home"))
 
     assert_ended_without_pr(github, "The implementer ended without handing back")
-    # TR-8.
-    assert not any((tmp_path / "home" / "working-copies").rglob("*.*"))
+    # TR-524-2.
+    assert (tmp_path / "home" / "working-copy" / REPO.name / ".git").is_dir()
 
 
 def test_result_that_doesnt_fit_its_schema_ends_the_run(

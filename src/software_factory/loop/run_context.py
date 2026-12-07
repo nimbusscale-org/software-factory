@@ -59,6 +59,8 @@ class RunContext:
     # The run folder's list of the comments the comment check flagged (FR-444-7).
     flagged_comments: Path | None
     jobs: JobList
+    # The run's copies folder (TD-381-1).
+    copies: Path
 
 
 def task_issue(context: RunContext) -> TaskIssue:

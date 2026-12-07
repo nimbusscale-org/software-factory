@@ -4,9 +4,9 @@ from typing import TYPE_CHECKING
 from software_factory.git.command import GitError
 from software_factory.git.working_copy import (
     Remote,
+    clone_working_copy,
     push,
     run_branch_name,
-    working_copy,
 )
 from software_factory.github.api import GitHubError
 from software_factory.github.board import (
@@ -34,6 +34,7 @@ from software_factory.loop.admission import (
 from software_factory.loop.check_step import CheckStepError
 from software_factory.loop.comment_check import CommentCheckError
 from software_factory.loop.contract import ContractError
+from software_factory.loop.copies import empty_copies, working_copy_path
 from software_factory.loop.issue_rules import check_issue
 from software_factory.loop.job_list import JobList, as_json
 from software_factory.loop.rounds import NothingToReviewError, work_and_rounds
@@ -76,16 +77,14 @@ RUN_ENDING_ERRORS = (
 FACTORY_LABEL = "factory"
 
 
-class WorkingCopyLeftError(Exception):
-    """The run is over, and then the removal of its working copy failed.
+class CopiesLeftError(Exception):
+    """The run is over, and then the removal of its copies failed.
 
     `outcome` is how the run ended: its PR, or the error it ended with.
     """
 
-    def __init__(
-        self, outcome: PullRequest | BaseException | None, error: Exception
-    ) -> None:
-        super().__init__(f"The run's working copy wasn't removed: {error}")
+    def __init__(self, outcome: PullRequest | BaseException, error: Exception) -> None:
+        super().__init__(f"The run's copies weren't removed: {error}")
         self.outcome = outcome
 
 
@@ -108,8 +107,8 @@ class RunRequest:
 class Services:
     graphql: GraphQL
     runner: RoleRunner
-    # The folder that holds each run's working copy.
-    home: Path
+    # The run's copies folder (TD-381-1).
+    copies: Path
     remote: Callable[[Repo], Remote]
     factory_version: str
     run_folder_name: str
@@ -141,13 +140,13 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
 
     Raises RunRefusedError when the run doesn't start, RunEndedError when it ends
     without a PR, OpenedPullRequestError when it ends after opening one, and
-    WorkingCopyLeftError when its working copy isn't removed after any of these.
+    CopiesLeftError when its copies aren't removed after a PR or a refusal.
     """
     progress = RunProgress()
     try:
         return await run_from_start(request, services, progress)
     except Exception as error:
-        outcome = error.outcome if isinstance(error, WorkingCopyLeftError) else error
+        outcome = error.outcome if isinstance(error, CopiesLeftError) else error
         if (
             not progress.admitted
             and isinstance(outcome, Exception)
@@ -173,32 +172,47 @@ async def run_from_start(
     )
     repo = request.repo
     branch = run_branch_name(request.issue_number, request.started_at)
-    path = (services.home / "working-copies" / repo.owner / repo.name) / branch.replace(
-        "/", "-"
-    )
+    path = working_copy_path(services.copies, repo)
     remote = services.remote(repo)
     implementer = services.role_users.implementer
     jobs = JobList(services.job_list)
     jobs.run_branch(branch)
-    made = False
-    pull_request = None
     try:
-        async with working_copy(remote, branch, path, implementer) as copy:
-            made = True
-            admitted = await admission(request, services, checked_issue, copy)
-            progress.admitted = True
-            jobs.finished("admission", admission_handed_back(admitted))
-            pull_request = await run_in(request, services, admitted, jobs)
+        copy = await clone_working_copy(remote, branch, path, implementer)
     except (GitError, RoleCommandError) as error:
-        if not made:
-            # Meets FR-78 for the clone, and FR-428-1 for the checks of the issue,
-            # which ran before it.
-            reasons = [*checked_issue.reasons, str(error)]
-            raise refused(services, reasons) from error
-        # Only the removal of the working copy raises them here, once the run has its
-        # outcome. So the outcome stands, and the issue stays as it is.
-        raise WorkingCopyLeftError(pull_request or error.__context__, error) from error
+        # Meets FR-78 for the clone, and FR-428-1 for the checks of the issue, which
+        # ran before it.
+        reasons = [*checked_issue.reasons, str(error)]
+        refusal = refused(services, reasons)
+        await remove_copies(services, refusal)
+        raise refusal from error
+    try:
+        admitted = await admission(request, services, checked_issue, copy)
+        progress.admitted = True
+        jobs.finished("admission", admission_handed_back(admitted))
+        pull_request = await run_in(request, services, admitted, jobs)
+    except Exception as error:
+        # A run that ends without a PR after its admission phase keeps its copies
+        # (TR-524-2). One that never got through it counts as refused.
+        if not progress.admitted or isinstance(error, OpenedPullRequestError):
+            await remove_copies(services, error)
+        raise
+    await remove_copies(services, pull_request)
     return pull_request
+
+
+async def remove_copies(
+    services: Services, outcome: PullRequest | BaseException
+) -> None:
+    """Meets TR-524-1. `outcome` is how the run ended: its PR, or the error it ended
+    with.
+
+    Raises CopiesLeftError when a copy isn't removed.
+    """
+    try:
+        await empty_copies(services.copies, services.role_users)
+    except (OSError, RoleCommandError) as error:
+        raise CopiesLeftError(outcome, error) from error
 
 
 async def run_in(
@@ -247,6 +261,7 @@ async def run_in(
                 services.comment_check_query,
                 services.flagged_comments,
                 jobs,
+                services.copies,
             )
         )
         await push(copy)

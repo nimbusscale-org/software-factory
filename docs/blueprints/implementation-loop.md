@@ -144,8 +144,8 @@ Each role is its own agent, so the workflow sets its tools and permissions when 
   and `git commit` too (TD-7). It starts with no GitHub token in its environment. A shell can still
   get around these, as AD-7's accepted gap says, until roles run in containers (#10).
 - **Setup and cleanup.** Each run makes a new run branch, and leaves the branches of earlier runs
-  on the issue as they are (FR-87). When a run ends, the workflow removes the run's worktree
-  (TR-8). The branch stays in the clone, so the owner can look at the work of a run that ended
+  on the issue as they are (FR-87). When a run opens its PR or is refused, the workflow removes
+  the run's worktree (TR-524-1). The branch stays in the clone, so the owner can look at the work of a run that ended
   without a PR, until the issue is closed.
 
 ## The board
