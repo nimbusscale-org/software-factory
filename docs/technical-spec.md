@@ -234,6 +234,14 @@ never lists the cases and leaves the role to work out which one applies.
 *Why:* a role's judgment is used only where it's needed. A role told only what to do in its case
 can't pick the wrong case.
 
+**CS-164-2.** When the code makes a name or ID that has to be unique, it builds it from something
+that other work going on at the same time doesn't share, such as the time a run started, or the
+number of the issue it's for. It doesn't build it from a count that other work also adds to.
+
+*Why:* several runs and sessions work at once. Two that each work out the next number in a count
+can pick the same one. That happened with spec item IDs, until each ID started with its issue's
+number.
+
 ## T-SEC-4. A run's rounds and roles
 
 **TR-1.** The workflow shall act on a role's result only after checking it against that role's

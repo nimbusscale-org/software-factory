@@ -48,8 +48,7 @@ class WorkingCopy:
 
 def run_branch_name(issue_number: int, started_at: datetime) -> str:
     """Meets FR-87, since each run starts at a time of its own."""
-    # A time, not a count of earlier runs, so the name is new without tracking or
-    # looking up the names used before.
+    # Meets CS-164-2.
     return f"factory/issue-{issue_number}-{started_at.astimezone(UTC):%Y%m%d-%H%M%S}"
 
 
