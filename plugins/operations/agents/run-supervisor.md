@@ -220,8 +220,9 @@ End with a summary, short, since it goes into the issue orchestrator's context. 
 orchestrator acts on it without reading the PR.
 
 1. The outcome, on the first line: `merged`, `split` or `needs the owner`.
-2. For merged, the PR, and anything you called out on it. For split, the new issues in the order
-   they run, with their blocked-by links, and why the run failed. For needs the owner, the
+2. For merged, the PR, and anything you called out on it. Name each start that the run's PR comment
+   lists as past its turn budget, with the agent and the turns it took. For split, the new issues in
+   the order they run, with their blocked-by links, and why the run failed. For needs the owner, the
    question or the failure report, with its evidence.
 3. Follow-up work you found that no issue covers.
 4. The run folder of each run you started, and the issue's acceptance branch.

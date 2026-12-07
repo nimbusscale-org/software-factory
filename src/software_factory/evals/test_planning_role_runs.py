@@ -15,6 +15,7 @@ from software_factory.evals.test_eval_run import FakeJudges
 from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.github.issue_details import IssueDetails
 from software_factory.github.pull_request_details import PullRequestDetails
+from software_factory.roles.definition import turn_cap
 from software_factory.roles.fake_agent_sdk import (
     FakeQuery,
     RoleTurn,
@@ -211,7 +212,9 @@ def test_role_run_of_the_planner_starts_it_as_the_planning_loop_does(
         definition.model,
         definition.effort,
     )
-    assert call.options.max_turns == factory_config().settings.turn_caps.planner
+    assert call.options.max_turns == turn_cap(
+        factory_config().settings.turn_budgets.planner
+    )
     # TR-53, TD-62.
     assert {"WebSearch", "WebFetch"} <= set(call.options.disallowed_tools)
     # TR-47: the blueprint's path and the PR's issue, in the loop's first message.

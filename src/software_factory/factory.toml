@@ -91,8 +91,8 @@ description = "This bug came from a finding to check, left on a run's PR."
 
 [settings]
 
-# The most turns each role may take each time the workflow starts or resumes it.
-[settings.turn_caps]
+# The turns each role's work is sized to fit, each time the workflow starts or resumes it.
+[settings.turn_budgets]
 implementer = 100
 quality_reviewer = 100
 doc_reviewer = 100

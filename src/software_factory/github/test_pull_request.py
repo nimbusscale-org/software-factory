@@ -16,6 +16,7 @@ from software_factory.github.pull_request import (
 )
 from software_factory.github.review_findings import FixVerdict, NumberedFinding
 from software_factory.loop.findings import quality_reviewer_findings
+from software_factory.roles.agent_list import AgentListEntry
 from software_factory.roles.implementer import (
     Decision,
     DeclinedFinding,
@@ -108,6 +109,7 @@ def record(*findings: NumberedFinding) -> RunRecord:
         given=frozenset({"R1-1", "R1-2"}),
         reviewers="the quality reviewer and the doc reviewer",
         changed_acceptance_files=None,
+        starts=(),
     )
 
 
@@ -259,7 +261,37 @@ def test_comment_says_none_for_an_empty_list() -> None:
     comment = review_comment(record(IMPORTANT))
 
     # FR-25, FR-30, FR-448-1: each list says None. when it lists nothing.
-    assert comment.count("None.") == 3
+    assert comment.count("None.") == 4
+
+
+def start(agent: str, *, resumed: bool, replies: int) -> AgentListEntry:
+    return AgentListEntry(
+        agent=agent,
+        resumed=resumed,
+        session_id="s-1",
+        ended="success",
+        error=None,
+        turns=replies,
+        replies=replies,
+        turn_budget=4,
+        cost_usd=None,
+        duration_ms=None,
+        result=None,
+    )
+
+
+def test_comment_lists_only_the_starts_that_took_more_turns_than_their_budget() -> None:
+    starts = [
+        start("implementer", resumed=False, replies=4),
+        start("quality reviewer", resumed=False, replies=3),
+        start("implementer", resumed=True, replies=5),
+    ]
+
+    comment = review_comment(replace(record(IMPORTANT), starts=starts))
+
+    # FR-558-3: a start that took exactly its budget isn't past it.
+    assert "- The implementer, resumed: 5 turns, past its turn budget of 4." in comment
+    assert comment.count("past its turn budget") == 1
 
 
 def test_comment_lists_a_verdict_the_fix_validator_didnt_accept() -> None:

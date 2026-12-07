@@ -84,7 +84,7 @@ class RoleDefinition[ResultT: ResultModel]:
     # shell that runs only `git diff`. The standards skill's rule and the task-list
     # tools are added to them.
     allowed_rules: tuple[str, ...]
-    turn_cap: int
+    turn_budget: int
     result_model: type[ResultT]
     # How long Claude Code keeps the session's prompt cache (TD-410-1). It has no
     # default, so every role sets it, and none takes Claude Code's own.
@@ -120,6 +120,11 @@ def read_prompt(file_name: str) -> str:
     """
     prompt = files("software_factory") / "prompts" / file_name
     return TOP_COMMENT.sub("", prompt.read_text(encoding="utf-8"), count=1)
+
+
+def turn_cap(turn_budget: int) -> int:
+    """Meets FR-558-1."""
+    return turn_budget * 3 // 2
 
 
 def role_options[ResultT: ResultModel](
@@ -170,9 +175,9 @@ def role_options[ResultT: ResultModel](
         # @path in it makes Claude Code read that file into the prompt (TR-21, TR-22).
         verbatim_prompts=True,
         agents=dict(definition.agents) or None,
-        # Meets FR-6. The cap counts only the role's own turns, and a call to an
-        # agent the role starts is one turn of the role.
-        max_turns=definition.turn_cap,
+        # The cap counts only the role's own turns, and a call to an agent the role
+        # starts is one turn of the role.
+        max_turns=turn_cap(definition.turn_budget),
         # The role hands back its result as the Agent SDK's structured output, the SDK's
         # own way to get a result in a set shape, so the workflow builds nothing of its
         # own to get one (TR-1). The schema is generated from the role's Pydantic model,

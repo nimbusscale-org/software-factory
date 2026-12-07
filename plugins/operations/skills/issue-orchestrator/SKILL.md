@@ -68,6 +68,8 @@ When a summary doesn't say enough to act on, read that run supervisor's transcri
 When no issue on the list can go on, report to the owner:
 
 - each issue that merged, with its PR
+- each start that a run supervisor's summary names as past its turn budget, with its issue, the
+  agent and the turns it took
 - each issue that waits on the owner, and why
 - each issue that the waiting ones hold
 - follow-up work the run supervisors found that no issue covers

@@ -412,7 +412,7 @@ Change the run supervisor's instructions, in `plugins/operations/agents/run-supe
   start no new run.
 - A resume after the usage limit or a machine stop doesn't count as the one rerun.
 - **The turn cap:** split the issue, as the instructions say today. Don't resume it, since a
-  resumed agent gets its turn cap again (FR-6).
+  resumed agent gets its turn cap again (FR-558-1).
 - Count the SFEs before a resume, as before a run, since a resume starts an SFE too.
 
 Done when the instructions say what to do after each of these ends.

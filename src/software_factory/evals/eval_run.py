@@ -131,7 +131,7 @@ async def run_role_run(
                 runner,
                 repo.path,
                 repo.diff,
-                factory_config().settings.turn_caps,
+                factory_config().settings.turn_budgets,
                 services.role_users,
                 has_parent_issue=False,
             )

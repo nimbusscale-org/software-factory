@@ -55,9 +55,9 @@ def test_planner_keeps_its_prompt_cache_for_an_hour() -> None:
     assert options.env["CLAUDE_CODE_PROMPT_CACHE_TTL"] == "1h"
 
 
-def test_planner_turn_cap_is_its_own_setting() -> None:
-    # FR-6.
-    assert a_planner().turn_cap == factory_config().settings.turn_caps.planner
+def test_planner_turn_budget_is_its_own_setting() -> None:
+    # FR-558-2.
+    assert a_planner().turn_budget == factory_config().settings.turn_budgets.planner
 
 
 def test_planner_first_message_gives_the_issue_and_the_blueprint() -> None:

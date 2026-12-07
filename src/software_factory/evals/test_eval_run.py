@@ -25,6 +25,7 @@ from software_factory.loop.conftest import (
     quality_reviewer_turn,
     stopped_quality_reviewer_turn,
 )
+from software_factory.roles.definition import turn_cap
 from software_factory.roles.fake_agent_sdk import (
     FakeQuery,
     ReplayTransport,
@@ -162,8 +163,8 @@ def test_runs_the_role_on_the_cases_change_with_its_issue(tmp_path: Path) -> Non
         reviewer.model,
         reviewer.effort,
     )
-    assert (
-        call.options.max_turns == factory_config().settings.turn_caps.quality_reviewer
+    assert call.options.max_turns == turn_cap(
+        factory_config().settings.turn_budgets.quality_reviewer
     )
     assert f"<issue>\n{ISSUE_BODY.strip()}\n</issue>" in call.prompt
     # TR-53, TD-62.

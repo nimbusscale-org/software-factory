@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from software_factory.github.review_findings import FixVerdict, NumberedFinding
+    from software_factory.roles.agent_list import AgentListEntry
     from software_factory.roles.implementer import DeclinedFinding, ImplementerResult
 
 READ_REPO = """
@@ -60,6 +61,8 @@ class RunRecord:
     # The acceptance test files that FR-73 lists, or None when the run has no
     # acceptance test files.
     changed_acceptance_files: Sequence[str] | None
+    # Each time the run started or resumed a role, in order.
+    starts: Sequence[AgentListEntry]
 
     def to_check(self) -> list[NumberedFinding]:
         return to_check(self.findings)
@@ -262,6 +265,7 @@ def review_comment(record: RunRecord) -> str:
         + findings_comment(record.findings, record.given)
         + fix_verdicts_comment(record.findings)
         + acceptance_comment(record)
+        + past_turn_budget_comment(record.starts)
     )
 
 
@@ -291,6 +295,20 @@ def acceptance_comment(record: RunRecord) -> str:
         "Acceptance test files the implementer changed, which the workflow put back"
     )
     lines = [f"- `{file}`" for file in record.changed_acceptance_files]
+    return f"\n## {heading}\n\n" + ("\n".join(lines) if lines else NONE) + "\n"
+
+
+def past_turn_budget_comment(starts: Sequence[AgentListEntry]) -> str:
+    """Meets FR-558-3."""
+    lines = [
+        f"- The {start.agent}, {'resumed' if start.resumed else 'started'}:"
+        f" {start.replies} turns, past its turn budget of {start.turn_budget}."
+        for start in starts
+        if start.replies is not None
+        and start.turn_budget is not None
+        and start.replies > start.turn_budget
+    ]
+    heading = "Agents that took more turns than their turn budget"
     return f"\n## {heading}\n\n" + ("\n".join(lines) if lines else NONE) + "\n"
 
 

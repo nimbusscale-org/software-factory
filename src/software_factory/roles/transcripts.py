@@ -125,3 +125,22 @@ def extract(archive: bytes, folder: Path) -> None:
     with tarfile.open(fileobj=io.BytesIO(archive)) as files:
         # The data filter refuses a file that would land outside the folder.
         files.extractall(folder, filter="data")
+
+
+async def kept_transcript(
+    store: TranscriptStore, user: RoleUser, mirror_errors: list[str]
+) -> TranscriptError | None:
+    """Copies the session's tool results into the run folder, when every line of its
+    transcript reached it. Hands back why the session's transcript isn't all in the run
+    folder, or None when it is."""
+    if mirror_errors:
+        message = (
+            "Lines of a role's transcript couldn't be written to the run folder:"
+            f" {'; '.join(mirror_errors)}"
+        )
+        return TranscriptError(message)
+    try:
+        await copy_tool_results(store, user)
+    except TranscriptError as error:
+        return error
+    return None

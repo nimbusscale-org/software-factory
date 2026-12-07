@@ -124,7 +124,7 @@ def validate(
         RoleRunner(roles),
         repo,
         diff,
-        factory_config().settings.turn_caps,
+        factory_config().settings.turn_budgets,
         FAKE_ROLE_USERS,
         has_parent_issue=False,
     )

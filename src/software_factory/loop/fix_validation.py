@@ -45,7 +45,7 @@ async def run_fix_validator(
         )
         definition = replace(
             fix_validator([n.finding_id for n in findings]),
-            turn_cap=review_context.turn_caps.fix_validator,
+            turn_budget=review_context.turn_budgets.fix_validator,
         )
         # Started, never resumed, so each check is in a new session (TR-439-4).
         outcome = await review_context.runner.start(definition, message, path, user)

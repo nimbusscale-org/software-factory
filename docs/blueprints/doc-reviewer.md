@@ -164,7 +164,7 @@ candidate.
   tools. The quality reviewer's allowed rules stay as they are.
 - **Turn cap:** `doc_reviewer` in `[settings.turn_caps]` in `src/software_factory/factory.toml`,
   with a default of 100, and a field in `TurnCaps` in `src/software_factory/config.py`. A project's
-  settings file can set it (FR-6).
+  settings file can set it (FR-558-2).
 - **Its view file,** `src/software_factory/roles/doc-reviewer.view.md`, written by
   `uv run write-role-views` from an entry in `role_views()` (CS-6). The view shows its allowed rules
   apart from its tools.

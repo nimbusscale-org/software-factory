@@ -25,6 +25,7 @@ from software_factory.evals.test_planning_role_runs import (
 from software_factory.github.pull_request_details import PullRequestDetails
 from software_factory.loop.conftest import SeenReviewCopies
 from software_factory.loop.plan_messages import first_review_message
+from software_factory.roles.definition import turn_cap
 from software_factory.roles.fake_agent_sdk import (
     RoleTurn,
     ScriptedQuery,
@@ -120,7 +121,9 @@ def test_role_run_of_the_plan_reviewer_starts_its_first_review_as_the_loop_does(
         definition.model,
         definition.effort,
     )
-    assert call.options.max_turns == factory_config().settings.turn_caps.plan_reviewer
+    assert call.options.max_turns == turn_cap(
+        factory_config().settings.turn_budgets.plan_reviewer
+    )
     # TR-53, TD-62.
     assert {"WebSearch", "WebFetch"} <= set(call.options.disallowed_tools)
     # TR-47: the issue, the blueprint's path and the PR's changes since its head

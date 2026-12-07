@@ -31,7 +31,9 @@ STILL_OPEN: JsonValue = {
 }
 
 
-def test_fact_checker_gets_the_projects_turn_cap(tmp_path: Path) -> None:
+def test_fact_checker_gets_the_turn_cap_of_the_projects_turn_budget(
+    tmp_path: Path,
+) -> None:
     run_git("init", "--quiet", cwd=tmp_path)
     start = commit_file(tmp_path, "Makefile", "setup:\n\t@true\n")
     end = commit_file(tmp_path, "README.md", "Tiles.\n")
@@ -44,14 +46,14 @@ def test_fact_checker_gets_the_projects_turn_cap(tmp_path: Path) -> None:
     roles = ScriptedQuery(
         [RoleTurn(FACT_CHECKER, lambda _: [result_message(structured_output=result)])]
     )
-    turn_caps = factory_config().settings.turn_caps.model_copy(
+    turn_budgets = factory_config().settings.turn_budgets.model_copy(
         update={"fact_checker": 12}
     )
     review_context = ReviewContext(
         RoleRunner(roles),
         tmp_path,
         ReviewDiff(start=start, end=end),
-        turn_caps,
+        turn_budgets,
         FAKE_ROLE_USERS,
         has_parent_issue=False,
     )
@@ -75,5 +77,5 @@ def test_fact_checker_gets_the_projects_turn_cap(tmp_path: Path) -> None:
         )
     )
 
-    # FR-6.
-    assert [options.max_turns for options in roles.options_of(FACT_CHECKER)] == [12]
+    # FR-558-1, FR-558-2.
+    assert [options.max_turns for options in roles.options_of(FACT_CHECKER)] == [18]

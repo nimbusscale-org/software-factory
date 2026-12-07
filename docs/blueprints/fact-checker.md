@@ -19,7 +19,7 @@ A finding to check stops a run until the owner settles it (FR-29). Many of them 
 reviewer can't check from the repo, but an agent with the right tools could, such as whether an
 issue is closed, what a service's docs say, or what a command prints when it's run. The specs now
 have a fact checker that tries to settle each such finding before the factory acts on a round's
-findings: FR-110, FR-111, FR-112, FR-113, FR-114, FR-116, FR-117, TR-50, TR-51, TR-52, TD-58, TD-59, TD-60 and TD-63, and the changes to FR-6, FR-63, FR-81, FR-82, TD-34 and TR-26.
+findings: FR-110, FR-111, FR-112, FR-113, FR-114, FR-116, FR-117, TR-50, TR-51, TR-52, TD-58, TD-59, TD-60 and TD-63, and the changes to FR-558-2, FR-63, FR-81, FR-82, TD-34 and TR-26.
 Evals now give an agent no tool whose answer comes from an outside service: TR-53, TD-61 and TD-62,
 and the change to TR-38.
 
@@ -70,7 +70,7 @@ behind it yet.
 - **The run folder and the turn cap.** The run folder's list of reviews gets an entry for each
   check, with what the fact checker handed back (FR-63). `fact_checker` goes in
   `[settings.turn_caps]` in `src/software_factory/factory.toml`, with a default of 100, and in
-  `TurnCaps` in `src/software_factory/config.py`, so a project's settings file can set it (FR-6).
+  `TurnCaps` in `src/software_factory/config.py`, so a project's settings file can set it (FR-558-2).
 
 Done when the functions and the settings are in the code with tests, and
 `bash tools/check-code.sh` passes. Nothing calls the functions yet.

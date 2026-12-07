@@ -500,6 +500,12 @@ the default would leave its cache life implied, so each role says which one it u
 stops on the usage limit or with its machine is resumed hours later, so a role resumed only then
 would pay twice as much to write the 1-hour cache, which would run out before the resume.
 
+**TD-558-1.** No role's prompt, and no message the workflow sends a role, states the role's turn
+budget. This meets FR-558-1.
+
+*Why:* an agent that knew its budget could cut its work short to fit it. The budget only shows
+whether its issue was too big.
+
 **TD-443-1.** The comment check's calls use Sonnet. This meets FR-443-1 and FR-443-2.
 
 *Why:* in a test on 87 code comments from real runs, with a comment counted as flagged when 2 of 3

@@ -32,9 +32,8 @@ from software_factory.roles.run import (
     as_role_user,
     ended_with_result,
     error_text,
-    kept_transcript,
 )
-from software_factory.roles.transcripts import TranscriptStore
+from software_factory.roles.transcripts import TranscriptStore, kept_transcript
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

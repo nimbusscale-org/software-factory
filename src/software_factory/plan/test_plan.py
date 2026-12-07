@@ -270,12 +270,12 @@ def test_pr_that_changes_two_blueprints_ends_without_planning(
 def test_setting_that_isnt_valid_ends_without_planning(
     author: Path, remote: Path, tmp_path: Path
 ) -> None:
-    push_files(author, {"software-factory.toml": "[turn_caps]\nplanner = 2.0\n"})
+    push_files(author, {"software-factory.toml": "[turn_budgets]\nplanner = 2.0\n"})
     github = open_pull_request(author, {BLUEPRINT: DRAFT})
     roles = ScriptedQuery([planner_turn(planner_result("questions", [QUESTION]))])
 
     # FR-406-31.
-    with pytest.raises(PlanEndedError, match=r"turn_caps\.planner"):
+    with pytest.raises(PlanEndedError, match=r"turn_budgets\.planner"):
         start_plan(github, roles, remote, tmp_path / "home")
 
     assert roles.prompts_of(PLANNER) == []
@@ -286,7 +286,7 @@ def test_settings_are_read_from_where_the_pr_branched_off(
 ) -> None:
     github = open_pull_request(
         author,
-        {BLUEPRINT: DRAFT, "software-factory.toml": "[turn_caps]\nplanner = 2.0\n"},
+        {BLUEPRINT: DRAFT, "software-factory.toml": "[turn_budgets]\nplanner = 2.0\n"},
     )
     roles = ScriptedQuery([planner_turn(planner_result("questions", [QUESTION]))])
 

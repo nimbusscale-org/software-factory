@@ -21,13 +21,17 @@ from software_factory.roles.agent_list import (
     model_uses,
     stopped_entry,
 )
-from software_factory.roles.definition import ResultModel, RoleDefinition, role_options
+from software_factory.roles.definition import (
+    ResultModel,
+    RoleDefinition,
+    role_options,
+    turn_cap,
+)
 from software_factory.roles.transcripts import (
     TRANSCRIPTS,
-    TranscriptError,
     TranscriptStore,
     claude_config_folder,
-    copy_tool_results,
+    kept_transcript,
 )
 
 if TYPE_CHECKING:
@@ -117,6 +121,14 @@ class RoleRunner:
         self._query = query
         self._agent_list = agent_list
         self._transcripts = transcripts
+        # Each start and resume this runner ran, as the list's entry for it, in order.
+        # Kept whether or not the runner keeps a list.
+        self.entries: list[AgentListEntry] = []
+
+    def _keep(self, entry: AgentListEntry) -> None:
+        self.entries.append(entry)
+        if self._agent_list is not None:
+            add_entry(self._agent_list, entry)
 
     async def start[ResultT: ResultModel](
         self,
@@ -149,30 +161,28 @@ class RoleRunner:
         options = as_role_user(options, call.user, store)
         streamed = Streamed()
         name = call.definition.name
+        turn_budget = call.definition.turn_budget
         try:
             await streamed.read(self._query(prompt=call.prompt, options=options))
         except asyncio.CancelledError:
             # The workflow stopped the role, and the list still shows it ran (FR-46).
             # A role that already sent its result gets the entry its result gives,
             # since the stop came only while the SDK was closing the session.
-            if self._agent_list is not None:
-                entry = (
-                    stopped_entry(
-                        name,
-                        resumed=call.resumed,
-                        replies=len(streamed.reply_ids),
-                    )
-                    if streamed.result_message is None
-                    else agent_list_entry(name, resumed=call.resumed, streamed=streamed)
+            self._keep(
+                stopped_entry(
+                    name,
+                    resumed=call.resumed,
+                    replies=len(streamed.reply_ids),
+                    turn_budget=turn_budget,
                 )
-                add_entry(self._agent_list, entry)
+                if streamed.result_message is None
+                else agent_list_entry(call, streamed)
+            )
             # A stopped session's long tool outputs are kept too. Why they couldn't be
             # kept doesn't replace the stop.
             await kept_transcript(store, call.user, streamed.mirror_errors)
             raise
-        if self._agent_list is not None:
-            entry = agent_list_entry(name, resumed=call.resumed, streamed=streamed)
-            add_entry(self._agent_list, entry)
+        self._keep(agent_list_entry(call, streamed))
         # Raised only after the role's own reasons are checked, which say more about
         # why its job ends.
         transcript_error = await kept_transcript(
@@ -253,25 +263,6 @@ def as_role_user(
     )
 
 
-async def kept_transcript(
-    store: TranscriptStore, user: RoleUser, mirror_errors: list[str]
-) -> TranscriptError | None:
-    """Copies the session's tool results into the run folder, when every line of its
-    transcript reached it. Hands back why the session's transcript isn't all in the run
-    folder, or None when it is."""
-    if mirror_errors:
-        message = (
-            "Lines of a role's transcript couldn't be written to the run folder:"
-            f" {'; '.join(mirror_errors)}"
-        )
-        return TranscriptError(message)
-    try:
-        await copy_tool_results(store, user)
-    except TranscriptError as error:
-        return error
-    return None
-
-
 def fitting_result[ResultT: ResultModel](
     definition: RoleDefinition[ResultT], streamed: Streamed
 ) -> ResultT | None:
@@ -303,7 +294,8 @@ def schema_result[ResultT: ResultModel](
     name = definition.name
     if result_message.subtype == "error_max_turns":
         # Meets FR-81.
-        message = f"The {name} reached its turn cap of {definition.turn_cap} turns."
+        cap = turn_cap(definition.turn_budget)
+        message = f"The {name} reached its turn cap of {cap} turns."
         raise RoleFailedError(message)
     if result_message.is_error or result_message.subtype != "success":
         message = f"The {name} stopped with an error: {error_text(result_message)}"
@@ -321,24 +313,24 @@ def schema_result[ResultT: ResultModel](
         raise RoleFailedError(message) from error
 
 
-def agent_list_entry(
-    agent: str,
-    *,
-    resumed: bool,
-    streamed: Streamed,
+def agent_list_entry[ResultT: ResultModel](
+    call: RoleCall[ResultT], streamed: Streamed
 ) -> AgentListEntry:
     result_message = streamed.result_message
     replies = len(streamed.reply_ids)
+    agent = call.definition.name
+    turn_budget = call.definition.turn_budget
     if result_message is None:
         sdk_error = streamed.sdk_error
         return AgentListEntry(
             agent=agent,
-            resumed=resumed,
+            resumed=call.resumed,
             session_id=None,
             ended="no_result",
             error=None if sdk_error is None else str(sdk_error),
             turns=None,
             replies=replies,
+            turn_budget=turn_budget,
             cost_usd=None,
             models=None,
             duration_ms=None,
@@ -347,12 +339,13 @@ def agent_list_entry(
     failed = result_message.is_error or result_message.subtype != "success"
     return AgentListEntry(
         agent=agent,
-        resumed=resumed,
+        resumed=call.resumed,
         session_id=result_message.session_id,
         ended=result_message.subtype,
         error=error_text(result_message) if failed else None,
         turns=result_message.num_turns,
         replies=replies,
+        turn_budget=turn_budget,
         cost_usd=result_message.total_cost_usd,
         models=model_uses(result_message.model_usage),
         duration_ms=result_message.duration_ms,

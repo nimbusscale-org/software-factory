@@ -81,7 +81,7 @@ async def run_implementer(
     message = implementer_message(task_issue_of(role))
     definition = replace(
         implementer(role.acceptance_test_files),
-        turn_cap=factory_config().settings.turn_caps.implementer,
+        turn_budget=factory_config().settings.turn_budgets.implementer,
     )
     handed_back: ImplementerResult | None = None
     error = None

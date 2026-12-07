@@ -89,12 +89,14 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
 - `transcripts/`, where Claude Code writes each role's transcript as the role works, as
   `<session ID>.jsonl` in a folder for the copy the role ran in.
 - `agents.jsonl`, with a line for each time the workflow started or resumed a role: the role, its
-  session ID, how it ended, its replies, its cost and its result. `replies` is how many replies the
-  role's model made that time, which is what its turn cap counts. `turns` is Claude Code's own
-  count, which isn't, and is often higher. Its `models` holds each model the role used, with its
-  input tokens, output tokens, cache reads, cache writes, web searches and cost. For a resumed
-  role, the cost and `models` are the session's totals so far, so they include the lines before it
-  for the same session. Take the last line of each session to sum up a run.
+  session ID, how it ended, its replies, its turn budget, its cost and its result. `replies` is how
+  many replies the role's model made that time, which is what its turn cap counts, and what the
+  run's PR comment compares with its `turn_budget`. A role's turn cap is 150% of its turn budget,
+  rounded down. `turns` is Claude Code's own count, which isn't, and is often higher. Its `models`
+  holds each model the role used, with its input tokens, output tokens, cache reads, cache writes,
+  web searches and cost. For a resumed role, the cost and `models` are the session's totals so far,
+  so they include the lines before it for the same session. Take the last line of each session to
+  sum up a run.
 - `reviews.jsonl`, with a line for each review, each fact check and each check the fix validator
   makes. A review's line has its `round_number`, which is 1 for the review command, the
   `reviewer`, the `result` the reviewer handed back, and `finding_ids`, which maps the ID the
@@ -128,13 +130,13 @@ runs `tools/test-in-sfe.sh` on Haiku. The Claude Code token comes from the repo 
 
 ## A project's settings
 
-A project can set each role's turn cap, and the paths the doc check and the test check leave out,
+A project can set each role's turn budget, and the paths the doc check and the test check leave out,
 in `software-factory.toml`, at the root of its repo. The `[settings]` table in
 `src/software_factory/factory.toml` lists each setting and the factory's default for it. A run reads the file from the project's default branch,
 and uses the default for each setting the file leaves out. For example:
 
 ```toml
-[turn_caps]
+[turn_budgets]
 implementer = 60
 
 [check_docs]

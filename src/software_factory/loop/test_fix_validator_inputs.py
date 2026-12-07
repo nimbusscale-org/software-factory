@@ -29,14 +29,14 @@ if TYPE_CHECKING:
 
 
 def review_context(
-    roles: ScriptedQuery, repo: Path, diff: ReviewDiff, fix_validator_cap: int = 100
+    roles: ScriptedQuery, repo: Path, diff: ReviewDiff, fix_validator_budget: int = 100
 ) -> ReviewContext:
-    turn_caps = factory_config().settings.turn_caps
+    turn_budgets = factory_config().settings.turn_budgets
     return ReviewContext(
         RoleRunner(roles),
         repo,
         diff,
-        turn_caps.model_copy(update={"fix_validator": fix_validator_cap}),
+        turn_budgets.model_copy(update={"fix_validator": fix_validator_budget}),
         FAKE_ROLE_USERS,
         has_parent_issue=False,
     )
@@ -87,13 +87,15 @@ def test_validation_copy_has_one_commit(tmp_path: Path) -> None:
     assert "return tiles[0]" in run_git("show", "HEAD:src/tiles.py", cwd=kept)
 
 
-def test_fix_validator_gets_the_projects_turn_cap(tmp_path: Path) -> None:
+def test_fix_validator_gets_the_turn_cap_of_the_projects_turn_budget(
+    tmp_path: Path,
+) -> None:
     repo, diff = project(tmp_path, PASSING_MAKEFILE)
     roles = ScriptedQuery([fix_validator_turn(["R1-1"])])
 
     asyncio.run(
         run_fix_validator(
-            review_context(roles, repo, diff, fix_validator_cap=7),
+            review_context(roles, repo, diff, fix_validator_budget=7),
             TaskIssue(ISSUE_BODY),
             [important("R1-1")],
             FindingAnswers(),
@@ -101,5 +103,5 @@ def test_fix_validator_gets_the_projects_turn_cap(tmp_path: Path) -> None:
     )
 
     [options] = roles.options_of(FIX_VALIDATOR)
-    # FR-6.
-    assert options.max_turns == 7
+    # FR-558-1, FR-558-2.
+    assert options.max_turns == 10

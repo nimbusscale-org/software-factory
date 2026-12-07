@@ -156,7 +156,7 @@ IMPLEMENTER = RoleDefinition(
     # Agent(explore) lets it start only the explore agent.
     allowed_rules=(*IMPLEMENTER_TOOLS, f"Agent({EXPLORE})"),
     agents={EXPLORE: EXPLORE_AGENT},
-    turn_cap=factory_config().settings.turn_caps.implementer,
+    turn_budget=factory_config().settings.turn_budgets.implementer,
     result_model=ImplementerResult,
     # Meets TD-410-1, since the workflow resumes it (TD-3).
     prompt_cache_ttl="1h",

@@ -13,6 +13,7 @@ from software_factory.evals.eval_run import EvalServices, run_role_run
 from software_factory.evals.test_case import write_case
 from software_factory.evals.test_eval_run import FakeJudges
 from software_factory.fake_role_users import FAKE_ROLE_USERS
+from software_factory.roles.definition import turn_cap
 from software_factory.roles.fake_agent_sdk import (
     FakeQuery,
     RoleTurn,
@@ -146,7 +147,9 @@ def test_role_run_of_the_implementer_starts_it_as_a_run_does(tmp_path: Path) -> 
     # TR-38.
     assert call.role == IMPLEMENTER.name
     assert (call.options.model, call.options.effort) == (role.model, role.effort)
-    assert call.options.max_turns == factory_config().settings.turn_caps.implementer
+    assert call.options.max_turns == turn_cap(
+        factory_config().settings.turn_budgets.implementer
+    )
     assert seen["set_up"]
     # TR-53.
     assert {"WebSearch", "WebFetch"} <= set(call.options.disallowed_tools)
