@@ -210,6 +210,34 @@ acceptance tests use 558 in their place. Nothing else changed.
 Each rerun used the factory at its earlier run's commit, with two changes: the implementer at
 medium, and the run branch started from the commit the earlier run started from.
 
+#### #531 and its rerun, #559
+
+| | #531 at high | #559 at medium |
+|---|---|---|
+| Implementer, first start | 22 replies, 4.1 min, $1.28 | 24 replies, 4.0 min, $1.26 |
+| Implementer, all | 36 replies, $2.14 | 24 replies, $1.26 |
+| Output tokens | 40,298 | 18,644 |
+| Run total | $4.51 | $2.71 |
+| Change | 7 files, +172 / −40 | 4 files, +156 / −39 |
+| Important findings in the round | 2 | 0 |
+| Fix round | yes | no |
+
+The first start, where the implementer builds the change, cost the same at both efforts. The rerun
+cost less in all because its round found nothing important, so it had no fix round.
+
+That wasn't better work. The two important findings in #531's round were real bugs in the run
+supervisor's new prompt, and #559's prompt has both:
+
+- When the run supervisor fixes a name in the issue's Design, nothing has the acceptance test
+  writer change the tests that call it, so the rerun's tests still call the old name.
+- The run supervisor counts a test as the owner's when its own writer didn't push it. A test an
+  earlier writer pushed, which a later writer kept as it was, then waits for the owner.
+
+So the two implementers made the same mistakes. #531's round caught them and its fix round
+repaired them. #559's round didn't, so they'd have merged.
+
+#### #528 and its rerun, #558
+
 The results aren't in yet.
 
 ## What the results show
