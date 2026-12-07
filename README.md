@@ -66,6 +66,18 @@ thrown away when the run ends.
   and FR-406-31 give, and says how it ended (FR-406-25). Once the planner has handed back a
   result, it posts a comment on the PR (FR-406-18). Its run folder is named like
   `20261127T143000Z-plan-nimbusscale-dust-law-5`.
+- `bash tools/run-sfe.sh --resume <owner/name> <issue number>` resumes the issue's newest run on
+  this machine, in a new SFE made from the image the run started with, with the run's own run
+  folder and copies. It refuses, with every reason, and changes nothing, when the issue has no run
+  here, the run opened its PR, an SFE still runs it, it ran with `--factory`, a copy a resumed agent
+  worked in is gone, its image is gone or its `run.json` has no `image_id`, or its run folder has no
+  `jobs.jsonl`. It takes `--env`, but not `--factory`, `--image`, `--review`, `--plan` or
+  `--entrypoint`. `run-sfe.sh` labels each SFE's container with
+  `software-factory.run-folder=<run folder's name>`, which is how it finds an SFE that still runs
+  the run.
+- `--wait-for-reset`, before the repo of a run or a resume, makes `run-sfe.sh` wait once the SFE
+  ends, when the run ended on the 5-hour usage limit, until a minute after the limit resets. It
+  then exits with the SFE's exit code.
 - `bash tools/test-in-sfe.sh` runs the tests that call Claude in an SFE, with this checkout
   mounted at `/factory`. `tools/check-code.sh` leaves those tests out. The tests of a whole run use
   Opus, or the model `FACTORY_TEST_MODEL` names, such as `claude-haiku-5-5`.
@@ -127,6 +139,10 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
 - `run.json`, with the factory version, the image, the arguments and the time the run started.
   Its `image_id` is the ID Docker gives the image the SFE started from, so it still names that
   image once a new image is built under the same name.
+- `resumes.jsonl`, for a run that was resumed, with a line for each resume: `resumed_at`, the time
+  in UTC, and `previous_end`, what `run-end.json` held before the resume, or `null` when there was
+  none, such as after a machine stop. A resume removes `run-end.json`, so it holds only the
+  run's last end.
 - `factory-changes.diff`, for a run with `--factory`, with the checkout's changes not committed,
   new files included. A PR's commits stay on GitHub under `refs/pull/<number>/head` after a squash
   merge, so a factory version's commit can still be fetched later once it's pushed.
@@ -135,6 +151,7 @@ A run of the implementation loop also gets a folder next to its run folder, with
 the run folder's name, such as `20261127T143000Z-nimbusscale-dust-law-1-copies`. Only you can open
 it. It holds one folder, `copies`, which the SFE mounts at `/home/sfe/copies`, for the run's copies
 of the project's repo. When the SFE ends and `copies` is empty, `run-sfe.sh` removes the folder.
+A resume of a run whose folder is gone makes it again.
 The review command and the plan command get no such folder.
 
 The SFE's user has the user ID of whoever built the image, so the files in the run folder are

@@ -657,6 +657,28 @@ meets FR-381-8.
 installs the newest Debian packages of the day, such as git and gh. The image is usually still on
 the machine, since a run is resumed only on the machine it ran on (FR-381-1).
 
+**TR-525-1.** Where the factory is asked to wait for the usage limit's reset, when a run or a resume
+of a run ends on the 5-hour usage limit of the owner's Claude subscription, the factory shall wait
+until a minute after the limit resets before it exits.
+
+*Why:* the run supervisor that started the run then makes no model call before the limit resets.
+Its own calls draw on the same subscription, and would fail until then. It waits for no other limit,
+since another limit can reset days later.
+
+**TR-525-2.** When the factory resumes a run, the factory shall move the record of how the run
+ended, if it has one, into the record of the resume (FR-381-10).
+
+*Why:* the record of how a run ended then holds only the run's last end (FR-429-2), and holds none
+while a resumed run goes, as for a run that's going. A run with no recorded end and no SFE running
+it is then one whose machine stopped.
+
+**TR-525-3.** When the factory is asked to resume a run whose run folder has no job list
+(TD-381-4), the factory shall refuse the resume.
+
+*Why:* without its job list, a resumed run couldn't hand back what its finished jobs handed back
+(TD-381-6), and would do them again. A run started before the job list was built has none, and so
+does a run that stopped before it wrote its job list, which did no work a new run would do again.
+
 ## T-SEC-5. GitHub and the PR
 
 **TD-4.** The implementer's last result holds the text that FR-17, FR-19, FR-20, FR-21 and FR-74
