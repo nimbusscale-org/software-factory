@@ -18,7 +18,7 @@ def test_review_command_gives_each_reviewer_150_percent_of_its_turn_budget(
     start_review(open_pull_request(author), roles, remote)
 
     assert not roles.turns
-    # FR-528-1, FR-528-2: each reviewer gets the factory's default budget of 100.
+    # FR-558-1, FR-558-2: each reviewer gets the factory's default budget of 100.
     assert [options.max_turns for options in roles.options_of(QUALITY_REVIEWER)] == [
         150
     ]

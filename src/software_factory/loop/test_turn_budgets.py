@@ -79,14 +79,14 @@ def test_each_start_gets_a_turn_cap_of_150_percent_of_its_turn_budget(
     start_run(services(fake_github(), roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    # FR-528-1, FR-528-2: the start and the resume each get the cap, rounded down.
+    # FR-558-1, FR-558-2: the start and the resume each get the cap, rounded down.
     assert [options.max_turns for options in roles.options_of(IMPLEMENTER.name)] == [
         10,
         10,
     ]
     assert [options.max_turns for options in roles.options_of(QUALITY_REVIEWER)] == [13]
     assert [options.max_turns for options in roles.options_of(DOC_REVIEWER)] == [7]
-    # FR-528-2: the project sets no budget for the fix validator, so it gets the
+    # FR-558-2: the project sets no budget for the fix validator, so it gets the
     # factory's default of 100.
     assert [options.max_turns for options in roles.options_of(FIX_VALIDATOR)] == [150]
 
@@ -105,7 +105,7 @@ def test_run_folder_lists_each_starts_turn_budget(
     start_run(replace(run_services, runner=RoleRunner(roles, agent_list)))
 
     entries = [json.loads(line) for line in agent_list.read_text().splitlines()]
-    # FR-528-4.
+    # FR-558-4.
     assert sorted((entry["agent"], entry["turn_budget"]) for entry in entries) == [
         (DOC_REVIEWER, 5),
         (FIX_VALIDATOR, 100),
@@ -135,7 +135,7 @@ def test_pr_comment_lists_each_start_past_its_turn_budget(
     assert not roles.turns
     [opened] = github.pull_requests
     [comment] = github.comments[opened.id]
-    # FR-528-3: the start took 5 turns, past its budget of 4. The resume took 2, and
+    # FR-558-3: the start took 5 turns, past its budget of 4. The resume took 2, and
     # no other start took any.
     assert "- The implementer, started: 5 turns, past its turn budget of 4." in comment
     assert comment.count("past its turn budget") == 1
@@ -160,7 +160,7 @@ def test_no_prompt_states_a_turn_budget(
     start_run(services(fake_github(), roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    # TD-528-1.
+    # TD-558-1.
     for call in roles.calls:
         for budget in budgets.values():
             assert budget not in call.prompt
