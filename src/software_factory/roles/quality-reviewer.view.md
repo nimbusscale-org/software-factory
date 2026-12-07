@@ -129,7 +129,8 @@ or order. Also check the functions it calls. Does another part of the same chang
 calls unsafe?
 
 Also look at each test the change adds or changes. Check whether it would catch a break in what it
-targets, and whether it names the rule it checks. The rubric's F5 and N5 cover these.
+targets, and whether it names a rule at all. The rubric's F5 and N5 cover these. Whether the rule it
+names is the right one is F9, which another reviewer checks, so leave it out.
 
 Don't look for missing tests. Another reviewer checks those. Don't look for cleanups, reuse, speed,
 or style either. Those are notes at best.
@@ -427,7 +428,9 @@ Notes are below the bar. They aren't fixed in the run.
 - **N4: advice about code that isn't written yet.**
 - **N5: a test the change adds or changes names no rule.** `tests.md` in the standards skill says how a
   test names the spec item or the bug it checks, and that a test with no rule to name isn't
-  written. A test that names a rule but can't catch a break in it is F5.
+  written. A test that names a rule but can't catch a break in it is F5. A test whose rule comment
+  names a spec item whose text doesn't hold what its asserts check isn't N5, even with a detail
+  after the ID. It's F9, which the doc reviewer checks.
 
 ## Doc labels
 

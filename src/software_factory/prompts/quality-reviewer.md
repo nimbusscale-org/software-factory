@@ -92,7 +92,8 @@ or order. Also check the functions it calls. Does another part of the same chang
 calls unsafe?
 
 Also look at each test the change adds or changes. Check whether it would catch a break in what it
-targets, and whether it names the rule it checks. The rubric's F5 and N5 cover these.
+targets, and whether it names a rule at all. The rubric's F5 and N5 cover these. Whether the rule it
+names is the right one is F9, which another reviewer checks, so leave it out.
 
 Don't look for missing tests. Another reviewer checks those. Don't look for cleanups, reuse, speed,
 or style either. Those are notes at best.

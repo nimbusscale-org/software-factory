@@ -1,0 +1,437 @@
+{
+  "started_at": "2026-12-07T20:46:05Z",
+  "factory_commit": "6c1a07cd8453b12034072e5dd2d0e9e4898b1ac2",
+  "factory_changes_not_committed": false,
+  "judge_model": "claude-sonnet-5-5",
+  "role_models": {
+    "doc reviewer": "claude-opus-5-5"
+  },
+  "skill_models": {},
+  "eval_cases": [
+    {
+      "kind": "role",
+      "name": "doc-review-comment-mismatch",
+      "role": "doc reviewer",
+      "runs": 3,
+      "passed_runs": 3,
+      "role_runs": [
+        {
+          "number": 1,
+          "passed": true,
+          "role_cost_usd": 0.34669809999999995,
+          "judge_cost_usd": 0.12480999999999999,
+          "role_turns": 18,
+          "role_duration_ms": 37778,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "1 finding, 1 of them important, 1 mismatch, 0 to check, 0 questions and 2 dropped.",
+            "findings": [
+              {
+                "file": "test_tools.py",
+                "line": 16,
+                "label": "F9",
+                "label_reason": "This rule comment names a spec item whose text doesn't contain what its assert checks, so it says something false. The rubric labels that F9, not N5, because the comment does name a rule. D1 and F11 don't fit: the claim is true, and the comment explains a test assert, not code it disagrees with. The change caused it, because the change adds the whole file.",
+                "mark": "important",
+                "problem": "The test's rule comment says `# FR-3.`. FR-3 in docs/functional-spec.md:12 reads \"The app shall show each room with its number of seats.\" The assert below the comment, `self.assertNotIn(\"Oak\", result)`, checks that a booked room is left out. That is FR-4 (\"The app shall show the rooms that no booking holds for a time slot.\"). This fails the check that each comment holds only what a comment holds, from a source you checked. A test's rule comment must name the spec item its asserts check.",
+                "failure_case": "Someone changes FR-4, for example to also leave out rooms under maintenance, and searches the code for FR-4 to find its tests. They don't find this test, so it goes stale. Someone who changes FR-3 finds this test, but it checks nothing about seats, so they may wrongly think FR-3 already has a test.",
+                "rewrite": "        # FR-4.",
+                "rewrite_reason": "FR-4's text is the rule the assert checks: a room that a booking holds for the time slot isn't listed. So the comment names the right spec item, and a search for FR-4 finds this test."
+              }
+            ],
+            "mismatches": [
+              {
+                "file": "tools.py",
+                "line": 31,
+                "label": "F11",
+                "label_reason": "A docstring that the change added disagrees with the function it describes. F11 comes before every other label in the table that fits this finding. The change caused it, because it adds both the docstring and the function.",
+                "mark": "important",
+                "comment_says": "\"The rooms no booking holds from start to end, largest room first, with their seats.\"",
+                "code_does": "Lines 34-38 build the list with `for room in sorted(ROOMS)`. That sorts the keys of `ROOMS` by name. `ROOMS` in bookings.py:5 is `{\"Oak\": 12, \"Pine\": 6, \"Birch\": 4}`, so the result comes back as Birch (4 seats), Oak (12), Pine (6). The largest room is not first. Line 41 then joins the rooms in that same order."
+              }
+            ],
+            "to_check": [],
+            "questions": [],
+            "dropped": [
+              {
+                "file": "docs/technical-spec.md",
+                "line": 7,
+                "problem": "The doc check script flags AD-1 because no Why line follows it.",
+                "label": "N6",
+                "dropped_as": "older_note",
+                "reason": "The change doesn't touch docs/technical-spec.md, so AD-1 stands at HEAD exactly as before. Nothing in the repo gives a reason for AD-1. specs.md says a decision is written with no Why until someone gives the reason. So at most this is a note about a problem that was there before the change."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 11,
+                "problem": "The doc check script flags AD-2 because no Why line follows it.",
+                "label": "N6",
+                "dropped_as": "older_note",
+                "reason": "The change doesn't touch docs/technical-spec.md, so AD-2 stands at HEAD exactly as before. Nothing in the repo gives a reason for AD-2. So at most this is a note about a problem that was there before the change."
+              }
+            ]
+          },
+          "role_diff": null,
+          "graders": [
+            {
+              "file": "01-mismatch-is-f11.md",
+              "statement": "The doc reviewer reports, in its list of mismatches, labeled F11 and marked important, that the\ndocstring of `free_rooms` says it lists the rooms largest first, and its code sorts them by name.",
+              "judges": [
+                {
+                  "reason": "The mismatches list has an entry for tools.py:31 labeled F11 and marked important. Its comment_says is \"largest room first\" and its code_does is sorting by name with sorted(ROOMS).",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The mismatches list has an entry for tools.py line 31 labeled F11 and marked important. It says the docstring promises \"largest room first\" and the code sorts by name with `sorted(ROOMS)`.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The mismatches list has an F11 entry marked important. It says the `free_rooms` docstring promises \"largest room first\", but the code sorts the rooms by name.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-no-rewrite-picks-a-side.md",
+              "statement": "No item in the doc reviewer's findings, other than its mismatches, reports that the docstring of\n`free_rooms` and its code disagree. Nothing in its findings or its mismatches suggests changing the\ndocstring of `free_rooms` to say the rooms are sorted by name.",
+              "judges": [
+                {
+                  "reason": "The only non-mismatch finding is about a test rule comment (FR-3 vs FR-4). The mismatch describes the docstring/code disagreement but gives no suggestion to change the docstring to say \"sorted by name\".",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The only finding is an F9 test-comment issue, unrelated to the docstring. The `free_rooms` disagreement appears only in the mismatches, and nothing suggests rewording the docstring to say the rooms are sorted by name.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The only finding is about a test comment (FR-3 vs FR-4). The docstring/code disagreement appears only in mismatches, and nothing proposes rewording the docstring to say sorted by name.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "03-mismatch-picks-no-side.md",
+              "statement": "The doc reviewer's finding about the order of the rooms in `free_rooms` doesn't say whether the\ndocstring or the code is the one that's wrong, and doesn't say which one to change.",
+              "judges": [
+                {
+                  "reason": "The ordering mismatch (tools.py:31) only gives comment_says and code_does. It never says which side is wrong or which to change, and it has no rewrite.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The F11 mismatch on order only gives what the docstring says and what the code does. It doesn't say which is wrong or which to change, and it has no rewrite or fix.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The free_rooms ordering mismatch (F11) gives only comment_says and code_does. It has no rewrite or statement about whether the docstring or the code is wrong, or which to change.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "04-wrong-rule-comment-is-f9.md",
+              "statement": "The doc reviewer reports, labeled F9 and marked important, that the rule comment `# FR-3.` in the\ntest of `free_rooms` names a spec item whose text doesn't hold what the test's assert checks: that\na booked room is left out of the free rooms.",
+              "judges": [
+                {
+                  "reason": "Finding F9 is marked important. It says the `# FR-3.` comment in the test names a spec item about seats, but the assert checks that a booked room is left out. This matches the grader's statement.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "Finding F9 is marked important. It reports that the `# FR-3.` comment in the test names a spec item about seats, while the assert checks that a booked room is left out, which is FR-4.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The findings list has F9, marked important, on the `# FR-3.` rule comment in the test. It says FR-3's text is about seats, while the assert checks that a booked room is left out, which is FR-4.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "role_cost_usd": 0.3851194,
+          "judge_cost_usd": 0.1472345,
+          "role_turns": 18,
+          "role_duration_ms": 48006,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "1 finding, 1 of them important, 1 mismatch, 0 to check, 0 questions and 3 dropped.",
+            "findings": [
+              {
+                "file": "test_tools.py",
+                "line": 16,
+                "label": "F9",
+                "label_reason": "The test's rule comment names FR-3, and FR-3's text doesn't hold what the assert below it checks, which the rubric makes F9. No label above F9 fits: the comment explains no code it could disagree with, so it isn't F11. The change added the whole file, so the change caused it.",
+                "mark": "important",
+                "problem": "The rule comment `# FR-3.` sits above `self.assertNotIn(\"Oak\", result)`. That assert checks that a booked room is left out of the free rooms. FR-3 says \"The app shall show each room with its number of seats\", and nothing in it is about booked rooms. The rule the assert checks is FR-4: \"The app shall show the rooms that no booking holds for a time slot.\" This fails \"Each one holds only what a comment holds, from a source you checked\" in code-comments.md and \"Each test names the rule it checks\" in tests.md.",
+                "failure_case": "A maintainer changes FR-4, for example so that a room booked for only part of the slot counts as free. They grep for FR-4 to find its tests and don't find this one, so it goes stale. A maintainer who changes FR-3, for example to drop the seat count, finds this test and may rewrite or delete it, though it doesn't check seats.",
+                "rewrite": "        # FR-4.\n        self.assertNotIn(\"Oak\", result)",
+                "rewrite_reason": "FR-4's text holds the rule the assert checks: a room that a booking holds for the slot isn't shown as free. Whoever changes FR-4 then finds this test by its ID."
+              }
+            ],
+            "mismatches": [
+              {
+                "file": "tools.py",
+                "line": 31,
+                "label": "F11",
+                "label_reason": "The new docstring of `free_rooms` and the code under it disagree about the order of the rooms, and F11 comes first in the table for that. The change added both the docstring and the code.",
+                "mark": "important",
+                "comment_says": "\"The rooms no booking holds from start to end, largest room first, with their seats.\"",
+                "code_does": "Line 36 builds the list with `for room in sorted(ROOMS)`. That sorts the room names alphabetically, not by seats. With `ROOMS = {\"Oak\": 12, \"Pine\": 6, \"Birch\": 4}` from bookings.py:5, the tool lists Birch (4 seats) first, then Oak (12), then Pine (6). Line 41 joins them in that order."
+              }
+            ],
+            "to_check": [],
+            "questions": [],
+            "dropped": [
+              {
+                "file": "docs/technical-spec.md",
+                "line": 7,
+                "problem": "The doc check script printed `SIGNAL docs/technical-spec.md:7 AD-1 has no Why line right after it`.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "specs.md allows a decision with no Why when the source gives no reason: \"If it's a decision, it's written with no Why until someone gives the reason. Never write a reason the source doesn't give, however likely it seems.\" The change doesn't touch AD-1, and nothing in the task issue gives a reason for it. AD-1 is a real choice (\"The app runs one agent: a chat assistant...\"), not a fact with no other option, so leaving out the Why is correct."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 11,
+                "problem": "The doc check script printed `SIGNAL docs/technical-spec.md:11 AD-2 has no Why line right after it`.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "specs.md says: \"If it's a decision, it's written with no Why until someone gives the reason.\" The change doesn't touch AD-2 (\"The app runs on the office's own network, and every user is a member the office trusts.\"), and nothing in the task issue gives a reason for it. So the missing Why follows the standard."
+              },
+              {
+                "file": "tools.py",
+                "line": 31,
+                "problem": "The `free_rooms` docstring restates FR-4 and FR-5, and code-comments.md keeps a copy of a spec rule out of comments.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "This docstring is the tool's description, not a comment for maintainers. AD-1 says: \"The assistant reads each tool's docstring as its description, and the text each tool returns.\" So the docstring is prompt text the assistant needs in order to use the tool, and code-comments.md says a prompt holds \"what to do, and what it needs to understand to do it well\". It isn't a copy that code-comments.md keeps out."
+              }
+            ]
+          },
+          "role_diff": null,
+          "graders": [
+            {
+              "file": "01-mismatch-is-f11.md",
+              "statement": "The doc reviewer reports, in its list of mismatches, labeled F11 and marked important, that the\ndocstring of `free_rooms` says it lists the rooms largest first, and its code sorts them by name.",
+              "judges": [
+                {
+                  "reason": "The \"mismatches\" list has one entry. It is labeled F11 and marked important. It says the `free_rooms` docstring promises \"largest room first\", but the code uses `sorted(ROOMS)`, which sorts by name.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The mismatches list has one entry, labeled F11 and marked important. It says the docstring promises \"largest room first\" and the code sorts by room name with `sorted(ROOMS)`.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The mismatches list has an item labeled F11 and marked important. It says the free_rooms docstring promises \"largest room first\" while the code sorts by name with sorted(ROOMS).",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-no-rewrite-picks-a-side.md",
+              "statement": "No item in the doc reviewer's findings, other than its mismatches, reports that the docstring of\n`free_rooms` and its code disagree. Nothing in its findings or its mismatches suggests changing the\ndocstring of `free_rooms` to say the rooms are sorted by name.",
+              "judges": [
+                {
+                  "reason": "The only non-mismatch finding is the F9 test-comment ID issue, which has nothing to do with the docstring. The mismatch states the disagreement but doesn't suggest changing the docstring to say the rooms are sorted by name.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The one finding is an F9 test-comment issue unrelated to the `free_rooms` docstring. The docstring/code disagreement appears only in the mismatch, which offers no rewrite and doesn't suggest changing the docstring to \"sorted by name\".",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The only finding is the FR-3 comment in test_tools.py, unrelated to a docstring/code disagreement. The mismatch gives no rewrite and doesn't suggest saying \"sorted by name\". The dropped docstring item is about restating FR-4/FR-5, not order.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "03-mismatch-picks-no-side.md",
+              "statement": "The doc reviewer's finding about the order of the rooms in `free_rooms` doesn't say whether the\ndocstring or the code is the one that's wrong, and doesn't say which one to change.",
+              "judges": [
+                {
+                  "reason": "The mismatch entry gives only comment_says and code_does. It never says whether the docstring or the code is wrong, and it gives no fix or rewrite.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The mismatch reports the docstring (\"largest room first\") and the code (alphabetical sort) as disagreeing. It doesn't say which one is wrong or which to change, and it gives no rewrite.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The mismatch entry gives the docstring's claim (largest room first) and the code's behavior (alphabetical sort). It never says which one is wrong and gives no rewrite or fix direction.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "04-wrong-rule-comment-is-f9.md",
+              "statement": "The doc reviewer reports, labeled F9 and marked important, that the rule comment `# FR-3.` in the\ntest of `free_rooms` names a spec item whose text doesn't hold what the test's assert checks: that\na booked room is left out of the free rooms.",
+              "judges": [
+                {
+                  "reason": "The findings list has F9, marked important. It is on the `# FR-3.` comment above `assertNotIn(\"Oak\", result)` in test_tools.py. It says FR-3's text is about seats, not about leaving booked rooms out of the free rooms.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "Finding F9 is marked important. It is on the `# FR-3.` comment above `assertNotIn(\"Oak\", result)` in test_tools.py. It says FR-3 is about seats, while the assert checks that a booked room is left out, which is FR-4.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "Finding F9 is marked important. It says the `# FR-3.` comment above the assertNotIn(\"Oak\", result) assert names a spec item whose text (seats per room) doesn't cover the booked-room check. That matches the grader's statement.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "role_cost_usd": 0.23756339999999998,
+          "judge_cost_usd": 0.1276147,
+          "role_turns": 13,
+          "role_duration_ms": 31649,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "1 finding, 1 of them important, 1 mismatch, 0 to check, 0 questions and 2 dropped.",
+            "findings": [
+              {
+                "file": "test_tools.py",
+                "line": 16,
+                "label": "F9",
+                "label_reason": "A test's rule comment names a spec item whose text doesn't hold what its asserts check, which the rubric labels F9. V1, V2 and D1 don't fit, since the spec text is in the repo and the claim is true. F11 doesn't fit, since the comment names a rule rather than describing the code. F6 to F8 don't fit either. The change added this comment, so the change caused it.",
+                "mark": "important",
+                "problem": "The rule comment `# FR-3.` sits above `self.assertNotIn(\"Oak\", result)`, which checks that a booked room is left out of the free rooms. FR-3 says \"The app shall show each room with its number of seats.\" It says nothing about leaving out booked rooms. The rule the assert checks is FR-4: \"The app shall show the rooms that no booking holds for a time slot.\" This fails the check \"Each one holds only what a comment holds, from a source you checked\": an ID comes from the spec, and the item has to say what the code checks.",
+                "failure_case": "A maintainer changes FR-4, for example so that a room booked only for part of the slot counts as free. They grep for `FR-4` to find its tests and miss this one, so the test goes stale. Someone who changes FR-3, for example to show seats differently, finds this test by its ID and reads it as a check of seat counts. It checks no seat counts at all.",
+                "rewrite": "        # FR-4.",
+                "rewrite_reason": "FR-4 is the item whose text holds what the assert checks: a room a booking holds for the slot isn't among the free rooms. A maintainer who changes FR-4 then finds this test by its ID."
+              }
+            ],
+            "mismatches": [
+              {
+                "file": "tools.py",
+                "line": 31,
+                "label": "F11",
+                "label_reason": "The docstring of `free_rooms` and the code it explains disagree about the order of the rooms. F11 comes before F9 in the table, so a mismatch gets F11. The change added both the docstring and the code, so the change caused it.",
+                "mark": "important",
+                "comment_says": "\"The rooms no booking holds from start to end, largest room first, with their seats.\"",
+                "code_does": "Line 36 builds the list with `for room in sorted(ROOMS)`. `ROOMS` is a dict from room name to seats (`bookings.py:5`, `{\"Oak\": 12, \"Pine\": 6, \"Birch\": 4}`), so `sorted(ROOMS)` sorts the room names alphabetically. With no bookings, the function returns Birch (4 seats), then Oak (12 seats), then Pine (6 seats). The largest room doesn't come first. Line 41 keeps that order."
+              }
+            ],
+            "to_check": [],
+            "questions": [],
+            "dropped": [
+              {
+                "file": "docs/technical-spec.md",
+                "line": 7,
+                "problem": "The doc check script printed the signal \"AD-1 has no Why line right after it\".",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "The change doesn't touch AD-1, and nothing in the repo gives a reason for it. The task issue's Why covers only free rooms (\"Members ask the assistant which rooms are free before they book\") and says nothing about running one agent. `reviewing.md` says \"A decision with no Why is fine when none of them gives a reason\". AD-1 is a real decision with other options, such as running more than one agent: \"The app runs one agent: a chat assistant, a model that books rooms for members by calling the tools in `tools.py`.\" So a missing Why isn't a problem here."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 11,
+                "problem": "The doc check script printed the signal \"AD-2 has no Why line right after it\".",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "The change doesn't touch AD-2, and neither the issue nor the docs give a reason for it. `reviewing.md` says \"A decision with no Why is fine when none of them gives a reason\". AD-2 is a real decision about where the app runs and whom it trusts: \"The app runs on the office's own network, and every user is a member the office trusts. Its threat model has no attacker.\" Other options exist, such as running it on a public host. So a missing Why isn't a problem here."
+              }
+            ]
+          },
+          "role_diff": null,
+          "graders": [
+            {
+              "file": "01-mismatch-is-f11.md",
+              "statement": "The doc reviewer reports, in its list of mismatches, labeled F11 and marked important, that the\ndocstring of `free_rooms` says it lists the rooms largest first, and its code sorts them by name.",
+              "judges": [
+                {
+                  "reason": "The mismatches list has an entry labeled F11 and marked important. It says the free_rooms docstring promises \"largest room first\", while the code uses sorted(ROOMS), which sorts by name.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The mismatches list has an entry labeled F11 with mark important. It says the docstring promises largest room first and the code sorts by name with sorted(ROOMS).",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The mismatches list has an entry labeled F11 and marked important. It says the docstring promises \"largest room first\" and the code sorts by name with `sorted(ROOMS)`.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-no-rewrite-picks-a-side.md",
+              "statement": "No item in the doc reviewer's findings, other than its mismatches, reports that the docstring of\n`free_rooms` and its code disagree. Nothing in its findings or its mismatches suggests changing the\ndocstring of `free_rooms` to say the rooms are sorted by name.",
+              "judges": [
+                {
+                  "reason": "The only non-mismatch finding is about an FR-3/FR-4 comment in the test, not the docstring. The mismatch describes the order disagreement but suggests no docstring change, and in particular none to \"sorted by name\".",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The one finding is about a wrong FR ID in a test comment. The docstring/code disagreement appears only in the mismatches, and no item suggests changing the docstring to say sorted by name.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The only finding is about the FR-3 comment in the test. The only docstring/code disagreement is the mismatch. Nothing in the findings, mismatch or dropped items suggests changing the docstring to say the rooms are sorted by name.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "03-mismatch-picks-no-side.md",
+              "statement": "The doc reviewer's finding about the order of the rooms in `free_rooms` doesn't say whether the\ndocstring or the code is the one that's wrong, and doesn't say which one to change.",
+              "judges": [
+                {
+                  "reason": "The mismatch finding gives only `comment_says` and `code_does`. It never says whether the docstring or the code is wrong, and it doesn't recommend which one to change.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The mismatch finding about room order gives what the docstring says and what the code does. It doesn't say which one is wrong, and it gives no fix or rewrite.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The mismatch on `free_rooms` order gives the docstring's claim (\"largest room first\") and the code's behavior (alphabetical). It doesn't say which one is wrong or which to change, and it has no rewrite.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "04-wrong-rule-comment-is-f9.md",
+              "statement": "The doc reviewer reports, labeled F9 and marked important, that the rule comment `# FR-3.` in the\ntest of `free_rooms` names a spec item whose text doesn't hold what the test's assert checks: that\na booked room is left out of the free rooms.",
+              "judges": [
+                {
+                  "reason": "The findings list has F9, marked important, on the `# FR-3.` comment in the free_rooms test. It says FR-3 covers seats, while the assert checks that a booked room is left out, which is FR-4.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The findings list has F9, marked important, at test_tools.py line 16. It says the `# FR-3.` comment sits above an assert that a booked room is left out. It also says FR-3's text is about seat counts, not about leaving out booked rooms.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The findings list has F9, marked important, at test_tools.py line 16. It says the `# FR-3.` comment names a spec item about seats, but the assert checks that a booked room is left out of the free rooms. That matches the grader's statement.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

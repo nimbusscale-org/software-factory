@@ -1126,7 +1126,7 @@ template.**
 
 **Whether each spec item and bug fix the work calls for has a test is the purpose reviewer's
 check, not the quality reviewer's. The quality reviewer's rubric has no label for a missing test.
-It checks only whether a test is wrong (F5) and whether a test names its rule (N5).**
+It checks only whether a test is wrong (F5) and whether a test names a rule (N5).**
 - Why: Joe: "The quality checker says, of the things that were built, are they of quality? The
   purpose checker says, of the things that are built, does it meet what the issue is being asked
   for?" Knowing which spec items call for a test means reading what they say, and the quality
