@@ -19,7 +19,8 @@ IMAGE_ID = "sha256:0123456789abcdef"
 
 # `docker image inspect` hands back IMAGE_ID as the image's ID, and this user's ID as
 # the image's user's.
-# `docker run` first makes the file DOCKER_RUN_SLEEPS names and sleeps, when that's set.
+# `docker run` first makes the file DOCKER_RUN_SLEEPS names and sleeps, when that's set,
+# until SIGINT ends it, as the docker CLI passes it on to the container.
 # It writes its arguments, and the values of the variables the eval run gets, to the
 # file DOCKER_RUN names, one a line. Then it writes a summary and a transcript
 # into the folder it mounts at /home/sfe/run, as an eval run does.
@@ -31,8 +32,10 @@ case "$1" in
   run)
     shift
     if [[ -n "${DOCKER_RUN_SLEEPS:-}" ]]; then
+      sleep 30 &
+      trap 'kill $!; exit 130' INT
       touch "$DOCKER_RUN_SLEEPS"
-      sleep 30
+      wait
     fi
     {
       printf '%s\\n' "$@"

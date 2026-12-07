@@ -232,14 +232,23 @@ CLAUDE_CODE_OAUTH_TOKEN="$claude_token" GH_TOKEN="$github_token" docker run \
   "$@" &
 docker_pid=$!
 set +m
-# So stopping this script still stops the SFE.
-trap 'kill -INT "$docker_pid" 2>/dev/null || true' INT
-trap 'kill -TERM "$docker_pid" 2>/dev/null || true' TERM
-# A trapped signal ends wait early, while Docker still runs, so it waits again until Docker ends.
+# So stopping this script still stops the SFE. HUP too, since a terminal that closes sends it only
+# to the script's process group.
+signalled=""
+pass_on() {
+  signalled=1
+  kill "-$1" "$docker_pid" 2>/dev/null || true
+}
+for signal in INT TERM HUP; do
+  trap "pass_on $signal" "$signal"
+done
+# A trapped signal ends wait early, with the signal's status, so it waits again for Docker's own
+# exit code. bash keeps the code of a child that ended meanwhile until wait reports it.
 while :; do
+  signalled=""
   docker_exit=0
   wait "$docker_pid" || docker_exit=$?
-  kill -0 "$docker_pid" 2>/dev/null || break
+  [[ -n "$signalled" ]] || break
 done
 
 # rmdir removes only an empty folder, so a holder with copies in it stays, whatever Docker's exit
