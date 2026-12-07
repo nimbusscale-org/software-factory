@@ -104,8 +104,27 @@ The three that don't count:
 - **A finding can be lost on the way to the owner.** On PR #193, the quality reviewer raised both
   PR #186 problems as nits. The session reported that the doc reviewer found nothing on PR #186's
   work, and the nits went no further.
-- **The tests check found nothing,** but nothing looks for a missing test today. A missing test
-  rarely makes anyone stumble, so this method can't see one.
+- **The tests check found nothing here,** since a missing test rarely makes anyone stumble. "Spec
+  items with no test" below measures it another way.
+
+## Spec items with no test
+
+`scripts/untested_items.py` finds each spec item a merged factory PR added, and whether a test at
+the PR's merge commit names it in a comment, as `tests.md` in the factory standards asks. It leaves
+out the made-up projects in eval cases. `data/tests.json` holds each item, with a hand sort of the
+untested ones.
+
+- **Requirements:** 34 PRs added 91 FR and TR items. At merge, 6 had no test naming them. Five of
+  those can't be checked by a test: they're about an agent's judgment or a cost, such as FR-440-2,
+  when the fix validator accepts a fix. The sixth, TR-54, had a test that checked it but didn't
+  name it, since the acceptance test was written before the item had an ID.
+- **Decisions:** 15 PRs added 25 TD and CS items. At merge, 9 had no test naming them. Four could
+  have had one, such as TD-527-3: "No two jobs of the same kind run at the same time." Three can't,
+  such as a GitHub App setting, and two are covered by tests that name another item.
+
+So a requirement with no test almost never merges. The acceptance tests and the test standards
+already make each test name its rule. A test counts here when it names the item, so this doesn't
+show whether the test checks the item well.
 
 ## What the existing reviewers already catch
 
@@ -144,3 +163,5 @@ So settling the PR costs the run supervisor well under $1 a run.
 - `prompt.md` is the prompt the four agents read the PRs with.
 - `data/prs.json` holds each PR's problems, grades and overlap counts, as the agents found them.
 - `data/channels.json` holds the trace of how each problem was first raised.
+- `scripts/untested_items.py` finds the spec items each PR added and the tests that name them.
+- `data/tests.json` holds each new spec item, whether a test names it, and the hand sort.
