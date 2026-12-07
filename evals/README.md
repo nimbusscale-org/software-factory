@@ -175,6 +175,20 @@ heading. When the layout matters, the role uses structured output instead of a s
 *Why:* a reply that has the right information in other words did what was asked. Failing it tests
 the wording, not the role.
 
+Decide what an eval case tests, and what each grader checks, before the case first runs. The
+"Passes when" column in this README's tables records it. An eval case checks that a role has a
+behavior we want. It isn't a way to find out what the role does. So when a grader fails, either the
+role doesn't have the behavior, or the case or the grader was written wrong, or the judges misread
+the grader. Never change a grader to accept what a run did, unless it's the behavior the case was
+meant to check all along.
+
+*Why:* a grader written to match what a run did passes whatever the role already does, so it can't
+catch a role that does the wrong thing.
+
+A case can be unclear on purpose, such as one taken from a real run where the specs disagreed. Its
+grader still checks for one behavior, the one we want when things are unclear, such as asking the
+owner.
+
 ## When to add an eval case
 
 Add an eval case only when one of these holds:
