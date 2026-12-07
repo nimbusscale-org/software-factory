@@ -1,8 +1,8 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from software_factory.git.review_copy import review_diff
-from software_factory.git.working_copy import head, reading_repo
+from software_factory.git.review_copy import ReviewDiff, remove_job_copy
+from software_factory.git.working_copy import reading_repo
 from software_factory.github.pull_request import RunRecord
 from software_factory.github.review_findings import NumberedFinding
 from software_factory.loop.comment_answer import answer_comment_check
@@ -14,7 +14,7 @@ from software_factory.loop.fact_check import (
     run_fact_checker,
 )
 from software_factory.loop.fix_checks import AnsweredRound, validate_fixes
-from software_factory.loop.job_list import ROLE_JOB_KINDS, as_json
+from software_factory.loop.job_list import ROLE_JOB_KINDS, as_json, from_json
 from software_factory.loop.messages import (
     ReviewedWork,
     findings_message,
@@ -24,6 +24,7 @@ from software_factory.loop.messages import (
 from software_factory.loop.review_list import add_entry, check_entry, review_entry
 from software_factory.loop.reviewers import (
     REVIEWERS,
+    ResumedJobs,
     ReviewContext,
     reviewer_names,
     run_reviewers,
@@ -32,16 +33,17 @@ from software_factory.loop.run_context import (
     ImplementerSession,
     Kept,
     checked,
-    keep_result,
+    implementer_job,
+    session_to_carry_on,
     task_issue,
 )
+from software_factory.roles.fact_checker import FACT_CHECKER, FactCheckerResult
 from software_factory.roles.implementer import implementer
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Collection, Sequence
     from pathlib import Path
 
-    from software_factory.git.review_copy import ReviewDiff
     from software_factory.github.review_findings import Mark
     from software_factory.loop.reviewers import Review
     from software_factory.loop.run_context import RunContext
@@ -70,13 +72,13 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     copy = context.working_copy
     # The review diff and the comment check start after the acceptance test files,
     # since they aren't the implementer's work (TR-3, FR-444-1).
-    work_start = await head(copy)
-    outcome = await context.runner.start(
-        implementer_role, implementer_message(task_issue(context)), copy.path, copy.user
+    work_start = copy.start if taken is None else taken.first_commit
+    kept = Kept(work_end=work_start)
+    outcome, made = await implementer_job(
+        context, kept, implementer_role, implementer_message(task_issue(context))
     )
-    kept = Kept()
     # Meets TR-35.
-    if await keep_result(context, outcome.result, kept) is None:
+    if made is None:
         changed = "" if taken is None or not taken.changed else " but acceptance tests"
         message = (
             "The implementer handed back its result without changing any file"
@@ -88,18 +90,20 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         context, ImplementerSession(implementer_role, outcome), kept, work_start
     )
     # Meets FR-444-6. The review diff holds the answer to the comment check too (TR-3).
-    diff = await review_diff(copy, work_start)
+    diff = ReviewDiff(work_start, kept.work_end)
     findings = await review(context, ROUND_NUMBER, diff, kept)
     given = findings_to_give(findings)
     if given:
         kept.give(given)
-        # Meets TD-3.
-        outcome = await context.runner.resume(
-            outcome, implementer_role, findings_message(given), copy.path
+        outcome, made = await implementer_job(
+            context,
+            kept,
+            ImplementerSession(implementer_role, outcome),
+            findings_message(given),
         )
         # An answer that changes no file, such as one that declines each finding,
         # passed the check step already.
-        if await keep_result(context, outcome.result, kept) is not None:
+        if made is not None:
             outcome = await checked(context, implementer_role, outcome, kept)
         important = [n for n in given if n.finding.mark == "important"]
         outcome = await validate_fixes(
@@ -158,19 +162,49 @@ def keep_reviews(
 
 
 def keep_round_reviews(
-    context: RunContext, round_number: int, reviews: Sequence[Review]
+    context: RunContext,
+    round_number: int,
+    reviews: Sequence[Review],
+    finished: Collection[str],
 ) -> list[NumberedFinding]:
-    """`keep_reviews`, followed by each review's finish in the job list."""
-    findings = keep_reviews(context.review_list, round_number, reviews)
+    """Numbers the reviews' findings, and adds each review that isn't in `finished` to
+    the review list (FR-63), followed by its finish in the job list. `finished` holds
+    the name of each reviewer whose finish a resumed run's job list holds."""
+    findings = numbered(round_number, reviews)
     for review in reviews:
-        kind = ROLE_JOB_KINDS[review.reviewer]
-        context.jobs.finished(kind, {"result": as_json(review.result)})
+        if review.reviewer in finished:
+            continue
+        own = [n for n in findings if n.finding.reviewer == review.reviewer]
+        add_entry(
+            context.review_list,
+            review_entry(round_number, review.reviewer, review.result, own),
+        )
+    for review in reviews:
+        if review.reviewer not in finished:
+            kind = ROLE_JOB_KINDS[review.reviewer]
+            context.jobs.finished(kind, {"result": as_json(review.result)})
     return findings
 
 
 def reviewed_work(context: RunContext) -> ReviewedWork:
     taken = context.taken
     return ReviewedWork(task_issue(context), () if taken is None else taken.tests.files)
+
+
+def resumed_reviews(context: RunContext) -> ResumedJobs:
+    """Each review of the round whose finish a resumed run's job list holds, and the
+    session each other reviewer carries on."""
+    finished: dict[str, Review] = {}
+    sessions: dict[str, str] = {}
+    for reviewer in REVIEWERS:
+        kind = ROLE_JOB_KINDS[reviewer.name]
+        job = context.jobs.next_job(kind)
+        if job.handed_back is not None:
+            finished[reviewer.name] = reviewer.recorded(job.handed_back.get("result"))
+        elif (session := session_to_carry_on(context.runner, job)) is not None:
+            context.jobs.carried_on(kind)
+            sessions[reviewer.name] = session
+    return ResumedJobs(finished, sessions)
 
 
 async def review(
@@ -182,7 +216,7 @@ async def review(
     # Meets TR-21. The check step passed on the work before the round started (FR-162,
     # FR-164).
     message = reviewer_message(reviewed_work(context), checks_passed=True)
-
+    resumed = resumed_reviews(context)
     async with reading_repo(context.working_copy) as repo:
         review_context = ReviewContext(
             context.runner,
@@ -192,13 +226,29 @@ async def review(
             context.role_users,
             has_parent_issue=context.issue.parent is not None,
             copies=round_copies(context.copies, round_number),
+            resumed=resumed,
         )
-        findings = await run_reviewers(
-            review_context,
-            REVIEWERS,
-            lambda _: message,
-            lambda reviews: keep_round_reviews(context, round_number, reviews),
-        )
+        # Each review whose finish the round writes.
+        written: list[Review] = []
+
+        def keep(reviews: list[Review]) -> list[NumberedFinding]:
+            written.extend(r for r in reviews if r.reviewer not in resumed.finished)
+            return keep_round_reviews(
+                context, round_number, reviews, resumed.finished.keys()
+            )
+
+        try:
+            findings = await run_reviewers(
+                review_context, REVIEWERS, lambda _: message, keep
+            )
+        finally:
+            # Only once their finishes are in the job list, so a stop before then
+            # leaves the copy of each review the job list has no finish for.
+            for review in written:
+                reviewer = next(r for r in REVIEWERS if r.name == review.reviewer)
+                await remove_job_copy(
+                    review_context.copies, reviewer.user(context.role_users)
+                )
         checked = await check_facts(context, round_number, review_context, findings)
     kept.findings.extend(checked.findings)
     kept.dropped.update(checked.dropped)
@@ -216,10 +266,22 @@ async def check_facts(
     given = findings_to_fact_check(findings)
     if not given:
         return FactChecked(findings, frozenset())
+    job = context.jobs.next_job("fact_checker")
+    if job.handed_back is not None:
+        result = from_json(FactCheckerResult, job.handed_back.get("result"))
+        return apply_fact_check(findings, result)
+    session = session_to_carry_on(context.runner, job)
+    sessions = {} if session is None else {FACT_CHECKER: session}
+    if session is not None:
+        context.jobs.carried_on("fact_checker")
     result = await run_fact_checker(
-        review_context, reviewed_work(context), given, context.issue_tool
+        replace(review_context, resumed=ResumedJobs(sessions=sessions)),
+        reviewed_work(context),
+        given,
+        context.issue_tool,
     )
     # Meets FR-63.
     add_entry(context.review_list, check_entry(round_number, result, given))
     context.jobs.finished("fact_checker", {"result": as_json(result)})
+    await remove_job_copy(review_context.copies, context.role_users.fact_checker)
     return apply_fact_check(findings, result)

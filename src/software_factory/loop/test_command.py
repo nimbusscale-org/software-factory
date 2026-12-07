@@ -8,14 +8,16 @@ from software_factory.github.api import GitHubError, Repo
 from software_factory.github.pull_request import OpenedPullRequestError, PullRequest
 from software_factory.loop import command
 from software_factory.loop.admission import RunRefusedError
-from software_factory.loop.command import parse_request
+from software_factory.loop.command import parse_request, role_runner
 from software_factory.loop.run import (
     CopiesLeftError,
     RunEndedError,
 )
+from software_factory.roles.agent_list import AgentListEntry
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
+    from pathlib import Path
 
     from software_factory.loop.run import RunRequest, Services
 
@@ -140,3 +142,48 @@ def test_command_says_why_a_run_ended_when_the_working_copy_isnt_removed(
         "The run ended without a PR. No result.\n\n"
         "The run's copies weren't removed: Busy."
     )
+
+
+def implementer_past_its_budget() -> AgentListEntry:
+    return AgentListEntry(
+        agent="implementer",
+        resumed=False,
+        session_id="session-before-the-stop",
+        ended="success",
+        error=None,
+        turns=130,
+        replies=120,
+        turn_budget=100,
+        cost_usd=4.5,
+        duration_ms=600000,
+        result=None,
+    )
+
+
+def test_resumed_run_keeps_the_starts_made_before_it_was_resumed(
+    tmp_path: Path,
+) -> None:
+    agent_list = tmp_path / "agents.jsonl"
+    before_the_stop = implementer_past_its_budget()
+    # The last line is cut off, as a machine stop leaves it.
+    agent_list.write_text(
+        before_the_stop.model_dump_json() + "\n" + '{"agent": "quality-rev'
+    )
+    request = parse_request(["--resume", "example-org/example-repo", "7"])
+
+    runner = role_runner(request, agent_list)
+
+    # FR-528-3: the PR's comment lists each start that went past its turn budget,
+    # including those made before the run was resumed.
+    assert runner.starts == [before_the_stop]
+
+
+def test_new_run_starts_with_no_starts(tmp_path: Path) -> None:
+    agent_list = tmp_path / "agents.jsonl"
+    agent_list.write_text(implementer_past_its_budget().model_dump_json() + "\n")
+    request = parse_request(["example-org/example-repo", "7"])
+
+    runner = role_runner(request, agent_list)
+
+    # FR-528-3: a new run's comment lists only its own starts.
+    assert runner.starts == []

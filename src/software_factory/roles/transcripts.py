@@ -121,6 +121,25 @@ async def copy_tool_results(store: TranscriptStore, user: RoleUser) -> None:
             raise TranscriptError(message) from error
 
 
+async def kept_transcript(
+    store: TranscriptStore, user: RoleUser, mirror_errors: list[str]
+) -> TranscriptError | None:
+    """Copies the session's tool results into the run folder, when every line of its
+    transcript reached it. Hands back why the session's transcript isn't all in the run
+    folder, or None when it is."""
+    if mirror_errors:
+        message = (
+            "Lines of a role's transcript couldn't be written to the run folder:"
+            f" {'; '.join(mirror_errors)}"
+        )
+        return TranscriptError(message)
+    try:
+        await copy_tool_results(store, user)
+    except TranscriptError as error:
+        return error
+    return None
+
+
 async def put_back_session(folder: Path, session_id: str, user: RoleUser) -> str | None:
     """Puts the files of the session `session_id` back from `folder` in the role user's
     Claude Code config folder, under the project key `folder` files them under: its

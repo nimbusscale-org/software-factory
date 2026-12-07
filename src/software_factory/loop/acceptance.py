@@ -13,12 +13,14 @@ from software_factory.loop.contract import (
     run_target,
     working_copy_folder,
 )
+from software_factory.loop.job_list import as_json, from_json
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.loop.contract import TargetResult
+    from software_factory.loop.job_list import JobList
 
 
 @dataclass(frozen=True)
@@ -132,6 +134,19 @@ async def take(working_copy: WorkingCopy, tests: AcceptanceTests) -> TakenTests:
     await check_out(working_copy, tests.tip, tests.files)
     await commit(working_copy, f"Add the acceptance tests from `{tests.branch}`")
     return TakenTests(tests, await head(working_copy))
+
+
+async def take_once(
+    working_copy: WorkingCopy, tests: AcceptanceTests, jobs: JobList
+) -> TakenTests:
+    """`take`, as a job of the run. In a resumed run whose job list holds its finish, it
+    hands back what its record holds, and commits nothing (TD-381-6)."""
+    job = jobs.next_job("acceptance_commit")
+    if job.handed_back is not None:
+        return from_json(TakenTests, job.handed_back.get("taken"))
+    taken = await take(working_copy, tests)
+    jobs.finished("acceptance_commit", {"taken": as_json(taken)})
+    return taken
 
 
 async def put_back(working_copy: WorkingCopy, taken: TakenTests) -> list[str]:

@@ -80,6 +80,7 @@ class Moment(Enum):
     # A sub-issue's run is past the admission phase, which moves the parent issue.
     SUB_ISSUE_ADMITTED = auto()
     RUN_STARTED = auto()
+    RUN_RESUMED = auto()
     PR_OPENED = auto()
     PR_OPENED_WITH_FINDING_TO_CHECK = auto()
     PR_OPENED_WITH_CHANGED_ACCEPTANCE_TEST = auto()
@@ -90,6 +91,7 @@ class Moment(Enum):
 STATUS_AT: Mapping[Moment, StatusKey] = {
     Moment.SUB_ISSUE_ADMITTED: "in_development",  # FR-157
     Moment.RUN_STARTED: "in_development",  # FR-11
+    Moment.RUN_RESUMED: "in_development",  # FR-381-9
     Moment.PR_OPENED: "in_review",  # FR-104
     Moment.PR_OPENED_WITH_FINDING_TO_CHECK: "needs_attention",  # FR-29
     Moment.PR_OPENED_WITH_CHANGED_ACCEPTANCE_TEST: "needs_attention",  # FR-119

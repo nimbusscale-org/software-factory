@@ -3,9 +3,13 @@ what they read."""
 
 from dataclasses import dataclass, field
 from enum import Enum, auto
+from pathlib import Path
 from typing import TYPE_CHECKING
 
-from software_factory.git.command import GitError
+from software_factory.config import Settings
+from software_factory.git.command import CommitId, GitError
+from software_factory.git.working_copy import WorkingCopy
+from software_factory.github.issue import Issue
 from software_factory.loop.acceptance import (
     AcceptanceBranchError,
     AcceptanceTests,
@@ -14,23 +18,21 @@ from software_factory.loop.acceptance import (
 )
 from software_factory.loop.check_step import check_default_branch_docs
 from software_factory.loop.contract import ContractError, check_specs, check_targets
-from software_factory.loop.job_list import as_json
+from software_factory.loop.job_list import as_json, from_json
 from software_factory.loop.run_end import record_refused
 from software_factory.loop.settings import (
     SettingsError,
     project_settings,
     settings_file_at,
 )
-from software_factory.role_users import RoleCommandError
+from software_factory.role_users import RoleCommandError, RoleUser
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Sequence
 
     from pydantic import JsonValue
 
-    from software_factory.config import Settings
-    from software_factory.git.working_copy import WorkingCopy
-    from software_factory.github.issue import Issue
+    from software_factory.git.working_copy import Remote
     from software_factory.loop.issue_rules import CheckedIssue
     from software_factory.loop.run import RunRequest, Services
 
@@ -49,6 +51,9 @@ class AdmittedRun:
     settings: Settings
     acceptance: AcceptanceTests | None
     working_copy: WorkingCopy
+    # Whether a resumed run took this from the admission phase's finish in its job
+    # list.
+    before_resume: bool = False
 
 
 def admission_handed_back(admitted: AdmittedRun) -> dict[str, JsonValue]:
@@ -60,6 +65,33 @@ def admission_handed_back(admitted: AdmittedRun) -> dict[str, JsonValue]:
         "start": copy.start,
         "working_copy": str(copy.path),
     }
+
+
+def admitted_before_resume(
+    handed_back: dict[str, JsonValue], remote: Remote, run_branch: str, user: RoleUser
+) -> AdmittedRun:
+    """The run that the admission phase's finish in a resumed run's job list admitted.
+    `remote`, `run_branch` and `user` are its working copy's.
+
+    Raises JobListError when the finish doesn't fit what `admission_handed_back` gives.
+    """
+    acceptance = handed_back.get("acceptance")
+    copy = WorkingCopy(
+        path=Path(from_json(str, handed_back.get("working_copy"))),
+        remote=remote,
+        run_branch=run_branch,
+        start=from_json(CommitId, handed_back.get("start")),
+        user=user,
+    )
+    return AdmittedRun(
+        issue=from_json(Issue, handed_back.get("issue")),
+        settings=from_json(Settings, handed_back.get("settings")),
+        acceptance=None
+        if acceptance is None
+        else from_json(AcceptanceTests, acceptance),
+        working_copy=copy,
+        before_resume=True,
+    )
 
 
 class Refused(Enum):
