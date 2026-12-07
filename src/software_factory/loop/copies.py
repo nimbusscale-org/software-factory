@@ -33,7 +33,8 @@ def fix_check_copies(copies: Path, round_number: int, check_number: int) -> Path
 
 async def empty_copies(copies: Path, users: RoleUsers) -> None:
     """Removes each copy in the copies folder, and each folder that holds one, but not
-    the copies folder itself."""
+    the copies folder itself. The SFE mounts the copies folder (TD-381-1), so it can't
+    be removed from inside the SFE."""
     for job in await asyncio.to_thread(listed, copies):
         for copy in await asyncio.to_thread(listed, job):
             user = await asyncio.to_thread(owner, copy, users)

@@ -136,6 +136,9 @@ class RoleRunner:
     ) -> RoleOutcome[ResultT]:
         """Starts the role in `cwd`, as the role's user `user` (TD-32), in a new
         session whose ID the runner picks."""
+        # Picked here, not read from the role's result, so `new_sessions` is told of it
+        # before the role starts. A role that stops before its result hands back no
+        # session ID, and a resumed run still carries on its session (TD-381-3).
         session_id = str(uuid.uuid4())
         options = replace(
             role_options(definition, cwd, session_id=None), session_id=session_id

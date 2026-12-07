@@ -409,10 +409,10 @@ docker_args+=(
 
 # Meets TD-381-1, for a run of the implementation loop. The SFE gets only the copies folder, at the
 # same path for every run, so a copy's path in the SFE depends only on its run and its job
-# (TD-381-2). Only the owner can open the holder, as for the run folder (FR-91), so no one else on
-# the machine reaches the copies. Made last, so a refusal above leaves no holder. A resume finds
-# them there when the run kept its copies, and makes them again otherwise, since Docker would make
-# a missing mount's folder as root.
+# (TD-381-2). Only the owner can open the holder, so no one else on the machine reaches the copies
+# (TR-521-1). Made last, so a refusal above leaves no holder. A resume finds them there when the run
+# kept its copies, and makes them again otherwise, since Docker would make a missing mount's folder
+# as root.
 holder=""
 if [[ -z "$entrypoint" ]]; then
   holder="$run_folder-copies"

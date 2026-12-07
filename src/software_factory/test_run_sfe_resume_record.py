@@ -96,8 +96,8 @@ def test_makes_the_copies_folder_again_for_a_run_that_has_none(tmp_path: Path) -
 
     assert ended.returncode == 0, ended.stderr
     assert ended.docker_args is not None
-    # TD-381-1, FR-91: the copies folder the SFE gets is in a holder only the owner can
-    # open, with the modes a new run's has.
+    # TD-381-1, TR-521-1: the copies folder the SFE gets is in a holder only the owner
+    # can open, with the modes a new run's has.
     copies = volume(ended.docker_args, COPIES_MOUNT)
     assert copies == folder.parent / f"{folder.name}-copies" / "copies"
     modes = (tmp_path / "records" / "copies-modes").read_text().split()
