@@ -73,3 +73,8 @@ Memory stays on one machine, and subagents never see it, so most rules belong in
 - Save a memory only when nothing else fits yet, such as a new direction the docs don't cover yet,
   or a fact about this machine. Tell me in one sentence that you saved it.
 - When a memory's rule lands in a doc, delete the memory in the same change.
+
+## While a run goes
+
+While a factory run goes, start the next piece of work we've agreed on that doesn't need the run's
+result. Don't wait for the run to end first.
