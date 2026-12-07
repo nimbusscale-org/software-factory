@@ -21,11 +21,13 @@ if TYPE_CHECKING:
 RESETS_AT = 1796598000
 
 
-def limit_event(status: str, overage_status: str | None = None) -> RawMessage:
+def limit_event(
+    status: str, overage_status: str | None = None, limit_type: str = "five_hour"
+) -> RawMessage:
     info: dict[str, JsonValue] = {
         "status": status,
         "resetsAt": RESETS_AT,
-        "rateLimitType": "five_hour",
+        "rateLimitType": limit_type,
     }
     if overage_status is not None:
         info["overageStatus"] = overage_status
@@ -62,3 +64,17 @@ def test_limit_that_resets_before_the_error_isnt_the_reason() -> None:
     # Bug: a limit that a later event said the session was within again was given as
     # the reason for an unrelated error.
     assert error.usage_limit is None
+
+
+def test_limit_stays_the_reason_after_an_event_for_another_limit() -> None:
+    events = [
+        limit_event("rejected"),
+        limit_event("allowed", limit_type="seven_day"),
+    ]
+    error = failed_session(events)
+
+    # Bug: a session that reached the five-hour limit, and then got an event saying it
+    # was within the seven-day limit, ended without naming the five-hour limit.
+    assert error.usage_limit is not None
+    assert error.usage_limit.limit_type == "five_hour"
+    assert "five_hour" in str(error)

@@ -20,7 +20,7 @@ from software_factory.loop.code_comments import (
     has_comments,
 )
 from software_factory.roles.definition import read_prompt
-from software_factory.roles.usage_limit import UsageLimit, reached_limit, with_limit
+from software_factory.roles.usage_limit import UsageLimit, UsageLimits, with_limit
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -316,23 +316,24 @@ async def ask(query: Query, prompt: str) -> tuple[CommentAnswer, float]:
     """One call's answer, checked against CommentAnswer (TR-14), and what the call
     cost."""
     result = None
-    limit = None
+    limits = UsageLimits()
     try:
         async for streamed in query(prompt=prompt, options=call_options()):
             if isinstance(streamed, ResultMessage):
                 result = streamed
             elif isinstance(streamed, RateLimitEvent):
-                limit = reached_limit(streamed)
+                limits.add(streamed)
     except ClaudeSDKError as error:
         message = f"A call of the comment check failed: {error}"
-        raise CommentCheckError(message, limit) from error
+        raise CommentCheckError(message, limits.last_reached()) from error
     if result is None:
         message = "A call of the comment check sent no result."
-        raise CommentCheckError(message, limit)
+        raise CommentCheckError(message, limits.last_reached())
     if result.is_error or result.structured_output is None:
         errors = "; ".join(result.errors or []) or "no error given"
         message = f"A call of the comment check ended with {result.subtype}: {errors}"
-        raise CommentCheckError(message, limit if result.is_error else None)
+        limit = limits.last_reached() if result.is_error else None
+        raise CommentCheckError(message, limit)
     try:
         answer = CommentAnswer.model_validate(result.structured_output)
     except ValidationError as error:
