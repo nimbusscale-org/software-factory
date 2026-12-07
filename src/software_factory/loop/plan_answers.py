@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from software_factory.roles.planner import PLANNER
-from software_factory.roles.run import RoleFailedError
+from software_factory.roles.role_result import RoleFailedError
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

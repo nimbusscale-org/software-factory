@@ -13,6 +13,7 @@ from software_factory.loop.fact_check import (
     run_fact_checker,
 )
 from software_factory.loop.fix_checks import AnsweredRound, validate_fixes
+from software_factory.loop.job_list import ROLE_JOB_KINDS, as_json
 from software_factory.loop.messages import (
     ReviewedWork,
     findings_message,
@@ -74,7 +75,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     )
     kept = Kept()
     # Meets TR-35.
-    if await keep_result(copy, taken, outcome.result, kept) is None:
+    if await keep_result(context, outcome.result, kept) is None:
         changed = "" if taken is None or not taken.changed else " but acceptance tests"
         message = (
             "The implementer handed back its result without changing any file"
@@ -97,7 +98,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         )
         # An answer that changes no file, such as one that declines each finding,
         # passed the check step already.
-        if await keep_result(copy, taken, outcome.result, kept) is not None:
+        if await keep_result(context, outcome.result, kept) is not None:
             outcome = await checked(context, implementer_role, outcome, kept)
         important = [n for n in given if n.finding.mark == "important"]
         outcome = await validate_fixes(
@@ -155,6 +156,18 @@ def keep_reviews(
     return findings
 
 
+def keep_round_reviews(
+    context: RunContext, round_number: int, reviews: Sequence[Review]
+) -> list[NumberedFinding]:
+    """Keeps the reviews as `keep_reviews` does, and adds each one's finish to the job
+    list."""
+    findings = keep_reviews(context.review_list, round_number, reviews)
+    for review in reviews:
+        kind = ROLE_JOB_KINDS[review.reviewer]
+        context.jobs.finished(kind, {"result": as_json(review.result)})
+    return findings
+
+
 def reviewed_work(context: RunContext) -> ReviewedWork:
     taken = context.taken
     return ReviewedWork(task_issue(context), () if taken is None else taken.tests.files)
@@ -183,7 +196,7 @@ async def review(
             review_context,
             REVIEWERS,
             lambda _: message,
-            lambda reviews: keep_reviews(context.review_list, round_number, reviews),
+            lambda reviews: keep_round_reviews(context, round_number, reviews),
         )
         checked = await check_facts(context, round_number, review_context, findings)
     kept.findings.extend(checked.findings)
@@ -207,4 +220,5 @@ async def check_facts(
     )
     # Meets FR-63.
     add_entry(context.review_list, check_entry(round_number, result, given))
+    context.jobs.finished("fact_checker", {"result": as_json(result)})
     return apply_fact_check(findings, result)

@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from software_factory.conftest import run_git
+from software_factory.loop.admission import RunRefusedError
 from software_factory.loop.conftest import (
     MAKEFILE_WITH_TEST,
     RUN_BRANCH,
@@ -20,10 +21,8 @@ from software_factory.loop.conftest import (
     start_run,
     thinks_wrong,
 )
-from software_factory.loop.run import RunEndedError, RunRefusedError
-from software_factory.roles.fake_agent_sdk import (
-    ScriptedQuery,
-)
+from software_factory.loop.run import RunEndedError
+from software_factory.roles.fake_agent_sdk import ScriptedQuery
 from software_factory.roles.fake_fix_validator import accepting_fix_validator_turn
 from software_factory.roles.implementer import IMPLEMENTER
 

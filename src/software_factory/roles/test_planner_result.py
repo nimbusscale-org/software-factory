@@ -9,7 +9,8 @@ from software_factory.roles.fake_agent_sdk import FakeQuery, result_message
 from software_factory.roles.fake_issue_tool import fake_issue_tool
 from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
 from software_factory.roles.planner import PlannerResult, planner
-from software_factory.roles.run import RoleFailedError, RoleRunner
+from software_factory.roles.role_result import RoleFailedError
+from software_factory.roles.run import RoleRunner
 
 if TYPE_CHECKING:
     from pydantic import BaseModel, JsonValue

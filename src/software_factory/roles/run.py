@@ -1,18 +1,14 @@
 import asyncio
-from dataclasses import dataclass, field, replace
+import uuid
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
 import claude_agent_sdk
 from claude_agent_sdk import (
-    AssistantMessage,
     ClaudeAgentOptions,
-    ClaudeSDKError,
     Message,
-    MirrorErrorMessage,
-    ResultMessage,
 )
-from pydantic import ValidationError
 
 from software_factory.role_users import CLAUDE_AS_ROLE
 from software_factory.roles.agent_list import (
@@ -22,6 +18,16 @@ from software_factory.roles.agent_list import (
     stopped_entry,
 )
 from software_factory.roles.definition import ResultModel, RoleDefinition, role_options
+from software_factory.roles.role_result import (
+    RoleFailedError,
+    Streamed,
+    ended_with_result,
+    error_text,
+    fitting_result,
+    raise_tool_failure,
+    read_result,
+    usage_limit_reached,
+)
 from software_factory.roles.transcripts import (
     TRANSCRIPTS,
     TranscriptError,
@@ -29,6 +35,7 @@ from software_factory.roles.transcripts import (
     claude_config_folder,
     copy_tool_results,
 )
+from software_factory.roles.usage_limit import with_limit
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -48,11 +55,10 @@ class Query(Protocol):
     ) -> AsyncIterator[Message]: ...
 
 
-class RoleFailedError(Exception):
-    """A role's result, or the lack of one, aborts its job (TR-30, FR-81).
-
-    The message says why, in words for the owner.
-    """
+class NewSessions(Protocol):
+    def started(self, role: str, session_id: str, cwd: Path) -> None:
+        """Called as the role `role` starts a new session in `cwd`, before the role
+        gets its prompt."""
 
 
 @dataclass(frozen=True)
@@ -74,52 +80,34 @@ class RoleCall[ResultT: ResultModel]:
     resumed: bool
 
 
-@dataclass
-class Streamed:
-    """What a role's session sent, read to its end. The Agent SDK hands the session
-    store the transcript's lines until then, which can be after the result, such as
-    while a subagent runs in the background."""
-
-    result_message: ResultMessage | None = None
-    sdk_error: ClaudeSDKError | None = None
-    # Why lines of the session's transcript couldn't be written to the run folder.
-    mirror_errors: list[str] = field(default_factory=list)
-    # The ID of each reply the role's model made, outside any subagent.
-    reply_ids: set[str] = field(default_factory=set)
-
-    async def read(self, messages: AsyncIterator[Message]) -> None:
-        try:
-            async for message in messages:
-                if isinstance(message, ResultMessage):
-                    self.result_message = message
-                elif isinstance(message, MirrorErrorMessage):
-                    self.mirror_errors.append(message.error)
-                elif (
-                    isinstance(message, AssistantMessage)
-                    and message.parent_tool_use_id is None
-                    and message.message_id is not None
-                ):
-                    self.reply_ids.add(message.message_id)
-        except ClaudeSDKError as error:
-            self.sdk_error = error
-
-
 class RoleRunner:
     def __init__(
         self,
         query: Query,
         agent_list: Path | None = None,
         transcripts: Path = TRANSCRIPTS,
+        new_sessions: NewSessions | None = None,
     ) -> None:
         """`agent_list` is the run folder's list of roles, or None to keep no list.
-        `transcripts` is the run folder's folder of transcripts.
+        `transcripts` is the run folder's folder of transcripts. `new_sessions` is told
+        of each new session the runner starts, or None when nothing is told.
         """
         self._query = query
         self._agent_list = agent_list
         self._transcripts = transcripts
+        self._new_sessions = new_sessions
         # Each start or resume this runner made, as the list in the run folder gives
         # it, whether or not the runner keeps that list.
         self.starts: list[AgentListEntry] = []
+
+    def telling(self, new_sessions: NewSessions) -> RoleRunner:
+        """A runner that tells `new_sessions` of each new session it starts, and keeps
+        its starts in this runner's `starts`."""
+        runner = RoleRunner(
+            self._query, self._agent_list, self._transcripts, new_sessions
+        )
+        runner.starts = self.starts
+        return runner
 
     async def start[ResultT: ResultModel](
         self,
@@ -128,8 +116,14 @@ class RoleRunner:
         cwd: Path,
         user: RoleUser,
     ) -> RoleOutcome[ResultT]:
-        """Starts the role in `cwd`, as the role's user `user` (TD-32)."""
-        options = role_options(definition, cwd, session_id=None)
+        """Starts the role in `cwd`, as the role's user `user` (TD-32), in a new
+        session whose ID the runner picks."""
+        session_id = str(uuid.uuid4())
+        options = replace(
+            role_options(definition, cwd, session_id=None), session_id=session_id
+        )
+        if self._new_sessions is not None:
+            self._new_sessions.started(definition.name, session_id, cwd)
         call = RoleCall(definition, prompt, user, resumed=False)
         return await self._run(call, options)
 
@@ -186,8 +180,15 @@ class RoleRunner:
         # Raised ahead of the role's own reasons, since a role whose tool failed may
         # still hand back a result, or stop because of the failure.
         raise_tool_failure(call.definition)
-        result_message = ended_with_result(name, streamed)
-        result = read_result(call.definition, result_message)
+        try:
+            result_message = ended_with_result(name, streamed)
+            result = read_result(call.definition, result_message)
+        except RoleFailedError as error:
+            limit = usage_limit_reached(streamed)
+            if limit is None:
+                raise
+            # Meets FR-381-11.
+            raise RoleFailedError(with_limit(str(error), limit), limit) from error
         if transcript_error is not None:
             raise transcript_error
         return RoleOutcome(
@@ -198,36 +199,6 @@ class RoleRunner:
         self.starts.append(entry)
         if self._agent_list is not None:
             add_entry(self._agent_list, entry)
-
-
-def raise_tool_failure[ResultT: ResultModel](
-    definition: RoleDefinition[ResultT],
-) -> None:
-    """Raises RoleFailedError when a call to a tool the workflow defines failed."""
-    for tool in definition.workflow_tools:
-        if tool.failures:
-            error = tool.failures[0]
-            message = f"The {definition.name}'s tool {tool.name} failed: {error}"
-            raise RoleFailedError(message) from error
-
-
-def ended_with_result(name: str, streamed: Streamed) -> ResultMessage:
-    """The result message of the role, or of the skill run's session, that `name`
-    names. Raises RoleFailedError when it sent none."""
-    result_message = streamed.result_message
-    sdk_error = streamed.sdk_error
-    # When a role ends with an error result, such as at its turn cap, the SDK hands
-    # over the result message and then raises. The result message says more than the
-    # error does.
-    if sdk_error is not None and (
-        result_message is None or not result_message.is_error
-    ):
-        reason = f"The {name} stopped with an error: {sdk_error}"
-        raise RoleFailedError(reason) from sdk_error
-    if result_message is None:
-        reason = f"The {name} ended without a result."
-        raise RoleFailedError(reason)
-    return result_message
 
 
 def as_role_user(
@@ -278,55 +249,6 @@ async def kept_transcript(
     return None
 
 
-def fitting_result[ResultT: ResultModel](
-    definition: RoleDefinition[ResultT], streamed: Streamed
-) -> ResultT | None:
-    """The result the role handed back, or None when it handed back none that fits
-    its result schema. A result whose job aborts counts too."""
-    try:
-        result_message = ended_with_result(definition.name, streamed)
-        return schema_result(definition, result_message)
-    except RoleFailedError:
-        return None
-
-
-def read_result[ResultT: ResultModel](
-    definition: RoleDefinition[ResultT], result_message: ResultMessage
-) -> ResultT:
-    """Checks the role's result against its result schema (TR-1), then whether it
-    aborts the role's job."""
-    result = schema_result(definition, result_message)
-    reason = definition.aborts_job(result)
-    if reason is not None:
-        raise RoleFailedError(reason)
-    return result
-
-
-def schema_result[ResultT: ResultModel](
-    definition: RoleDefinition[ResultT], result_message: ResultMessage
-) -> ResultT:
-    """The role's result, checked against its result schema (TR-1)."""
-    name = definition.name
-    if result_message.subtype == "error_max_turns":
-        # Meets FR-81.
-        message = f"The {name} reached its turn cap of {definition.turn_cap} turns."
-        raise RoleFailedError(message)
-    if result_message.is_error or result_message.subtype != "success":
-        message = f"The {name} stopped with an error: {error_text(result_message)}"
-        raise RoleFailedError(message)
-    # The SDK reports success with no structured output when the role ends without
-    # ever making a valid structured-output call. It nudges the role once to make
-    # one, and the role can ignore the nudge. So success alone isn't a result.
-    if result_message.structured_output is None:
-        message = f"The {name} ended without handing back a result."
-        raise RoleFailedError(message)
-    try:
-        return definition.result_model.model_validate(result_message.structured_output)
-    except ValidationError as error:
-        message = f"The {name}'s result doesn't fit its result schema: {error}"
-        raise RoleFailedError(message) from error
-
-
 def agent_list_entry[ResultT: ResultModel](
     call: RoleCall[ResultT], streamed: Streamed
 ) -> AgentListEntry:
@@ -364,13 +286,3 @@ def agent_list_entry[ResultT: ResultModel](
         duration_ms=result_message.duration_ms,
         result=result_message.structured_output,
     )
-
-
-def error_text(result_message: ResultMessage) -> str:
-    if result_message.errors:
-        return "; ".join(result_message.errors)
-    # An API failure arrives with the subtype "success", no errors, and the text in
-    # the result.
-    if result_message.result and result_message.result.strip():
-        return result_message.result.strip()
-    return result_message.subtype

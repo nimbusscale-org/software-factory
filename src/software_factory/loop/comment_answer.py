@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from software_factory.git.working_copy import head, reading_repo
 from software_factory.loop.comment_check import check_comments
+from software_factory.loop.job_list import as_json
 from software_factory.loop.messages import flagged_comments_message
 from software_factory.loop.run_context import checked, keep_result
 
@@ -36,6 +37,7 @@ async def answer_comment_check(
             context.comment_check_query, repo, work_start, work_end
         )
     keep_flagged(context.flagged_comments, flagged)
+    context.jobs.finished("comment_check", {"flagged": [as_json(f) for f in flagged]})
     if not flagged:
         return session.outcome
     # Meets TD-3.
@@ -43,7 +45,7 @@ async def answer_comment_check(
         session.outcome, session.role, flagged_comments_message(flagged), copy.path
     )
     # An answer that changes no file leaves the work that passed the check step.
-    if await keep_result(copy, context.taken, outcome.result, kept) is None:
+    if await keep_result(context, outcome.result, kept) is None:
         return outcome
     return await checked(context, session.role, outcome, kept)
 

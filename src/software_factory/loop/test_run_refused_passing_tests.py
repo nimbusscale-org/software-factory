@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from software_factory.conftest import run_git
+from software_factory.loop.admission import RunRefusedError
 from software_factory.loop.conftest import (
     MAKEFILE_WITH_TEST,
     RUN_BRANCH,
@@ -15,7 +16,6 @@ from software_factory.loop.conftest import (
     services,
     start_run,
 )
-from software_factory.loop.run import RunRefusedError
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
 
 if TYPE_CHECKING:

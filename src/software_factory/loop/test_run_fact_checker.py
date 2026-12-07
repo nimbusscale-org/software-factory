@@ -25,7 +25,8 @@ from software_factory.roles.fake_agent_sdk import (
     result_message,
 )
 from software_factory.roles.fake_issue_tool import fake_issue_tool
-from software_factory.roles.run import RoleFailedError, RoleRunner
+from software_factory.roles.role_result import RoleFailedError
+from software_factory.roles.run import RoleRunner
 
 if TYPE_CHECKING:
     from collections.abc import Callable

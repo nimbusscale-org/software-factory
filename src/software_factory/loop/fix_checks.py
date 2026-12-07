@@ -10,6 +10,7 @@ from software_factory.loop.fix_validation import (
     apply_fix_validation,
     run_fix_validator,
 )
+from software_factory.loop.job_list import as_json
 from software_factory.loop.messages import FindingAnswers, given_back_message
 from software_factory.loop.review_list import add_entry, fix_check_entry
 from software_factory.loop.reviewers import ReviewContext
@@ -72,7 +73,7 @@ async def validate_fixes(
     )
     # An answer that changes no file, such as one that declines each finding, passed
     # the check step already.
-    if await keep_result(copy, context.taken, outcome.result, kept) is not None:
+    if await keep_result(context, outcome.result, kept) is not None:
         outcome = await checked(context, session.role, outcome, kept)
     second = await fix_check(
         context,
@@ -128,6 +129,7 @@ async def fix_check(context: RunContext, kept: Kept, check: FixCheck) -> FixVali
     add_entry(
         context.review_list, fix_check_entry(check.round_number, result, check.findings)
     )
+    context.jobs.finished("fix_validator", {"result": as_json(result)})
     validated = apply_fix_validation(check.findings, result)
     kept.update(validated.findings)
     return validated

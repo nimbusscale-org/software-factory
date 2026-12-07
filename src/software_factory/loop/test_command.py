@@ -7,10 +7,10 @@ import pytest
 from software_factory.github.api import GitHubError, Repo
 from software_factory.github.pull_request import OpenedPullRequestError, PullRequest
 from software_factory.loop import command
+from software_factory.loop.admission import RunRefusedError
 from software_factory.loop.command import parse_request
 from software_factory.loop.run import (
     RunEndedError,
-    RunRefusedError,
     WorkingCopyLeftError,
 )
 

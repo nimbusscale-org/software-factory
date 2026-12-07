@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from software_factory.loop.admission import RunRefusedError
 from software_factory.loop.check_step import DOC_CHECK_SCRIPT
 from software_factory.loop.conftest import (
     doc_reviewer_turn,
@@ -13,7 +14,6 @@ from software_factory.loop.conftest import (
     services,
     start_run,
 )
-from software_factory.loop.run import RunRefusedError
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
 from software_factory.roles.implementer import IMPLEMENTER
 

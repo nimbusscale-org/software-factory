@@ -5,6 +5,7 @@ import pytest
 
 from software_factory.conftest import run_git
 from software_factory.fake_role_users import FAKE_ROLE_USERS
+from software_factory.loop.admission import RunRefusedError
 from software_factory.loop.conftest import (
     SeenReviewCopies,
     doc_reviewer_turn,
@@ -21,7 +22,6 @@ from software_factory.loop.contract import (
     has_target,
     make,
 )
-from software_factory.loop.run import RunRefusedError
 from software_factory.loop.test_run_refused_doc_check import BROKEN_RULE, BROKEN_SPEC
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
 

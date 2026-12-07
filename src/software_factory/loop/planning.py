@@ -29,7 +29,7 @@ from software_factory.loop.planning_copies import (
 from software_factory.loop.planning_list import add_planning_entry
 from software_factory.role_users import RoleCommandError
 from software_factory.roles.planner import PLANNER, planner, planner_message
-from software_factory.roles.run import RoleFailedError
+from software_factory.roles.role_result import RoleFailedError
 from software_factory.roles.transcripts import TranscriptError
 
 if TYPE_CHECKING:

@@ -40,7 +40,7 @@ from software_factory.loop.settings import (
 from software_factory.review.pull_request import read_pull_request
 from software_factory.role_users import SFE_ROLE_USERS, RoleCommandError, RoleUsers
 from software_factory.roles.issue_tool import github_issue_tool
-from software_factory.roles.run import RoleFailedError
+from software_factory.roles.role_result import RoleFailedError
 from software_factory.roles.transcripts import TranscriptError
 
 if TYPE_CHECKING:

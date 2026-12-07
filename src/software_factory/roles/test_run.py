@@ -22,7 +22,11 @@ from software_factory.roles.quality_reviewer import (
     UNCOMMITTED_CHANGES,
     quality_reviewer,
 )
-from software_factory.roles.run import RoleFailedError, RoleOutcome, RoleRunner
+from software_factory.roles.role_result import RoleFailedError
+from software_factory.roles.run import (
+    RoleOutcome,
+    RoleRunner,
+)
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

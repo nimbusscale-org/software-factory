@@ -12,7 +12,8 @@ from software_factory.roles.fix_validator import (
     FixValidatorResult,
     aborts_job_for,
 )
-from software_factory.roles.run import RoleFailedError, RoleRunner
+from software_factory.roles.role_result import RoleFailedError
+from software_factory.roles.run import RoleRunner
 
 if TYPE_CHECKING:
     from pydantic import JsonValue

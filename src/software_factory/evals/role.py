@@ -26,7 +26,7 @@ from software_factory.role_users import RoleCommandError
 from software_factory.roles.agent_list import AgentListEntry
 from software_factory.roles.fake_issue_tool import fake_issue_tool
 from software_factory.roles.implementer import implementer
-from software_factory.roles.run import RoleFailedError
+from software_factory.roles.role_result import RoleFailedError
 from software_factory.roles.transcripts import TranscriptError
 
 if TYPE_CHECKING:
