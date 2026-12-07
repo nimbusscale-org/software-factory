@@ -1133,11 +1133,12 @@ check them.
 
 **TR-63.** When the test check script can't read a test file, the test check script shall fail.
 
-## T-SEC-16. The factory plugin's agents
+## T-SEC-16. The run supervisor and the acceptance test writer
 
 **TR-576-1.** When the acceptance test writer pushes a commit to an issue's acceptance branch, the
 commit's message shall end with the line `Written-by: acceptance-test-writer`.
 
-*Why:* the run supervisor and later starts of the acceptance test writer tell the acceptance test
-writer's tests from someone else's, such as the owner's, by the commits that added them. A run
-supervisor that resumes a run after a machine stop has nothing else to go by.
+*Why:* the commits that added an issue's test files are a record, on the acceptance branch itself,
+of whose each file is. An agent with no list of the files from the acceptance test writer, such as
+a run supervisor that resumes a run after a machine stop, can then still tell the acceptance test
+writer's tests from someone else's, such as the owner's.

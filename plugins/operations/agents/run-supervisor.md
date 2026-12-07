@@ -81,10 +81,10 @@ started, with fewer than 4 SFEs running" says, in place of having acceptance tes
 starting a new run. The run took its acceptance tests when it started.
 
 You then have no list of the acceptance test files from the writer. So find whose each one is from
-the commits on the issue's acceptance branch that added it. A test file that a commit whose message
-ends with the line `Written-by: acceptance-test-writer` added is an acceptance test writer's. Any
-other test file on the branch, such as one the owner wrote, is someone else's. "Feedback on an
-acceptance test" goes by that.
+the commits on the issue's acceptance branch that added it. A test file that a commit with the line
+`Written-by: acceptance-test-writer` in its message added is an acceptance test writer's. Any other
+test file on the branch, such as one the owner wrote, is someone else's. "Feedback on an acceptance
+test" goes by that.
 
 Otherwise, such as when the issue has no run folder here, the run folder has a `run-end.json`, or an
 SFE still runs it, hand back `needs the owner`, with what you found, and start no run. A person may
