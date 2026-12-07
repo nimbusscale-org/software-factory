@@ -112,8 +112,8 @@ class RoleRunner:
         # it, whether or not the runner keeps that list.
         self.starts: list[AgentListEntry] = []
         # The ID of each session that this runner, or one that `telling` made from it or
-        # that made it, started or resumed. A session not among them is from another
-        # SFE.
+        # that made it, started or resumed. `resume` takes a session not among them for
+        # one from another SFE.
         self._sessions_here: set[str] = set()
 
     def telling(self, new_sessions: NewSessions) -> RoleRunner:
