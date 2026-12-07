@@ -315,11 +315,15 @@ always told to look at the docs, and this eval case tests a writer that isn't.
 
 These eval cases have only role runs, and no tags.
 
-The quality reviewer's eval cases plant problems that are easy to spot. They test what the reviewer
-decides about each one: its label and mark, whether it drops a candidate only with proof, and
-whether it stays in its own scope. A failure then points to the
-prompt, the rubric or the tools, not to a model that missed a subtle bug. Each eval case plants
-several problems, with a grader for each, which keeps down what an eval run costs.
+A role run case made up for the eval plants problems that are easy to spot. It tests what the role
+decides about each one, such as whether the quality reviewer labels and marks a problem right,
+drops a candidate only with proof, and stays in its own scope. A failure then points to the prompt,
+the rubric or the tools, not to a model that missed a subtle bug. Each eval case plants several
+problems, with a grader for each, which keeps down what an eval run costs.
+
+A case built from a real run where a role got something wrong keeps the real files as they were,
+even when the problem is hard to spot. Making it easier would test something other than the miss it
+was built from.
 
 | Eval case | Role | Change | Passes when |
 |---|---|---|---|
