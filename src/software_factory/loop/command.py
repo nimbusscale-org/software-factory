@@ -15,9 +15,9 @@ from claude_agent_sdk import query
 
 from software_factory.github.api import Repo, gh_graphql
 from software_factory.github.pull_request import OpenedPullRequestError, PullRequest
+from software_factory.loop.admission import RunRefusedError
 from software_factory.loop.run import (
     RunEndedError,
-    RunRefusedError,
     RunRequest,
     Services,
     WorkingCopyLeftError,
@@ -36,6 +36,7 @@ REVIEW_LIST = "reviews.jsonl"
 PLANNING_LIST = "planning.jsonl"
 FLAGGED_COMMENTS = "flagged-comments.jsonl"
 RUN_END = "run-end.json"
+JOB_LIST = "jobs.jsonl"
 
 
 def factory_home() -> Path:
@@ -87,6 +88,7 @@ def main() -> None:
         review_list=RUN_FOLDER / REVIEW_LIST,
         flagged_comments=RUN_FOLDER / FLAGGED_COMMENTS,
         run_end=RUN_FOLDER / RUN_END,
+        job_list=RUN_FOLDER / JOB_LIST,
     )
     try:
         pull_request = asyncio.run(run(request, services))

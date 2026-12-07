@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from software_factory.loop.admission import RunRefusedError
 from software_factory.loop.command import parse_request
 from software_factory.loop.conftest import (
     doc_reviewer_turn,
@@ -17,7 +18,6 @@ from software_factory.loop.conftest import (
     start_run,
 )
 from software_factory.loop.fake_comment_check import flagging_no_comment
-from software_factory.loop.run import RunRefusedError
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fake_agent_sdk import (
     RoleTurn,

@@ -2,13 +2,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from software_factory.loop.admission import RunRefusedError
 from software_factory.loop.conftest import (
     fake_github,
     push_files,
     services,
     start_run,
 )
-from software_factory.loop.run import RunRefusedError
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
 from software_factory.roles.implementer import IMPLEMENTER
 

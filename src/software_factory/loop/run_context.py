@@ -4,7 +4,7 @@ the implementer's results."""
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from software_factory.git.working_copy import commit
+from software_factory.git.working_copy import commit, head
 from software_factory.loop.acceptance import put_back
 from software_factory.loop.check_step import (
     CheckFailure,
@@ -13,6 +13,7 @@ from software_factory.loop.check_step import (
     ending_reason,
     retry_message,
 )
+from software_factory.loop.job_list import as_json
 from software_factory.loop.messages import TaskIssue
 
 if TYPE_CHECKING:
@@ -25,6 +26,7 @@ if TYPE_CHECKING:
     from software_factory.github.issue import Issue
     from software_factory.github.review_findings import NumberedFinding
     from software_factory.loop.acceptance import TakenTests
+    from software_factory.loop.job_list import JobList
     from software_factory.role_users import RoleUsers
     from software_factory.roles.definition import RoleDefinition
     from software_factory.roles.implementer import DeclinedFinding, ImplementerResult
@@ -56,6 +58,7 @@ class RunContext:
     comment_check_query: Query
     # The run folder's list of the comments the comment check flagged (FR-444-7).
     flagged_comments: Path | None
+    jobs: JobList
 
 
 def task_issue(context: RunContext) -> TaskIssue:
@@ -125,9 +128,13 @@ async def checked(
     copy = context.working_copy
 
     async def check() -> list[CheckFailure]:
-        return await check_step(
+        failures = await check_step(
             copy, context.taken, context.factory_plugin, context.issue.number
         )
+        context.jobs.finished(
+            "check_step", {"failures": [as_json(failure) for failure in failures]}
+        )
+        return failures
 
     failures = await check()
     for _ in range(CHECK_STEP_TRIES):
@@ -137,7 +144,7 @@ async def checked(
             outcome, implementer_role, retry_message(failures), copy.path
         )
         # A try that changes no file leaves the work the check step failed on.
-        if await keep_result(copy, context.taken, outcome.result, kept) is not None:
+        if await keep_result(context, outcome.result, kept) is not None:
             failures = await check()
     if failures:
         raise CheckStepError(ending_reason(failures, CHECK_STEP_TRIES))
@@ -145,19 +152,26 @@ async def checked(
 
 
 async def keep_result(
-    copy: WorkingCopy,
-    taken: TakenTests | None,
-    result: ImplementerResult,
-    kept: Kept,
+    context: RunContext, result: ImplementerResult, kept: Kept
 ) -> CommitId | None:
-    """Keeps what the run needs from one of the implementer's results, and commits
-    its changes. Hands back the commit, or None when it changed no file.
+    """Keeps what the run needs from one of the implementer's results, commits its
+    changes, and adds the implementer's job's finish to the job list. Hands back the
+    commit, or None when it changed no file.
 
     Puts back any change to the acceptance test files first, so the commit leaves
     them as the run's first commit has them.
     """
+    copy, taken = context.working_copy, context.taken
     for declined in result.declined:
         kept.declined[declined.finding_id] = declined
+    # The workflow makes each commit of the implementer's changes (TD-7), so the job
+    # started from the working copy's last commit.
+    started_from = await head(copy)
     if taken is not None:
         await put_back(copy, taken)
-    return await commit(copy, result.commit_message)
+    made = await commit(copy, result.commit_message)
+    context.jobs.finished(
+        "implementer",
+        {"result": as_json(result), "started_from": started_from, "commit": made},
+    )
+    return made

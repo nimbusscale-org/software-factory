@@ -31,7 +31,8 @@ from software_factory.roles.definition import (
 from software_factory.roles.fake_agent_sdk import ReplayTransport, result_message
 from software_factory.roles.fake_issue_tool import fake_issue_tool
 from software_factory.roles.issue_tool import github_issue_tool
-from software_factory.roles.run import RoleFailedError, RoleRunner
+from software_factory.roles.role_result import RoleFailedError
+from software_factory.roles.run import RoleRunner
 from software_factory.roles.views import role_view
 from software_factory.roles.workflow_tool import (
     WORKFLOW_SERVER,

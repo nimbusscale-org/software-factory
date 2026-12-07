@@ -24,7 +24,7 @@ from software_factory.loop.planning_list import add_planning_entry
 from software_factory.loop.reviewers import ReviewerStart, doc_review
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.plan_reviewer import PLAN_REVIEWER, plan_reviewer
-from software_factory.roles.run import RoleFailedError
+from software_factory.roles.role_result import RoleFailedError
 
 if TYPE_CHECKING:
     from collections.abc import Coroutine, Sequence

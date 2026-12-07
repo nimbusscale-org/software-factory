@@ -4,13 +4,13 @@ from pathlib import Path
 import pytest
 
 from software_factory.conftest import run_git
+from software_factory.loop.admission import RunRefusedError
 from software_factory.loop.conftest import (
     fake_github,
     push_settings,
     services,
     start_run,
 )
-from software_factory.loop.run import RunRefusedError
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
 
 
