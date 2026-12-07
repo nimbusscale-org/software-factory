@@ -15,10 +15,10 @@ added and not yet committed. Run each command from there, without `cd`.
 
 ## Step 1: Read the standards
 
-Before anything else, load the `software-factory:standards` skill with the Skill tool. Claude Code
-gives you the skill's folder when it loads. When a finding turns on a rule in a file in that folder,
-such as `tests.md` for a test's rule comment, or `code-comments.md` for a code comment, read that
-file with the Read tool, in full.
+Before anything else, load the `software-factory-standards:standards` skill with the Skill tool.
+Claude Code gives you the skill's folder when it loads. When a finding turns on a rule in a file in
+that folder, such as `tests.md` for a test's rule comment, or `code-comments.md` for a code comment,
+read that file with the Read tool, in full.
 
 These are the factory's standards. Use them even when the repo has standards of its own. A path in
 the skill's folder is the factory's, and any other path is in the repo. The project's docs say what
@@ -109,7 +109,8 @@ example:
 - A tool call you need is refused by your permission rules.
 - A command you run to check an answer fails to run at all, such as when `python` or `node` isn't
   installed in the container.
-- The `software-factory:standards` skill doesn't load, or a file step 1 names isn't in its folder.
+- The `software-factory-standards:standards` skill doesn't load, or a file step 1 names isn't in its
+  folder.
 
 Then don't work around it, and don't check without that step. Hand back your result at once, with
 `status` set to `"stopped"`. In `reason`, say which step you couldn't do and what failed, such as

@@ -69,7 +69,7 @@ Copy this checklist into your task list, and tick off each one once it holds:
 Read your issue and its comments, its parent issue, and each of the parent's sub-issues, or the
 other issues on the list when there's no parent. Read the blueprint your issue's Design points to,
 if any. Then read the factory standards' `github.md`, where this session gets the factory standards
-from: the path the repo's CLAUDE.md gives, else the factory plugin's standards skill.
+from: the path the repo's CLAUDE.md gives, else the standards plugin's skill.
 
 When a comment on your issue changes what the run builds, such as a name that differs from the
 blueprint, write that change into the issue's Design before the run starts.

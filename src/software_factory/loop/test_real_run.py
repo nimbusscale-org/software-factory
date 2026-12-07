@@ -37,7 +37,7 @@ if TYPE_CHECKING:
     from claude_agent_sdk import ClaudeAgentOptions, Message
 
 FACTORY = Path("/factory")
-STANDARDS = FACTORY / "plugin" / "skills" / "standards"
+STANDARDS = FACTORY / "plugins" / "standards" / "skills" / "standards"
 TESTS = str(STANDARDS / "tests.md")
 TRANSCRIPTS = RUN_FOLDER_PATH / "transcripts"
 

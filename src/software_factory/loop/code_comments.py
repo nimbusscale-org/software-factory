@@ -13,7 +13,12 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 DOC_CHECK_SCRIPT = (
-    Path(__file__).parents[3] / "plugin" / "skills" / "standards" / "check_docs.py"
+    Path(__file__).parents[3]
+    / "plugins"
+    / "standards"
+    / "skills"
+    / "standards"
+    / "check_docs.py"
 )
 PYTHON_SUFFIXES = frozenset({".py"})
 OTHER_SUFFIXES = frozenset({".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"})

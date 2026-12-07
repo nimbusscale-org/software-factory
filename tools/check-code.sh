@@ -3,7 +3,7 @@
 # the test check on the repo's tests, in order, and stops at the first failure.
 # Run it from the repo root: bash tools/check-code.sh
 #
-# It leaves out the scripts in plugin/, since they follow AD-16, not the code standards.
+# It leaves out the scripts in plugins/standards/, since they follow AD-16, not the code standards.
 #
 # Claude Code asks the owner before each edit to this file, so an agent can't weaken a check to
 # make it pass.
@@ -45,7 +45,7 @@ run mypy
 # checked first, so the test check can't skip this repo's own tests (CS-13).
 # Both run with the project's Python, which reads TOML, unlike a python3 older than 3.11.
 run python tools/check-tests-ignore.py
-run python plugin/skills/standards/check_tests.py
+run python plugins/standards/skills/standards/check_tests.py
 
 # pytest exits with 5 when it finds no tests, which isn't a failed test.
 status=0

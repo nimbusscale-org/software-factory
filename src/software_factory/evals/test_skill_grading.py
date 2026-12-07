@@ -39,9 +39,11 @@ SPEC_TEXT = "# Functional spec\n\n**FR-1.** The app shall book rooms only, not d
 LAST_MESSAGE = "I wrote the spec, with one requirement on rooms."
 LIMIT = "The spec limits the app to booking rooms."
 REPLY = "The reply says the spec was written."
-LOADS_STANDARDS = re.compile(r'"skill"\s*:\s*"(?:software-factory:)?standards"')
+LOADS_STANDARDS = re.compile(
+    r'"skill"\s*:\s*"(?:software-factory-standards:)?standards"'
+)
 TOOL_CALLS = (
-    ToolCall("Skill", {"skill": "software-factory:standards"}),
+    ToolCall("Skill", {"skill": "software-factory-standards:standards"}),
     ToolCall("Read", {"file_path": "/repo/notes.md"}),
     ToolCall("Write", {"file_path": f"/repo/{SPEC}", "content": SPEC_TEXT}),
     ToolCall("Skill", {"skill": "commit"}),

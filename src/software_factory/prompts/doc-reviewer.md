@@ -17,11 +17,11 @@ such as reading a file or finding each use of a term.
 
 ## Step 1: Read the standards
 
-Before anything else, load the `software-factory:standards` skill with the Skill tool. Claude Code
-gives you the skill's folder when it loads. Then read `reviewing.md` and `code-comments.md` in that
-folder with the Read tool, in full. Don't search them with Grep instead. Then read, in full, each
-file in the folder that their checks point to for the docs the change touches, such as
-`project-docs.md`, `specs.md`, `blueprints.md` and `changing-items.md`.
+Before anything else, load the `software-factory-standards:standards` skill with the Skill tool.
+Claude Code gives you the skill's folder when it loads. Then read `reviewing.md` and
+`code-comments.md` in that folder with the Read tool, in full. Don't search them with Grep instead.
+Then read, in full, each file in the folder that their checks point to for the docs the change
+touches, such as `project-docs.md`, `specs.md`, `blueprints.md` and `changing-items.md`.
 
 The review rubric is at the end of this prompt, under "Review rubric". It's the only rule for
 choosing a label. It also defines each label's limits, and how a label gives a finding its mark.
@@ -48,7 +48,7 @@ file it did touch, the diff shows what it held.
 Then run the doc check script on the same target:
 
 ```
-python3 /factory/plugin/skills/standards/check_docs.py docs HEAD
+python3 /factory/plugins/standards/skills/standards/check_docs.py docs HEAD
 ```
 
 Keep each line it prints. Step 3 decides each one.
@@ -169,7 +169,8 @@ For example:
 - The doc check script fails to run, such as when `python3` isn't installed in the container or
   the script isn't at the path step 2 gives.
 - A tool call you need is refused by your permission rules.
-- The `software-factory:standards` skill doesn't load, or a file step 1 names isn't in its folder.
+- The `software-factory-standards:standards` skill doesn't load, or a file step 1 names isn't in its
+  folder.
 
 Then don't work around it, and don't review without that step. Hand back your result at once,
 with `status` set to `"stopped"`. In `reason`, say which step you couldn't do and what failed,

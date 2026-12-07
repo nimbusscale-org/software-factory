@@ -25,7 +25,7 @@ from software_factory.evals.skill_grading import (
 from software_factory.evals.summary import SkillRunRecord
 from software_factory.evals.web_tools import without_web_tools
 from software_factory.role_users import remove_as, run_as, share_folder
-from software_factory.roles.definition import FACTORY_PLUGIN, ROLE_ENVIRONMENT
+from software_factory.roles.definition import ROLE_ENVIRONMENT, STANDARDS_PLUGIN
 from software_factory.roles.role_result import (
     RoleFailedError,
     Streamed,
@@ -78,7 +78,7 @@ def case_skill_run(case: EvalCase, number: int, *, ablation: bool) -> SkillRun:
         skill=skill,
         number=number,
         ablation=ablation,
-        # An ablation run has no factory plugin, so its session can't load the factory
+        # An ablation run has no standards plugin, so its session can't load the factory
         # standards, and the loads-standards grader is left out.
         graders=skill.graders if ablation else (loads_standards, *skill.graders),
     )
@@ -176,7 +176,7 @@ def skill_run_options(
         # Meets TR-46.
         setting_sources=["project"],
         # Meets TR-43.
-        plugins=[] if ablation else [{"type": "local", "path": str(FACTORY_PLUGIN)}],
+        plugins=[] if ablation else [{"type": "local", "path": str(STANDARDS_PLUGIN)}],
         env=SKILL_RUN_ENVIRONMENT,
         cwd=repo,
     )

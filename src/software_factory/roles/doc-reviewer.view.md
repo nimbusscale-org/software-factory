@@ -17,16 +17,16 @@ None.
 ## Permission rules
 
 - Permission mode: `dontAsk`.
-- Allowed: `Read`, `Grep`, `Glob`, `Bash(git diff:*)`, `Bash(python3 /factory/plugin/skills/standards/check_docs.py:*)`, `Skill(software-factory:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`.
+- Allowed: `Read`, `Grep`, `Glob`, `Bash(git diff:*)`, `Bash(python3 /factory/plugins/standards/skills/standards/check_docs.py:*)`, `Skill(software-factory-standards:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`.
 - Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`.
-- Shell: a PreToolUse hook refuses every command but `git diff`, `python3 /factory/plugin/skills/standards/check_docs.py`; it also refuses a git command with `--output`, or with a backslash, brace or glob character outside quotes.
+- Shell: a PreToolUse hook refuses every command but `git diff`, `python3 /factory/plugins/standards/skills/standards/check_docs.py`; it also refuses a git command with `--output`, or with a backslash, brace or glob character outside quotes.
 
 ## Settings
 
 - Setting sources: none.
 - Settings: none.
-- Plugins: `/factory/plugin`.
-- Skills: `software-factory:standards`.
+- Plugins: `/factory/plugins/standards`.
+- Skills: `software-factory-standards:standards`.
 - Environment: `GH_TOKEN=`, `GITHUB_TOKEN=`, `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, `CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS=1`, `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`, `CLAUDE_CODE_PROMPT_CACHE_TTL=5m`.
 - Verbatim prompts: on.
 
@@ -52,11 +52,11 @@ such as reading a file or finding each use of a term.
 
 ## Step 1: Read the standards
 
-Before anything else, load the `software-factory:standards` skill with the Skill tool. Claude Code
-gives you the skill's folder when it loads. Then read `reviewing.md` and `code-comments.md` in that
-folder with the Read tool, in full. Don't search them with Grep instead. Then read, in full, each
-file in the folder that their checks point to for the docs the change touches, such as
-`project-docs.md`, `specs.md`, `blueprints.md` and `changing-items.md`.
+Before anything else, load the `software-factory-standards:standards` skill with the Skill tool.
+Claude Code gives you the skill's folder when it loads. Then read `reviewing.md` and
+`code-comments.md` in that folder with the Read tool, in full. Don't search them with Grep instead.
+Then read, in full, each file in the folder that their checks point to for the docs the change
+touches, such as `project-docs.md`, `specs.md`, `blueprints.md` and `changing-items.md`.
 
 The review rubric is at the end of this prompt, under "Review rubric". It's the only rule for
 choosing a label. It also defines each label's limits, and how a label gives a finding its mark.
@@ -83,7 +83,7 @@ file it did touch, the diff shows what it held.
 Then run the doc check script on the same target:
 
 ```
-python3 /factory/plugin/skills/standards/check_docs.py docs HEAD
+python3 /factory/plugins/standards/skills/standards/check_docs.py docs HEAD
 ```
 
 Keep each line it prints. Step 3 decides each one.
@@ -213,7 +213,8 @@ For example:
 - The doc check script fails to run, such as when `python3` isn't installed in the container or
   the script isn't at the path step 2 gives.
 - A tool call you need is refused by your permission rules.
-- The `software-factory:standards` skill doesn't load, or a file step 1 names isn't in its folder.
+- The `software-factory-standards:standards` skill doesn't load, or a file step 1 names isn't in its
+  folder.
 
 Then don't work around it, and don't review without that step. Hand back your result at once,
 with `status` set to `"stopped"`. In `reason`, say which step you couldn't do and what failed,
@@ -311,8 +312,8 @@ on a fact about one project, such as who reads the app's text or what its threat
 rubric points to the project's own docs.
 
 Each file this rubric names, such as `reviewing.md` or `tests.md`, is in the folder of the
-`software-factory:standards` skill. `reviewing.md` holds the steps for checking a doc change. This
-rubric says how each finding from those steps is labeled and marked.
+`software-factory-standards:standards` skill. `reviewing.md` holds the steps for checking a doc
+change. This rubric says how each finding from those steps is labeled and marked.
 
 The quality reviewer checks whether the code is fit for use: whether it works. Other reviewers
 check the rest. The purpose reviewer checks whether the work meets each acceptance criterion in its

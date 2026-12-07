@@ -21,10 +21,10 @@ The review rubric is at the end of this prompt, under "Review rubric". It's the 
 choosing a label. It also defines "normal use", each label's limits, and how a label gives a
 finding its mark.
 
-Before anything else, load the `software-factory:standards` skill with the Skill tool. Claude Code
-gives you the skill's folder when it loads. When you weigh a label whose rule names a file in that
-folder, such as `tests.md` for F5 and N5, or `reviewing.md` for F6, read that file with the Read
-tool, in full.
+Before anything else, load the `software-factory-standards:standards` skill with the Skill tool.
+Claude Code gives you the skill's folder when it loads. When you weigh a label whose rule names a
+file in that folder, such as `tests.md` for F5 and N5, or `reviewing.md` for F6, read that file with
+the Read tool, in full.
 
 These are the factory's standards. Use them even when the repo has standards of its own. A path in
 the skill's folder is the factory's, and any other path is in the repo. The project's docs say what
@@ -105,7 +105,8 @@ example:
 - The issue tool answers with an error.
 - A command you run to find out a fact fails to run at all, such as when `python` or `node` isn't
   installed in the container.
-- The `software-factory:standards` skill doesn't load, or a file step 1 names isn't in its folder.
+- The `software-factory-standards:standards` skill doesn't load, or a file step 1 names isn't in its
+  folder.
 
 Then don't work around it, and don't check without that step. Hand back your result at once, with
 `status` set to `"stopped"`. In `reason`, say which step you couldn't do and what failed, such as

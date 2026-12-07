@@ -28,7 +28,6 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Fact checker.** The agent that finds out the facts outside a project's repo that findings to
   check turn on.
 - **Factory.** The app this spec describes, which does a project's work from its issues and docs.
-- **Factory plugin.** The Claude Code plugin that holds the factory standards.
 - **Factory standards.** The rules the factory holds a project's work to, such as how its docs,
   tests and PRs are written and checked.
 - **Finding.** A problem that a reviewer or the plan reviewer reports in a review.
@@ -47,6 +46,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Job.** One piece of the factory's work, with a set input and output, done by an agent or by
   code, such as the implementer's work on the issue, a reviewer's review or the project setup.
 - **Nit.** A finding marked as a nit (FR-82, FR-406-30).
+- **Operations plugin.** The Claude Code plugin that holds what a person's session uses to operate
+  the factory in a repo, such as agents, hooks and MCP servers.
 - **Owner.** The person the factory does a project's work for.
 - **Phase.** A part of a run, made of the jobs that do one thing.
 - **Plan command.** The factory's command that finishes a draft blueprint in an existing PR.
@@ -73,6 +74,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Run folder.** The folder that holds what the factory keeps from one run, or from one use of the
   review command or the plan command.
 - **Session.** One agent's conversation, with the context it has built up.
+- **Standards plugin.** The Claude Code plugin that holds the factory standards.
 - **Test check script.** The factory's script that finds each of a project's tests that doesn't
   name the rule it checks, as the factory standards ask.
 - **Transcript.** The record of what an agent was told, each step it took with what came back, and
@@ -914,13 +916,13 @@ such as a plan reviewer that sends the owner choices the planner had already mad
 
 ## F-SEC-8. Joining a repo to the factory
 
-**FR-50.** When the init script runs on a project's repo, the init script shall add the factory
+**FR-50.** When the init script runs on a project's repo, the init script shall add the standards
 plugin to the repo's `.claude/settings.json`.
 
-*Why:* the owner sets a repo up in one step, not by adding the plugin and then doing the rest. A
-Claude Code plugin can't run anything when it's installed, so the plugin alone can't set the repo
-up. A hook that checks at the start of every session would run in every session in every repo, for
-a step that happens once.
+*Why:* the owner sets a repo up in one step, not by adding the standards plugin and then doing the
+rest. A Claude Code plugin can't run anything when it's installed, so the standards plugin alone
+can't set the repo up. A hook that checks at the start of every session would run in every session
+in every repo, for a step that happens once.
 
 **FR-51.** Where the init script's changes to a project's repo have been merged, when an issue is
 opened in the repo, the factory shall add the issue to the board.

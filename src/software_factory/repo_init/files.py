@@ -16,7 +16,7 @@ WORKFLOW_FILE = ".github/workflows/add-to-board.yml"
 MAKEFILE = "Makefile"
 
 MARKETPLACE = "software-factory"
-PLUGIN = "software-factory@software-factory"
+STANDARDS_PLUGIN = "software-factory-standards@software-factory"
 # The marketplace entry's `source`. The entry's other keys are the repo's own.
 MARKETPLACE_SOURCE: JsonValue = {
     "source": "github",
@@ -98,8 +98,8 @@ def file_changes(repo: Path, templates: Path) -> list[FileChange]:
     """The files that make the checkout at `repo` set up for the factory.
 
     A file the repo already has is left as it is (FR-56), apart from two. The settings
-    file gets the factory plugin's entries, and the GitHub Actions workflow is replaced
-    whole when it differs.
+    file gets the standards plugin's entries, and the GitHub Actions workflow is
+    replaced whole when it differs.
     """
     changes = [settings_change(repo), workflow_change(repo)]
     # Meets FR-54. A spec starts from its template, as the project contract allows.
@@ -126,16 +126,16 @@ def settings_change(repo: Path) -> FileChange | None:
     plugins = json_object(settings.get("enabledPlugins", {}))
     missing = []
     if marketplace.get("source") != MARKETPLACE_SOURCE:
-        missing.append("name the factory plugin's marketplace")
-    if plugins.get(PLUGIN) is not True:
-        missing.append("turn on the factory plugin")
+        missing.append("name the factory's marketplace")
+    if plugins.get(STANDARDS_PLUGIN) is not True:
+        missing.append("turn on the standards plugin")
     if not missing:
         return None
     settings["extraKnownMarketplaces"] = {
         **marketplaces,
         MARKETPLACE: {**marketplace, "source": MARKETPLACE_SOURCE},
     }
-    settings["enabledPlugins"] = {**plugins, PLUGIN: True}
+    settings["enabledPlugins"] = {**plugins, STANDARDS_PLUGIN: True}
     line = f"{SETTINGS_FILE} doesn't {' or '.join(missing)}. It gets added."
     return FileChange(SETTINGS_FILE, json.dumps(settings, indent=2) + "\n", line)
 

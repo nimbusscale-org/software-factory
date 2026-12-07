@@ -102,7 +102,7 @@ def writes_the_spec(*, loads_standards: bool = True) -> Turn:
     def play(repo: Path) -> list[RawMessage]:
         (repo / SPEC).parent.mkdir(parents=True, exist_ok=True)
         (repo / SPEC).write_text(SPEC_TEXT)
-        skill = tool_use("Skill", {"skill": "software-factory:standards"})
+        skill = tool_use("Skill", {"skill": "software-factory-standards:standards"})
         return [
             *([assistant(skill)] if loads_standards else []),
             assistant(tool_use("Write", {"file_path": str(repo / SPEC)})),
@@ -180,7 +180,7 @@ def run_limits_case(
     )
 
 
-def test_session_starts_with_the_factory_plugin_in_the_cases_repo(
+def test_session_starts_with_the_standards_plugin_in_the_cases_repo(
     tmp_path: Path,
 ) -> None:
     sessions = FakeSessions([writes_the_spec()])
@@ -191,7 +191,7 @@ def test_session_starts_with_the_factory_plugin_in_the_cases_repo(
     [call] = sessions.calls
     options = call.options
     # TR-43.
-    assert options.plugins == [{"type": "local", "path": "/factory/plugin"}]
+    assert options.plugins == [{"type": "local", "path": "/factory/plugins/standards"}]
     # TR-46.
     assert options.setting_sources == ["project"]
     assert call.files == ["CLAUDE.md"]
@@ -288,7 +288,9 @@ def test_ablation_runs_start_without_the_plugin_and_count_apart(
     plugins = [call.options.plugins for call in sessions.calls]
     ablation_runs = [r for r in record.skill_runs if r.ablation]
     # TR-43.
-    assert plugins[:2] == [[{"type": "local", "path": "/factory/plugin"}]] * 2
+    assert (
+        plugins[:2] == [[{"type": "local", "path": "/factory/plugins/standards"}]] * 2
+    )
     assert plugins[2:] == [[], []]
     # TR-46, TD-57.
     assert [call.files for call in sessions.calls] == [["CLAUDE.md"]] * 2 + [[]] * 2
