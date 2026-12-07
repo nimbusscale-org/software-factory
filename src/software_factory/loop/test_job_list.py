@@ -88,7 +88,7 @@ def test_job_list_of_a_run_that_opens_its_pr(remote: Path, tmp_path: Path) -> No
     start_run(run_services(roles, remote, tmp_path))
 
     lines = job_lines(tmp_path)
-    # TD-381-4: the first line names the run branch, which a resume carries on.
+    # FR-381-3: the first line names the run branch, which a resume carries on.
     assert lines[0] == {"line": "run_branch", "run_branch": RUN_BRANCH}
     for kind, role in [
         ("implementer", IMPLEMENTER.name),
@@ -97,8 +97,8 @@ def test_job_list_of_a_run_that_opens_its_pr(remote: Path, tmp_path: Path) -> No
     ]:
         [start] = lines_of(lines, "start", kind)
         [options] = roles.options_of(role)
-        # TD-381-4: a role's new session is recorded with the ID the workflow gave it,
-        # and the folder it works in.
+        # TD-381-3: a role's new session is recorded with the ID the workflow gave it,
+        # and the folder it works in, so a resume can find its transcript.
         assert start["count"] == 1
         assert options.session_id is not None
         assert start["session_id"] == options.session_id
@@ -137,15 +137,17 @@ def test_job_list_counts_each_job_of_a_kind(remote: Path, tmp_path: Path) -> Non
 
     lines = job_lines(tmp_path)
     finishes = lines_of(lines, "finish", "implementer")
-    # TD-381-4: the implementer's answer to the round resumes its session, so it has
-    # a finish of its own, and no start.
+    # TD-381-4: the implementer's answer to the round has a finish of its own.
     assert [f["count"] for f in finishes] == [1, 2]
+    # TD-381-3: the answer resumes the implementer's session, so it has no start.
     assert [s["count"] for s in lines_of(lines, "start", "implementer")] == [1]
+    # TD-381-4.
     assert commit_of(remote, "Deal to every player") in handed_back(finishes[1])
     [start] = lines_of(lines, "start", "fix_validator")
     [options] = roles.options_of(FIX_VALIDATOR)
-    # TD-381-4.
+    # TD-381-3.
     assert start["session_id"] == options.session_id
+    # TD-381-4.
     assert [f["count"] for f in lines_of(lines, "finish", "fix_validator")] == [1]
 
 
@@ -166,6 +168,8 @@ def test_job_list_of_a_job_that_stops_has_its_start_and_no_finish(
     assert len(lines_of(lines, "finish", "admission")) == 1
     [start] = lines_of(lines, "start", "implementer")
     [options] = roles.options_of(IMPLEMENTER.name)
+    # TD-381-3.
     assert start["session_id"] == options.session_id
+    # TD-381-4: only a job that finishes gets a finish.
     assert lines_of(lines, "finish", "implementer") == []
     assert lines_of(lines, "finish", "check_step") == []

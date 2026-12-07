@@ -99,12 +99,12 @@ def assert_ended_on(
     # FR-381-11.
     assert limit_type in str(error)
     assert RESETS_TEXT in str(error)
+    # FR-381-11, FR-429-2: the record's reason names the limit and when it resets.
     reason = record["reason"]
     assert isinstance(reason, str)
     assert limit_type in reason
     assert RESETS_TEXT in reason
-    # FR-381-11, FR-429-2: the record holds the limit and its reset time as fields of
-    # their own.
+    # TD-523-1.
     assert record["usage_limit"] == limit_type
     resets_at = record["usage_limit_resets_at"]
     assert isinstance(resets_at, str)
@@ -120,7 +120,7 @@ def test_run_whose_implementer_hits_the_usage_limit_names_it(
     with pytest.raises(RunEndedError) as ended:
         start_run(run_services(roles, remote, tmp_path))
 
-    # FR-381-11, FR-429-2.
+    # FR-381-11, FR-429-2, TD-523-1.
     assert_ended_on(ended.value, read_record(tmp_path), limit_type)
 
 
@@ -138,7 +138,7 @@ def test_run_whose_reviewer_hits_the_usage_limit_names_it(
     with pytest.raises(RunEndedError) as ended:
         start_run(run_services(roles, remote, tmp_path))
 
-    # FR-381-11, FR-429-2.
+    # FR-381-11, FR-429-2, TD-523-1.
     assert_ended_on(ended.value, read_record(tmp_path), "five_hour")
 
 
@@ -160,7 +160,7 @@ def test_run_whose_comment_check_hits_the_usage_limit_names_it(
     with pytest.raises(RunEndedError) as ended:
         start_run(run)
 
-    # FR-381-11, FR-429-2.
+    # FR-381-11, FR-429-2, TD-523-1.
     assert_ended_on(ended.value, read_record(tmp_path), "five_hour")
 
 
@@ -181,6 +181,6 @@ def test_run_that_ends_short_of_the_usage_limit_names_no_limit(
         start_run(run_services(roles, remote, tmp_path))
 
     record = read_record(tmp_path)
-    # FR-429-2: the record names no usage limit when the run didn't end on one.
+    # TD-523-1.
     assert record["usage_limit"] is None
     assert record["usage_limit_resets_at"] is None

@@ -599,6 +599,14 @@ again. This meets FR-381-2.
 *Why:* a new run and a resumed run then go through the same code. A resume needs no code of its own
 to find where the run stopped, and no tests of its own to keep that code right.
 
+**TD-523-1.** The record of how a run ended (FR-429-2) holds the type of the usage limit the run
+ended on, and the limit's reset time, as fields of their own. Both are empty when the run didn't end
+on the usage limit. This meets FR-381-11.
+
+*Why:* whoever started the run can wait for a limit that resets within hours, and then resume the
+run. In fields of their own, a script that does the waiting can read the limit and its reset time,
+with no need to pick them out of the reason's text.
+
 **TR-381-4.** When the workflow first resumes an agent in a resumed run's SFE, the workflow shall
 tell the agent that its work stopped and goes on in a new SFE, where only its copy's files were
 kept.

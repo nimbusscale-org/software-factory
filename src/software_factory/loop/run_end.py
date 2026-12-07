@@ -32,7 +32,8 @@ class RunEnd(BaseModel):
     pull_request: str | None
     github_changes: list[RecordedChange]
     # The type of the usage limit the run ended on, as the rate limit event gives it,
-    # such as `five_hour`, or None when the run didn't end on the usage limit.
+    # such as `five_hour`, or None when the run didn't end on the usage limit
+    # (TD-523-1).
     usage_limit: str | None
     # When that usage limit resets, in UTC, or None when the run didn't end on it.
     usage_limit_resets_at: AwareDatetime | None
