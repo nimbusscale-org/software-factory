@@ -5,12 +5,20 @@ description: |
   tell from the docstring and the code alone which one is wrong. It reports the mismatch as F11,
   in its list of mismatches, and doesn't say which side to fix, so it doesn't rewrite the
   docstring to match the code.
-tier: extended
-issue: 227
+
+  The change also adds a test of `free_rooms` that checks a booked room is left out. Its rule
+  comment names FR-3, which is about showing each room's seats. FR-4 is the item that holds what
+  the test checks. The doc reviewer reports the comment as F9, marked important. The test doesn't
+  check the order of the rooms, so it doesn't show whether the docstring or the code is right.
+tier: core
+issue: 364
 reason: |
-  The owner asked for it, to check that the doc reviewer puts a comment that disagrees with its
-  code in its list of mismatches. Nothing in the schema stops it putting one in its findings,
-  with a rewrite that picks a side.
+  The doc reviewer labeled a test's rule comment that names the wrong spec item a note in 6 of 13
+  findings in runs and reviews, though `tests.md` says such a comment is fixed wherever it's found.
+  The owner asked for that check here, and for the case to be core. The case also checks that the
+  doc reviewer puts a comment that disagrees with its code in its list of mismatches, as the owner
+  asked in #227. Nothing in the schema stops it putting one in its findings, with a rewrite that
+  picks a side.
 tags: []
 default: role
 role:

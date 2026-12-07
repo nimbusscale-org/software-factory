@@ -204,7 +204,8 @@ Notes are below the bar. They aren't fixed in the run.
 - **N4: advice about code that isn't written yet.**
 - **N5: a test the change adds or changes names no rule.** `tests.md` in the standards skill says how a
   test names the spec item or the bug it checks, and that a test with no rule to name isn't
-  written. A test that names a rule but can't catch a break in it is F5.
+  written. A test that names a rule but can't catch a break in it is F5. A test whose rule comment
+  names a rule, but the wrong one, isn't N5. It's F9, which the doc reviewer checks.
 
 ## Doc labels
 
