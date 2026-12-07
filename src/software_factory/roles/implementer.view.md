@@ -130,7 +130,8 @@ reason.
 ## Answering the comment check
 
 When your result for the work the issue asks for passes the workflow's checks, the comment check
-looks at each code comment your work added or changed. It flags a comment that states a fact about
+looks at each code comment your work added or changed, other than a comment at the end of a line of
+code. It flags a comment that states a fact about
 the rest of the system, and one that cites a spec item whose text doesn't say what the comment says
 of it. When it flags any, a message gives you each comment it flagged, with its file, its lines, its
 text and what breaks the rule. You get this message once.

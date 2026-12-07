@@ -14,7 +14,6 @@ if TYPE_CHECKING:
 def flags_no_comment(
     *, prompt: str, options: ClaudeAgentOptions
 ) -> AsyncIterator[Message]:
-    """A call of the comment check that keeps both rules."""
     answer: JsonValue = {
         "rest_of_system": {"breaks": False, "words": ""},
         "spec_items": {"breaks": False, "words": ""},

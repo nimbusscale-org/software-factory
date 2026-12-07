@@ -15,8 +15,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Blueprint.** A plan for building a change to a project, written before the code.
 - **Board.** The factory's GitHub project board.
 - **Check step.** The checks that the factory runs on one of the implementer's results (FR-162).
-- **Comment check.** The check the factory makes of the code comments, docstrings included, that
-  the implementer added or changed in its work on the issue.
+- **Comment check.** The check the factory makes of code comments, docstrings included, against
+  FR-443-1 and FR-443-2.
 - **Declined finding.** A finding that the implementer chose not to fix.
 - **Doc check script.** The factory's script that checks a project's docs for the problems in the
   factory standards that code can find, and reports each one as a broken rule or as only worth a
@@ -229,6 +229,9 @@ a line of code.
 break the factory standards. A check of one comment at a time is cheap, and finds most of them
 before the round.
 
+*Accepted gap:* a comment at the end of a line of code isn't checked before the round. This is
+accepted because the round's doc reviewer still reviews it.
+
 **FR-443-1.** The comment check shall flag each code comment that states a fact about the rest of
 the system, as the factory standards define it.
 
@@ -241,11 +244,11 @@ each code comment the comment check flagged, with what breaks the rule.
 **FR-562-5.** When the implementer gets the code comments the comment check flagged, the
 implementer shall change those it agrees need it, and give no reason for one it keeps.
 
-*Why:* nothing checks the implementer's answer to the comment check, so a reason would be read by
-no one. The commit after the answer shows which comments it changed.
+*Why:* a reason for each comment the implementer keeps would add cost and complexity to the run.
+The commit after the answer shows which comments it changed.
 
-**FR-562-6.** When the comment check flags no code comment, or the implementer's answer to what it
-flagged passes the check step, the factory shall start the run's round.
+**FR-562-6.** When the comment check flags no code comment, or the implementer's answer to the
+comment check passes the check step, the factory shall start the run's round.
 
 **FR-61.** The factory shall have each reviewer review the run's work in the run's round.
 

@@ -124,8 +124,7 @@ class FlaggedComment:
 
 
 def add_flagged(flagged_list: Path | None, flagged: Sequence[FlaggedComment]) -> None:
-    """Adds a JSON line to `flagged_list` for each of `flagged`. Does nothing when
-    `flagged_list` is None, which keeps no list."""
+    """Keeps no list when `flagged_list` is None."""
     if flagged_list is None:
         return
     with flagged_list.open("a", encoding="utf-8") as file:

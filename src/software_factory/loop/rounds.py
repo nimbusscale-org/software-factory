@@ -143,9 +143,13 @@ async def answer_comment_check(
     outcome = await context.runner.resume(
         outcome, session.role, comment_check_message(flagged), copy.path
     )
+    # The flags have no IDs, so a decline in the answer names no finding, and would
+    # otherwise reach the PR as a declined finding (FR-562-5).
+    declined = dict(kept.declined)
     # An answer that changes no file passed the check step already.
     if await keep_result(copy, context.taken, outcome.result, kept) is not None:
         outcome = await checked(context, session.role, outcome, kept)
+    kept.declined = declined
     return outcome
 
 

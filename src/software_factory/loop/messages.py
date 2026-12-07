@@ -74,8 +74,9 @@ def implementer_message(issue: TaskIssue) -> str:
 
 
 COMMENT_CHECK_INTRO = (
-    "The comment check checked each code comment your work added or changed, and"
-    " flagged these. Each flag is advice. Change each comment you agree needs it, and"
+    "The comment check checked each code comment your work added or changed, other"
+    " than a comment at the end of a line of code, and flagged these. Each flag is"
+    " advice. Change each comment you agree needs it, and"
     " keep the rest. Give no reason for a comment you keep."
 )
 
