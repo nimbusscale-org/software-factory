@@ -10,10 +10,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from software_factory.conftest import run_git
 from software_factory.fake_role_users import fake_role_users
 from software_factory.github.fake_github import REPO
 from software_factory.loop.conftest import (
     ISSUE_NUMBER,
+    RUN_BRANCH,
     STARTED,
     doc_reviewer_turn,
     fake_github,
@@ -24,6 +26,7 @@ from software_factory.loop.conftest import (
     services,
     start_run,
 )
+from software_factory.loop.copies import working_copy_path
 from software_factory.loop.run import RunEndedError, RunRequest, run
 from software_factory.roles.fake_agent_sdk import (
     AT_ONCE,
@@ -32,6 +35,7 @@ from software_factory.roles.fake_agent_sdk import (
     Timing,
     result_message,
 )
+from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 from software_factory.roles.run import RESUMED_RUN_NOTICE, RoleRunner
 
@@ -48,7 +52,8 @@ RESUMED = STARTED + timedelta(days=1)
 # The project setup leaves a mark in the copy's .git folder, which git doesn't count
 # as a changed file.
 SETUP_MAKEFILE = (
-    "setup:\n\t@touch .git/setup-ran\n\ncheck:\n\t@true\n\ntest:\n\t@true\n"
+    "setup:\n\t@test ! -e .git/setup-fails\n\t@touch .git/setup-ran\n\n"
+    "check:\n\t@true\n\ntest:\n\t@true\n"
 )
 NOTES = "NOTES.md"
 
@@ -151,8 +156,13 @@ def test_resumed_run_counts_a_cut_off_last_line_of_its_job_list_as_not_written(
 ) -> None:
     github = fake_github()
     stop_in_the_round(github, remote, tmp_path)
-    with (tmp_path / JOB_LIST).open("a") as job_list:
-        job_list.write('{"line": "finish", "kind": "quality_reviewer", "cou')
+    line = (
+        '{"line": "finish", "kind": "quality_reviewer", "reason": "the deal \u2014 ok"'
+    )
+    # Cut inside the dash, a character of more than one byte.
+    cut = line.encode()[: line.encode().index("\u2014".encode()) + 1]
+    with (tmp_path / JOB_LIST).open("ab") as job_list:
+        job_list.write(cut)
     roles = ScriptedQuery([quality_reviewer_turn([])])
 
     resume(run_services(github, roles, remote, tmp_path))
@@ -186,3 +196,63 @@ def test_resumed_run_ends_when_a_line_of_its_job_list_doesnt_fit(
     assert roles.calls == []
     # FR-14.
     assert len(issue_comments(github)) == comments + 1
+
+
+def test_reviewer_that_finished_first_keeps_its_copy_while_the_other_one_runs(
+    remote: Path, tmp_path: Path
+) -> None:
+    doc_review_ended = asyncio.Event()
+    doc_copy = tmp_path / "copies" / "round-1" / "doc-reviewer"
+    kept: list[bool] = []
+    done = quality_reviewer_turn([], timing=Timing(waits_for=doc_review_ended))
+
+    def play(cwd: Path) -> list[RawMessage]:
+        kept.append(doc_copy.is_dir())
+        return done.play(cwd)
+
+    roles = ScriptedQuery(
+        [
+            implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
+            doc_reviewer_turn(timing=Timing(ended=doc_review_ended)),
+            replace(done, play=play),
+        ]
+    )
+
+    start_run(run_services(fake_github(), roles, remote, tmp_path))
+
+    # Bug: a reviewer's copy was removed as soon as it ended, before its finish was in
+    # the job list, so a machine stop then left a run that couldn't be resumed.
+    assert kept == [True]
+    assert not doc_copy.exists()
+
+
+def test_resume_whose_setup_fails_in_the_implementation_phase_pushes_its_work(
+    author: Path, remote: Path, tmp_path: Path
+) -> None:
+    push_files(author, {"Makefile": SETUP_MAKEFILE})
+    github = fake_github()
+
+    def stops(cwd: Path) -> list[RawMessage]:
+        (cwd / "TILES.md").write_text("Tiles\n")
+        return [result_message(is_error=True, result="API Error: 500")]
+
+    with pytest.raises(RunEndedError):
+        start_run(
+            run_services(
+                github,
+                ScriptedQuery([RoleTurn(IMPLEMENTER.name, stops)]),
+                remote,
+                tmp_path,
+            )
+        )
+    copy = working_copy_path(tmp_path / "copies", REPO)
+    # Work a machine stop would leave in the working copy, not on GitHub.
+    (copy / "RULES.md").write_text("Rules\n")
+    (copy / ".git" / "setup-fails").touch()
+
+    with pytest.raises(RunEndedError):
+        resume(run_services(github, ScriptedQuery([]), remote, tmp_path))
+
+    # FR-34.
+    files = run_git("ls-tree", "-r", "--name-only", RUN_BRANCH, cwd=remote)
+    assert "RULES.md" in files.splitlines()

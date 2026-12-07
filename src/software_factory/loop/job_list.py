@@ -50,8 +50,8 @@ ROLE_JOB_KINDS: dict[str, JobKind] = {
 
 
 class JobListError(Exception):
-    """The run folder's job list doesn't fit its schema (TR-14). The message says
-    why."""
+    """A resumed run's job list is missing, or doesn't fit its schema (TR-14). The
+    message says why."""
 
 
 class JobLine(BaseModel):
@@ -151,6 +151,12 @@ class JobList:
             start=self.recorded.starts.get((kind, count)), first_unfinished=first
         )
 
+    def holds_finish(self, kind: JobKind) -> bool:
+        """Whether the list held the finish of the next job of `kind` as the resumed
+        run started."""
+        count = self.begun[kind] + 1
+        return self.recorded is not None and (kind, count) in self.recorded.finishes
+
     def started(self, role: str, session_id: str, cwd: Path) -> None:
         """Adds the start of a job of the role named `role`, in a new session."""
         kind = ROLE_JOB_KINDS[role]
@@ -192,20 +198,22 @@ class JobList:
 def resumed_job_list(path: Path | None) -> JobList:
     """The job list at `path`, for a run that's resumed.
 
-    Raises JobListError when a line doesn't fit its schema, or the list names no run
-    branch. A last line that a machine stop cut off counts as not written, and is
-    removed, so the next line starts on a line of its own.
+    Raises JobListError when the run folder has no job list, a line doesn't fit its
+    schema, or the list names no run branch. A last line that a machine stop cut off
+    counts as not written, and is removed, so the next line starts on a line of its
+    own.
     """
     if path is None or not path.is_file():
         message = "The run folder has no job list, so the run can't be resumed."
         raise JobListError(message)
-    text = path.read_text(encoding="utf-8")
-    whole, _, cut_off = text.rpartition("\n")
+    # Bytes, not text, since a stop can cut a line inside a character.
+    data = path.read_bytes()
+    whole, _, cut_off = data.rpartition(b"\n")
     if cut_off:
         with path.open("r+b") as file:
-            file.truncate(len(text.encode()) - len(cut_off.encode()))
+            file.truncate(len(data) - len(cut_off))
     lines = []
-    for number, each in enumerate(whole.splitlines(), start=1):
+    for number, each in enumerate(whole.split(b"\n") if whole else [], start=1):
         try:
             lines.append(ANY_LINE.validate_json(each))
         except ValidationError as error:

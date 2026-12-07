@@ -47,8 +47,9 @@ that git doesn't ignore. It also refuses the run when the `Makefile` has no `tes
 that the target is there, and doesn't run it then, since `make check` runs every test `make test`
 runs. It also runs `make setup` in each other copy of the repo that an agent runs the project's
 code in, such as a reviewer's, before the agent starts. When a stopped run is resumed, it runs
-`make setup` again in each copy an agent goes on working in, since the environment built before the
-stop is gone. It ends the run when one of these fails.
+`make setup` again in the run's copy of the repo, and in each other copy that an agent runs the
+project's code in and goes on working in, since the environment built before the stop is gone. It
+ends the run when one of these fails.
 
 Each target gets 10 minutes, and one that runs longer counts as failed. Every run waits for
 `make setup` and `make check` before any work starts, so a project whose setup or check takes

@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import os
 import shutil
 import tempfile
@@ -9,7 +10,7 @@ from typing import TYPE_CHECKING
 
 from software_factory.git.command import CommitId, git
 from software_factory.git.working_copy import WorkingCopy, head, remove
-from software_factory.role_users import remove_as, share_tree
+from software_factory.role_users import RoleCommandError, remove_as, share_tree
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -74,10 +75,10 @@ async def review_copy(
 
     `folder` is the run's folder for the copy's job, which holds the copy at `user`'s
     name, or None for a temporary folder. A copy in a run's folder that was made in full
-    is removed only when the block ends without an error, so a job that didn't finish
-    keeps its copy (TR-524-2). A copy whose making failed, and a temporary folder, are
-    removed whenever the block ends. What a job that didn't finish left at the copy's
-    path is removed first, since it can be half made.
+    is kept when the block ends, so a job that didn't finish keeps its copy (TR-524-2),
+    and `remove_job_copy` removes it. A copy whose making failed, and a temporary
+    folder, are removed whenever the block ends. What a job that didn't finish left at
+    the copy's path is removed first, since it can be half made.
     """
     if folder is None:
         path = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix="review-copy-"))
@@ -86,7 +87,6 @@ async def review_copy(
         await remove_left(path, user)
         await asyncio.to_thread(make_copy_folder, path)
     shared = False
-    finished = False
     try:
         await git("init", "--quiet", cwd=path)
         await commit_files(repo, diff.start, path)
@@ -97,36 +97,39 @@ async def review_copy(
         await asyncio.to_thread(share_tree, path, user)
         shared = True
         yield path
-        finished = True
     finally:
-        # The reviewer's user empties it, since the project setup or the quality
-        # reviewer's commands leave files of that user's in it.
+        # The role's user empties it, since the project setup or the role's commands
+        # leave files of that user's in it.
         if not shared:
             await asyncio.to_thread(remove, path)
-        elif finished or folder is None:
+        elif folder is None:
             await remove_as(user, path)
 
 
 @asynccontextmanager
 async def left_review_copy(folder: Path, user: RoleUser) -> AsyncIterator[Path]:
     """The copy at `user`'s name in the run's folder `folder` for the copy's job, as it
-    is. It's removed only when the block ends without an error."""
-    path = folder / user.name
-    yield path
-    await remove_as(user, path)
+    is. It's kept when the block ends, as `review_copy` keeps a copy in a run's
+    folder."""
+    yield folder / user.name
+
+
+async def remove_job_copy(folder: Path | None, user: RoleUser) -> None:
+    """Removes the copy at `user`'s name in the run's folder `folder` for the copy's
+    job, as the copy's role user. Does nothing when `folder` is None."""
+    if folder is not None:
+        await remove_as(user, folder / user.name)
 
 
 async def remove_left(path: Path, user: RoleUser) -> None:
-    """Removes the copy at `path`, if there's one, as the reviewer's user `user` once
-    the copy has its group."""
-    if not await asyncio.to_thread(path.exists):
-        return
-    # A copy that never got the role's group holds only the workflow's files, and the
-    # role's user can't open it.
-    if await asyncio.to_thread(path.group) == user.group:
+    """Removes the copy at `path`, if there's one, as the copy's role user `user`, and
+    then as the workflow's user."""
+    # The role's user can't open a folder that never got the role's group, such as in
+    # a copy whose making stopped partway, and the workflow's user can't remove the
+    # role's files. Each removes what it can.
+    with contextlib.suppress(RoleCommandError):
         await remove_as(user, path)
-    else:
-        await asyncio.to_thread(remove, path)
+    await asyncio.to_thread(remove, path)
 
 
 def make_copy_folder(path: Path) -> None:

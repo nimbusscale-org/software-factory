@@ -4,7 +4,7 @@ round's important findings, and gives the implementer back what it didn't accept
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
-from software_factory.git.review_copy import ReviewDiff
+from software_factory.git.review_copy import ReviewDiff, remove_job_copy
 from software_factory.git.working_copy import reading_repo
 from software_factory.loop.copies import fix_check_copies
 from software_factory.loop.fix_validation import (
@@ -155,6 +155,7 @@ async def fix_check(context: RunContext, kept: Kept, check: FixCheck) -> FixVali
         context.review_list, fix_check_entry(check.round_number, result, check.findings)
     )
     context.jobs.finished("fix_validator", {"result": as_json(result)})
+    await remove_job_copy(review_context.copies, context.role_users.fix_validator)
     validated = apply_fix_validation(check.findings, result)
     kept.update(validated.findings)
     return validated

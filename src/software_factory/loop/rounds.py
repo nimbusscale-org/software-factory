@@ -1,7 +1,7 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from software_factory.git.review_copy import ReviewDiff
+from software_factory.git.review_copy import ReviewDiff, remove_job_copy
 from software_factory.git.working_copy import reading_repo
 from software_factory.github.pull_request import RunRecord
 from software_factory.github.review_findings import NumberedFinding
@@ -228,14 +228,27 @@ async def review(
             copies=round_copies(context.copies, round_number),
             resumed=resumed,
         )
-        findings = await run_reviewers(
-            review_context,
-            REVIEWERS,
-            lambda _: message,
-            lambda reviews: keep_round_reviews(
+        # Each review whose finish the round writes.
+        written: list[Review] = []
+
+        def keep(reviews: list[Review]) -> list[NumberedFinding]:
+            written.extend(r for r in reviews if r.reviewer not in resumed.finished)
+            return keep_round_reviews(
                 context, round_number, reviews, resumed.finished.keys()
-            ),
-        )
+            )
+
+        try:
+            findings = await run_reviewers(
+                review_context, REVIEWERS, lambda _: message, keep
+            )
+        finally:
+            # Only once their finishes are in the job list, so a stop before then
+            # leaves the copy of each review the job list has no finish for.
+            for review in written:
+                reviewer = next(r for r in REVIEWERS if r.name == review.reviewer)
+                await remove_job_copy(
+                    review_context.copies, reviewer.user(context.role_users)
+                )
         checked = await check_facts(context, round_number, review_context, findings)
     kept.findings.extend(checked.findings)
     kept.dropped.update(checked.dropped)
@@ -270,4 +283,5 @@ async def check_facts(
     # Meets FR-63.
     add_entry(context.review_list, check_entry(round_number, result, given))
     context.jobs.finished("fact_checker", {"result": as_json(result)})
+    await remove_job_copy(review_context.copies, context.role_users.fact_checker)
     return apply_fact_check(findings, result)

@@ -12,10 +12,8 @@ from software_factory.github.board import (
     Moment,
     end_without_pr,
     move_issue,
-    move_parent_issue,
 )
 from software_factory.github.changes import GitHubChangesError
-from software_factory.github.issue import Issue, add_label
 from software_factory.github.pull_request import (
     OpenedPullRequestError,
     PullRequest,
@@ -31,7 +29,6 @@ from software_factory.loop.admission import (
     admitted_before_resume,
     refused,
 )
-from software_factory.loop.contract import make, working_copy_folder
 from software_factory.loop.copies import empty_copies, working_copy_path
 from software_factory.loop.issue_rules import check_issue
 from software_factory.loop.job_list import JobList, JobListError, resumed_job_list
@@ -47,6 +44,7 @@ from software_factory.loop.run_errors import (
     unhandled_reason,
     usage_limit_of,
 )
+from software_factory.loop.run_start import before_implementation, start_resume
 from software_factory.loop.work_on_github import with_work_on_github
 from software_factory.role_users import (
     SFE_ROLE_USERS,
@@ -63,10 +61,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from software_factory.github.api import GraphQL, Repo
+    from software_factory.github.issue import Issue
     from software_factory.roles.run import Query, RoleRunner
     from software_factory.roles.usage_limit import UsageLimit
-
-FACTORY_LABEL = "factory"
 
 
 class CopiesLeftError(Exception):
@@ -167,12 +164,15 @@ async def run_from_start(
     if jobs.recorded is None or admission_job.handed_back is None:
         admitted = await admit(request, services, jobs)
     else:
-        admitted = admitted_before_resume(
-            admission_job.handed_back,
-            services.remote(request.repo),
-            jobs.recorded.run_branch,
-            services.role_users.implementer,
-        )
+        try:
+            admitted = admitted_before_resume(
+                admission_job.handed_back,
+                services.remote(request.repo),
+                jobs.recorded.run_branch,
+                services.role_users.implementer,
+            )
+        except JobListError as error:
+            raise await job_list_ended(request, services, error) from error
     progress.admitted = True
     try:
         pull_request = await run_in(request, services, admitted, jobs)
@@ -189,22 +189,31 @@ async def run_from_start(
 async def job_list(request: RunRequest, services: Services) -> JobList:
     """The run folder's job list, which a resumed run reads first.
 
-    Raises RunEndedError when a resumed run's job list doesn't fit its schema.
+    Raises RunEndedError when a resumed run's job list is missing, doesn't fit its
+    schema, or names no run branch.
     """
     if not request.resume:
         return JobList(services.job_list)
     try:
         return resumed_job_list(services.job_list)
     except JobListError as error:
-        # It ends as a run past its admission phase (FR-13, FR-14), which keeps its
-        # copies, since the job list can't say whether the phase had ended.
-        checked_issue = await check_issue(
-            services.graphql, request.repo, request.issue_number
-        )
-        if checked_issue.issue is None:
-            record_ended_without_pr(services.run_end, str(error), [], None)
-            raise RunEndedError(str(error)) from error
-        raise await end_run(services, checked_issue.issue, str(error), None) from error
+        raise await job_list_ended(request, services, error) from error
+
+
+async def job_list_ended(
+    request: RunRequest, services: Services, error: JobListError
+) -> RunEndedError:
+    """Ends a resumed run whose job list `error` is about, and hands back the error
+    the run ends with."""
+    # It ends as a run past its admission phase (FR-13, FR-14), which keeps its copies,
+    # since the job list can't say whether the phase had ended.
+    checked_issue = await check_issue(
+        services.graphql, request.repo, request.issue_number
+    )
+    if checked_issue.issue is None:
+        record_ended_without_pr(services.run_end, str(error), [], None)
+        return RunEndedError(str(error))
+    return await end_run(services, checked_issue.issue, str(error), None)
 
 
 async def admit(request: RunRequest, services: Services, jobs: JobList) -> AdmittedRun:
@@ -270,10 +279,13 @@ async def run_in(
 ) -> PullRequest:
     issue, settings = admitted.issue, admitted.settings
     acceptance, copy = admitted.acceptance, admitted.working_copy
+    # A resume of a run that was in its implementation phase starts in it, so a run
+    # that ends as it starts puts the stopped run's work on GitHub (FR-34).
+    resumed_in_phase = admitted.before_resume and jobs.holds_finish("issue_move")
     try:
         await before_implementation(request, services, admitted, jobs)
-    # No job has added work to the run branch since the run started or was resumed, so
-    # a run that ends here doesn't put it on GitHub (FR-34).
+    # The run branch holds no work before the implementation phase, so a run that ends
+    # here doesn't put it on GitHub (FR-34).
     except RUN_ENDING_ERRORS as error:
         raise await end_run(
             services, issue, str(error), usage_limit_of(error)
@@ -288,6 +300,8 @@ async def run_in(
             jobs.finished("issue_move", {})
         if acceptance is not None:
             taken = await take_once(copy, acceptance, jobs)
+        if resumed_in_phase:
+            await start_resume(services, admitted)
         record = await work_and_rounds(
             RunContext(
                 issue,
@@ -323,26 +337,6 @@ async def run_in(
         raise
     record_opened_pr(services.run_end, opened.pull_request.url, opened.changes)
     return opened.pull_request
-
-
-async def before_implementation(
-    request: RunRequest, services: Services, admitted: AdmittedRun, jobs: JobList
-) -> None:
-    """The start of a resume of a run whose admission phase had ended, then the jobs
-    before the implementation phase."""
-    issue = admitted.issue
-    if admitted.before_resume:
-        # Meets FR-381-9, TR-526-1 and TR-381-7.
-        await move_issue(services.graphql, issue, Moment.RUN_RESUMED)
-        await make("setup", working_copy_folder(admitted.working_copy))
-    if jobs.next_job("factory_label").handed_back is None:
-        # Meets FR-429-1.
-        await add_label(services.graphql, request.repo, issue, FACTORY_LABEL)
-        jobs.finished("factory_label", {})
-    if jobs.next_job("parent_issue_move").handed_back is None:
-        # Meets FR-157.
-        await move_parent_issue(services.graphql, request.repo, issue)
-        jobs.finished("parent_issue_move", {})
 
 
 async def end_run(
