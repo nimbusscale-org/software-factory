@@ -61,7 +61,7 @@ class RunRecord:
     # The acceptance test files that FR-73 lists, or None when the run has no
     # acceptance test files.
     changed_acceptance_files: Sequence[str] | None
-    # Each time the run started or resumed a role, in order.
+    # Each time the run started or resumed a role, in the order each one ended.
     starts: Sequence[AgentListEntry]
 
     def to_check(self) -> list[NumberedFinding]:

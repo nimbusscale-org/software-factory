@@ -260,7 +260,7 @@ def test_comment_names_the_reviewer_of_each_finding() -> None:
 def test_comment_says_none_for_an_empty_list() -> None:
     comment = review_comment(record(IMPORTANT))
 
-    # FR-25, FR-30, FR-448-1: each list says None. when it lists nothing.
+    # FR-25, FR-30, FR-448-1, FR-558-3: each list says None. when it lists nothing.
     assert comment.count("None.") == 4
 
 

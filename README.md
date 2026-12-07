@@ -90,13 +90,12 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   `<session ID>.jsonl` in a folder for the copy the role ran in.
 - `agents.jsonl`, with a line for each time the workflow started or resumed a role: the role, its
   session ID, how it ended, its replies, its turn budget, its cost and its result. `replies` is how
-  many replies the role's model made that time, which is what its turn cap counts, and what the
-  run's PR comment compares with its `turn_budget`. A role's turn cap is 150% of its turn budget,
-  rounded down. `turns` is Claude Code's own count, which isn't, and is often higher. Its `models`
-  holds each model the role used, with its input tokens, output tokens, cache reads, cache writes,
-  web searches and cost. For a resumed role, the cost and `models` are the session's totals so far,
-  so they include the lines before it for the same session. Take the last line of each session to
-  sum up a run.
+  many replies the role's model made that time, which is what its turn cap counts (FR-558-1), and
+  what the run's PR comment compares with its `turn_budget`. `turns` is Claude Code's own count,
+  which isn't, and is often higher. Its `models` holds each model the role used, with its input
+  tokens, output tokens, cache reads, cache writes, web searches and cost. For a resumed role, the
+  cost and `models` are the session's totals so far, so they include the lines before it for the
+  same session. Take the last line of each session to sum up a run.
 - `reviews.jsonl`, with a line for each review, each fact check and each check the fix validator
   makes. A review's line has its `round_number`, which is 1 for the review command, the
   `reviewer`, the `result` the reviewer handed back, and `finding_ids`, which maps the ID the

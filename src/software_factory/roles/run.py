@@ -121,8 +121,8 @@ class RoleRunner:
         self._query = query
         self._agent_list = agent_list
         self._transcripts = transcripts
-        # Each start and resume this runner ran, as the list's entry for it, in order.
-        # Kept whether or not the runner keeps a list.
+        # Each start and resume this runner ran, as the list's entry for it, in the
+        # order each one ended. Kept whether or not the runner keeps a list.
         self.entries: list[AgentListEntry] = []
 
     def _keep(self, entry: AgentListEntry) -> None:
