@@ -33,6 +33,7 @@ if TYPE_CHECKING:
 RUN_FOLDER = Path("/home/sfe/run")
 AGENT_LIST = "agents.jsonl"
 REVIEW_LIST = "reviews.jsonl"
+FLAGGED_COMMENTS = "flagged-comments.jsonl"
 
 
 def factory_home() -> Path:
@@ -80,7 +81,9 @@ def main() -> None:
         remote=lambda repo: github_remote(repo, token),
         factory_version=from_environment("FACTORY_VERSION"),
         run_folder_name=from_environment("FACTORY_RUN_FOLDER"),
+        comment_check_query=query,
         review_list=RUN_FOLDER / REVIEW_LIST,
+        flagged_comments=RUN_FOLDER / FLAGGED_COMMENTS,
     )
     try:
         pull_request = asyncio.run(run(request, services))

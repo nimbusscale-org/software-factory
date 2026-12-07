@@ -5,6 +5,7 @@ from software_factory.git.review_copy import review_diff
 from software_factory.git.working_copy import head, reading_repo
 from software_factory.github.pull_request import RunRecord
 from software_factory.github.review_findings import NumberedFinding
+from software_factory.loop.comment_check import add_flagged, check_comments
 from software_factory.loop.fact_check import (
     FactChecked,
     apply_fact_check,
@@ -14,6 +15,7 @@ from software_factory.loop.fact_check import (
 from software_factory.loop.fix_checks import AnsweredRound, validate_fixes
 from software_factory.loop.messages import (
     ReviewedWork,
+    comment_check_message,
     findings_message,
     implementer_message,
     reviewer_message,
@@ -38,10 +40,13 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
+    from software_factory.git.command import CommitId
     from software_factory.git.review_copy import ReviewDiff
     from software_factory.github.review_findings import Mark
     from software_factory.loop.reviewers import Review
     from software_factory.loop.run_context import RunContext
+    from software_factory.roles.implementer import ImplementerResult
+    from software_factory.roles.run import RoleOutcome
 
 
 class NothingToReviewError(Exception):
@@ -53,7 +58,8 @@ ROUND_NUMBER = 1
 
 
 async def work_and_rounds(context: RunContext) -> RunRecord:
-    """Runs the implementer on the issue (FR-2), then the run's one round (FR-458-1).
+    """Runs the implementer on the issue (FR-2), then the comment check (FR-562-1),
+    then the run's one round (FR-458-1).
 
     Commits each of the implementer's results (TD-8), and runs the check step on each
     commit (FR-162).
@@ -64,8 +70,8 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         turn_cap=context.settings.turn_caps.implementer,
     )
     copy = context.working_copy
-    # The review diff starts after the acceptance test files, since they aren't the
-    # implementer's work (TR-3).
+    # The review diff and the comment check's diff start after the acceptance test
+    # files, since they aren't the implementer's work (TR-3, FR-562-1).
     work_start = await head(copy)
     outcome = await context.runner.start(
         implementer_role, implementer_message(task_issue(context)), copy.path, copy.user
@@ -80,7 +86,11 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         )
         raise NothingToReviewError(message)
     outcome = await checked(context, implementer_role, outcome, kept)
-    # Meets FR-8.
+    outcome = await answer_comment_check(
+        context, ImplementerSession(implementer_role, outcome), kept, work_start
+    )
+    # Meets FR-562-6. The diff starts at `work_start`, so the round reviews the
+    # implementer's answer to the comment check too.
     diff = await review_diff(copy, work_start)
     findings = await review(context, ROUND_NUMBER, diff, kept)
     given = findings_to_give(findings)
@@ -112,6 +122,31 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         reviewers=reviewer_names(REVIEWERS),
         changed_acceptance_files=None if taken is None else taken.changed_files(),
     )
+
+
+async def answer_comment_check(
+    context: RunContext, session: ImplementerSession, kept: Kept, work_start: CommitId
+) -> RoleOutcome[ImplementerResult]:
+    """Runs the comment check on the implementer's work on the issue (FR-562-1), and
+    gives the implementer what it flagged (FR-562-4). Hands back the outcome of the
+    implementer's last result."""
+    copy = context.working_copy
+    async with reading_repo(copy) as repo:
+        flagged = await check_comments(
+            context.comment_check_query, repo, work_start, await head(copy)
+        )
+    add_flagged(context.flagged_comments, flagged)
+    outcome = session.outcome
+    if not flagged:
+        return outcome
+    # Meets TD-3.
+    outcome = await context.runner.resume(
+        outcome, session.role, comment_check_message(flagged), copy.path
+    )
+    # An answer that changes no file passed the check step already.
+    if await keep_result(copy, context.taken, outcome.result, kept) is not None:
+        outcome = await checked(context, session.role, outcome, kept)
+    return outcome
 
 
 GIVEN_MARKS: frozenset[Mark] = frozenset({"important", "nit"})

@@ -32,6 +32,7 @@ from software_factory.loop.acceptance import (
     take,
 )
 from software_factory.loop.check_step import CheckStepError, check_default_branch_docs
+from software_factory.loop.comment_check import CommentCheckError
 from software_factory.loop.contract import ContractError, check_contract
 from software_factory.loop.rounds import NothingToReviewError, work_and_rounds
 from software_factory.loop.run_context import RunContext
@@ -55,6 +56,7 @@ if TYPE_CHECKING:
     from software_factory.config import Settings
     from software_factory.github.api import GraphQL, Repo
     from software_factory.loop.acceptance import AcceptanceTests
+    from software_factory.roles.run import Query
 
 # The errors that end a run with a reason for the owner. Each one means a job aborted
 # (FR-80), or the check step still failed after its last try (FR-164).
@@ -64,6 +66,7 @@ RUN_ENDING_ERRORS = (
     GitHubError,
     NothingToReviewError,
     CheckStepError,
+    CommentCheckError,
     ContractError,
     RoleCommandError,
     TranscriptError,
@@ -114,8 +117,14 @@ class Services:
     remote: Callable[[Repo], Remote]
     factory_version: str
     run_folder_name: str
+    # What the comment check's calls go through. It has no default, so a caller can't
+    # make real model calls by leaving it out.
+    comment_check_query: Query
     # The run folder's list of reviews (FR-63), or None to keep no list.
     review_list: Path | None = None
+    # The run folder's list of the comments the comment check flagged (FR-562-7), or
+    # None to keep no list.
+    flagged_comments: Path | None = None
     # The users the roles run as (TD-32).
     role_users: RoleUsers = SFE_ROLE_USERS
     # The folder of the factory plugin, which holds the doc check script.
@@ -205,6 +214,8 @@ async def run_in(
                 taken,
                 github_issue_tool(services.graphql, request.repo),
                 services.factory_plugin,
+                services.comment_check_query,
+                services.flagged_comments,
             )
         )
         await push(copy)

@@ -134,6 +134,7 @@ def run_on_project(remote: Path, shared: Path) -> ReadingQuery:
         remote=lambda _: Remote(str(remote)),
         factory_version=FACTORY_VERSION,
         run_folder_name=RUN_FOLDER,
+        comment_check_query=query,
     )
     request = RunRequest(repo=REPO, issue_number=7, started_at=STARTED)
 

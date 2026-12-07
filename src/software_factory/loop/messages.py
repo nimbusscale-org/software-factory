@@ -7,6 +7,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from software_factory.github.review_findings import NumberedFinding
+    from software_factory.loop.comment_check import FlaggedComment
 
 FINDINGS_INTRO = (
     "The reviewers reviewed your change. Here are their findings. Fix each one,"
@@ -70,6 +71,34 @@ def implementer_message(issue: TaskIssue) -> str:
     if issue.number is None:
         return issue.body
     return f"The task issue is issue #{issue.number}. Its body:\n\n{issue.body}"
+
+
+COMMENT_CHECK_INTRO = (
+    "The comment check checked each code comment your work added or changed, and"
+    " flagged these. Each flag is advice. Change each comment you agree needs it, and"
+    " keep the rest. Give no reason for a comment you keep."
+)
+
+
+def comment_check_message(flagged: Sequence[FlaggedComment]) -> str:
+    """Meets FR-562-4."""
+    parts = [COMMENT_CHECK_INTRO]
+    parts.extend(flagged_text(comment) for comment in flagged)
+    return "\n\n".join(parts) + "\n"
+
+
+def flagged_text(comment: FlaggedComment) -> str:
+    lines = (
+        f"line {comment.start}"
+        if comment.start == comment.end
+        else f"lines {comment.start} to {comment.end}"
+    )
+    # Tags, not a quote, so the comment reaches the implementer as its file holds it.
+    return (
+        f"### `{comment.path}`, {lines}\n\n"
+        f"<comment>\n{comment.text}\n</comment>\n\n"
+        f"**What breaks the rule:** {comment.breaks}"
+    )
 
 
 @dataclass(frozen=True)

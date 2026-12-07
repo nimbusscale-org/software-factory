@@ -1,6 +1,7 @@
 import asyncio
+import json
 import re
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING
 
 from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKError, ResultMessage
@@ -17,6 +18,7 @@ from software_factory.loop.code_comments import (
 from software_factory.roles.definition import read_prompt
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
     from software_factory.roles.run import Query
@@ -119,6 +121,15 @@ class FlaggedComment:
     # The comment as its file holds it.
     text: str
     breaks: str
+
+
+def add_flagged(flagged_list: Path | None, flagged: Sequence[FlaggedComment]) -> None:
+    """Adds a JSON line to `flagged_list` for each of `flagged`. Does nothing when
+    `flagged_list` is None, which keeps no list."""
+    if flagged_list is None:
+        return
+    with flagged_list.open("a", encoding="utf-8") as file:
+        file.writelines(f"{json.dumps(asdict(comment))}\n" for comment in flagged)
 
 
 async def check_comments(
