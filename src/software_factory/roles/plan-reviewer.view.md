@@ -69,7 +69,7 @@ Input schema:
 ## Permission rules
 
 - Permission mode: `dontAsk`.
-- Allowed: `Read`, `Glob`, `Grep`, `Bash(git log:*)`, `Bash(git show:*)`, `Bash(git blame:*)`, `WebSearch`, `WebFetch`, `Skill(software-factory:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`, `mcp__workflow__read_issue`, `mcp__workflow__read_pull_request`.
+- Allowed: `Read`, `Glob`, `Grep`, `Bash(git log:*)`, `Bash(git show:*)`, `Bash(git blame:*)`, `WebSearch`, `WebFetch`, `Skill(software-factory-standards:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`, `mcp__workflow__read_issue`, `mcp__workflow__read_pull_request`.
 - Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`.
 - Shell: a PreToolUse hook refuses every command but `git log`, `git show`, `git blame`; it also refuses a git command with `--output`, or with a backslash, brace or glob character outside quotes.
 
@@ -77,8 +77,8 @@ Input schema:
 
 - Setting sources: none.
 - Settings: none.
-- Plugins: `/factory/plugin`.
-- Skills: `software-factory:standards`.
+- Plugins: `/factory/plugins/standards`.
+- Skills: `software-factory-standards:standards`.
 - Environment: `GH_TOKEN=`, `GITHUB_TOKEN=`, `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, `CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS=1`, `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`, `CLAUDE_CODE_PROMPT_CACHE_TTL=1h`.
 - Verbatim prompts: on.
 
@@ -114,9 +114,9 @@ with the planner's changes in it, and its git history. Run each command from the
 
 ## Step 1: Read the standards
 
-Before anything else, load the `software-factory:standards` skill with the Skill tool. Claude Code
-gives you the skill's folder when it loads. Then read each of these files in that folder with the
-Read tool, in full:
+Before anything else, load the `software-factory-standards:standards` skill with the Skill tool.
+Claude Code gives you the skill's folder when it loads. Then read each of these files in that folder
+with the Read tool, in full:
 
 - `project-docs.md`, which says which doc a fact goes in, and when a source settles a point and
   when it leaves it open.
@@ -244,7 +244,8 @@ For example:
 
 - A tool call you need is refused by your permission rules.
 - The issue tool or the PR tool answers with an error.
-- The `software-factory:standards` skill doesn't load, or a file step 1 names isn't in its folder.
+- The `software-factory-standards:standards` skill doesn't load, or a file step 1 names isn't in its
+  folder.
 
 Then don't work around it, and don't review without that step. Hand back your result at once, with
 `status` set to `"stopped"`. In `reason`, say which step you couldn't do and what failed, such as

@@ -1,13 +1,13 @@
 {
   "name": "software-factory",
-  "description": "The software factory's own plugin.",
+  "description": "The software factory's plugins.",
   "owner": {
     "name": "nimbusscale-org"
   },
   "plugins": [
     {
-      "name": "software-factory",
-      "source": "./plugin",
+      "name": "software-factory-standards",
+      "source": "./plugins/standards",
       "description": "The software factory's standards for a project's docs, code comments, tests and GitHub work, with the doc check script."
     },
     {
@@ -15,5 +15,8 @@
       "source": "./plugins/operations",
       "description": "Runs the software factory from a person's session: the issue orchestrator, which sees issues through the factory to merge, the run supervisor it starts for each issue, and the acceptance test writer each run supervisor starts."
     }
-  ]
+  ],
+  "renames": {
+    "software-factory": "software-factory-standards"
+  }
 }

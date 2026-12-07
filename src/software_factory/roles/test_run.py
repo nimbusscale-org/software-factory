@@ -354,7 +354,7 @@ def test_role_loads_no_settings_and_gets_no_github_token(
         doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=False),
     ],
 )
-def test_role_gets_the_factory_plugin_and_only_its_standards_skill(
+def test_role_gets_the_standards_plugin_and_only_its_skill(
     definition: RoleDefinition[ResultModel],
 ) -> None:
     fake = FakeQuery([[]])
@@ -365,13 +365,13 @@ def test_role_gets_the_factory_plugin_and_only_its_standards_skill(
         )
 
     [options] = fake.options
-    # AD-14.
-    assert options.plugins == [{"type": "local", "path": "/factory/plugin"}]
+    # AD-14, AD-432-1.
+    assert options.plugins == [{"type": "local", "path": "/factory/plugins/standards"}]
     assert "Skill" in (options.tools or [])
     # AD-13.
-    assert options.skills == ["software-factory:standards"]
+    assert options.skills == ["software-factory-standards:standards"]
     skill_rules = [rule for rule in options.allowed_tools if rule.startswith("Skill")]
-    assert skill_rules == ["Skill(software-factory:standards)"]
+    assert skill_rules == ["Skill(software-factory-standards:standards)"]
 
 
 @pytest.mark.parametrize(

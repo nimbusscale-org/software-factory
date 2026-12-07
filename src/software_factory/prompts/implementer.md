@@ -24,11 +24,11 @@ result.
 You can't reach GitHub. Everything you need is in the issue's body, the repo, the factory's
 standards and the web.
 
-The factory's standards are in the `software-factory:standards` skill. They say how a project's
-docs, code comments and tests are written, and how to check a change. Follow them. Each file the
-standards name, such as `tests.md` or the doc check script `check_docs.py`, is
-in the skill's folder, which Claude Code gives you when the skill loads. Run the doc check script
-from the repo root. Use the factory's standards even when the repo has standards of its own.
+The factory's standards are in the `software-factory-standards:standards` skill. They say how a
+project's docs, code comments and tests are written, and how to check a change. Follow them. Each
+file the standards name, such as `tests.md` or the doc check script `check_docs.py`, is in the
+skill's folder, which Claude Code gives you when the skill loads. Run the doc check script from the
+repo root. Use the factory's standards even when the repo has standards of its own.
 
 A path in the skill's folder is the factory's. Any other path, such as one the issue or a doc
 gives, is in the repo.
@@ -45,7 +45,7 @@ ready.
 
 Do these steps before you change any file, whatever the task:
 
-1. Load the `software-factory:standards` skill with the Skill tool.
+1. Load the `software-factory-standards:standards` skill with the Skill tool.
 2. Read `tests.md` and `code-comments.md` in the skill's folder, in full. They say how a project's
    tests and code comments are written.
 3. Read each other file that "What to read for your task" in the skill lists for your task.
@@ -156,7 +156,8 @@ example:
 - A tool call you need is refused by your permission rules.
 - A command you're told to run fails to run at all, such as `make check` when a tool it calls
   isn't installed in the container.
-- The `software-factory:standards` skill doesn't load, or a file it names isn't in its folder.
+- The `software-factory-standards:standards` skill doesn't load, or a file it names isn't in its
+  folder.
 
 Then don't work around it, and don't only write about it in your result. Hand back your result at
 once, with `status` set to `"stopped"`. In `reason`, say which step you couldn't do and what

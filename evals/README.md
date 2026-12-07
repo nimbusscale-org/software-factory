@@ -3,14 +3,15 @@
 How the factory's eval works: what an eval case holds, how to run eval cases, and how to keep an
 eval run. The last section is on the comment check's test set, which is a check of its own.
 
-The eval tests the factory standards in `plugin/skills/standards/` and the factory's roles. Each
-eval case in `cases/` builds a small repo, and has skill runs, role runs or both (TD-50):
+The eval tests the factory standards in `plugins/standards/skills/standards/` and the factory's
+roles. Each eval case in `cases/` builds a small repo, and has skill runs, role runs or both
+(TD-50):
 
 - **A skill run** gives a fresh Claude Code session one small task in the eval case's repo, the way
-  a person's session in a project gets it. The session has the factory plugin from this checkout's
-  `plugin/`, changes not committed included (TR-43), and the repo's CLAUDE.md (TR-46), which says
-  to load the `software-factory:standards` skill. So a skill run tests the standards you're working
-  on, together with that CLAUDE.md and the task's prompt.
+  a person's session in a project gets it. The session has the standards plugin from this checkout's
+  `plugins/standards/`, changes not committed included (TR-43), and the repo's CLAUDE.md (TR-46),
+  which says to load the `software-factory-standards:standards` skill. So a skill run tests the
+  standards you're working on, together with that CLAUDE.md and the task's prompt.
 - **A role run** runs one role on the eval case's repo, the way a run runs it (TR-38), with the
   inputs its eval case sets (TR-47).
 
@@ -51,7 +52,7 @@ An eval case is a folder `cases/<case>/`. It holds:
     an eval case for the implementer fails to load when it has no `issue.md`. Its role run clones
     the eval case's repo from `main` as the run's working copy, runs `make setup` there, then
     starts the implementer with `issue.md` as the run's issue. The repo is a project as the
-    factory takes one, which meets `plugin/skills/standards/project-contract.md`, so the
+    factory takes one, which meets `plugins/standards/skills/standards/project-contract.md`, so the
     implementer's `make check` runs as in a run.
 
     A role run of the planner or the plan reviewer starts the role as the planning loop does, on
@@ -233,10 +234,10 @@ eval cases it belongs to. The work tag says whose work the agent checks: `write`
 `review` for someone else's. An eval case's name starts with both, in that order, such as
 `terms-review-citations`.
 
-An eval case that passed as often in its ablation runs, without the factory plugin, also has the
-`regression` tag. It doesn't show that the standards help, but it's kept to catch the plugin or the
-prompt making the agent worse. The agent does what it checks without the plugin, so that's
-unlikely, and only a full run runs these eval cases.
+An eval case that passed as often in its ablation runs, without the standards plugin, also has the
+`regression` tag. It doesn't show that the standards help, but it's kept to catch the standards
+plugin or the prompt making the agent worse. The agent does what it checks without the standards
+plugin, so that's unlikely, and only a full run runs these eval cases.
 
 Most eval cases are reviewer cases. The reviewer's prompt is fixed, and its review is the guard
 against a writer that doesn't follow the standards. A writer checking its own work runs the same
@@ -362,7 +363,7 @@ the tests in place of the run's:
   each kind of run it has, add `-m "skill or role"`.
 - Ablation runs: `--ablation` adds as many ablation runs as skill runs to each eval case whose skill
   runs are picked. An ablation run has the same markers as a skill run. It starts its session
-  without the factory plugin, in a repo with no CLAUDE.md, and without the loads-standards grader.
+  without the standards plugin, in a repo with no CLAUDE.md, and without the loads-standards grader.
   Ask for them only to check whether an eval case tests the factory standards (TR-45), since they
   double the cost of the skill runs.
 

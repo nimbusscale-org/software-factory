@@ -24,7 +24,9 @@ from software_factory.repo_init.conftest import (
 from software_factory.repo_init.fake_init_github import REPO_NAME, FakeInitGitHub
 from software_factory.repo_init.files import (
     MAKEFILE,
+    MARKETPLACE,
     SETTINGS_FILE,
+    STANDARDS_PLUGIN,
     WORKFLOW_FILE,
     InitError,
 )
@@ -50,7 +52,10 @@ def test_init_sets_up_a_new_repo_through_a_pr(remote: Path, tmp_path: Path) -> N
     settings = json.loads(file_on(remote, INIT_BRANCH, SETTINGS_FILE) or "")
     marketplace = settings["extraKnownMarketplaces"]["software-factory"]
     assert marketplace["source"]["repo"] == "nimbusscale-org/software-factory"
-    assert settings["enabledPlugins"]["software-factory@software-factory"] is True
+    assert (
+        settings["enabledPlugins"]["software-factory-standards@software-factory"]
+        is True
+    )
     # FR-51.
     workflow = file_on(remote, INIT_BRANCH, WORKFLOW_FILE) or ""
     board = factory_config().board
@@ -123,8 +128,8 @@ def test_check_lists_what_it_would_set_up_and_changes_nothing(remote: Path) -> N
     assert f"{REPO_NAME} isn't linked to the board. It gets linked." in result.lines
     assert f"{REPO_NAME} has no label 'factory'. It gets created." in result.lines
     expected = (
-        f"{SETTINGS_FILE} doesn't name the factory plugin's marketplace or turn on the"
-        " factory plugin. It gets added."
+        f"{SETTINGS_FILE} doesn't name the factory's marketplace or turn on the"
+        " standards plugin. It gets added."
     )
     assert expected in result.lines
     assert f"{WORKFLOW_FILE} is missing. It gets added." in result.lines
@@ -211,3 +216,15 @@ def test_settings_that_arent_utf_8_stop_the_script_with_a_reason(
     with pytest.raises(InitError, match="isn't UTF-8"):
         init(github, remote)
     assert not set(github.operations) - READS
+
+
+def test_the_marketplace_renames_the_old_plugin_name_to_the_standards_plugin() -> None:
+    marketplace = json.loads(
+        (REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8")
+    )
+
+    # Bug: a project set up before the standards plugin's rename turned on a plugin
+    # the marketplace didn't list, which Claude Code reports as an error.
+    assert f"{marketplace['renames']['software-factory']}@{MARKETPLACE}" == (
+        STANDARDS_PLUGIN
+    )

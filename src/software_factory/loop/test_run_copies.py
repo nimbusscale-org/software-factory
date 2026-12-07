@@ -11,9 +11,9 @@ from software_factory.git.working_copy import Remote
 from software_factory.github.fake_github import REPO
 from software_factory.loop.admission import RunRefusedError
 from software_factory.loop.conftest import (
-    FACTORY_PLUGIN,
     FACTORY_VERSION,
     RUN_FOLDER,
+    STANDARDS_PLUGIN,
     doc_reviewer_turn,
     fake_github,
     finding,
@@ -55,7 +55,7 @@ def services_with_copies(
         run_folder_name=RUN_FOLDER,
         comment_check_query=flagging_no_comment,
         role_users=FAKE_ROLE_USERS,
-        factory_plugin=FACTORY_PLUGIN,
+        standards_plugin=STANDARDS_PLUGIN,
     )
 
 

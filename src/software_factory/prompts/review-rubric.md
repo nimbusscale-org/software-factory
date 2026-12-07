@@ -32,8 +32,8 @@ on a fact about one project, such as who reads the app's text or what its threat
 rubric points to the project's own docs.
 
 Each file this rubric names, such as `reviewing.md` or `tests.md`, is in the folder of the
-`software-factory:standards` skill. `reviewing.md` holds the steps for checking a doc change. This
-rubric says how each finding from those steps is labeled and marked.
+`software-factory-standards:standards` skill. `reviewing.md` holds the steps for checking a doc
+change. This rubric says how each finding from those steps is labeled and marked.
 
 The quality reviewer checks whether the code is fit for use: whether it works. Other reviewers
 check the rest. The purpose reviewer checks whether the work meets each acceptance criterion in its

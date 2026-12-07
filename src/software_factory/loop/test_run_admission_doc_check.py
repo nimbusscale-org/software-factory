@@ -74,7 +74,7 @@ def test_doc_check_script_that_fails_doesnt_ask_the_owner_to_fix_the_docs(
     run_services = services(fake_github(), ScriptedQuery([]), remote, tmp_path / "home")
 
     with pytest.raises(RunRefusedError) as refused:
-        start_run(replace(run_services, factory_plugin=plugin))
+        start_run(replace(run_services, standards_plugin=plugin))
 
     # Bug: a doc check script that failed to run told the owner to fix the default
     # branch's docs.

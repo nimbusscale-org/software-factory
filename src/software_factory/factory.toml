@@ -42,7 +42,7 @@ color = "PURPLE"
 description = "The issue is closed."
 
 # The issue types the board's owner has, each by its name. What each one means for an issue
-# is in the GitHub standards, plugin/skills/standards/github.md.
+# is in the GitHub standards, plugins/standards/skills/standards/github.md.
 
 [issue_types.Task]
 color = "BLUE"
@@ -61,7 +61,7 @@ color = "YELLOW"
 description = "Work the owner does in a session with an agent."
 
 # The labels set on each repo linked to the board. What each one means for an issue is
-# in the GitHub standards, plugin/skills/standards/github.md.
+# in the GitHub standards, plugins/standards/skills/standards/github.md.
 
 [labels.agent-created]
 color = "c5def5"

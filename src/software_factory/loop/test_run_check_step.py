@@ -32,8 +32,8 @@ if TYPE_CHECKING:
     from software_factory.github.fake_github import FakeGitHub
     from software_factory.loop.run import Services
 
-# This repo's own factory plugin, which holds the doc check script.
-FACTORY_PLUGIN = Path(__file__).parents[3] / "plugin"
+# This repo's own standards plugin, which holds the doc check script.
+STANDARDS_PLUGIN = Path(__file__).parents[3] / "plugins" / "standards"
 
 # `make check` fails while BROKEN.md is there. Each test file is a shell script that the
 # project's `test` target runs.
@@ -57,7 +57,9 @@ def author(author: Path) -> Path:
 def run_services(
     github: FakeGitHub, roles: ScriptedQuery, remote: Path, home: Path
 ) -> Services:
-    return replace(services(github, roles, remote, home), factory_plugin=FACTORY_PLUGIN)
+    return replace(
+        services(github, roles, remote, home), standards_plugin=STANDARDS_PLUGIN
+    )
 
 
 def roles_in_order(roles: ScriptedQuery) -> list[str]:

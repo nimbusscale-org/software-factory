@@ -52,7 +52,7 @@ from software_factory.role_users import (
     RoleUsers,
     remove_as,
 )
-from software_factory.roles.definition import FACTORY_PLUGIN
+from software_factory.roles.definition import STANDARDS_PLUGIN
 from software_factory.roles.issue_tool import github_issue_tool
 
 if TYPE_CHECKING:
@@ -119,8 +119,8 @@ class Services:
     job_list: Path | None = None
     # The users the roles run as (TD-32).
     role_users: RoleUsers = SFE_ROLE_USERS
-    # The folder of the factory plugin, which holds the doc check script.
-    factory_plugin: Path = FACTORY_PLUGIN
+    # The folder of the standards plugin, which holds the doc check script.
+    standards_plugin: Path = STANDARDS_PLUGIN
 
 
 def github_remote(repo: Repo, token: str) -> Remote:
@@ -313,7 +313,7 @@ async def run_in(
                 services.review_list,
                 taken,
                 github_issue_tool(services.graphql, request.repo),
-                services.factory_plugin,
+                services.standards_plugin,
                 services.comment_check_query,
                 services.flagged_comments,
                 jobs,

@@ -9,7 +9,7 @@ issues: []
 A blueprint that collects decisions made while building the factory, each with its reason, until
 the specs cover them. When a part of the factory gets its sections of the functional and technical
 specs, the entries about that part are sorted into them following the doc standards in
-`plugin/skills/standards/`. Once every entry is sorted, this file is retired.
+`plugins/standards/skills/standards/`. Once every entry is sorted, this file is retired.
 
 Each entry gives the rule, why, where it was decided, and a guess at its home: `FR`, `TR`, a
 decision (`AD`, `TD`) or a code standard (`CS`). The guess is only a starting point. "Why unknown" means no reason was given.
@@ -657,7 +657,7 @@ writing or reviewing a doc.**
 - Decided in: #67, in an interactive session. It replaces #60, which was going to tune the skill's
   description.
 - Likely home: `AD`.
-- Replaced by AD-14 in the technical spec: the standards are a skill in the factory plugin, so a
+- Replaced by AD-14 in the technical spec: the standards are a skill in the standards plugin, so a
   session in any repo, on any machine, gets them the same way. Decided in #103 and #107.
 
 **Nothing checks that a doc change in an interactive session gets a review by a subagent. Docs work
@@ -693,9 +693,9 @@ to its pointer.**
   naming the script there, and Joe agreed.
 - Decided in: #67.
 - Likely home: `TD`.
-- Replaced by the project contract, in `project-contract.md` in the factory plugin's standards. A
+- Replaced by the project contract, in `project-contract.md` in the standards plugin. A
   project's specs and blueprints sit at fixed paths, and every session loads the standards from the
-  factory plugin (AD-14). Decided in #103, and built in #105.
+  standards plugin (AD-14). Decided in #103, and built in #105.
 
 **The doc standards cover only the functional spec, the technical spec and blueprints. Research
 docs, skills, CLAUDE.md and a README are other concerns.**
@@ -715,7 +715,7 @@ each doc through CLAUDE.md's doc map.**
 - Decided in: #46.
 - Likely home: `TD`.
 - Its last sentence is replaced by the project contract: an agent finds each doc at its fixed path,
-  which `project-contract.md` in the factory plugin's standards gives. Built in #105.
+  which `project-contract.md` in the standards plugin gives. Built in #105.
 
 **The doc check script checks only the specs and blueprints, and the spec IDs cited
 anywhere in the repo. The checks it used to run on other docs, such as history in CLAUDE.md and
@@ -1044,8 +1044,8 @@ new ID, or tell whether a change keeps an item's meaning, is in `changing-items.
   standards in #67.
 - Likely home: `AD`.
 
-**The doc standards' source is files in the factory repo, in `plugin/skills/standards/`, versioned
-and reviewed like everything else. Not a GitHub wiki.**
+**The doc standards' source is files in the factory repo, in `plugins/standards/skills/standards/`,
+versioned and reviewed like everything else. Not a GitHub wiki.**
 - Why: agents would read a wiki through WebFetch, which treats a page as untrusted data, not
   instructions, and returns a smaller model's summary, not the exact text. A wiki edit also isn't
   reviewed or pinned to a version, so it would change every agent's behavior at once with no eval
@@ -1061,7 +1061,7 @@ is. How the copy gets there, by push or pull, isn't decided.**
   agent can do the copy.
 - Decided in: #66.
 - Likely home: `AD`.
-- Replaced by AD-14 in the technical spec: a project's sessions load the factory plugin, so a
+- Replaced by AD-14 in the technical spec: a project's sessions load the standards plugin, so a
   project keeps no copy. Decided in #103 and #107.
 
 **When the factory runs, its roles follow the factory's own version of the doc standards, not the
@@ -1079,7 +1079,7 @@ follow, such as the quality reviewer's rubric, still go in `docs/standards/`.**
 - Decided in: an interactive session while planning #91, which puts the quality reviewer's rubric
   in `docs/standards/`.
 - Likely home: `AD`.
-- How the roles get the factory's version is AD-14: the workflow loads the factory plugin from the
+- How the roles get the factory's version is AD-14: the workflow loads the standards plugin from the
   SFE's image, and gives each role its skill. Decided in #103 and #107.
 
 **The templates for each kind of doc are part of the doc standards, in `templates/`.**
@@ -1096,7 +1096,7 @@ follow, such as the quality reviewer's rubric, still go in `docs/standards/`.**
 - Decided in: #66.
 - Likely home: `TD`.
 - Replaced in #107: the script leaves out no standards folder of its own accord, since no project
-  holds the standards. This repo's ignore list names `plugin/`.
+  holds the standards. This repo's ignore list names `plugins/standards/`.
 
 **The doc check script also leaves out every path that `.check-docs-ignore` at the repo root
 matches, written like a `.gitignore`. A project with no such file is checked as before.**
@@ -1152,8 +1152,8 @@ It isn't a fix.**
 uses. Its first argument names the kind of eval run, which picks the eval cases (TR-48, TR-49).
 Other options go on to pytest, such as `-m` or `-k`, to pick other tests.**
 - Why: Joe wanted one script to wrap the whole run. A `regression` case gets no role run: it passes
-  as often without the factory plugin, so the agent does what it checks without it, and the risk
-  that the plugin or a prompt breaks it is low.
+  as often without the standards plugin, so the agent does what it checks without it, and the risk
+  that the standards plugin or a prompt breaks it is low.
 - Decided in: #24, for the docs evals on `claude plugin eval`. Moved onto the role evals' pytest
   runner in #260, which TD-49 records. No role runs for `regression` cases in #259. The kinds of
   eval run in #289.
@@ -1563,7 +1563,7 @@ is its default issue type Feature.**
   a task. Joe chose the name `factory` over the ideation doc's `auto-develop`.
 - Decided in: #136, from the proposal in #8. Issue types in place of kind labels are from #154.
 - Likely home: the issue types and labels in the factory's config (#137); the rules for each issue
-  type in `plugin/skills/standards/github.md`.
+  type in `plugins/standards/skills/standards/github.md`.
 
 **How a private repo on the board gets the private key of the App `nimbusscale-sfe-board` isn't
 decided yet.**
@@ -1608,24 +1608,6 @@ run's PR and merges it, and hands back a short summary.**
   too.
 - Likely home: `FR`, next to FR-1, for how runs start.
 
-**The factory has two plugins. The standards plugin holds the factory standards, and is loaded in
-the SFE and in a project's sessions. The operations plugin holds what a person's session uses to
-operate the factory in a repo, such as agents, hooks and MCP servers, and is never loaded in the
-SFE.**
-- Why: in the factory's own repo, CLAUDE.md points to the standards' files, so a session there
-  doesn't load the factory plugin, or its agents would get the standards twice. So what operates
-  the factory can't be in the plugin that holds the standards. Joe: "We purposely didn't include
-  loading the factory plugin because Claude.md points to the documents. [...] So if we load the
-  plugin, then agents effectively get them twice." And: "operations can include things outside of
-  the standards. Basically, like how agents, hooks, MCP servers, anything else that would be
-  related to operating the software factory within a repo. then the software factory operations
-  plugin would never be made available inside the SFE itself."
-- Decided in: #409.
-- Not done yet: renaming the factory plugin, which holds the standards, to
-  `software-factory-standards`. The operations plugin is `software-factory-operations`.
-- Likely home: an `AD` next to AD-14, which loads the factory plugin in the SFE and in a project's
-  sessions. Built in #432.
-
 **A GitHub Actions workflow deletes a closed issue's run branches, as FR-88 asks, and its
 acceptance branch, which FR-88 doesn't cover. No agent deletes a branch on GitHub.**
 - Why: Joe: "everyone makes mistakes, and that includes you. And I just want to minimize the
@@ -1637,4 +1619,4 @@ acceptance branch, which FR-88 doesn't cover. No agent deletes a branch on GitHu
 - Decided in: #409.
 - Likely home: an `FR` that replaces FR-88 to cover the acceptance branch, and a `TD` that says
   how it's met. Built in #430. That no agent deletes a branch is
-  in `plugin/skills/standards/github.md`.
+  in `plugins/standards/skills/standards/github.md`.

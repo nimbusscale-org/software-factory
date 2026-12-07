@@ -5,8 +5,8 @@ import shlex
 from typing import TYPE_CHECKING
 
 from software_factory.loop.conftest import (
-    FACTORY_PLUGIN,
     MAKEFILE_WITH_TEST,
+    STANDARDS_PLUGIN,
     doc_reviewer_turn,
     fake_github,
     implementer_turn,
@@ -68,10 +68,13 @@ def test_project_code_runs_as_the_user_of_the_role_whose_copy_it_runs_in(
         ("implementer", "make setup"),
         ("implementer", "make check"),
         ("implementer", "make test FILE=tests/test_tiles.sh"),
-        ("implementer", f"python3 {FACTORY_PLUGIN / 'skills/standards/check_docs.py'}"),
         (
             "implementer",
-            f"python3 {FACTORY_PLUGIN / 'skills/standards/check_tests.py'}",
+            f"python3 {STANDARDS_PLUGIN / 'skills/standards/check_docs.py'}",
+        ),
+        (
+            "implementer",
+            f"python3 {STANDARDS_PLUGIN / 'skills/standards/check_tests.py'}",
         ),
         ("implementer", "git commit"),
         ("quality-reviewer", "make setup"),

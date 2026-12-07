@@ -1,4 +1,4 @@
-<!-- Restates TR-443-1, FR-443-1 and FR-443-2 for the comment check's calls, which can't read the factory's specs. Restates, in a short form for one comment at a time, the rule on facts about the rest of the system and the rule on the spec item a comment cites, from "What a comment holds" in plugin/skills/standards/code-comments.md. Change it when they change. -->
+<!-- Restates TR-443-1, FR-443-1 and FR-443-2 for the comment check's calls, which can't read the factory's specs. Restates, in a short form for one comment at a time, the rule on facts about the rest of the system and the rule on the spec item a comment cites, from "What a comment holds" in plugins/standards/skills/standards/code-comments.md. Change it when they change. -->
 
 You check one code comment against two rules. A code comment here is a comment or a docstring.
 

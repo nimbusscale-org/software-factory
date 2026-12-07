@@ -17,7 +17,9 @@ if TYPE_CHECKING:
 
 REVIEW_COPY = Path("/review/copy")
 RUBRIC_FILE = Path(__file__).parent.parent / "prompts" / "review-rubric.md"
-CHECK_DOCS = "python3 /factory/plugin/skills/standards/check_docs.py docs HEAD"
+CHECK_DOCS = (
+    "python3 /factory/plugins/standards/skills/standards/check_docs.py docs HEAD"
+)
 
 
 def shell_refuses(command: str) -> bool:
@@ -51,7 +53,7 @@ def test_rules_allow_git_diff_and_the_doc_check_script() -> None:
     # TR-36.
     assert rules == [
         "Bash(git diff:*)",
-        "Bash(python3 /factory/plugin/skills/standards/check_docs.py:*)",
+        "Bash(python3 /factory/plugins/standards/skills/standards/check_docs.py:*)",
     ]
 
 

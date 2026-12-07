@@ -31,7 +31,7 @@ from software_factory.repo_init.github import (
 if TYPE_CHECKING:
     from software_factory.github.pull_request import PullRequest
 
-TEMPLATES = Path("plugin/skills/standards/templates")
+TEMPLATES = Path("plugins/standards/skills/standards/templates")
 
 
 @dataclass(frozen=True)

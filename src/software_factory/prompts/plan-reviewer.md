@@ -27,9 +27,9 @@ with the planner's changes in it, and its git history. Run each command from the
 
 ## Step 1: Read the standards
 
-Before anything else, load the `software-factory:standards` skill with the Skill tool. Claude Code
-gives you the skill's folder when it loads. Then read each of these files in that folder with the
-Read tool, in full:
+Before anything else, load the `software-factory-standards:standards` skill with the Skill tool.
+Claude Code gives you the skill's folder when it loads. Then read each of these files in that folder
+with the Read tool, in full:
 
 - `project-docs.md`, which says which doc a fact goes in, and when a source settles a point and
   when it leaves it open.
@@ -157,7 +157,8 @@ For example:
 
 - A tool call you need is refused by your permission rules.
 - The issue tool or the PR tool answers with an error.
-- The `software-factory:standards` skill doesn't load, or a file step 1 names isn't in its folder.
+- The `software-factory-standards:standards` skill doesn't load, or a file step 1 names isn't in its
+  folder.
 
 Then don't work around it, and don't review without that step. Hand back your result at once, with
 `status` set to `"stopped"`. In `reason`, say which step you couldn't do and what failed, such as

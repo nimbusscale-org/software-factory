@@ -25,8 +25,8 @@ code or the check's config.
   differs and changes nothing. Run it from the repo root. It uses the GitHub CLI's login, which
   needs the `project` scope. The settings it can't set are in `board/manual-settings.md`.
 - `uv run init-repo <owner/name>` sets up a project's repo for the factory. It links the repo to the
-  board and sets its labels. It opens a PR, from a new branch named `factory/init-` and the time
-  it started, that adds the factory plugin to `.claude/settings.json`, the workflow
+  board and sets its labels. It opens a PR, from a new branch named `factory/init-` and the time it
+  started, that adds the standards plugin to `.claude/settings.json`, the workflow
   `.github/workflows/add-to-board.yml` that adds each new issue to the board, and the specs and
   `Makefile` the project contract needs, when the repo lacks them. It leaves a part that's already
   set up as it is. While its PR is open, a second run adds to that PR's branch. It never force
@@ -35,10 +35,10 @@ code or the check's config.
   lists what it would set up and changes nothing. Run it from this repo's root. It uses the GitHub
   CLI's login, which needs the `project` scope. The workflow reads the board App's client ID from
   the organization variable `SFE_BOARD_APP_CLIENT_ID`, and its private key from the organization
-  secret `SFE_BOARD_APP_PRIVATE_KEY`. Don't run it on this repo, since it would
-  turn on the factory plugin here, and sessions in this repo read the standards from the repo's own
-  files. The plugin would give them a second copy, from `main`. This repo's add-to-board workflow
-  is kept up by hand.
+  secret `SFE_BOARD_APP_PRIVATE_KEY`. Don't run it on this repo, since it would turn on the
+  standards plugin here, and sessions in this repo read the standards from the repo's own files. The
+  standards plugin would give them a second copy, from `main`. This repo's add-to-board workflow is
+  kept up by hand.
 
 ## Running the factory
 
@@ -160,11 +160,11 @@ yours. `run-sfe.sh` refuses an image built by another user.
 
 ## Checks on a PR
 
-GitHub Actions runs `make check` and the doc check on every PR. When the PR changes a file the
-SFE's image or a run uses, such as in `src/`, `plugin/` or `tools/`, it also builds the image and
-runs `tools/test-in-sfe.sh` on Haiku, once for the tests that call Claude and once for the container
-tests. The Claude Code token comes from the repo secret
-`FACTORY_CLAUDE_CODE_OAUTH_TOKEN`. The workflow is `.github/workflows/checks.yml`.
+GitHub Actions runs `make check` and the doc check on every PR. When the PR changes a file the SFE's
+image or a run uses, such as in `src/`, `plugins/standards/` or `tools/`, it also builds the image
+and runs `tools/test-in-sfe.sh` on Haiku, once for the tests that call Claude and once for the
+container tests. The Claude Code token comes from the repo secret `FACTORY_CLAUDE_CODE_OAUTH_TOKEN`.
+The workflow is `.github/workflows/checks.yml`.
 
 ## A project's settings
 
@@ -184,15 +184,19 @@ ignore = ["tests/fixtures/"]
 ignore = ["tests/fixtures/"]
 ```
 
-## The factory plugin
+## The standards plugin
 
 The factory's standards, their templates, the doc check script and the test check script are a
-Claude Code plugin, in `plugin/`, with one skill, `software-factory:standards`.
-`.claude-plugin/marketplace.json` lists the plugin, so a session on any machine can install it from
-this repo on GitHub. A run loads it from `/factory/plugin` in the SFE.
+Claude Code plugin, `software-factory-standards`, in `plugins/standards/`, with one skill,
+`software-factory-standards:standards`. `.claude-plugin/marketplace.json` lists the standards
+plugin, so a session on any machine can install it from this repo on GitHub. A run loads it from
+`/factory/plugins/standards` in the SFE. The marketplace also lists the operations plugin,
+`software-factory-operations`, in `plugins/operations/`, which the SFE never loads. The
+marketplace's `renames` map moves a project that turns on the standards plugin's old ID,
+`software-factory@software-factory`, to the new one.
 
-A project asks for the plugin in its `.claude/settings.json`, so each person's session in the
-project offers to install it. `uv run init-repo` adds these entries:
+A project asks for the standards plugin in its `.claude/settings.json`, so each person's session in
+the project offers to install it. `uv run init-repo` adds these entries:
 
 ```json
 {
@@ -201,9 +205,9 @@ project offers to install it. `uv run init-repo` adds these entries:
       "source": { "source": "github", "repo": "nimbusscale-org/software-factory" }
     }
   },
-  "enabledPlugins": { "software-factory@software-factory": true }
+  "enabledPlugins": { "software-factory-standards@software-factory": true }
 }
 ```
 
-To install it by hand, run `/plugin install software-factory --marketplace
+To install it by hand, run `/plugin install software-factory-standards --marketplace
 nimbusscale-org/software-factory` in Claude Code.

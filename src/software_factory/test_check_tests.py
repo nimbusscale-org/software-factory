@@ -6,7 +6,12 @@ from pathlib import Path
 from software_factory.conftest import run_git
 
 CHECK_TESTS = (
-    Path(__file__).parents[2] / "plugin" / "skills" / "standards" / "check_tests.py"
+    Path(__file__).parents[2]
+    / "plugins"
+    / "standards"
+    / "skills"
+    / "standards"
+    / "check_tests.py"
 )
 
 PYTHON_TESTS = """def helper():
