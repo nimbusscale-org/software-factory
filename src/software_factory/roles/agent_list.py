@@ -98,6 +98,23 @@ def add_entry(agent_list: Path, entry: AgentListEntry) -> None:
         file.write(entry.model_dump_json() + "\n")
 
 
+def recorded_entries(agent_list: Path) -> list[AgentListEntry]:
+    """Each line of the list, or none when there's no list.
+
+    A line that doesn't fit `AgentListEntry` is left out, such as a last line a machine
+    stop cut off.
+    """
+    if not agent_list.is_file():
+        return []
+    entries = []
+    for line in agent_list.read_bytes().splitlines():
+        try:
+            entries.append(AgentListEntry.model_validate_json(line))
+        except ValidationError:
+            continue
+    return entries
+
+
 def stopped_entry(
     agent: str, *, resumed: bool, replies: int, turn_budget: int
 ) -> AgentListEntry:

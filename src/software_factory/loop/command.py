@@ -24,6 +24,7 @@ from software_factory.loop.run import (
     github_remote,
     run,
 )
+from software_factory.roles.agent_list import recorded_entries
 from software_factory.roles.run import RoleRunner
 
 if TYPE_CHECKING:
@@ -71,6 +72,16 @@ def parse_request(argv: list[str] | None = None) -> RunRequest:
     )
 
 
+def role_runner(request: RunRequest, agent_list: Path) -> RoleRunner:
+    """The run's runner, which keeps `agent_list`, the run folder's list of roles."""
+    runner = RoleRunner(query, agent_list=agent_list)
+    if request.resume:
+        # Meets FR-528-3 for the starts and resumes made before the run was resumed,
+        # since the runner's starts are what the PR's comment lists.
+        runner.starts.extend(recorded_entries(agent_list))
+    return runner
+
+
 def from_environment(name: str) -> str:
     value = os.environ.get(name)
     if not value:
@@ -89,7 +100,7 @@ def main() -> None:
     token = workflow_github_token(from_environment)
     services = Services(
         graphql=gh_graphql,
-        runner=RoleRunner(query, agent_list=RUN_FOLDER / AGENT_LIST),
+        runner=role_runner(request, RUN_FOLDER / AGENT_LIST),
         copies=COPIES,
         remote=lambda repo: github_remote(repo, token),
         factory_version=from_environment("FACTORY_VERSION"),
