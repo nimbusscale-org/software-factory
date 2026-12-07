@@ -95,7 +95,7 @@ the role has to follow.
 **AD-518-1.** Every role but the implementer runs at high effort.
 
 *Why:* high has been good enough for these roles, and nothing has shown a need to go higher. The
-reviewers stay at high because they're the backstop that catches what the implementer misses. The
+reviewers run at high because they're the backstop that catches what the implementer misses. The
 implementer is left out because AD-518-2 sets its effort.
 
 **AD-518-2.** The implementer runs at medium effort.
