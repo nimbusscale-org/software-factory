@@ -14,7 +14,7 @@ from claude_agent_sdk import (
 from pydantic import ValidationError
 
 from software_factory.roles.definition import ResultModel, RoleDefinition
-from software_factory.roles.usage_limit import UsageLimit, reached_limit
+from software_factory.roles.usage_limit import UsageLimit, UsageLimits
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -47,9 +47,7 @@ class Streamed:
     mirror_errors: list[str] = field(default_factory=list)
     # The ID of each reply the role's model made, outside any subagent.
     reply_ids: set[str] = field(default_factory=set)
-    # The usage limit the last rate limit event said was reached, or None when it said
-    # none was.
-    usage_limit: UsageLimit | None = None
+    usage_limits: UsageLimits = field(default_factory=UsageLimits)
 
     async def read(self, messages: AsyncIterator[Message]) -> None:
         try:
@@ -57,7 +55,7 @@ class Streamed:
                 if isinstance(message, ResultMessage):
                     self.result_message = message
                 elif isinstance(message, RateLimitEvent):
-                    self.usage_limit = reached_limit(message)
+                    self.usage_limits.add(message)
                 elif isinstance(message, MirrorErrorMessage):
                     self.mirror_errors.append(message.error)
                 elif (
@@ -79,7 +77,7 @@ def usage_limit_reached(streamed: Streamed) -> UsageLimit | None:
         or result_message is None
         or result_message.is_error
     )
-    return streamed.usage_limit if ended_with_error else None
+    return streamed.usage_limits.last_reached() if ended_with_error else None
 
 
 def raise_tool_failure[ResultT: ResultModel](

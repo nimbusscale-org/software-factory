@@ -1,7 +1,7 @@
 """The usage limit of the owner's Claude subscription, as a session's rate limit events
 give it (FR-381-11)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -40,6 +40,27 @@ def reached_limit(event: RateLimitEvent) -> UsageLimit | None:
     return UsageLimit(
         info.rate_limit_type, datetime.fromtimestamp(info.resets_at, tz=UTC)
     )
+
+
+@dataclass
+class UsageLimits:
+    """The usage limits a session's rate limit events say it reached. Each limit type
+    goes by the latest event for that type, so an event for another type doesn't
+    clear it."""
+
+    _reached: dict[str | None, UsageLimit] = field(default_factory=dict)
+
+    def add(self, event: RateLimitEvent) -> None:
+        # An event that doesn't say its limit type clears none, since it can't say
+        # which limit the session is within again.
+        self._reached.pop(event.rate_limit_info.rate_limit_type, None)
+        limit = reached_limit(event)
+        if limit is not None:
+            self._reached[limit.limit_type] = limit
+
+    def last_reached(self) -> UsageLimit | None:
+        """The reached limit whose event came last, or None when none is reached."""
+        return next(reversed(self._reached.values()), None)
 
 
 def with_limit(reason: str, limit: UsageLimit | None) -> str:

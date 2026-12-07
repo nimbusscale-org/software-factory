@@ -1,5 +1,5 @@
-"""The run folder's job list: the run's branch, each new session a role's job starts,
-and what each job hands back when it finishes (TD-381-4)."""
+"""The run folder's job list: the run's branch, each new session a role's job starts
+(TD-381-3), and what each job hands back when it finishes (TD-381-4)."""
 
 from collections import Counter
 from dataclasses import dataclass, field
