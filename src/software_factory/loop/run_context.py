@@ -74,7 +74,7 @@ def task_issue(context: RunContext) -> TaskIssue:
 class Kept:
     """What a run keeps from its jobs, its round and the implementer's answers to it."""
 
-    # The working copy's last commit, as the jobs' records give it.
+    # The working copy's last commit.
     head: CommitId
     # As `FactChecked.findings` holds them, with the fix validator's last verdict on
     # each one it checked, and the mark FR-440-6 gives.
@@ -180,8 +180,8 @@ async def implementer_job(
 def apply_implementer_job(
     context: RunContext, kept: Kept, job: ImplementerJob
 ) -> RoleOutcome[ImplementerResult]:
-    """Keeps what the run needs from the job, and hands back the outcome the
-    implementer's next resume resumes."""
+    """Keeps what the run needs from the job, and hands back the outcome of the
+    implementer's session."""
     for declined in job.result.declined:
         kept.declined[declined.finding_id] = declined
     if context.taken is not None:

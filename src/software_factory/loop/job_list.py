@@ -57,7 +57,7 @@ class StartLine(ListLine):
     line: Literal["start"] = "start"
     kind: JobKind
     count: int
-    # The ID the workflow gave the role's new session.
+    # The new session's ID, which `Jobs.session` picks.
     session_id: str
     # The folder the role runs in, named `copy` in the list. The field's own name is
     # another, since a field named `copy` would shadow BaseModel's method of that name.

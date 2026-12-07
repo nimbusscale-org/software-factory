@@ -67,8 +67,8 @@ class ReviewContext:
     job: JobId | None = None
 
     def new_session_id(self, copy: Path) -> str | None:
-        """The ID of the new session `job` starts in `copy`, once its start is in the
-        job list. None when there's no `job`, to let Claude Code pick the ID."""
+        """Adds `job`'s start of a new session in `copy`, and hands back the session's
+        ID. Adds nothing, and hands back None, when there's no `job`."""
         return None if self.job is None else self.jobs.session(self.job, copy)
 
 

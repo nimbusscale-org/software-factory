@@ -1,5 +1,5 @@
-"""The usage limit of the owner's Claude subscription that a session reached, which the
-reason its job aborts with names (FR-381-11)."""
+"""The usage limit of the owner's Claude subscription that a session reached
+(FR-381-11)."""
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -30,7 +30,7 @@ def reached_limit(event: RateLimitEvent) -> UsageLimit | None:
 
 
 def limit_sentence(limit: UsageLimit) -> str:
-    """The sentence a job's reason ends with when the job aborts on the limit."""
+    """A sentence that names the limit and when it resets (FR-381-11)."""
     named = (
         "a usage limit of the Claude subscription"
         if limit.limit_type is None
