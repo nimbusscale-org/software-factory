@@ -148,7 +148,8 @@ IMPLEMENTER_TOOLS = (
 IMPLEMENTER = RoleDefinition(
     name="implementer",
     model=OPUS,
-    effort="high",
+    # Medium, not high (AD-518-2).
+    effort="medium",
     prompt=read_prompt("implementer.md"),
     # Agent starts explore agents, which find where the change goes and what code it
     # touches (TD-35).

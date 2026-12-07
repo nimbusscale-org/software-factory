@@ -92,9 +92,16 @@ the role has to follow.
 
 *Why:* Opus gives the best results, and the factory puts results ahead of cost.
 
-**AD-164-1.** Every role runs at high effort.
+**AD-518-1.** Every role but the implementer runs at high effort.
 
-*Why:* high has been good enough for every role, and nothing has shown a need to go higher.
+*Why:* high has been good enough for these roles, and nothing has shown a need to go higher. The
+reviewers run at high because they're the backstop that catches what the implementer misses. The
+implementer is left out because AD-518-2 sets its effort.
+
+**AD-518-2.** The implementer runs at medium effort.
+
+*Why:* medium does the implementer's work as well as high, for less. The reviewers run at high
+effort (AD-518-1), so they catch what it misses.
 
 **AD-19.** Every agent a role starts uses Opus.
 

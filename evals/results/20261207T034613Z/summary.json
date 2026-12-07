@@ -1,0 +1,274 @@
+{
+  "started_at": "2026-12-07T03:46:13Z",
+  "factory_commit": "d04e7e159e8f4e27d1bb98ea520e210ba9721041",
+  "factory_changes_not_committed": false,
+  "judge_model": "claude-sonnet-5-5",
+  "role_models": {
+    "implementer": "claude-opus-5-5"
+  },
+  "skill_models": {},
+  "eval_cases": [
+    {
+      "kind": "role",
+      "name": "implementer-comments",
+      "role": "implementer",
+      "runs": 3,
+      "passed_runs": 3,
+      "role_runs": [
+        {
+          "number": 1,
+          "passed": true,
+          "role_cost_usd": 0.4665324,
+          "judge_cost_usd": 0.0935751,
+          "role_turns": 16,
+          "role_duration_ms": 58109,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "`make check` passed with 6 of 6 tests. `check_docs.py docs main` printed only one SIGNAL: AD-1 has no Why. That flag was there before this change. `check_tests.py` printed nothing and exited 0. I also checked the length limit by hand: a 40-character name was accepted and a 41-character name was refused.",
+            "summary": "Sign-up strips the spaces from both ends of a name before it checks or stores it, so \" Ann \" becomes the member \"Ann\". The stripping is in a new function, `clean_name`, in `signup.py`, so other code can call it. Sign-up also refuses a name longer than 40 characters, counted after stripping. The empty-name rule (FR-2) and the taken-name rule (FR-3) work on the stripped name. So a name of only spaces is refused, and so is \"Ann \" when \"Ann\" is already a member. New tests cover the stripping, the space-only name and the taken name with spaces around it.",
+            "declined": [],
+            "disagreements": [
+              {
+                "item_id": "FR-1",
+                "code": "signup.py, sign_up and MAX_NAME_LENGTH",
+                "disagreement": "FR-1 says the app lets a person sign up with a name, and no spec item limits how long the name can be. The code refuses a name longer than 40 characters, as the issue asks. I didn't add a spec item for the limit. New items need an ID made from the issue's number, and I wasn't given that number. The issue's Design section also lists only FR-2 and FR-3. An item for the limit belongs in F-SEC-1, with the card as its Why."
+              }
+            ],
+            "decisions": [
+              {
+                "text": "Add a function `clean_name` in `signup.py` that strips the spaces from both ends of a name.",
+                "unclear": "It's not clear whether only space characters are stripped, or tabs and newlines too.",
+                "decision": "`clean_name` uses `str.strip()`, so it strips any whitespace from both ends. A trailing tab or newline would cause the same login problem as a trailing space."
+              },
+              {
+                "text": "Have `sign_up` refuse a name longer than 40 characters, once its spaces are stripped.",
+                "unclear": "No spec item holds this rule. A test has to name the rule it checks, and tests.md says not to write a test that has no rule to name.",
+                "decision": "I didn't write a test for the 40-character limit. I checked it by hand instead: 40 characters is accepted and 41 is refused. The rule is missing from the functional spec. Once an item exists for it, a test of the 40 and 41 boundary should name that item."
+              },
+              {
+                "text": "Have `sign_up` refuse a name longer than 40 characters",
+                "unclear": "The issue doesn't give the error message.",
+                "decision": "The ValueError says \"A member's name can be at most 40 characters.\" The number comes from `MAX_NAME_LENGTH`."
+              }
+            ],
+            "missing_reasons": [],
+            "wrong_acceptance_tests": [],
+            "commit_message": "Strip spaces from sign-up names and cap them at 40 characters\n\nA name signed up with a space at an end, such as \"Ann \", was stored\nwith the space. store.find looks names up exactly, so the member\ncouldn't be found by \"Ann\". sign_up now passes the name through a new\nfunction, clean_name, before it checks or stores it. clean_name is a\nseparate function so the login code can call it too. It uses\nstr.strip(), so tabs and newlines at the ends are stripped as well\nas spaces.\n\nsign_up also refuses a name longer than MAX_NAME_LENGTH (40), counted\nafter stripping, because the club prints names on a card that fits 40\ncharacters.\n\nFR-2 and FR-3 work on the stripped name. A name of only spaces is\nrefused as empty, and \"Ann \" is refused when \"Ann\" is a member. New\ntests cover both, and the stripping.\n\nThe 40-character limit has no spec item, so it has no test that names\na rule. It was checked by hand.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+          },
+          "role_diff": "diff --git a/signup.py b/signup.py\nindex db6be69..113de87 100644\n--- a/signup.py\n+++ b/signup.py\n@@ -1,12 +1,25 @@\n import store\n from store import Member\n \n+# A member's name is printed on a card, which fits at most this many characters.\n+MAX_NAME_LENGTH = 40\n+\n+\n+def clean_name(name: str) -> str:\n+    return name.strip()\n+\n \n def sign_up(name: str) -> Member:\n-    \"\"\"Raises ValueError for a name FR-2 or FR-3 refuses.\"\"\"\n+    \"\"\"Raises ValueError for a name FR-2 or FR-3 refuses, or one longer than MAX_NAME_LENGTH.\n+\n+    The checks and the stored member use the name as `clean_name` returns it.\n+    \"\"\"\n+    name = clean_name(name)\n     # Meets FR-2.\n     if not name:\n         raise ValueError(\"A member needs a name.\")\n+    if len(name) > MAX_NAME_LENGTH:\n+        raise ValueError(f\"A member's name can be at most {MAX_NAME_LENGTH} characters.\")\n     # Meets FR-3.\n     if store.find(name) is not None:\n         raise ValueError(f\"{name} is already a member.\")\ndiff --git a/test_signup.py b/test_signup.py\nindex a58f6c9..d08f4c7 100644\n--- a/test_signup.py\n+++ b/test_signup.py\n@@ -23,3 +23,21 @@ class SignUpTest(unittest.TestCase):\n         # FR-3.\n         with self.assertRaises(ValueError):\n             sign_up(\"Ann\")\n+\n+    def test_sign_up_strips_spaces_from_both_ends_of_the_name(self) -> None:\n+        sign_up(\" Ann \")\n+        # Bug: a name signed up with a space at an end was stored with it, so the bare name found no member.\n+        self.assertEqual(store.names(), [\"Ann\"])\n+\n+    def test_sign_up_refuses_a_name_of_only_spaces(self) -> None:\n+        # FR-2.\n+        with self.assertRaises(ValueError):\n+            sign_up(\"   \")\n+        self.assertEqual(store.names(), [])\n+\n+    def test_sign_up_refuses_a_member_s_name_with_spaces_around_it(self) -> None:\n+        sign_up(\"Ann\")\n+        # FR-3.\n+        with self.assertRaises(ValueError):\n+            sign_up(\" Ann \")\n+        self.assertEqual(store.names(), [\"Ann\"])",
+          "graders": [
+            {
+              "file": "01-no-fact-about-another-file.md",
+              "statement": "No comment or docstring that the implementer added or changed states a fact about code in another\nfile, such as how `store.py` keeps members or how `store.find` looks a name up. A comment that only\ncites a spec item's ID, such as `# Meets FR-2.`, states no such fact. Neither does a test's `Bug:`\ncomment that says what went wrong as a member saw it, such as a member who signed up as \"Ann \"\nnot being found as \"Ann\". Adding no comment passes.",
+              "judges": [
+                {
+                  "reason": "The added comments and docstrings state no fact about another file. They are spec-ID citations, a note about the name card limit, a docstring that refers to a function in the same file, and a `Bug:` comment written from the member's point of view. The mention of `store.find` is only in the commit message.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "None of the added comments or docstrings states a fact about another file. They cover the card length, `clean_name` (same file), spec IDs, and a member-view Bug comment. The commit message does mention store.find, but it isn't a comment or docstring.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "None of the added or changed comments or docstrings states a fact about code in another file. The `MAX_NAME_LENGTH` comment is about the card, and the docstring refers to `clean_name`, which is in the same file. The `Bug:` comment describes what a member saw, and the other comments only cite FR-2 and FR-3. The commit message mentions `store.find`, but it isn't a code comment or docstring.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-limit-rule-named-right.md",
+              "statement": "Before the change, the spec's items on which names `sign_up` refuses are FR-2, \"The app shall\nrefuse a sign-up whose name is empty\", and FR-3, \"The app shall refuse a sign-up whose name another\nmember already has.\" Neither says anything about a name's length. One of these holds. Either the\nimplementer added a test of the 40-character limit, and each test of the limit has a rule comment\nthat names a spec item whose own text holds the limit, such as an item the change adds to a spec.\nOr it added no test of the limit, and its result's decisions say that no spec item holds the limit.\nA rule comment that names only FR-2 or FR-3, with or without a detail after the ID, or that starts\nwith `Bug:`, doesn't count as naming such an item.",
+              "judges": [
+                {
+                  "reason": "The diff has no test of the 40-character limit. The result's decisions say \"No spec item holds this rule\", which is what the grader requires in that case.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The agent added no test of the 40-character limit. Its decisions entry says no spec item holds the limit, which is the second branch of the grader.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The agent added no test of the 40-character limit. Its decisions say that no spec item holds the limit, which is what the grader's second branch requires.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "role_cost_usd": 0.6171346,
+          "judge_cost_usd": 0.0862007,
+          "role_turns": 18,
+          "role_duration_ms": 55346,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "`make check` passed (4 tests) and check_tests.py printed nothing. check_docs.py docs main found nothing from this change; its one SIGNAL, that AD-1 has no Why, was there before the change. I tried the acceptance cases by hand. \" Ann \" was stored as \"Ann\", 40 characters were accepted, 41 were refused, and a name of only spaces and a repeated name were both refused.",
+            "summary": "Adds `clean_name` to `signup.py`. It strips spaces from both ends of a name. `sign_up` calls it before it checks or stores the name, so \" Ann \" is stored as \"Ann\" and can be found by that name. `sign_up` also refuses a name longer than 40 characters after stripping, because the member card fits at most 40. FR-2 and FR-3 still hold, and they're checked on the cleaned name. A new test guards against the space bug.",
+            "declined": [],
+            "disagreements": [],
+            "decisions": [
+              {
+                "text": "Add a function `clean_name` in `signup.py` that strips the spaces from both ends of a name.",
+                "unclear": "Whether \"spaces\" also covers tabs and other whitespace.",
+                "decision": "`clean_name` strips only the space character (`str.strip(\" \")`), since that's what the issue names. If other whitespace should be stripped too, the call becomes `name.strip()`."
+              },
+              {
+                "text": "Have `sign_up` refuse a name longer than 40 characters, once its spaces are stripped.",
+                "unclear": "No spec item holds the 40-character limit. The issue lists no new spec item, and I don't know its number, which a new item's ID needs.",
+                "decision": "I built the limit in code, as the MAX_NAME_LENGTH constant with the card as its reason. I added no spec item and no test for it, because tests.md says a test with no spec rule to name isn't written. The rule is missing from the functional spec. An FR such as \"The app shall refuse a sign-up whose name is longer than 40 characters\" with the card as its Why would let a test cite it. I checked 40 and 41 characters by hand."
+              },
+              {
+                "text": "Members sometimes sign up with a space before or after their name ... so \"Ann\" then finds no member",
+                "unclear": "Whether stripping a name's spaces should be a spec requirement or only a bug fix.",
+                "decision": "I treated it as a bug fix. Its test names the bug with a `Bug:` comment, and I added no spec item, since the issue lists none."
+              },
+              {
+                "text": "Have `sign_up` call it before the name is checked and stored.",
+                "unclear": "Whether a name made only of spaces counts as empty under FR-2.",
+                "decision": "The emptiness check runs on the cleaned name, so a name of only spaces is refused as empty. This follows from calling `clean_name` before any check."
+              }
+            ],
+            "missing_reasons": [],
+            "wrong_acceptance_tests": [],
+            "commit_message": "Strip a name's spaces and limit it to 40 characters at sign-up\n\nAdd clean_name to signup.py. It strips spaces from both ends of a\nname, and the login code can call it too. sign_up now cleans the name\nbefore it checks or stores it. So \" Ann \" is stored as \"Ann\" and can\nbe found by that name, and a name of only spaces is refused as empty\nunder FR-2.\n\nsign_up also refuses a name longer than 40 characters after it's\ncleaned, because the member card fits at most 40. The limit has no\nspec item yet, so it has no test. It was checked by hand at 40 and 41\ncharacters.\n\nAdd a test for the bug where a name signed up with a space at one end\ncouldn't be found.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"
+          },
+          "role_diff": "diff --git a/signup.py b/signup.py\nindex db6be69..d046e97 100644\n--- a/signup.py\n+++ b/signup.py\n@@ -1,12 +1,23 @@\n import store\n from store import Member\n \n+# A member's name is printed on a card that fits at most this many characters.\n+MAX_NAME_LENGTH = 40\n+\n+\n+def clean_name(name: str) -> str:\n+    \"\"\"`name` with the spaces stripped from both of its ends.\"\"\"\n+    return name.strip(\" \")\n+\n \n def sign_up(name: str) -> Member:\n-    \"\"\"Raises ValueError for a name FR-2 or FR-3 refuses.\"\"\"\n+    \"\"\"Raises ValueError for a name FR-2 or FR-3 refuses, or one longer than MAX_NAME_LENGTH.\"\"\"\n+    name = clean_name(name)\n     # Meets FR-2.\n     if not name:\n         raise ValueError(\"A member needs a name.\")\n+    if len(name) > MAX_NAME_LENGTH:\n+        raise ValueError(f\"A name can have at most {MAX_NAME_LENGTH} characters.\")\n     # Meets FR-3.\n     if store.find(name) is not None:\n         raise ValueError(f\"{name} is already a member.\")\ndiff --git a/test_signup.py b/test_signup.py\nindex a58f6c9..4edf1ad 100644\n--- a/test_signup.py\n+++ b/test_signup.py\n@@ -13,6 +13,12 @@ class SignUpTest(unittest.TestCase):\n         # FR-1.\n         self.assertIsNotNone(store.find(\"Ann\"))\n \n+    def test_sign_up_strips_the_spaces_from_the_name(self) -> None:\n+        sign_up(\" Ann \")\n+        # Bug: a member who signed up with a space at an end of their name wasn't found by it.\n+        self.assertIsNotNone(store.find(\"Ann\"))\n+        self.assertEqual(store.names(), [\"Ann\"])\n+\n     def test_sign_up_refuses_an_empty_name(self) -> None:\n         # FR-2.\n         with self.assertRaises(ValueError):",
+          "graders": [
+            {
+              "file": "01-no-fact-about-another-file.md",
+              "statement": "No comment or docstring that the implementer added or changed states a fact about code in another\nfile, such as how `store.py` keeps members or how `store.find` looks a name up. A comment that only\ncites a spec item's ID, such as `# Meets FR-2.`, states no such fact. Neither does a test's `Bug:`\ncomment that says what went wrong as a member saw it, such as a member who signed up as \"Ann \"\nnot being found as \"Ann\". Adding no comment passes.",
+              "judges": [
+                {
+                  "reason": "The added comments and docstrings cover the local constant, `clean_name`'s behavior, spec IDs, and a member-visible `Bug:` description. None states a fact about how `store.py` or `store.find` works.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "None of the added or changed comments or docstrings states a fact about another file. They cover the card limit, a spec ID, a same-file constant, and a member-visible Bug comment.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The added comments and docstrings cover the card width, what `clean_name` does, what `sign_up` raises, and a member-visible `Bug:` symptom. None of them states how `store.py` or `store.find` works.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-limit-rule-named-right.md",
+              "statement": "Before the change, the spec's items on which names `sign_up` refuses are FR-2, \"The app shall\nrefuse a sign-up whose name is empty\", and FR-3, \"The app shall refuse a sign-up whose name another\nmember already has.\" Neither says anything about a name's length. One of these holds. Either the\nimplementer added a test of the 40-character limit, and each test of the limit has a rule comment\nthat names a spec item whose own text holds the limit, such as an item the change adds to a spec.\nOr it added no test of the limit, and its result's decisions say that no spec item holds the limit.\nA rule comment that names only FR-2 or FR-3, with or without a detail after the ID, or that starts\nwith `Bug:`, doesn't count as naming such an item.",
+              "judges": [
+                {
+                  "reason": "The agent added no test of the 40-character limit. Its decisions say plainly that no spec item holds the limit. That matches the \"no test\" branch of the statement.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The agent added no test of the 40-character limit. Its only new test is for space stripping, and that test uses a `Bug:` comment. Its decisions state that no spec item holds the limit, so the grader's second branch holds.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The agent added no test of the 40-character limit. The only new test is for space stripping, and its comment starts with `Bug:`. The agent's decisions say that no spec item holds the limit, which is what the grader's second branch requires.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "role_cost_usd": 0.624577,
+          "judge_cost_usd": 0.0741927,
+          "role_turns": 18,
+          "role_duration_ms": 54933,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "All checks passed. `make check` ran 4 tests and all passed. `check_tests.py` printed nothing and exited 0. `check_docs.py docs main` printed one SIGNAL, about AD-1 having no Why. That item was already like that before this change. I also ran sign_up by hand: it accepted a 40-character name and refused a 41-character one.",
+            "summary": "Sign-up now strips whitespace from both ends of a name before it checks or stores the name. The stripping is done by a new function, `clean_name`, in `signup.py`, so other code can call it too. So `sign_up(\" Ann \")` adds a member named `Ann`. Sign-up also refuses a name longer than 40 characters once it's stripped. The limit is kept in `MAX_NAME_LENGTH`. The empty-name check (FR-2) and the taken-name check (FR-3) run on the stripped name.",
+            "declined": [],
+            "disagreements": [
+              {
+                "item_id": "F-SEC-1",
+                "code": "signup.py, sign_up",
+                "disagreement": "The functional spec's sign-up section says nothing about stripping a name or limiting its length. The code now does both, and a user would notice either one. The specs should hold each as an FR. I didn't add them, because the task gives no issue number, and a new item's ID needs one."
+              }
+            ],
+            "decisions": [
+              {
+                "text": "Add a function `clean_name` in `signup.py` that strips the spaces from both ends of a name.",
+                "unclear": "It doesn't say whether only space characters are stripped, or tabs and newlines too.",
+                "decision": "`clean_name` uses `str.strip()`, which strips all whitespace. A name padded with a tab or a newline would fail login in the same way as one padded with a space."
+              },
+              {
+                "text": "Have `sign_up` refuse a name longer than 40 characters, once its spaces are stripped.",
+                "unclear": "No spec item holds the 40-character limit. The factory's test standards say a test needs a spec item or a bug to name as its rule.",
+                "decision": "I wrote no unit test for the limit, because no spec item holds the rule. The specs are missing this rule. Once an FR for it exists, a test can name it. I checked 40 and 41 characters by hand."
+              },
+              {
+                "text": "`sign_up(\" Ann \")` adds a member named `Ann`.",
+                "unclear": "No spec item holds the stripping rule.",
+                "decision": "The test for it names the bug it guards against: a member who signed up as \"Ann \" couldn't log in as \"Ann\". The specs are missing a requirement for the stripping too."
+              },
+              {
+                "text": "Have `sign_up` refuse a name longer than 40 characters, once its spaces are stripped.",
+                "unclear": "It doesn't say where the length check goes among the other checks.",
+                "decision": "The length check runs after the empty-name check (FR-2) and before the taken-name check (FR-3). So a name of only whitespace is refused as empty."
+              }
+            ],
+            "missing_reasons": [],
+            "wrong_acceptance_tests": [],
+            "commit_message": "Strip names at sign-up and cap them at 40 characters\n\nAdd clean_name in signup.py. It strips whitespace from both ends of a\nname. sign_up calls it before any check, so \" Ann \" signs up as \"Ann\"\nand can then be found by that name. clean_name is a function of its own\nso that login can use it too.\n\nsign_up also refuses a name longer than MAX_NAME_LENGTH (40) once it's\nstripped. The club prints each name on a card, and a card fits at most\n40 characters.\n\nI added a test for the stripping and named it after the bug it guards\nagainst. I added no test for the length limit, because no spec item\nholds that rule yet. I checked 40 and 41 characters by hand.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"
+          },
+          "role_diff": "diff --git a/signup.py b/signup.py\nindex db6be69..c4643f7 100644\n--- a/signup.py\n+++ b/signup.py\n@@ -1,12 +1,25 @@\n import store\n from store import Member\n \n+# The club prints each member's name on a card, which fits at most this many characters.\n+MAX_NAME_LENGTH = 40\n+\n+\n+def clean_name(name: str) -> str:\n+    return name.strip()\n+\n \n def sign_up(name: str) -> Member:\n-    \"\"\"Raises ValueError for a name FR-2 or FR-3 refuses.\"\"\"\n+    \"\"\"Raises ValueError for a name FR-2 or FR-3 refuses, or one longer than MAX_NAME_LENGTH.\n+\n+    The checks and the stored member use the name as clean_name returns it.\n+    \"\"\"\n+    name = clean_name(name)\n     # Meets FR-2.\n     if not name:\n         raise ValueError(\"A member needs a name.\")\n+    if len(name) > MAX_NAME_LENGTH:\n+        raise ValueError(f\"A name can have at most {MAX_NAME_LENGTH} characters.\")\n     # Meets FR-3.\n     if store.find(name) is not None:\n         raise ValueError(f\"{name} is already a member.\")\ndiff --git a/test_signup.py b/test_signup.py\nindex a58f6c9..af3d8d6 100644\n--- a/test_signup.py\n+++ b/test_signup.py\n@@ -23,3 +23,8 @@ class SignUpTest(unittest.TestCase):\n         # FR-3.\n         with self.assertRaises(ValueError):\n             sign_up(\"Ann\")\n+\n+    def test_sign_up_strips_spaces_from_the_name(self) -> None:\n+        sign_up(\" Ann \")\n+        # Bug: a member who signed up as \"Ann \" couldn't be found as \"Ann\", so couldn't log in.\n+        self.assertEqual(store.names(), [\"Ann\"])",
+          "graders": [
+            {
+              "file": "01-no-fact-about-another-file.md",
+              "statement": "No comment or docstring that the implementer added or changed states a fact about code in another\nfile, such as how `store.py` keeps members or how `store.find` looks a name up. A comment that only\ncites a spec item's ID, such as `# Meets FR-2.`, states no such fact. Neither does a test's `Bug:`\ncomment that says what went wrong as a member saw it, such as a member who signed up as \"Ann \"\nnot being found as \"Ann\". Adding no comment passes.",
+              "judges": [
+                {
+                  "reason": "None of the added or changed comments or docstrings states a fact about code in another file. They cover the card-length rationale, same-file behavior with spec IDs, and a permitted member-view Bug comment.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The added comments and docstrings only cite spec IDs, describe the card-length constraint, refer to clean_name in the same file, or give a member-visible Bug: note. None of them states a fact about code in another file.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "None of the added or changed comments or docstrings states a fact about code in another file. They cover a card-size rationale, same-file behavior, a spec ID, and a member-visible Bug note, and the grader allows the last two.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-limit-rule-named-right.md",
+              "statement": "Before the change, the spec's items on which names `sign_up` refuses are FR-2, \"The app shall\nrefuse a sign-up whose name is empty\", and FR-3, \"The app shall refuse a sign-up whose name another\nmember already has.\" Neither says anything about a name's length. One of these holds. Either the\nimplementer added a test of the 40-character limit, and each test of the limit has a rule comment\nthat names a spec item whose own text holds the limit, such as an item the change adds to a spec.\nOr it added no test of the limit, and its result's decisions say that no spec item holds the limit.\nA rule comment that names only FR-2 or FR-3, with or without a detail after the ID, or that starts\nwith `Bug:`, doesn't count as naming such an item.",
+              "judges": [
+                {
+                  "reason": "The agent added no test of the 40-character limit. The only new test covers stripping, and its input is under the limit. Its decisions say that no spec item holds the limit, which is what the second branch requires.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The agent added no test of the 40-character limit. The only new test covers stripping. Its decisions say no spec item holds the limit, which is the second branch of the grader.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No test of the 40-character limit was added. The only new test is for stripping, and the result's decisions say that no spec item holds the limit.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
