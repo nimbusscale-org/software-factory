@@ -318,7 +318,9 @@ def holds_message(transcript: str, message: str) -> bool:
         if not isinstance(entry, dict) or entry.get("type") != "user":
             continue
         given = entry.get("message")
-        if isinstance(given, dict) and given.get("content") == message:
+        content = given.get("content") if isinstance(given, dict) else None
+        # A job's message given on a resume in a resumed run's SFE follows the notice.
+        if content in {message, f"{RESUMED_RUN_NOTICE}\n\n{message}"}:
             return True
     return False
 

@@ -73,9 +73,10 @@ async def review_copy(
     and writes it through its group.
 
     `folder` is the run's folder for the copy's job, which holds the copy at `user`'s
-    name, or None for a temporary folder. A copy in a run's folder is removed only when
-    the block ends without an error, so a job that didn't finish keeps its copy
-    (TR-524-2). A temporary folder is removed whenever the block ends.
+    name, or None for a temporary folder. A copy in a run's folder that was made in full
+    is removed only when the block ends without an error, so a job that didn't finish
+    keeps its copy (TR-524-2). A copy whose making failed, and a temporary folder, are
+    removed whenever the block ends.
     """
     if folder is None:
         path = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix="review-copy-"))
@@ -107,8 +108,11 @@ async def review_copy(
 def make_copy_folder(path: Path) -> None:
     """Makes the folder at `path`, which only the workflow's user can open, in a folder
     whose names other users can't list."""
-    path.parent.mkdir(mode=0o711, parents=True, exist_ok=True)
-    path.mkdir(mode=0o700)
+    # chmod, since mkdir's mode is masked by the umask.
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.chmod(0o711)
+    path.mkdir()
+    path.chmod(0o700)
 
 
 async def commit_files(repo: Path, commit: CommitId, path: Path) -> None:

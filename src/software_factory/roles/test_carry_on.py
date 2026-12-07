@@ -86,3 +86,12 @@ def test_last_line_a_machine_stop_cut_off_is_left_out(tmp_path: Path) -> None:
 
     # TD-381-3: a last line that a machine stop cut off isn't resumed from.
     assert put_back == whole
+
+
+def test_job_message_given_after_the_notice_isnt_given_again(tmp_path: Path) -> None:
+    given = line("user", f"{RESUMED_RUN_NOTICE}\n\n{JOB_MESSAGE}")
+
+    prompt, _ = carry_on_with(tmp_path, given)
+
+    # TR-524-3.
+    assert prompt == f"{RESUMED_RUN_NOTICE}\n\n{CARRY_ON}"

@@ -20,7 +20,8 @@ def working_copy_path(copies: Path, repo: Repo) -> Path:
 
 
 def round_copies(copies: Path, round_number: int) -> Path:
-    """The folder of the round's review copies, each at its reviewer's user's name."""
+    """The folder of the round's copies: each reviewer's review copy and the fact
+    checker's check copy, each at its role's user's name."""
     return copies / f"round-{round_number}"
 
 

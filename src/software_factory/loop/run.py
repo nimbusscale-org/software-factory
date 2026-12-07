@@ -179,7 +179,7 @@ async def run_from_start(
     jobs.run_branch(branch)
     try:
         copy = await clone_working_copy(remote, branch, path, implementer)
-    except (GitError, RoleCommandError) as error:
+    except (GitError, RoleCommandError, OSError) as error:
         # Meets FR-78 for the clone, and FR-428-1 for the checks of the issue, which
         # ran before it.
         reasons = [*checked_issue.reasons, str(error)]
