@@ -454,6 +454,11 @@ It moves the summary to `results/<start time>/`, which is committed (TD-44), and
 checkout (TD-483-1). It refuses to move either one over a folder that's already there. An eval
 case's baseline is its newest kept summary, the newest one in `results/` that has the eval case.
 
+When the owner accepts an eval run that tests an open PR's change, commit its
+`results/<start time>/` folder to that PR before the PR merges.
+
+*Why:* once the PR merges, the folder is left uncommitted on `main` and needs a PR of its own.
+
 ## The comment check's test set
 
 `comment-check/comments.json` holds code comments from real runs, each labeled by the owner: its
