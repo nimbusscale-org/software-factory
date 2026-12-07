@@ -16,7 +16,7 @@ class UsageLimit:
     resets_at: datetime
 
     def reason(self) -> str:
-        """The sentence the reason a job aborts with ends with."""
+        """A sentence that names the limit and when it resets."""
         return (
             f"It reached the {self.limit_type} usage limit of the owner's Claude"
             f" subscription, which resets at {self.resets_at:%Y-%m-%d %H:%M} UTC."
