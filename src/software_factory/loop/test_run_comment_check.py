@@ -161,13 +161,13 @@ def test_run_gives_the_implementer_what_the_comment_check_flagged_before_its_rou
     start_run(with_check(run, comment_check))
 
     assert not roles.turns
-    # FR-444-1: it checks each comment the implementer added, other than a comment at
+    # FR-562-1: it checks each comment the implementer added, other than a comment at
     # the end of a line of code.
     assert comment_check.checked("FLAG-MARK")
     assert comment_check.checked("KEEP-MARK")
     assert not comment_check.checked("LINE-END-MARK")
     [_, flags_prompt] = roles.prompts_of(IMPLEMENTER.name)
-    # FR-444-4: the implementer gets the comment the comment check flagged, where it
+    # FR-562-4: the implementer gets the comment the comment check flagged, where it
     # is, and what breaks the rule, and not the comment it didn't flag.
     assert TILES_FILE in flags_prompt
     assert "Deals 7 tiles to each player." in flags_prompt
@@ -175,13 +175,13 @@ def test_run_gives_the_implementer_what_the_comment_check_flagged_before_its_rou
     assert "KEEP-MARK" not in flags_prompt
     # TD-3: the implementer gets them in its own session.
     assert roles.options_of(IMPLEMENTER.name)[1].resume is not None
-    # FR-444-6: the round starts after the implementer's answer, and reviews it.
+    # FR-562-6: the round starts after the implementer's answer, and reviews it.
     assert roles_in_order(roles)[:2] == [IMPLEMENTER.name, IMPLEMENTER.name]
     assert {QUALITY_REVIEWER, DOC_REVIEWER} <= set(roles_in_order(roles)[2:])
     [review_copy] = seen.copies
     assert (review_copy / TILES_FILE).read_text() == ANSWERED
     assert len(github.pull_requests) == 1
-    # FR-444-7.
+    # FR-562-7.
     [entry] = flagged_entries(tmp_path)
     assert isinstance(entry, dict)
     assert entry["path"] == TILES_FILE
@@ -207,13 +207,13 @@ def test_run_starts_its_round_when_the_comment_check_flags_no_comment(
     start_run(with_check(run, comment_check))
 
     assert not roles.turns
-    # FR-444-1.
+    # FR-562-1.
     assert comment_check.checked("FLAG-MARK")
-    # FR-444-6: the implementer gets nothing before the round.
+    # FR-562-6: the implementer gets nothing before the round.
     assert roles_in_order(roles)[0] == IMPLEMENTER.name
     assert IMPLEMENTER.name not in roles_in_order(roles)[1:]
     assert len(github.pull_requests) == 1
-    # FR-444-7.
+    # FR-562-7.
     assert flagged_entries(tmp_path) == []
 
 
@@ -241,12 +241,12 @@ def test_comment_check_checks_only_the_implementers_work_on_the_issue(
     start_run(with_check(run, comment_check))
 
     assert not roles.turns
-    # FR-444-1: the comment check checks the implementer's work on the issue, and not
+    # FR-562-1: the comment check checks the implementer's work on the issue, and not
     # its answer to what the comment check flagged, nor its answer to a finding.
     assert comment_check.checked("FLAG-MARK")
     assert not comment_check.checked("AGAIN-MARK")
     assert not comment_check.checked("FIX-MARK")
-    # FR-444-4: the implementer gets what the comment check flagged once.
+    # FR-562-4: the implementer gets what the comment check flagged once.
     prompts = roles.prompts_of(IMPLEMENTER.name)
     assert [("BREAKS-MARK" in prompt) for prompt in prompts] == [False, True, False]
     assert len(github.pull_requests) == 1
@@ -276,7 +276,7 @@ def test_comment_check_checks_the_try_that_passes_the_check_step(
     # before the comment check gives it anything.
     assert CHECK_FAILED in retry_prompt
     assert "BREAKS-MARK" not in retry_prompt
-    # FR-444-1, FR-444-4: the try that passes the check step gets the comment check.
+    # FR-562-1, FR-562-4: the try that passes the check step gets the comment check.
     assert "BREAKS-MARK" in flags_prompt
     assert len(github.pull_requests) == 1
 
@@ -305,7 +305,7 @@ def test_answer_to_the_comment_check_goes_through_the_check_step_before_the_roun
     assert not roles.turns
     [_, flags_prompt, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert "BREAKS-MARK" in flags_prompt
-    # FR-444-6, FR-163: the answer failed the check step, so it went back to the
+    # FR-562-6, FR-163: the answer failed the check step, so it went back to the
     # implementer before the round started.
     assert CHECK_FAILED in retry_prompt
     assert roles_in_order(roles)[:3] == [IMPLEMENTER.name] * 3
@@ -339,7 +339,7 @@ def test_comment_check_leaves_out_the_acceptance_test_files(
     start_run(with_check(run, comment_check))
 
     assert not roles.turns
-    # FR-444-1: an acceptance test file isn't the implementer's work.
+    # FR-562-1: an acceptance test file isn't the implementer's work.
     assert comment_check.checked("KEEP-MARK")
     assert not comment_check.checked("ACCEPT-MARK")
     assert len(github.pull_requests) == 1
