@@ -32,6 +32,7 @@ in the how-to doc for that setting.
 - **Role.** An agent that the workflow starts to do one task in a run, in the review command or in
   the plan command, or that an eval starts in a role run to do that task.
 - **Role run.** One time an eval has a role do an eval case's task.
+- **Run supervisor.** The agent that starts one issue's run and sees it through to merge.
 - **SFE.** A container that a run, a resume of a run, or a use of the review command or the plan
   command, happens in.
 - **Skill run.** One time an eval starts a Claude Code session on an eval case's prompt, in the
@@ -676,7 +677,7 @@ it is then one whose machine stopped.
 (TD-381-4), the factory shall refuse the resume.
 
 *Why:* without its job list, a resumed run couldn't hand back what its finished jobs handed back
-(TD-381-6), and would do them again. A run started before the job list was built has none, and so
+(TD-381-6), and would do them again. A run whose factory version writes no job list has none, and so
 does a run that stopped before it wrote its job list, which did no work a new run would do again.
 
 ## T-SEC-5. GitHub and the PR

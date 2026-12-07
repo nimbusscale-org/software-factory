@@ -20,7 +20,8 @@
 # image the run started with (TD-381-5), with the run's own run folder and copies folder. It
 # refuses, with every reason that holds and with no change made (FR-381-7), when the issue has no
 # run here, the run opened its PR, an SFE still runs it, it used --factory, a copy a resumed agent
-# worked in is gone, its image is gone, or its run folder has no jobs.jsonl. It takes --env, and
+# worked in is gone, its run.json records no image ID or its image is gone, or its run folder has
+# no jobs.jsonl, and when it can't ask GitHub or Docker. It takes --env, and
 # no other option that picks the factory code or the command.
 # --wait-for-reset, for a run or a resume, waits once the SFE has ended, when the run ended on the
 # 5-hour usage limit, until a minute after the limit resets (TR-525-1).
@@ -160,10 +161,12 @@ runs_folder, repo, issue = sys.argv[1:]
 copies_mount = "/home/sfe/copies"
 
 
+# A stop as a file is written can leave it cut off, so a file that isn'\''t JSON counts as not
+# written, as a missing one does.
 def read_json(path):
     try:
         return json.loads(path.read_text())
-    except FileNotFoundError:
+    except (FileNotFoundError, ValueError):
         return None
 
 
@@ -382,7 +385,11 @@ else
 import json, pathlib, sys
 folder, resumed_at = sys.argv[1:]
 run_end = pathlib.Path(folder) / "run-end.json"
-previous_end = json.loads(run_end.read_text()) if run_end.exists() else None
+try:
+    previous_end = json.loads(run_end.read_text())
+# A run-end.json that a stop cut off counts as not written.
+except (FileNotFoundError, ValueError):
+    previous_end = None
 line = {"resumed_at": resumed_at, "previous_end": previous_end}
 with open(pathlib.Path(folder) / "resumes.jsonl", "a") as resumes:
     resumes.write(json.dumps(line) + "\n")

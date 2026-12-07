@@ -93,9 +93,10 @@ to read another file, such as the `.env` of another checkout. The GitHub token c
 `gh auth token`, so it's the GitHub CLI's login. The commits a run makes carry the git identity in
 your git config.
 
-Each `run-sfe.sh` call makes a run folder, named for when it started and for the repo and issue,
-such as `20261127T143000Z-nimbusscale-dust-law-1`. It's made in the folder that the line
-`FACTORY_RUNS_FOLDER=<path>` in `.env` names, else in `~/.local/share/software-factory/runs`. The
+Each `run-sfe.sh` call other than `--resume` makes a run folder, named for when it started and for
+the repo and issue, such as `20261127T143000Z-nimbusscale-dust-law-1`. The run folder is made in
+the folder that the line `FACTORY_RUNS_FOLDER=<path>` in `.env` names, else in
+`~/.local/share/software-factory/runs`. A resume carries on in the run's own run folder. The
 script prints its path, and the run's PR or the issue's comment names it. It holds:
 
 - `transcripts/`, where Claude Code writes each role's transcript as the role works, as
