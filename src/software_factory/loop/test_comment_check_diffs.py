@@ -60,7 +60,7 @@ def repo_with(tmp_path: Path, files: dict[str, str]) -> tuple[Path, CommitId, Co
 
 def flagged_in(tmp_path: Path, files: dict[str, str]) -> list[FlaggedComment]:
     repo, base, head = repo_with(tmp_path, files)
-    return asyncio.run(check_comments(flagging_all, repo, base, head)).flagged
+    return asyncio.run(check_comments(flagging_all, repo, base, head))
 
 
 def test_reads_a_file_whose_path_has_a_space(tmp_path: Path) -> None:
@@ -80,7 +80,7 @@ def test_reads_each_hunk_after_an_added_line_that_starts_with_plus_signs(
     base = commit_file(tmp_path, "prices.py", BEFORE)
     head = commit_file(tmp_path, "prices.py", AFTER)
 
-    flagged = asyncio.run(check_comments(flagging_all, tmp_path, base, head)).flagged
+    flagged = asyncio.run(check_comments(flagging_all, tmp_path, base, head))
 
     # Bug: an added line `++ b/notes` showed as `+++ b/notes` in the diff, and was
     # read as the header of a file named notes, which took the next hunk.
@@ -136,7 +136,7 @@ def test_a_path_with_brackets_takes_only_its_own_lines(tmp_path: Path) -> None:
     (tmp_path / "[id].py").write_text(page.format(2))
     head = commit_file(tmp_path, "i.py", "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\n")
 
-    flagged = asyncio.run(check_comments(flagging_all, tmp_path, base, head)).flagged
+    flagged = asyncio.run(check_comments(flagging_all, tmp_path, base, head))
 
     # Bug: git read `[id].py` as a pattern that matches `i.py` too, so the lines
     # added to `i.py` counted as changes to the comment in `[id].py`.

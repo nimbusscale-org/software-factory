@@ -109,7 +109,7 @@ def checked_repo(tmp_path: Path, model: FakeModel) -> list[FlaggedComment]:
     (repo / "web").mkdir()
     (repo / "shop" / "prices.py").write_text(PRICES)
     head = commit_file(repo, "web/cart.ts", CART)
-    return asyncio.run(check_comments(model, repo, base, head)).flagged
+    return asyncio.run(check_comments(model, repo, base, head))
 
 
 def mark_of(comment: FlaggedComment) -> str:

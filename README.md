@@ -123,8 +123,10 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   A run whose comment check flags no comment has no such file.
 - `model-calls.jsonl`, with a line for each job done by the workflow's code that called a model,
   such as the comment check: the job's `kind` as `job`, and `models`, which holds each model its
-  calls used, in the same shape as `models` in `agents.jsonl`, summed over all the job's calls. A
-  run whose code made no model call has no such file.
+  calls used, in the same shape as `models` in `agents.jsonl`, summed over all the job's calls, and
+  `cost_usd`, the calls' total cost. A job that fails still gets a line, for each call that sent
+  its result. A call whose model use Claude Code gave in a shape the factory doesn't read counts
+  only in `cost_usd`. A run whose code made no model call has no such file.
 - `jobs.jsonl`, the job list: the run branch, each new session a role's job started, and what each
   job that finished handed back. Each line's `line` says which kind of line it is. The first line, a
   `run_branch` line, names the run branch. A `start` line comes as a role's job starts a new

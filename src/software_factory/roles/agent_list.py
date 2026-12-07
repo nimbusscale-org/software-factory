@@ -20,8 +20,8 @@ class ModelUse(BaseModel):
     """The tokens used with one model, and what they cost (FR-46, FR-591-1).
 
     Read from the `modelUsage` in Claude Code's result by its camelCase names, and that
-    object holds more keys than these. Written to the list, and read back, by the names
-    here.
+    object holds more keys than these. Written to the agent list and the model call
+    list by the names here, and read back from the agent list by them.
     """
 
     model_config = ConfigDict(

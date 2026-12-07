@@ -19,7 +19,6 @@ from software_factory.loop.code_comments import (
     find_comments,
     has_comments,
 )
-from software_factory.roles.agent_list import ModelUse, model_uses, summed_uses
 from software_factory.roles.definition import read_prompt
 from software_factory.roles.usage_limit import UsageLimit, UsageLimits, with_limit
 
@@ -94,27 +93,11 @@ class CommentAnswer(BaseModel):
 
 
 @dataclass(frozen=True)
-class CallAnswer:
-    answer: CommentAnswer
-    cost_usd: float
-    # Each model the call used, by the model's name. Empty when the result's
-    # `modelUsage` doesn't fit `ModelUse`.
-    models: dict[str, ModelUse]
-
-
-@dataclass(frozen=True)
 class CommentChecks:
     """The calls' answers on one comment."""
 
-    calls: list[CallAnswer]
-
-    @property
-    def answers(self) -> list[CommentAnswer]:
-        return [call.answer for call in self.calls]
-
-    @property
-    def cost_usd(self) -> float:
-        return sum(call.cost_usd for call in self.calls)
+    answers: list[CommentAnswer]
+    cost_usd: float
 
     @property
     def flags(self) -> list[bool]:
@@ -149,23 +132,15 @@ class FlaggedComment:
     breaks: str
 
 
-@dataclass(frozen=True)
-class CheckedComments:
-    flagged: list[FlaggedComment]
-    # Each model the calls used, by the model's name, summed over the calls. None when
-    # the check made no call.
-    models: dict[str, ModelUse] | None
-
-
 async def check_comments(
     query: Query, repo: Path, base: str, head: str
-) -> CheckedComments:
+) -> list[FlaggedComment]:
     """Each comment the diff from `base` to `head` adds or changes that the comment
     check flags, with the spec items in the docs at `head`."""
     comments = await changed_comments(repo, base, head)
     items = await spec_items_at(repo, head)
     checks = await check_all(query, [(comment, items) for comment in comments])
-    flagged = [
+    return [
         FlaggedComment(
             path=comment.path,
             start=comment.start,
@@ -176,8 +151,6 @@ async def check_comments(
         for comment, check in zip(comments, checks, strict=True)
         if check.flagged
     ]
-    calls = [call.models for check in checks for call in check.calls]
-    return CheckedComments(flagged, summed_uses(calls) if calls else None)
 
 
 async def changed_comments(repo: Path, base: str, head: str) -> list[CodeComment]:
@@ -282,7 +255,7 @@ async def check_all(
     billed for an answer no one reads."""
     calls = asyncio.Semaphore(CALLS_AT_ONCE)
 
-    async def ask_one(prompt: str) -> CallAnswer:
+    async def ask_one(prompt: str) -> tuple[CommentAnswer, float]:
         async with calls:
             return await ask(query, prompt)
 
@@ -294,7 +267,13 @@ async def check_all(
             ]
     except ExceptionGroup as failed:
         raise failed.exceptions[0] from failed
-    return [CommentChecks([task.result() for task in tasks]) for tasks in asked]
+    return [
+        CommentChecks(
+            answers=[task.result()[0] for task in tasks],
+            cost_usd=sum(task.result()[1] for task in tasks),
+        )
+        for tasks in asked
+    ]
 
 
 def call_prompt(comment: CodeComment, items: dict[str, str]) -> str:
@@ -333,9 +312,9 @@ def call_options() -> ClaudeAgentOptions:
     )
 
 
-async def ask(query: Query, prompt: str) -> CallAnswer:
-    """One call's answer, checked against CommentAnswer (TR-14), and what the call used
-    and cost."""
+async def ask(query: Query, prompt: str) -> tuple[CommentAnswer, float]:
+    """One call's answer, checked against CommentAnswer (TR-14), and what the call
+    cost."""
     result = None
     limits = UsageLimits()
     try:
@@ -362,8 +341,4 @@ async def ask(query: Query, prompt: str) -> CallAnswer:
             f"A call of the comment check gave an answer that doesn't fit: {error}"
         )
         raise CommentCheckError(message) from error
-    return CallAnswer(
-        answer=answer,
-        cost_usd=result.total_cost_usd or 0.0,
-        models=model_uses(result.model_usage) or {},
-    )
+    return answer, result.total_cost_usd or 0.0
