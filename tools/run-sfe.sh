@@ -251,8 +251,8 @@ while :; do
   [[ -n "$signalled" ]] || break
 done
 
-# rmdir removes only an empty folder, so a holder with copies in it stays, whatever Docker's exit
-# code was.
+# Meets TR-522-1. rmdir removes only an empty folder, so a holder with copies in it stays, whatever
+# Docker's exit code was.
 if [[ -n "$holder" ]] && rmdir "$copies_folder" 2>/dev/null; then
   rmdir "$holder"
 fi
