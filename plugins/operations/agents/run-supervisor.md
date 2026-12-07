@@ -10,6 +10,8 @@ tools: Bash, Read, Write, Edit, Monitor, TaskStop, Agent
 # wait, so each call after it would pay to cache the whole context again.
 experimental:
   cacheTtl: 1h
+# After a resume, finding whose each acceptance test file is from the commits that added it relies
+# on TR-576-1.
 ---
 
 # The run supervisor
@@ -78,8 +80,11 @@ run that was resumed before too, since a resume moves `run-end.json` out. Resume
 started, with fewer than 4 SFEs running" says, in place of having acceptance tests written and
 starting a new run. The run took its acceptance tests when it started.
 
-You then have no list of the acceptance test files from the writer. So "Feedback on an acceptance
-test" counts each test as someone else's, since you can't tell that the writer wrote it.
+You then have no list of the acceptance test files from the writer. So find whose each one is from
+the commits on the issue's acceptance branch that added it. A test file that a commit with the line
+`Written-by: acceptance-test-writer` in its message added is an acceptance test writer's. Any other
+test file on the branch, such as one the owner wrote, is someone else's. "Feedback on an acceptance
+test" goes by that.
 
 Otherwise, such as when the issue has no run folder here, the run folder has a `run-end.json`, or an
 SFE still runs it, hand back `needs the owner`, with what you found, and start no run. A person may

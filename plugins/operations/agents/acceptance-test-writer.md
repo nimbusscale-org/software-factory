@@ -10,6 +10,8 @@ effort: medium
 tools: Bash, Read, Write, Edit
 # It sets no cacheTtl. It doesn't wait on a run, so the default prompt cache lasts from one call to
 # the next, and a 1-hour cache's writes cost more than the default cache's.
+# The rule that ends each commit's message with the `Written-by: acceptance-test-writer` line
+# meets TR-576-1. Finding whose each test file on the acceptance branch is relies on it.
 ---
 
 # The acceptance test writer
