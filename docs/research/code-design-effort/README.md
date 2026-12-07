@@ -190,6 +190,28 @@ implementer's work. Both second reviews raised them again, as important.
 So across two reviews, the implementer at medium drew no more findings than the one at high, and
 no worse ones.
 
+### Issues with no blueprint
+
+Most of the factory's issues have no blueprint, so two of them were run again with the implementer
+at medium, to compare with their earlier runs at high:
+
+| Issue | What it changes | Run at high | Rerun at medium |
+|---|---|---|---|
+| #528, "Give each agent a turn budget, with a turn cap at 150% of it" | code across many files, with acceptance tests | PR #530, $8.20 | mirror #558 |
+| #531, "Move acceptance test writing from the run supervisor to an agent of its own" | agent prompts and docs, with no acceptance tests | PR #532, $4.51 | mirror #559 |
+
+They were picked from the runs that have no blueprint and no parent issue, ran at high, and merged,
+and whose run folders count replies. Of those, they're the two of a size worth measuring, and they
+differ in kind. A closed issue can't be run again, so each rerun is of a mirror:
+an issue with the same title and body. #528's body names its new spec items with its own number,
+and the check step requires the run's issue number in them, so #558's body and its copy of the
+acceptance tests use 558 in their place. Nothing else changed.
+
+Each rerun used the factory at its earlier run's commit, with two changes: the implementer at
+medium, and the run branch started from the commit the earlier run started from.
+
+The results aren't in yet.
+
 ## What the results show
 
 The wager doesn't hold for this issue. Medium effort saved money, but the code design added more
