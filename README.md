@@ -121,6 +121,10 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   comment's `path`, its first and last lines as `start` and `end`, counted from 1, its `text` as
   its file holds it, and `breaks`, which says each rule it breaks, with the words that break it.
   A run whose comment check flags no comment has no such file.
+- `model-calls.jsonl`, with a line for each job done by the workflow's code that called a model,
+  such as the comment check: the job's `kind` as `job`, and `models`, which holds each model its
+  calls used, in the same shape as `models` in `agents.jsonl`, summed over all the job's calls. A
+  run whose code made no model call has no such file.
 - `jobs.jsonl`, the job list: the run branch, each new session a role's job started, and what each
   job that finished handed back. Each line's `line` says which kind of line it is. The first line, a
   `run_branch` line, names the run branch. A `start` line comes as a role's job starts a new

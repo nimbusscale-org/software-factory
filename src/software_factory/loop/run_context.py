@@ -62,6 +62,9 @@ class RunContext:
     comment_check_query: Query
     # The run folder's list of the comments the comment check flagged (FR-444-7).
     flagged_comments: Path | None
+    # The run folder's list of what the model calls of each job done by code used and
+    # cost (FR-591-1).
+    model_call_list: Path | None
     jobs: JobList
     # The run's copies folder (TD-381-1).
     copies: Path

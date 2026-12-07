@@ -8,6 +8,7 @@ from software_factory.git.working_copy import reading_repo
 from software_factory.loop.comment_check import FlaggedComment, check_comments
 from software_factory.loop.job_list import as_json, from_json
 from software_factory.loop.messages import flagged_comments_message
+from software_factory.loop.model_call_list import add_model_calls
 from software_factory.loop.run_context import checked, implementer_job
 
 if TYPE_CHECKING:
@@ -50,10 +51,15 @@ async def comment_check(
     if job.handed_back is not None:
         return from_json(list[FlaggedComment], job.handed_back.get("flagged"))
     async with reading_repo(context.working_copy) as repo:
-        flagged = await check_comments(
+        checked_comments = await check_comments(
             context.comment_check_query, repo, work_start, work_end
         )
+    flagged = checked_comments.flagged
     keep_flagged(context.flagged_comments, flagged)
+    if checked_comments.models is not None:
+        add_model_calls(
+            context.model_call_list, "comment_check", checked_comments.models
+        )
     context.jobs.finished("comment_check", {"flagged": [as_json(f) for f in flagged]})
     return flagged
 
