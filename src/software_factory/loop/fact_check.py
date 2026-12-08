@@ -1,5 +1,5 @@
-"""How the workflow runs the fact checker on a round's findings to check, and what it
-does with the fact checker's result."""
+"""How the workflow runs the fact checker on findings to check, and what it does with
+the fact checker's result."""
 
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 def findings_to_fact_check(
     findings: Sequence[NumberedFinding],
 ) -> list[NumberedFinding]:
-    """Meets FR-110. V1 is the review rubric's label for a finding that turns on a
+    """Meets FR-601-1. V1 is the review rubric's label for a finding that turns on a
     fact outside the repo."""
     return [
         n for n in findings if n.finding.mark == "to_check" and n.finding.label == "V1"

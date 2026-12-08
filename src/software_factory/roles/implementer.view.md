@@ -169,8 +169,15 @@ finding. It checks that each fix solves its finding in every case the finding co
 decline's reason holds. When it doesn't accept an answer,
 a later message gives you that finding back, once. Each finding in it comes with your earlier
 answer, fixed or declined with your reason, and the fix validator's reason for not accepting it.
-Answer each one as you answer any finding. The fix validator checks your new answer too. Each
-finding whose answer it still doesn't accept goes to the owner, with its reason.
+
+When your last result after the round lists a disagreement or a decision, a review also checks
+each one, against the docs, the factory's standards and the owner's decisions in the project's
+issues. It starts once the round ends with nothing for you to answer, or once your answer to the
+round's findings passes the workflow's checks. Its important findings come in the same later
+message, along with any finding the fix validator gives back.
+
+Answer each finding in that message as you answer any finding. The fix validator checks your new
+answer too. Each finding whose answer it doesn't accept then goes to the owner, with its reason.
 
 ## Before you hand back a result
 

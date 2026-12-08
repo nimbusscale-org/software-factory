@@ -19,7 +19,7 @@ A finding to check stops a run until the owner settles it (FR-29). Many of them 
 reviewer can't check from the repo, but an agent with the right tools could, such as whether an
 issue is closed, what a service's docs say, or what a command prints when it's run. The specs now
 have a fact checker that tries to settle each such finding before the factory acts on a round's
-findings: FR-110, FR-111, FR-112, FR-113, FR-114, FR-116, FR-117, TR-50, TR-526-1, TR-52, TD-58, TD-59, TD-60 and TD-63, and the changes to FR-528-2, FR-63, FR-81, FR-596-1, TD-34 and TR-26.
+findings: FR-601-1, FR-111, FR-112, FR-113, FR-114, FR-116, FR-117, TR-50, TR-526-1, TR-52, TD-58, TD-59, TD-60 and TD-63, and the changes to FR-528-2, FR-63, FR-81, FR-596-1, TD-34 and TR-26.
 Evals now give an agent no tool whose answer comes from an outside service: TR-53, TD-61 and TD-62,
 and the change to TR-38.
 
@@ -157,7 +157,7 @@ the role yet.
 
 - **Start it.** After a round's reviews, when any finding has a label whose kind is a possible
   problem that turns on a fact outside the repo (V1), run the fact checker on those findings,
-  before the factory acts on any of the round's findings (FR-110). Apply its result with phase 1's
+  before the factory acts on any of the round's findings (FR-601-1). Apply its result with phase 1's
   function. The check for the run's last round and the findings the implementer gets
   (FR-23) then work on the findings with their new marks, as FR-113's scenario shows. When the
   fact checker's job aborts, the run ends (FR-80).

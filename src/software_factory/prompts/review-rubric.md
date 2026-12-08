@@ -1,4 +1,4 @@
-<!-- Restates TD-27, FR-19, FR-20, FR-23, FR-25, FR-596-1, FR-84, FR-110, FR-111, FR-112, FR-113, FR-590-2 and FR-590-4 for the reviewers, which can't read the factory's specs.
+<!-- Restates TD-27, FR-19, FR-20, FR-23, FR-25, FR-596-1, FR-84, FR-601-1, FR-111, FR-112, FR-113, FR-590-2 and FR-590-4 for the reviewers, which can't read the factory's specs.
 
 Notes for whoever edits the rubric:
 - It describes kinds of findings, not real cases, so a finding can be labeled with it without

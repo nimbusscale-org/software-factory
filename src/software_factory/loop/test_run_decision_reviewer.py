@@ -110,6 +110,9 @@ def test_decision_reviewer_gets_the_issue_and_each_listed_item(
     assert "issue #7" in prompt
     assert "The game needs tiles." in prompt
     assert ACCEPTANCE_FILE in prompt
+    # TR-590-1, TR-21: the checks that passed.
+    assert "`make check` passed" in prompt
+    assert "The doc check passed" in prompt
     # TR-590-1: every field of each listed disagreement and decision.
     assert DISAGREEMENT.item_id in prompt
     assert DISAGREEMENT.code in prompt
