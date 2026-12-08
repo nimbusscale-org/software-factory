@@ -1,8 +1,8 @@
 """Whether a change to an acceptance test file changes only its comment lines
 (FR-597-1).
 
-A comment line holds a comment and nothing else. When the check can't tell, it counts
-a line as code.
+When the check can't tell whether a line is a comment line, it counts the line as
+code.
 """
 
 import difflib

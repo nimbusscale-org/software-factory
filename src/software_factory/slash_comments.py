@@ -22,7 +22,8 @@ KEYWORDS = frozenset(
 
 
 class CantTellError(Exception):
-    """The file has a line the check can't place inside or outside a string."""
+    """The check can't tell which lines of the file are comment lines, such as when it
+    can't place a line inside or outside a string, or a line holds JSX."""
 
 
 @dataclass(frozen=True)

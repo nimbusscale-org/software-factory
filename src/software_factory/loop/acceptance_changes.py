@@ -20,7 +20,8 @@ async def files_to_put_back(
     working_copy: WorkingCopy, first_commit: CommitId, files: Sequence[str]
 ) -> list[str]:
     """Each of `files` the working copy changed since `first_commit`, other than by
-    changing only its comment lines, in the order of `files`."""
+    changing only lines the check can tell are comment lines, in the order of
+    `files`."""
     changes = await in_copy(
         working_copy,
         *("--literal-pathspecs", "diff", "--raw", "-z", "--no-renames"),

@@ -1,14 +1,15 @@
 """Refuses a role's edit to one of the run's acceptance test files unless the edit
-changes only comment lines, as FR-597-1 allows.
+changes only lines the factory can tell are comment lines, as FR-597-1 allows.
 
 It doesn't look at the shell, which can still write to the files.
 """
 
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 from claude_agent_sdk import HookMatcher
 
-from software_factory.comment_lines import changes_only_comment_lines
+from software_factory.comment_lines import LANGUAGES, changes_only_comment_lines
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -56,10 +57,9 @@ def edit_guard_hooks(
                 "hookEventName": "PreToolUse",
                 "permissionDecision": "deny",
                 "permissionDecisionReason": (
-                    f"`{file}` is an acceptance test file, in which you can change"
-                    " only comment lines: lines that hold a comment and nothing else."
-                    " When you think a test in it is wrong, list the test in"
-                    " `wrong_acceptance_tests` in your result, with your reason."
+                    f"{refusal(file, can_tell=texts is not None)} When you think a test"
+                    " in it is wrong, list the test in `wrong_acceptance_tests` in your"
+                    " result, with your reason."
                 ),
             }
         }
@@ -69,6 +69,26 @@ def edit_guard_hooks(
             HookMatcher(matcher=EDIT_TOOLS, hooks=[refuse_acceptance_test_edits])
         ]
     }
+
+
+def refusal(file: str, *, can_tell: bool) -> str:
+    """Why the edit guard refuses an edit of `file`, an acceptance test file."""
+    if PurePosixPath(file).suffix not in LANGUAGES:
+        return (
+            f"`{file}` is an acceptance test file, and the factory can't find the"
+            " comment lines of a file in its language, so you can't change it."
+        )
+    if not can_tell:
+        return (
+            f"`{file}` is an acceptance test file, in which you can change only"
+            " comment lines, and the edit guard can't tell what this call would write"
+            " to it. It reads the file as UTF-8, and needs an `old_string` that the"
+            " file holds word for word."
+        )
+    return (
+        f"`{file}` is an acceptance test file, in which you can change only comment"
+        " lines: lines that hold a comment and nothing else."
+    )
 
 
 def edited(

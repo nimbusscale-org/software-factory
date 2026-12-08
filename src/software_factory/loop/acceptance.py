@@ -1,6 +1,7 @@
 """An issue's acceptance tests in a run: the check of its acceptance branch, taking its
 acceptance test files into the run branch, putting back each one the implementer
-changed other than in its comment lines, and running them one file at a time."""
+changed other than in lines the check can tell are comment lines, and running them one
+file at a time."""
 
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
