@@ -29,7 +29,7 @@ def test_the_comment_on_claude_codes_program_cites_only_ids_the_specs_have() -> 
         re.findall(r"^\*\*([A-Z]{2,3}-\d+(?:-\d+)?)\.\*\*", specs, re.MULTILINE)
     )
 
-    # Bug: the comment on Claude Code's program cited TR-50, which the specs
-    # don't have, in place of TR-601-1.
+    # Bug: the comment on Claude Code's program cited an ID the specs don't
+    # have, in place of TR-601-1.
     assert {"TR-21", "TR-22", "TR-601-1"} <= cited
     assert cited <= defined, f"IDs the specs don't have: {sorted(cited - defined)}"
