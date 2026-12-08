@@ -156,7 +156,7 @@ def doc_review_of(result: DocReviewerResult) -> Review:
     return Review(DOC_REVIEWER, result, doc_reviewer_findings(result))
 
 
-# Meets FR-61 and FR-47. This order is the order of a round's finding IDs.
+# Meets FR-600-1 and FR-600-2. This order is the order of a round's finding IDs.
 REVIEWERS = (
     Reviewer(
         QUALITY_REVIEWER,

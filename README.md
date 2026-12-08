@@ -172,6 +172,10 @@ and runs `tools/test-in-sfe.sh` on Haiku, once for the tests that call Claude an
 container tests. The Claude Code token comes from the repo secret `FACTORY_CLAUDE_CODE_OAUTH_TOKEN`.
 The workflow is `.github/workflows/checks.yml`.
 
+In the merge queue, it runs `make check` and the doc check again, with the latest commits of `main`,
+and doesn't build the image or run the tests on Haiku. `board/manual-settings.md` says how `main`
+requires the merge queue.
+
 ## A project's settings
 
 A project can set each role's turn budget, and the paths the doc check and the test check leave out,

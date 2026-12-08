@@ -47,7 +47,7 @@ def test_moving_an_issue_on_the_board_again_changes_its_status() -> None:
     asyncio.run(move_issue(github, issue, Moment.RUN_STARTED))
     asyncio.run(move_issue(github, issue, Moment.PR_OPENED))
 
-    # FR-104: the issue's one item on the board moves to the next status.
+    # FR-603-2: the issue's one item on the board moves to the next status.
     assert github.board.status_of(TILES) == "In review"
     assert list(github.board.items) == [TILES.id]
 

@@ -35,8 +35,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Factory.** The app this spec describes, which does a project's work from its issues and docs.
 - **Factory standards.** The rules the factory holds a project's work to, such as how its docs,
   tests and PRs are written and checked.
-- **Finding.** A problem that a reviewer, the decision reviewer or the plan reviewer reports in a
-  review.
+- **Finding.** A problem that a reviewer or the plan reviewer reports in a review.
 - **Finding label.** The factory's name for the kind of problem a finding is.
 - **Finding to check.** A finding marked as one to check (FR-82).
 - **Fix validator.** The agent that checks the implementer's answers to a round's important
@@ -72,10 +71,10 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Quality reviewer.** The agent that checks whether the code in the work it reviews works.
 - **Review command.** The factory's command that reviews an existing PR, one made outside the
   factory.
-- **Reviewer.** The quality reviewer or the doc reviewer.
-- **Round.** Each reviewer's review of a run's work, any check the fact checker makes of their
-  findings, any answer the implementer gives to their findings, and any check the fix validator
-  makes of those answers.
+- **Reviewer.** The quality reviewer, the doc reviewer or the decision reviewer.
+- **Round.** The reviews of a run's work that FR-600-1 has the factory make, any check the fact
+  checker makes of their findings, any answer the implementer gives to their findings, and any check
+  the fix validator makes of those answers.
 - **Run.** The factory's work on one issue, from its start to its last end. Its phases, in order, are
   the admission phase and the implementation phase.
 - **Run branch.** The git branch that holds a run's work.
@@ -272,7 +271,8 @@ no one. The commit after the answer shows which comments it changed.
 **FR-444-6.** When the comment check flags no code comment, or the implementer's answer to what it
 flagged passes the check step, the factory shall start the run's round.
 
-**FR-61.** The factory shall have each reviewer review the run's work in the run's round.
+**FR-600-1.** The factory shall have the quality reviewer and the doc reviewer each review the run's
+work in the run's round.
 
 *Why:* the doc reviewer checks code comments as well as the specs, so work that changes only code
 still has docs for it to check.
@@ -316,7 +316,7 @@ implementer's choice.
 work doesn't do as a problem only when the issue asks for that work, or when the run's work makes a
 doc false without it.
 
-*Why:* a reviewer of a sub-issue sees only that issue, so it can't tell work that's missing from
+*Why:* the doc reviewer of a sub-issue sees only that issue, so it can't tell work that's missing from
 work another sub-issue of the same parent issue does. Checking that the sub-issues add up to the
 whole change is the parent issue's work. A doc the sub-issue's own work makes false is still the
 sub-issue's to fix, since no other sub-issue is set to fix it.
@@ -355,9 +355,9 @@ owner to read on each PR.
 possible problem that turns on a fact outside the project's repo, the factory shall have the fact
 checker check the finding before the factory acts on any of the round's findings.
 
-*Why:* a finding to check stops the work until the owner settles it (FR-29). An agent with tools a
-reviewer doesn't have can find out many such facts, such as by reading an issue on GitHub or a
-service's docs, or by running the project's code.
+*Why:* a finding to check stops the work until the owner settles it (FR-29). An agent with tools
+the quality reviewer and the doc reviewer don't have can find out many such facts, such as by
+reading an issue on GitHub or a service's docs, or by running the project's code.
 
 **FR-111.** When the fact checker finds out the fact a finding to check turns on, the fact checker
 shall mark the finding, or make it a dropped candidate, as FR-82 and FR-71 have a reviewer do with
@@ -465,8 +465,12 @@ branch, not on one an earlier run made.
 *Why:* a run then never has to delete or overwrite an earlier run's branch, which might still be
 needed.
 
-**FR-104.** While none of FR-29, FR-119 and FR-120 applies to a run, when the run opens its PR, the
-factory shall show on the board that the run's PR is ready for the owner.
+**FR-603-2.** While none of FR-29, FR-119, FR-120 and FR-603-3 applies to a run, when the run
+opens its PR, the factory shall show on the board that the run's PR is ready for the owner.
+
+**FR-603-3.** While the description of a run's PR lists a decision under FR-21 or a criterion
+under FR-590-2, when the run opens its PR, the factory shall show on the board that the issue
+needs the owner before work on it can go on.
 
 **FR-29.** While a run has a finding to check, when the run opens its PR, the factory shall show on
 the board that the issue needs the owner before work on it can go on.
@@ -546,8 +550,12 @@ out of its status and back, and a branch deleted on that could still be needed.
 **FR-15.** When a run's last round has ended and the implementer's last result has passed the check
 step, the factory shall open a PR for the run's work.
 
-**FR-16.** The description of a run's PR shall hold `Closes #<number>`, with the number of the
-run's issue.
+**FR-603-1.** The description of a run's PR shall name the run's issue with `Part of #<number>`
+when the description lists a decision under FR-21 or a criterion under FR-590-2, and with
+`Closes #<number>` otherwise.
+
+*Why:* the PR can merge before the owner settles what it lists, and a merge that closed the issue
+would leave what it lists unseen.
 
 **FR-590-1.** Where the default branch of the run's project requires the merge queue, while none
 of FR-29, FR-119 and FR-120 applies to a run, when the run opens its PR, the factory shall have
@@ -790,8 +798,9 @@ within hours is worth waiting for, and one that resets days later may not be.
 
 ## F-SEC-7. Reviewing a PR outside a run
 
-**FR-47.** When the review command is called with a project's repo and a PR's number, and no
-reviewer, the review command shall review the PR's work with each reviewer.
+**FR-600-2.** When the review command is called with a project's repo and a PR's number, and no
+reviewer, the review command shall review the PR's work with the quality reviewer and the doc
+reviewer.
 
 *Why:* work done outside the factory, such as in the owner's own session, then gets the same review
 as a run's work.
@@ -800,7 +809,7 @@ as a run's work.
 points`, when the review command is called with a project's repo and the PR's number, and no
 reviewer, the review command shall have the decision reviewer review the PR's work too.
 
-*Why:* the reason FR-47 gives holds for the decision reviewer.
+*Why:* the reason FR-600-2 gives holds for the decision reviewer.
 
 **FR-170.** When the review command is called with a project's repo, a PR's number and a reviewer,
 the review command shall review the PR's work with only that reviewer.

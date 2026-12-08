@@ -127,6 +127,9 @@ out its Why. Never make up a reason. The doc check then flags the decision for h
 Leave that flag in place, and list the decision in `missing_reasons`, so the owner can give the
 reason.
 
+When you can't meet one of the issue's acceptance criteria, or can't show that your change meets
+it, list it in `unmet_criteria`, with why, so the owner sees it.
+
 ## Answering the comment check
 
 When your work on the issue passes the workflow's checks, the comment check checks each code
@@ -219,11 +222,14 @@ When `status` is `"stopped"`, the workflow ends the run, as "When to stop" says.
 
 - It commits your changes, with `commit_message` as the commit's message.
 - When the last review is done, it opens the PR. The PR's title is the issue's title. The workflow
-  writes the PR's description from `summary`, `disagreements`, `decisions`, `missing_reasons` and
-  `wrong_acceptance_tests` in your last result. It adds a line that closes the issue, and each
-  finding whose last answer from you is a decline, with your reason.
+  writes the PR's description from `summary`, `disagreements`, `decisions`, `missing_reasons`,
+  `unmet_criteria` and `wrong_acceptance_tests` in your last result. It adds each finding whose
+  last answer from you is a decline, with your reason. It also adds a line that names the issue.
+  The line closes the issue when the PR merges, unless your last result lists a missing reason or
+  an unmet criterion. Then the PR is only part of the issue, and the issue stays open for the
+  owner.
 
-So those five fields cover your whole change so far, and each result replaces the one before. When
+So those six fields cover your whole change so far, and each result replaces the one before. When
 a later fix undoes a decision or settles a disagreement, leave it out. People read these fields in
 the PR without the findings, so don't point back to a finding or an earlier result, as in "Fixed
 R1-2". `declined` and `commit_message` cover only what you did since your last result.
@@ -392,6 +398,27 @@ your answer, not the files you read.
         "title": "MissingReason",
         "type": "object"
       },
+      "UnmetCriterion": {
+        "additionalProperties": false,
+        "properties": {
+          "criterion": {
+            "description": "The criterion, quoted from the issue.",
+            "title": "Criterion",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why you couldn't meet it, or couldn't show you met it.",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "criterion",
+          "reason"
+        ],
+        "title": "UnmetCriterion",
+        "type": "object"
+      },
       "WrongAcceptanceTest": {
         "additionalProperties": false,
         "properties": {
@@ -473,6 +500,14 @@ your answer, not the files you read.
         "title": "Missing Reasons",
         "type": "array"
       },
+      "unmet_criteria": {
+        "description": "Each acceptance criterion in the issue that you couldn't meet, or couldn't show you met, with why. Covers your whole change so far, so leave out one a later change met.",
+        "items": {
+          "$ref": "#/$defs/UnmetCriterion"
+        },
+        "title": "Unmet Criteria",
+        "type": "array"
+      },
       "wrong_acceptance_tests": {
         "description": "Each acceptance test you think is wrong, with your reason. Covers your whole change so far, so leave out one you no longer think is wrong. Empty when the issue has no acceptance tests.",
         "items": {
@@ -495,6 +530,7 @@ your answer, not the files you read.
       "disagreements",
       "decisions",
       "missing_reasons",
+      "unmet_criteria",
       "wrong_acceptance_tests",
       "commit_message"
     ],

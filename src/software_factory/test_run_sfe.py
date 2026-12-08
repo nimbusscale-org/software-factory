@@ -225,7 +225,7 @@ def test_review_runs_the_review_command(tmp_path: Path) -> None:
     docker_args = run_sfe(tmp_path, "", "--review", "example-org/example-repo", "5")
 
     folder = run_folder(tmp_path / "data" / "software-factory" / "runs")
-    # FR-47.
+    # FR-600-2.
     entrypoint = docker_args.index("--entrypoint")
     assert docker_args[entrypoint + 1] == "/opt/sfe/venv/bin/review"
     assert docker_args[-2:] == ["example-org/example-repo", "5"]

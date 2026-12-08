@@ -456,15 +456,16 @@ Change FR-23's Why in place. Its rule stays:
 > *Why:* a pre-existing finding is about code the issue didn't ask to change. Each fix of one widens
 > the change.
 
-Change the item on starting the run's round, FR-61 and FR-113 in place. The item on starting the
+Change the item on starting the run's round, FR-600-1 and FR-113 in place. The item on starting the
 run's round becomes:
 
 > When the implementer's result for the work the issue asks for, or a try that FR-163
 > gives it after that result, passes the check step, the factory shall start the run's round.
 >
-> **FR-61.** The factory shall have each reviewer review the run's work in the run's round.
+> **FR-600-1.** The factory shall have the quality reviewer and the doc reviewer each review the
+> run's work in the run's round.
 
-FR-61's Why becomes "the doc reviewer checks code comments as well as the specs, so work that
+FR-600-1's Why becomes "the doc reviewer checks code comments as well as the specs, so work that
 changes only code still has docs for it to check." FR-113's Scenario becomes:
 
 > *Scenario:* Given a run where the only finding is a finding to check, when the fact checker marks
