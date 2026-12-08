@@ -143,8 +143,7 @@ async def decision_review(
             copies=decision_review_copies(context.copies, listed_review.round_number),
             resumed=ResumedJobs(finished, sessions),
         )
-        # Meets TR-590-1. The check step passed on the reviewed work, since FR-590-3
-        # starts the review only then.
+        # Meets TR-590-1.
         reviewed = await run_decision_reviewer(
             review_context,
             ListedWork(

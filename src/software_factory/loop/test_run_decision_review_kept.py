@@ -234,7 +234,6 @@ def test_pr_comment_names_only_the_reviewers_that_reviewed_the_work(
     assert not roles.turns
     [opened] = github.pull_requests
     [comment] = github.comments[opened.id]
-    # FR-90: the implementer listed no decision, so the decision reviewer didn't
-    # review the work.
+    # FR-90.
     assert "the quality reviewer and the doc reviewer" in comment
     assert DECISION_REVIEWER not in comment
