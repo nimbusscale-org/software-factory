@@ -149,7 +149,7 @@ def test_file_in_a_protected_folder_is_protected(
 
     start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # FR-647-1: an entry that ends in `/` protects each file in its folder.
+    # TD-647-1: an entry that ends in `/` protects each file in its folder.
     # FR-647-2, FR-163.
     [_, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert "lint/rules.toml" in retry_prompt
@@ -248,9 +248,9 @@ def test_files_the_project_doesnt_list_need_no_reason(
 
     start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # FR-647-1: only the files the project lists are protected. An entry is a path
-    # from the repo's root, `lint/` doesn't cover `linter/`, and the settings file
-    # isn't protected unless the project lists it.
+    # FR-647-1, TD-647-1: only the files the project lists are protected. An entry
+    # is a path from the repo's root, `lint/` doesn't cover `linter/`, and the
+    # settings file isn't protected unless the project lists it.
     assert len(roles.prompts_of(IMPLEMENTER.name)) == 1
     assert len(github.pull_requests) == 1
     assert board_status(github) == "In review"

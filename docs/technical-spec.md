@@ -527,7 +527,8 @@ meets FR-468-1.
 session can add a spec item with no issue whose number its ID could carry.
 
 **TD-647-1.** A project sets its protected files as a list of plain paths from the repo's root, with
-no `.gitignore` patterns. An entry that ends in `/` covers each file in that folder. It meets
+no `.gitignore` patterns, and none of them empty or starting with `/`. An entry that ends in `/`
+covers each file under that folder, including the files in its subfolders at any depth. It meets
 FR-647-1.
 
 *Why:* code that checks a path against the list, such as a hook in a person's session, can then
@@ -762,7 +763,8 @@ does a run that stopped before it wrote its job list, which did no work a new ru
 ## T-SEC-5. GitHub and the PR
 
 **TD-4.** The implementer's last result holds the text that FR-17, FR-19, FR-20, FR-21, FR-590-2
-and FR-74 call for, which the workflow puts in the PR's description. So each of the implementer's
+and FR-74 call for, and the reason for each file that FR-647-3 calls for, which the workflow puts
+in the PR's description. So each of the implementer's
 results holds that text for its whole change so far, not just for its latest answer.
 
 *Why:* only the implementer knows what it changed. A later result can undo an earlier decision,

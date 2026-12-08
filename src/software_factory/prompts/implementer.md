@@ -103,7 +103,7 @@ it, list it in `unmet_criteria`, with why, so the owner sees it.
 A protected file holds a project's checks or their settings, such as its linter's rules. The
 project lists its protected files in `paths` under `[protected_files]` in `software-factory.toml`,
 at the repo's root. Each entry is a path from the repo's root, and an entry that ends in `/` covers
-every file in that folder. The workflow reads the list as the commit your work started from has it,
+every file under that folder, including the files in its subfolders. The workflow reads the list as the commit your work started from has it,
 so a change your work makes to the list doesn't count. Change a protected file only when the issue
 needs it. List each protected file your work changes in `protected_files`, with why the change is
 needed. The workflow finds the protected files your work changes from its diff. When your result

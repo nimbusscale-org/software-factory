@@ -14,6 +14,7 @@ from software_factory.loop.check_step import (
     check_step,
     ending_reason,
     retry_message,
+    with_protected_files_checked_again,
 )
 from software_factory.loop.job_list import as_json, from_json
 from software_factory.loop.messages import TaskIssue
@@ -69,6 +70,13 @@ class RunContext:
     jobs: JobList
     # The run's copies folder (TD-381-1).
     copies: Path
+
+
+def implementer_work_start(context: RunContext) -> CommitId:
+    """The commit the implementer's work starts from. It comes after the acceptance
+    test files, since they aren't the implementer's work."""
+    taken = context.taken
+    return context.working_copy.start if taken is None else taken.first_commit
 
 
 def task_issue(context: RunContext) -> TaskIssue:
@@ -206,17 +214,22 @@ async def checked(
     """
     copy = context.working_copy
 
+    def checked_result(
+        outcome: RoleOutcome[ImplementerResult],
+    ) -> CheckedResult:
+        return CheckedResult(
+            outcome.result,
+            context.issue.number,
+            implementer_work_start(context),
+            context.settings.protected_files.paths,
+        )
+
     async def check() -> list[CheckFailure]:
         job = context.jobs.next_job("check_step")
         if job.handed_back is not None:
             return from_json(list[CheckFailure], job.handed_back.get("failures"))
-        checked_result = CheckedResult(
-            outcome.result,
-            context.issue.number,
-            context.settings.protected_files.paths,
-        )
         failures = await check_step(
-            copy, context.taken, context.standards_plugin, checked_result
+            copy, context.taken, context.standards_plugin, checked_result(outcome)
         )
         context.jobs.finished(
             "check_step", {"failures": [as_json(failure) for failure in failures]}
@@ -233,9 +246,14 @@ async def checked(
             ImplementerSession(implementer_role, outcome),
             retry_message(failures),
         )
-        # A try that changes no file leaves the work the check step failed on.
         if made is not None:
             failures = await check()
+        else:
+            # A try that changes no file leaves the work the check step failed on,
+            # but its result can give the reasons that FR-647-2 checks for.
+            failures = await with_protected_files_checked_again(
+                copy, failures, checked_result(outcome)
+            )
     if failures:
         raise CheckStepError(ending_reason(failures, CHECK_STEP_TRIES))
     return outcome

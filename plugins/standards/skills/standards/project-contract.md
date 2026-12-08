@@ -66,10 +66,10 @@ setting isn't valid.
 
 `paths` under `[protected_files]` lists the project's protected files: the files that hold its
 checks or their settings, such as its linter's rules. Each entry is a path from the repo's root,
-and an entry that ends in `/` covers every file in that folder. The entries are plain paths, not
-`.gitignore` patterns. The factory's default is an empty list. The settings file isn't protected
-unless the project lists it. A run reads the list from the commit it started from, so its own work
-can't change it. When a run's work changes a protected file, the implementer has to give a reason
+and an entry that ends in `/` covers every file under that folder, including the files in its
+subfolders. The entries are plain paths, not `.gitignore` patterns, and none starts with `/`. The
+settings file isn't protected unless the project lists it. A run reads the list from the commit it
+started from, so its own work can't change it. When a run's work changes a protected file, the implementer has to give a reason
 for the change, and the run's PR lists each such file with its reason.
 
 ## What a run doesn't read

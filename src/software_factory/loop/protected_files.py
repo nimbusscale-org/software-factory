@@ -9,6 +9,7 @@ from software_factory.git.working_copy import in_copy
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from software_factory.git.command import CommitId
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.roles.implementer import ImplementerResult
 
@@ -31,11 +32,13 @@ def is_protected(path: str, protected_paths: Sequence[str]) -> bool:
 
 async def changed_protected_files(
     working_copy: WorkingCopy,
+    work_start: CommitId,
     protected_paths: Sequence[str],
     result: ImplementerResult,
 ) -> list[ChangedProtectedFile]:
-    """Each protected file the work changes, from the commit the run branch started from
-    to the working copy's last commit, with the reason `result` gives for it."""
+    """Each protected file the work changes, from `work_start` to the working copy's
+    last commit, with the reason `result` gives for it. A blank reason counts as
+    none."""
     if not protected_paths:
         return []
     # With --no-renames, a file renamed away from a protected path counts as changed.
@@ -43,9 +46,13 @@ async def changed_protected_files(
     # space or a letter outside ASCII.
     names = await in_copy(
         working_copy,
-        *("diff", "--name-only", "-z", "--no-renames", working_copy.start, "HEAD"),
+        *("diff", "--name-only", "-z", "--no-renames", work_start, "HEAD"),
     )
-    reasons = {change.file: change.reason for change in result.protected_files}
+    reasons = {
+        change.file: change.reason
+        for change in result.protected_files
+        if change.reason.strip()
+    }
     return [
         ChangedProtectedFile(path, reasons.get(path))
         for path in names.split("\0")

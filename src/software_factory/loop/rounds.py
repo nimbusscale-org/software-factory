@@ -30,6 +30,7 @@ from software_factory.loop.run_context import (
     Kept,
     checked,
     implementer_job,
+    implementer_work_start,
     session_to_carry_on,
     task_issue,
 )
@@ -69,9 +70,9 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         turn_budget=context.settings.turn_budgets.implementer,
     )
     copy = context.working_copy
-    # The review diff and the comment check start after the acceptance test files,
-    # since they aren't the implementer's work (TR-3, FR-444-1).
-    work_start = copy.start if taken is None else taken.first_commit
+    # The review diff and the comment check start where the implementer's work does
+    # (TR-3, FR-444-1).
+    work_start = implementer_work_start(context)
     kept = Kept(work_end=work_start)
     outcome, made = await implementer_job(
         context, kept, implementer_role, implementer_message(task_issue(context))
@@ -135,7 +136,10 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         put_back_acceptance_files=None if taken is None else taken.changed_files(),
         starts=list(context.runner.starts),
         protected_files=await changed_protected_files(
-            copy, context.settings.protected_files.paths, outcome.result
+            copy,
+            work_start,
+            context.settings.protected_files.paths,
+            outcome.result,
         ),
     )
 
