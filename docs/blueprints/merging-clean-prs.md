@@ -80,15 +80,15 @@ move in the same change as the code. Each new item gets its ID from the phase's 
 item's old ID is then flagged by the doc check wherever it's still cited, such as in the Terms, in
 another item's Why or in a code comment. Each of those places cites the new item.
 
-- **Phase 1** replaces FR-82 with an item whose table has no row for "A choice only the owner can
-  make". With V2 gone, no finding label names such a choice.
+- **Phase 1** writes FR-596-1 in place of the item it replaces. Its table has no row for "A choice
+  only the owner can make". With V2 gone, no finding label names such a choice.
 - **Phase 2**'s changes to which acceptance test files the factory puts back, and to what it lists
   and shows on the board for them, are in the specs: FR-597-1, FR-597-2, FR-597-3 and FR-597-4,
   the term Comment line, and TR-35 citing FR-597-1. Phase 2 also replaces FR-71, so only a problem
   in an acceptance test's code is a finding to check, and a problem in one of its comments is
   marked like any other problem.
 - **Phase 3** adds the decision reviewer to the term Reviewer, and takes it out of the term Finding,
-  which then names it through Reviewer. So the rules for every reviewer, such as FR-82, FR-84,
+  which then names it through Reviewer. So the rules for every reviewer, such as FR-596-1, FR-84,
   FR-90, TD-23 and TD-27, cover it too. Then each item that has every reviewer do what the decision
   reviewer does only sometimes, or gives other access, names the quality reviewer and the doc
   reviewer in place of the reviewers. FR-600-1 and FR-600-2 replace the items that had every
@@ -214,7 +214,7 @@ Phase 3 builds it.
   a rule the docs, the factory standards or the owner's decisions settle. The decision reviewer also
   looks for F10, for a listed decision that makes a rule other parts rely on and is written only
   outside the specs. It looks for V1 when the answer turns on a fact outside the repo, which the
-  fact checker then checks (FR-110), and D1 drops a false claim. It marks each finding from FR-82's
+  fact checker then checks (FR-110), and D1 drops a false claim. It marks each finding from FR-596-1's
   table, as every reviewer does. A decision under FR-20 is the work's own, so a fix label marks its
   finding important. A disagreement under FR-19 is important when the work added it, made it worse
   or changed either side of it. It's pre-existing when it was there before and the work left both
@@ -439,7 +439,7 @@ through to merge, in place of saying it merges every PR.
 ## Phases
 
 Phases 1, 2, 3, 4 and 5 can be built at the same time. Several of them change the same items or
-files, such as FR-82, FR-603-2 and the review rubric, so the second of them to merge takes the first
+files, such as FR-596-1, FR-603-2 and the review rubric, so the second of them to merge takes the first
 one's changes in. Phase 6 needs phases 1, 2, 3, 4 and 5. Until the decision reviewer checks the
 listed decisions, a clean PR would merge with nothing checking them. Until a PR with a missing
 reason is part of its issue, the PR's merge would close the issue, and the reason would never reach
@@ -457,7 +457,7 @@ Each phase that changes a role's prompt writes that role's view file again (CS-6
 - Take V2 out of the review rubric, the doc reviewer's prompt and its result, and label its kinds
   of problem as "Retiring V2" says.
 - Change the implementer's prompt and the doc standards, as "Retiring V2" says.
-- Replace FR-82, as "Spec changes the build makes" says.
+- Write FR-596-1, as "Spec changes the build makes" says.
 
 Done when no spec and no role's prompt, the review rubric included, names V2, and a doc reviewer's
 review of a change that writes a Why nobody gave reports it as F9, for the implementer.

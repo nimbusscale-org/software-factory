@@ -12,6 +12,13 @@ from software_factory.github.finding_lists import (
     to_check_lines,
 )
 from software_factory.github.issue import Issue, post_comment
+from software_factory.github.listed_calls import (
+    DECISIONS,
+    DISAGREEMENTS,
+    decision_lines,
+    disagreement_lines,
+    quote,
+)
 from software_factory.github.review_findings import to_check, where
 
 if TYPE_CHECKING:
@@ -216,16 +223,8 @@ def description(record: RunRecord, factory_version: str) -> str:
     parts = [f"{names_issue} #{record.issue.number}", result.summary]
     sections = {
         "Declined findings": declined_lines(record),
-        "Doc and code disagreements": [
-            f"- **{d.item_id}**, in {indent(d.code)}: {indent(d.disagreement)}"
-            for d in result.disagreements
-        ],
-        "Decisions on open points": [
-            f"- On this text:\n\n{quote(d.text)}\n\n"
-            f"  It left unclear: {indent(d.unclear)}\n\n"
-            f"  The implementer chose: {indent(d.decision)}"
-            for d in result.decisions
-        ],
+        DISAGREEMENTS: disagreement_lines(result.disagreements),
+        DECISIONS: decision_lines(result.decisions),
         MISSING_REASONS: missing_reason_lines(result),
         UNMET_CRITERIA: unmet_criterion_lines(result),
         # Meets FR-74.
@@ -375,8 +374,3 @@ def left_for_owner(record: RunRecord, pull_request: PullRequest) -> str:
         )
         + "\n"
     )
-
-
-def quote(text: str) -> str:
-    """The text as a quote inside a list item, with every line quoted."""
-    return "\n".join(f"  > {line}".rstrip() for line in text.splitlines())

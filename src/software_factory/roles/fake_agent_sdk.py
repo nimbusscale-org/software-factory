@@ -12,6 +12,10 @@ from typing import TYPE_CHECKING
 import anyio
 from claude_agent_sdk import ClaudeAgentOptions, Message, ProcessError, Transport, query
 
+from software_factory.roles.decision_reviewer import (
+    DECISION_REVIEWER,
+    decision_reviewer_prompt,
+)
 from software_factory.roles.doc_reviewer import DOC_REVIEWER, doc_reviewer
 from software_factory.roles.fact_checker import FACT_CHECKER, fact_checker_prompt
 from software_factory.roles.fix_validator import FIX_VALIDATOR, fix_validator_prompt
@@ -186,6 +190,7 @@ def role_name(options: ClaudeAgentOptions) -> str:
                 doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=True).prompt,
             ),
         ),
+        (DECISION_REVIEWER, decision_reviewer_prompt(UNCOMMITTED_CHANGES)),
         (FACT_CHECKER, fact_checker_prompt()),
         (FIX_VALIDATOR, fix_validator_prompt()),
         (PLANNER, planner_prompt()),

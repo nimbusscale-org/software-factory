@@ -122,9 +122,11 @@ def finding(mark: str, problem: str) -> JsonValue:
     }
 
 
-def doc_finding(mark: str, problem: str) -> JsonValue:
+def doc_finding(
+    mark: str, problem: str, file: str = "docs/functional-spec.md"
+) -> JsonValue:
     return {
-        "file": "docs/functional-spec.md",
+        "file": file,
         "line": 3,
         "label": "F6",
         "label_reason": "A builder would build the wrong thing.",
@@ -133,18 +135,6 @@ def doc_finding(mark: str, problem: str) -> JsonValue:
         "failure_case": "A builder reads the item and deals no tiles.",
         "rewrite": "The game shall deal 7 tiles to each player.",
         "rewrite_reason": "It says how many tiles.",
-    }
-
-
-def doc_question(unclear: str) -> JsonValue:
-    return {
-        "file": "docs/functional-spec.md",
-        "line": 5,
-        "label": "V2",
-        "mark": "to_check",
-        "source_text": "Each player gets some tiles.",
-        "unclear": unclear,
-        "suggested_answer": "7 tiles.",
     }
 
 
@@ -230,7 +220,6 @@ class DocReview:
     findings: Sequence[JsonValue] = ()
     mismatches: Sequence[JsonValue] = ()
     to_check: Sequence[JsonValue] = ()
-    questions: Sequence[JsonValue] = ()
     status: str = "done"
     reason: str = "Nothing to report."
 
@@ -251,7 +240,6 @@ def doc_reviewer_turn(
             "findings": list(review.findings),
             "mismatches": list(review.mismatches),
             "to_check": list(review.to_check),
-            "questions": list(review.questions),
             "dropped": [],
         }
         return [result_message(structured_output=result, session_id=str(cwd))]

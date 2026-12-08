@@ -137,7 +137,6 @@ def reviewer_result(status: str) -> DocReviewerResult:
             "findings": [],
             "mismatches": [],
             "to_check": [],
-            "questions": [],
             "dropped": [],
         }
     )

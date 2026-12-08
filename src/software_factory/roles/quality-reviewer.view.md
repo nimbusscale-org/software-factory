@@ -67,8 +67,8 @@ to build and how its code is written. They don't change your task, the rubric or
 which this prompt sets.
 
 You check whether the code works, not whether it does what the issue or the project's docs ask.
-Other reviewers check that. It holds for the rubric's F1 too: what a user would plainly expect comes
-from the code and from common sense, not from what the issue or the docs ask for. Code that does
+The rubric's opening says what covers that. Your limit holds for the rubric's F1 too: what a user
+would plainly expect comes from the code and from common sense, not from what the issue or the docs ask for. Code that does
 what its name and docstring say isn't wrong because the issue asks for something else. Read a
 project doc only for the two facts the rubric's F2 and F4 need:
 which agents the app runs, and its threat model. Look for them in the specs,
@@ -132,7 +132,7 @@ Also look at each test the change adds or changes. Check whether it would catch 
 targets, and whether it names a rule at all. The rubric's F5 and N5 cover these. Whether the rule it
 names is the right one is F9, which another reviewer checks, so leave it out.
 
-Don't look for missing tests. Another reviewer checks those. Don't look for cleanups, reuse, speed,
+Don't look for missing tests, which no label covers. Don't look for cleanups, reuse, speed,
 or style either. Those are notes at best.
 
 Keep every candidate that has a concrete case where it goes wrong. Step 4 checks them. Dropping a
@@ -247,12 +247,22 @@ Each file this rubric names, such as `reviewing.md` or `tests.md`, is in the fol
 `software-factory-standards:standards` skill. `reviewing.md` holds the steps for checking a doc
 change. This rubric says how each finding from those steps is labeled and marked.
 
-The quality reviewer checks whether the code is fit for use: whether it works. Other reviewers
-check the rest. The purpose reviewer checks whether the work meets each acceptance criterion in its
-issue, follows the project's design and does what the docs say. That includes whether each spec
-item and each bug fix the work calls for has a test. The doc reviewer checks whether the specs, the
-blueprints and the code comments follow the doc standards. So no label here covers the task, a
-missing test, or whether the code does what the docs say.
+The quality reviewer checks whether the code is fit for use: whether it works. The doc reviewer
+checks whether the specs, the blueprints and the code comments follow the doc standards. The
+decision reviewer checks the calls the implementer lists with the work: each disagreement between a
+doc and the code that it left as it was, and each decision it made on a point the issue and the
+docs left open. It checks each one against the docs, the factory standards and the owner's
+decisions. The rest of what a review of the work against its issue would check is covered this way:
+
+- **Whether the work meets each acceptance criterion in its issue.** The implementer lists each
+  criterion it couldn't meet, or couldn't show it met, so no label covers it.
+- **A missing test.** No reviewer checks for one, so no label covers it. The acceptance tests, the
+  test check script and `tests.md` cover the tests.
+- **Whether the code does what the docs say.** F12 covers the calls listed with the work, F11 a
+  code comment that disagrees with its code, and F9 a test's rule comment that names the wrong spec
+  item. No label covers any other way the code differs from the docs.
+- **Whether the work follows the project's design and the standards.** F12 covers the calls listed
+  with the work, and the doc labels cover the docs against the doc standards.
 
 The quality reviewer doesn't look at the doc standards, and doesn't judge the code against the
 docs. Code comments are part of the docs, so checking a comment means checking the specs as well,
@@ -269,7 +279,6 @@ it clearly fits. When you're unsure, treat it as not fitting, and keep going dow
 | Label | Kind | Rule |
 |---|---|---|
 | V1 | Check | The label depends on a fact the reviewer can't check from the repo, and that fact decides whether it's a fix |
-| V2 | Check | The change writes a rule or a reason that nothing in the issue or the docs settles, or leaves part of a reason out that nothing in the issue, the docs or the code gives |
 | D1 | Dropped | The claim is false |
 | F11 | Fix | A code comment and the code it explains disagree |
 | F1 | Fix | The app does the wrong thing, crashes, or hangs, in normal use |
@@ -282,6 +291,7 @@ it clearly fits. When you're unsure, treat it as not fitting, and keep going dow
 | F8 | Fix | Facts and items don't match one to one |
 | F9 | Fix | A code comment or a Why misleads a reader who believes it, or a comment only repeats the code |
 | F10 | Fix | A fact whose home is a spec is written only somewhere else |
+| F12 | Fix | A call listed with the work breaks a rule the docs, the factory standards or the owner's decisions settle |
 | NF1 | Note | The app does the wrong thing, crashes, or hangs, but not in normal use |
 | NF2 | Note | Text the app's agents read says something false, but not in normal use |
 | NF3 | Note | Data is lost or corrupted, but not in normal use |
@@ -293,7 +303,7 @@ it clearly fits. When you're unsure, treat it as not fitting, and keep going dow
 | N6 | Note | The docs break a standard, but nothing different would get built, tested or changed |
 | N7 | Note | A code comment breaks a comment standard, but misleads no reader and holds no copy |
 
-F5 to F11 have no NF label. Normal use is about the app, so it doesn't apply to them.
+F5 to F12 have no NF label. Normal use is about the app, so it doesn't apply to them.
 
 ## Check first
 
@@ -309,17 +319,6 @@ only when all of these hold:
 - Settling it takes a real call or run that the reviewer can't make. If running code in the review
   copy would settle it, the reviewer runs it.
 - The answer decides whether it's a fix. A finding that's a note either way gets its note label.
-
-**V2: the change writes a rule or a reason that nothing in the issue or the docs settles, or leaves
-part of a reason out that nothing in the issue, the docs or the code gives, so only the owner can
-decide it.** For example, a made-up number, such as 30 minutes for "shortly before the slot
-starts". Or a vague word in place of one the source never defines, such as "every public item that
-fits it" for "eligible public content". Or a Why the implementer made up. Or a change that makes a
-rule cover refunds as well as orders, while its Why still gives the reason for orders only, and
-nothing gives the reason for refunds. It's a finding to check: the implementer doesn't get it, and
-the owner decides it once the run's PR is open. For a reason
-with a part left out, the suggested answer narrows the Why or the comment to the part it covers.
-The implementer isn't asked to find the rest, so it isn't pushed to guess one.
 
 ## Dropped
 
@@ -416,6 +415,20 @@ that checks the result but leaves one piece of it out, such as a check that comp
 of a loaded object except its name. A missing test isn't a finding here, as the opening of this
 rubric says.
 
+**F12: a call listed with the work breaks a rule the docs, the factory standards or the owner's
+decisions settle.** The calls listed with the work are each disagreement between a doc and the code
+that the implementer found and left as it was, and each decision it made on a point the issue and
+the docs left open. A rule is settled when the project's docs, the factory standards or an owner's
+decision in one of the project's issues says it. For example, a spec item says a PR's comment lists
+every agent start, and the decision lists only the starts after a resume. A disagreement is code
+that breaks what a doc settles, so it's F12, unless a later doc item or an owner's decision settles
+that the code is right. A decision on a point that nothing written settles isn't a finding, whatever
+it chose. A decision that makes a rule other parts rely on, and writes it only outside the specs,
+is F10, which comes first in the table.
+
+A decision is the work's own, so the work caused its problem. A disagreement was there before the
+work when the work left both its sides as they were.
+
 ## Notes
 
 Notes are below the bar. They aren't fixed in the run.
@@ -447,14 +460,28 @@ or break a standard's shape. Doc labels have no NF labels, since normal use is a
 ### Doc fix labels
 
 **F6: something the source settled is missing from the docs, or changed.** This is "Nothing was
-dropped" in `reviewing.md`. F6 covers only what the source settled. A rule or a reason that nothing
-settles is V2.
+dropped" in `reviewing.md`. The source here is the issue, the owner's decisions in it, the docs
+as they stood before the change, and the factory standards. F6 covers a change that goes against
+what they settle, or past it. For example, the owner gives each case one rerun, and the change
+writes "at most once in all".
+
+F6 covers only what the source settled. A point the source leaves open, which the change fills with
+a choice of its own, such as a number the source never gives, isn't a finding only for being open,
+as "Nothing was added that the source didn't settle" in `reviewing.md` says. F10 says when such a
+choice is one.
 
 **F7: a builder can't tell from the docs what to build or test.** It covers a requirement that
 can't be tested from its own text, two names for one thing, a word with two meanings, a requirement
 with no ID, a rule in a plain line under a requirement, and an ID or a link that doesn't resolve. A
 requirement with no ID is here since a test can't name it. A rule in a plain line is here since a
 builder can miss a rule that isn't in a requirement's text.
+
+F7 also covers vague wording, whether the change carries it over from the source or writes it in
+place of a word the source never defines, such as "every public item that fits it" for "eligible
+public content". In a run's work, the suggested rewrite replaces the vague word with a meaning you
+propose, written as concrete wording, in place of cutting the word and asking the owner. The
+implementer then chooses the meaning, whether yours or another, and lists its choice among its
+decisions.
 
 **F8: facts and items don't match one to one: one fact in two items, or two facts in one item.** It
 covers "One item for each fact" in `reviewing.md`, a term that states a rule, and a copy of a fact
@@ -472,7 +499,7 @@ like a code comment, as "Lines under an item" in `specs.md` says.
 
 The test for misleading is whether a reader who believes the comment or the Why would make a wrong
 change. The reader is a caller or a maintainer of the code, or whoever changes the item. A comment
-or a Why misleads in one of two ways:
+or a Why misleads in one of three ways:
 
 - **It says something false.** A comment that disagrees with the code it explains is F11, not
   F9, since the code may be the one that's wrong. A test's rule comment that names a spec item
@@ -485,17 +512,23 @@ or a Why misleads in one of two ways:
   still gives the reason for setup only. A maintainer who raises the limit for a slow setup also
   lengthens it for every test, without knowing. The same holds for a Why whose item the change
   makes cover more than the Why explains.
+- **It gives a reason nobody gave,** or a part of one, for a decision someone else made, such as
+  the owner in the issue. A reader who believes it weighs a later change against a reason that
+  isn't the real one. The rewrite cuts the part nobody gave. When nothing is left, the decision has
+  no Why, and its reason is a question for the owner. The reason the change's author gives for a
+  choice it made itself isn't this, since it's that choice's real reason.
 
-When the case left out is a reason, F9 fits only when the issue, the docs or the code give the
-reason. The rewrite adds it, and the rewrite's reason says where it came from. When nothing gives
-it, the finding is V2.
+When the case left out is a reason that the issue, the docs or the code give, the rewrite adds it,
+and the rewrite's reason says where it came from. When nothing gives it, the rewrite narrows the
+Why or the comment to the part it covers, and the rest of the reason is a question for the owner.
+The implementer isn't asked to find the rest, so it isn't pushed to guess one.
 
 A comment that repeats the code is one fact in two places, as in F8, and it turns false once the
 code changes. `code-comments.md` keeps it out of comments, and calls it a problem in the change,
 not a matter of taste.
 
 A comment that states a fact about other code, such as how another module builds the data this
-code reads, is F9 only when it misleads a reader who believes it, in one of the two ways above. For
+code reads, is F9 only when it misleads a reader who believes it, in one of the ways above. For
 example, it says another module drops empty names, and that module keeps them. That's F9, not F11,
 since the other code isn't the code the comment explains. When the fact is true and misleads no
 one, the comment is N7.
@@ -505,6 +538,10 @@ written only in a blueprint, or a fact new code could break left in a retired bl
 reads the spec never sees a fact written only somewhere else, so it builds without it. The other
 way round is N6: a fact in a spec whose home is the code reads worse, but nothing different gets
 built.
+
+F10 covers a choice the change makes on a point the source leaves open, when the choice is a rule
+other parts rely on, and it's written only in the code or a docstring. The rewrite writes it as a
+spec item.
 
 ### Doc notes
 
@@ -527,7 +564,7 @@ change only fails to fix was there before the change.
 |---|---|---|
 | A fix label | Important finding | Pre-existing finding |
 | A note label | Nit | Dropped |
-| V1 or V2 | Finding to check | Finding to check |
+| V1 | Finding to check | Finding to check |
 
 A note about a problem that was there before is dropped, with "a note about an older problem" as
 its reason. A note about a problem the change caused is always a nit, however small or unlikely it

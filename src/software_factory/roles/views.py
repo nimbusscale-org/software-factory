@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from software_factory.roles.decision_reviewer import decision_reviewer
 from software_factory.roles.definition import (
     ResultModel,
     RoleDefinition,
@@ -55,6 +56,9 @@ def role_views() -> dict[str, str]:
         # is the same prompt with less.
         "doc-reviewer.view.md": role_view(
             doc_reviewer(UNCOMMITTED_CHANGES, has_parent_issue=True)
+        ),
+        "decision-reviewer.view.md": role_view(
+            decision_reviewer(UNCOMMITTED_CHANGES, fake_issue_tool(()))
         ),
         "fact-checker.view.md": role_view(fact_checker((), fake_issue_tool(()))),
         "fix-validator.view.md": role_view(fix_validator(())),

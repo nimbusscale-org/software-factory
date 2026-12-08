@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 
 from software_factory.loop.conftest import (
     DocReview,
-    doc_question,
     doc_reviewer_turn,
     doc_to_check,
     finding,
@@ -60,10 +59,7 @@ def test_fact_checker_checks_only_the_findings_to_check_labeled_v1(
         [
             quality_reviewer_turn([finding("to_check", "The test file may be wrong.")]),
             doc_reviewer_turn(
-                DocReview(
-                    to_check=[doc_to_check("The tile count may be unsettled.")],
-                    questions=[doc_question("How many tiles?")],
-                )
+                DocReview(to_check=[doc_to_check("The tile count may be unsettled.")])
             ),
             dropping_fact_checker_turn("R1-2"),
         ]
@@ -72,10 +68,9 @@ def test_fact_checker_checks_only_the_findings_to_check_labeled_v1(
     start_review(open_pull_request(author), roles, remote)
 
     [prompt] = roles.prompts_of(FACT_CHECKER)
-    # FR-116, FR-110: only R1-2, the V1 finding, not the F1 or the V2 one.
+    # FR-116, FR-110: only R1-2, the V1 finding, not the F1 one.
     assert "### R1-2," in prompt
     assert "### R1-1," not in prompt
-    assert "### R1-3," not in prompt
 
 
 def test_finding_the_fact_checker_drops_is_only_in_the_run_folder(
