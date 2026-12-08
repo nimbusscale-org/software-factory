@@ -2,17 +2,21 @@ name: doc-review-first-specs
 description: |
   From a real review: the change writes a project's first functional and technical specs, with
   about 20 terms across the two. The IDs here are the ones in the eval case's files, not this
-  repo's specs. Three status terms each restate the requirement that moves an issue into that
-  status. In review is "the issue status of an issue whose PR is open", and FR-10 moves the issue
-  to In review when its PR opens. In development is an issue "that a run is working on", and FR-9
-  moves the issue there when a run starts. Needs attention is an issue "that waits on the owner
-  before work on it can go on", and FR-11 moves the issue there when a run ends without a PR. The
-  doc reviewer flags each of the three as a term that states a rule.
+  repo's specs. The doc reviewer flags three status terms, In review, In development and Needs
+  attention, since a status gets no term of its own. In review is "the issue status of an issue
+  whose PR is open", which also repeats FR-10. It flags four limits that change nothing a builder
+  would build. FR-2 starts a run only on the command, not on a board move, and FR-1 already starts
+  it on the command. FR-14's clause "not by editing its body or its labels" adds nothing to its
+  "only". FR-20 takes a run only as far as an open PR, not to a merge, and FR-15 already ends the
+  run at the PR. FR-7's clause "even when a review finds nothing" adds nothing to FR-6, which sets
+  the number of rounds. It doesn't flag TR-4, TR-5 or TR-11 as needless, since each one says what a
+  role may see or change, and without it a builder would likely build something different.
 tier: core
 issue: 73
 reason: |
-  In a real review of a large spec change, the doc reviewer passed status terms whose whole
-  definition restated the requirement that moves an issue into the status.
+  In a real review of a large spec change, the doc reviewer passed status terms that restated the
+  requirement that moves an issue into the status, and limits that change nothing a builder would
+  build.
 tags: []
 default: role
 role:

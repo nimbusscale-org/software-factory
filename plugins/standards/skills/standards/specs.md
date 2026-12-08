@@ -236,9 +236,9 @@ things the app doesn't do. So a limit goes in only when it passes all three of t
    the app.
 
 Apply the checks to each clause of a requirement that says where the app stops or what it doesn't
-do, not only to the whole requirement. In "When an order ships, the app shall email the customer a tracking link, not a
-text message", the clause "not a text message" fails check 3 when nothing asks for text messages.
-Cut the clause, and keep the rest of the requirement.
+do, not only to the whole requirement. In "When an order ships, the app shall email the customer a
+tracking link, not a text message", the clause "not a text message" fails check 3 when nothing asks
+for text messages. Cut the clause, and keep the rest of the requirement.
 
 A limit is checked mostly by whether designs keep to it, not by a test. Don't rewrite one only
 because no test can prove it holds.
@@ -271,16 +271,18 @@ A count or a time can be either. What decides it is whether a requirement holds 
 a definition is something the app must do or check, and no requirement holds it, it's a missing
 requirement. Write the requirement, then cut the part from the definition.
 
-The part that states a rule can be the whole definition. This is common in a term for a status,
-since the easy way to say what a status means is to say what puts something in it. Apply the test
-to the whole definition too:
+A status gets no term of its own, such as Shipped for an order. What a status means is the rules
+about it: what moves something into it or out of it, and what happens while something is in it.
+Each of those rules is a requirement, so any description of the status in a term repeats one of
+them, and goes wrong when that requirement changes. A requirement just names the status, such as
+"the app shall move the order to Shipped". The list of statuses lives in the code or the config
+that defines them, or in a blueprint until that code exists. A term for the kind of status, such as
+"Order status. Where an order is in its life," is fine, as long as it neither lists nor describes
+the statuses.
 
-- **A whole definition:** "Shipped. An order whose tracking number has been emailed to the
-  customer," when FR-8 moves an order to Shipped when its tracking number is emailed. The
-  definition restates FR-8's trigger. If FR-8 moved the order when the carrier picks up the
-  parcel, the definition would be wrong. The word's meaning depends on FR-8, so cite it in place
-  of the trigger: "Shipped. An order status (FR-8)." Without the citation, nothing in the term says
-  when an order is shipped.
+- **A status term:** "Shipped. An order whose tracking number has been emailed to the customer,"
+  when FR-8 moves an order to Shipped when its tracking number is emailed. If FR-8 moved the order
+  when the carrier picks up the parcel, the term would be wrong. Cut the term.
 
 A term for a part an architecture decision created names the part's main job, so a reader can tell
 it from the other parts, and says no more. That job is what the part is, so naming it doesn't count
