@@ -103,13 +103,13 @@ def private_repo_warnings(found: RepoToSetUp) -> list[str]:
 
 
 async def merge_queue_changes(
-    graphql: GraphQL, repo: Repo, found: RepoToSetUp, clone: Path
+    graphql: GraphQL, repo: Repo, found: RepoToSetUp, workflow: str | None
 ) -> list[Change]:
-    """Meets FR-590-8. Leaves a default branch that already requires the merge queue
-    and the checks job as it is (FR-56)."""
+    """Meets FR-590-8, for the checks workflow on the default branch, `workflow`.
+    Leaves a default branch that already requires the merge queue and the checks job
+    as it is (FR-56)."""
     if found.is_private:
         return []
-    workflow = await default_branch_checks_workflow(found, clone)
     if workflow is None or checks_workflow_gaps(workflow):
         return []
     if await requires_the_merge_queue(graphql, repo):

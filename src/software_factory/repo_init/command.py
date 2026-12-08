@@ -18,7 +18,10 @@ from typing import TYPE_CHECKING
 from software_factory.git.command import GitError, git
 from software_factory.git.working_copy import Remote
 from software_factory.github.api import GitHubError, GraphQL, Repo, gh_graphql
-from software_factory.repo_init.checks_workflow import checks_workflow_warnings
+from software_factory.repo_init.checks_workflow import (
+    CHECKS_WORKFLOW_FILE,
+    checks_workflow_warnings,
+)
 from software_factory.repo_init.files import InitError, file_changes, write
 from software_factory.repo_init.github import (
     RepoToSetUp,
@@ -29,6 +32,7 @@ from software_factory.repo_init.github import (
     read_repo,
 )
 from software_factory.repo_init.merge_queue import (
+    default_branch_checks_workflow,
     merge_queue_changes,
     private_repo_warnings,
 )
@@ -85,8 +89,18 @@ async def init_repo(graphql: GraphQL, request: InitRequest) -> InitResult:
             request.remote, clone, branch, pr_is_open=bool(open_one)
         )
         files = file_changes(clone, request.templates)
-        warnings.extend(checks_workflow_warnings(clone))
-        changes.extend(await merge_queue_changes(graphql, request.repo, found, clone))
+        on_default = await default_branch_checks_workflow(found, clone)
+        # The default branch's copy when it has one, so the warning is about the copy
+        # the ruleset goes by. Otherwise the clone's, which can be on the init
+        # script's PR.
+        in_clone = clone / CHECKS_WORKFLOW_FILE
+        warned = on_default
+        if warned is None and in_clone.exists():
+            warned = in_clone.read_text(encoding="utf-8", errors="replace")
+        warnings.extend(checks_workflow_warnings(warned))
+        changes.extend(
+            await merge_queue_changes(graphql, request.repo, found, on_default)
+        )
         lines = [line for change in changes for line in change.lines]
         lines.extend(change.line for change in files)
         if request.check:
