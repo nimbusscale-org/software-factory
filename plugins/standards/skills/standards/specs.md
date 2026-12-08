@@ -215,15 +215,15 @@ things the app doesn't do. So a limit goes in only when it passes all three of t
    out of the spec. "No matchmaking. Players join a game they've been invited to" passes, since
    its second sentence says what the app does. If you'd have to choose that part yourself, the
    source hasn't settled it. See "Not settled by the source?" in `project-docs.md`.
-2. **Where it stops lets the builder design something simpler.** "Only one person signs in"
-   means no accounts or roles to build. "Only the current version of each item" means no
-   version history to store. "Email only for jobs the app runs itself" means no address books
-   and no handling of spam. FR-7 means one country's addresses and taxes. If knowing where it
-   stops simplifies no design, it isn't a limit. Write what's left as an ordinary requirement if
-   it says something the app does, and otherwise leave it out. "Show analytics only as
-   information, not with goals" simplifies nothing about how analytics are built, so it stays
-   out. "Apply an import's changes only after the owner accepts them" becomes "When the owner
-   accepts an import's changes, the app shall apply them."
+2. **Where it stops lets the builder design something simpler.** "Only one person signs in" means no
+   accounts or roles to build. "Only the current version of each item" means no version history to
+   store. "Email only for jobs the app runs itself" means no address books and no handling of spam.
+   FR-7 means one country's addresses and taxes. If knowing where it stops simplifies no design, it
+   isn't a limit. Write what's left as an ordinary requirement if it says something the app does
+   that no other item says, and otherwise leave it out. "Show analytics only as information, not
+   with goals" simplifies nothing about how analytics are built, so it stays out. "Apply an import's
+   changes only after the owner accepts them" becomes "When the owner accepts an import's changes,
+   the app shall apply them."
 3. **It changes what gets built.** Ask what wouldn't get built, or would get built differently, if
    the limit were removed. To answer it, cut the part that rules things out, and read what's left.
    - **What's left says what the app does.** It's something you could build or test from it
