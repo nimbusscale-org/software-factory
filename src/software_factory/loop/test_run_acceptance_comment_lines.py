@@ -301,7 +301,7 @@ def test_change_only_to_comment_lines_of_an_acceptance_test_stands(
     assert at_tip(remote, FIXED_FILE) == FIXED_AFTER
     # FR-597-3: a file the factory didn't put back isn't listed.
     assert put_back_list(pr_comment(github)) == "None."
-    # FR-597-2.
+    # FR-603-2: the factory put back no file, so the PR is ready for the owner.
     assert board_status(github) == "In review"
 
 
