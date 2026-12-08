@@ -185,7 +185,7 @@ def checks_text(work: ReviewedWork) -> str:
 def fact_checker_message(
     work: ReviewedWork, findings: Sequence[NumberedFinding]
 ) -> str:
-    """The message that starts the fact checker on `findings` (TR-50)."""
+    """The message that starts the fact checker on `findings` (TR-601-1)."""
     findings_text = "\n\n".join(finding_text(n) for n in findings)
     return (
         f"{work_text(work)}\n\n"

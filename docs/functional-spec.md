@@ -43,8 +43,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Finding to check.** A finding marked as one to check (FR-596-1).
 - **Fix validator.** The agent that checks the implementer's answers to important findings.
 - **Implementation phase.** The phase of a run that does the work the issue asks for: the
-  implementer's work, the comment check, the round, the decision reviewer's review, and opening the
-  PR.
+  implementer's work, the comment check, the round, the decision reviewer's review with the checks
+  and the answer that follow it, and opening the PR.
 - **Implementer.** The agent that makes a run's changes and handles the findings.
 - **Important finding.** A finding marked as important (FR-596-1, FR-406-30).
 - **Init script.** The factory's script that sets up a project's repo for the factory.

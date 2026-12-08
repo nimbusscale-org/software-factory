@@ -186,7 +186,7 @@ Add to T-SEC-4, after TR-52:
 > checker. This meets TR-P2-1.
 >
 > *Why:* it reads the implementer's reason for each decline, to judge whether the reason holds.
-> The author's reasons sway a review, so TR-21 and TR-50 keep them from the reviewers and the fact
+> The author's reasons sway a review, so TR-21 and TR-601-1 keep them from the reviewers and the fact
 > checker.
 >
 > **TR-P2-1.** The fix validator shall have access only to the body of the run's issue, the docs
@@ -473,7 +473,7 @@ changes only code still has docs for it to check." FR-113's Scenario becomes:
 
 In T-SEC-4, delete the items on the marks of a reviewer's earlier findings, on a later round's
 review diff, on an answer that changes no file, and on a reviewer's new session in each round. Change TR-3, TR-21,
-TR-50 and TD-28 in place:
+the item on the fact checker's access and TD-28 in place:
 
 > **TR-3.** The review diff of a run's round shall be the work the implementer did before the
 > round.
@@ -486,13 +486,13 @@ TR-50 and TD-28 in place:
 TR-21's Why loses its sentences about a reviewer's own earlier findings and about the implementer's
 changes from before the round's review diff. The rest stays.
 
-> **TR-50.** The fact checker shall have access only to the number and body of the run's issue,
+> The fact checker shall have access only to the number and body of the run's issue,
 > the docs and code as they stand when the round starts, the round's review diff, the findings it
 > checks, the names of the run's acceptance test files, the factory standards, the project's
 > issues, and the web through web search and web fetch, apart from the project's PRs and commits on
 > GitHub.
 
-TR-50's Why loses its sentence about the implementer's earlier changes.
+The fact checker's item's Why loses its sentence about the implementer's earlier changes.
 
 > **TD-28.** Each review copy is a git repo with one commit, the factory's own, with a fixed
 > message, which holds the docs and code as they stood before the round's review diff. So it has
@@ -500,9 +500,10 @@ TR-50's Why loses its sentence about the implementer's earlier changes.
 >
 > *Why:* the implementer's commit messages stay out of the review copy.
 
-In T-SEC-4, change TD-601-1 in place. The ID's form stays, and its example fits one round:
+In T-SEC-4, change the item on finding IDs in place, as TD-601-1 holds it. The ID's form stays, and
+its example fits one round:
 
-> **TD-601-1.** The workflow gives each finding an ID made of its round and its place among the
+> The workflow gives each finding an ID made of its round and its place among the
 > round's findings from every reviewer, such as `R1-3` for the third finding of the run's round.
 > This meets FR-18, FR-63 and FR-76.
 >

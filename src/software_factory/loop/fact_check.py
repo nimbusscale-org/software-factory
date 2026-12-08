@@ -37,10 +37,10 @@ async def run_fact_checker(
     issue_tool: WorkflowTool,
 ) -> FactCheckerResult:
     """Runs the fact checker on `findings`, in a check copy of its own of the review
-    diff (TD-59, TD-63), and hands back its result."""
+    diff (TD-59, TD-601-2), and hands back its result."""
     user = review_context.role_users.fact_checker
     session = review_context.resumed.sessions.get(FACT_CHECKER)
-    # A check copy is made the way a review copy is, since TD-63 asks the same of it.
+    # A check copy is made the way a review copy is, since TD-601-2 asks the same of it.
     async with job_copy(review_context, user, session) as path:
         # Meets TR-526-1 and TR-52.
         await make("setup", TargetFolder(path, "the fact checker's check copy", user))

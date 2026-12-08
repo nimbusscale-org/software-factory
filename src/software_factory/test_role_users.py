@@ -178,7 +178,7 @@ def test_a_roles_shell_cant_read_claude_codes_token(
     assert switched.output.strip() == role_user
     # Claude Code was running when the shell read its environment.
     assert f"{CLAUDE_CODE} mcp serve" in read.output
-    # TR-21, TR-22, TR-50: a role's shell can't read Claude Code's program, so it
+    # TR-21, TR-22, TR-601-1: a role's shell can't read Claude Code's program, so it
     # can't read Claude Code's environment, which holds its token.
     assert readable.exit_code != 0
     assert read.exit_code != 0

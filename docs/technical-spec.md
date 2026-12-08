@@ -293,7 +293,7 @@ role no less effective or the owner accepts the loss.
 for more runs. The factory puts results ahead of cost (AD-8), so a cheaper choice is taken only once
 its effect on results is known and acceptable.
 
-**TD-26.** Every role gets all of the factory standards. This meets TR-21, TR-22, TR-50,
+**TD-26.** Every role gets all of the factory standards. This meets TR-21, TR-22, TR-601-1,
 TR-439-1 and TR-590-1.
 
 *Why:* reading the standards and comparing its work against them helps a role's consistency and
@@ -410,21 +410,23 @@ FR-601-1.
 have access to little beyond the work (TR-21). The fact checker answers a question a reviewer
 already raised, from sources outside the repo, so it can read what a reviewer can't.
 
-**TR-50.** The fact checker shall have access only to the number and body of the run's issue, the
-docs and code as they stand when the round starts, the round's review diff, the findings it checks,
-the names of the run's acceptance test files, the factory standards, the project's issues, and the
-web through web search and web fetch, apart from the project's PRs and commits on GitHub.
+**TR-601-1.** The fact checker shall have access only to the number and body of the run's issue,
+the docs and code as they stood and the changes that TR-21 or TR-590-1 gives the review whose
+findings it checks, the findings it checks, the names of the run's acceptance test files, the
+factory standards, the project's issues, and the web through web search and web fetch, apart from
+the project's PRs and commits on GitHub.
 
 *Why:* the author's reasons sway a check as they sway a review (TR-21), so the fact checker doesn't
 see them either. It gets the issue's number for the reason TR-21 gives. The
 facts it checks are outside the repo, so it also reads the project's issues and the web.
 
-**TD-59.** The fact checker works in a check copy of its own. This meets TR-50.
+**TD-59.** The fact checker works in a check copy of its own. This meets TR-601-1.
 
 *Why:* the reason TD-23 gives for a review copy of its own holds for the check copy.
 
-**TD-63.** Each check copy is a git repo with the commit TD-28 gives the round's review copy, and
-the round's review diff added. This meets TR-50.
+**TD-601-2.** Each check copy is a git repo with one commit of the factory's own, which holds the
+docs and code as they stood before the changes of the review whose findings it checks, with those
+changes added. This meets TR-601-1.
 
 *Why:* the reason TD-28 gives for a review copy's commit holds for the check copy.
 
@@ -435,7 +437,7 @@ shall abort.
 checker. This meets FR-440-1.
 
 *Why:* it reads the implementer's reason for each decline, to judge whether the reason holds. The
-author's reasons sway a review, so TR-21 and TR-50 keep them from the quality reviewer, the doc
+author's reasons sway a review, so TR-21 and TR-601-1 keep them from the quality reviewer, the doc
 reviewer and the fact checker.
 
 **TR-439-1.** The fix validator shall have access only to the number and body of the run's issue,
@@ -492,7 +494,7 @@ given, whether it accepts the implementer's answer to it, the fix validator's jo
 fix validator's job shall abort.
 
 **TD-60.** The fact checker reads the project's issues through the issue tool, which runs in the
-workflow's process. This meets TR-50 and AD-7.
+workflow's process. This meets TR-601-1 and AD-7.
 
 *Why:* the factory's GitHub token then never reaches the fact checker's Linux user (TD-32). Reading
 GitHub's web pages without a token would work only for a public repo.
@@ -804,7 +806,7 @@ version ends in `-local`. This meets FR-92.
 code it ran. FR-45 keeps those changes.
 
 **TD-32.** Each role runs as a Linux user of its own in the SFE, and the workflow as another. This
-meets AD-7, TR-21, TR-22, TR-50, TR-439-1 and TR-590-1.
+meets AD-7, TR-21, TR-22, TR-601-1, TR-439-1 and TR-590-1.
 
 *Why:* a role's shell can run any command its tool permissions allow. The operating system's file
 and process permissions are what stop it reading or changing what isn't its own, such as the
@@ -856,7 +858,7 @@ branch branched off its base branch.
 *Why:* that's the diff GitHub shows for the PR, so the review covers the work the PR would merge.
 
 **TR-26.** While the review command runs, the quality reviewer, the doc reviewer and the fact
-checker shall each have access only to what TR-21 and TR-50 let it have in a run's round, with the
+checker shall each have access only to what TR-21 and TR-601-1 let it have in a run's round, with the
 number and body of the issue the PR closes in place of those of the run's issue, or no issue's
 number or body when the PR closes no issue or more than one.
 
