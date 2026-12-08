@@ -48,6 +48,13 @@ class MissingReason(ResultModel):
     )
 
 
+class UnmetCriterion(ResultModel):
+    criterion: str = Field(description="The criterion, quoted from the issue.")
+    reason: str = Field(
+        description="Why you couldn't meet it, or couldn't show you met it."
+    )
+
+
 class WrongAcceptanceTest(ResultModel):
     file: str = Field(description="The acceptance test file the test is in.")
     test: str = Field(description="The test's name, as the file gives it.")
@@ -101,6 +108,13 @@ class ImplementerResult(ResultModel):
         description=(
             "Each decision you wrote into a spec with no Why, because neither the issue"
             " nor the docs give its reason. Covers your whole change so far."
+        )
+    )
+    unmet_criteria: list[UnmetCriterion] = Field(
+        description=(
+            "Each acceptance criterion in the issue that you couldn't meet, or couldn't"
+            " show you met, with why. Covers your whole change so far, so leave out one"
+            " a later change met."
         )
     )
     wrong_acceptance_tests: list[WrongAcceptanceTest] = Field(

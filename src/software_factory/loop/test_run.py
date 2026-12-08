@@ -96,7 +96,7 @@ def test_run_with_an_important_finding(remote: Path, tmp_path: Path) -> None:
     assert ISSUE_BODY.strip() in reviewer_prompt
     # FR-33.
     assert "factory version `0123456789ab`" in opened.body
-    # FR-16.
+    # FR-603-1.
     assert "Closes #7" in opened.body
     # TD-5, FR-18.
     assert "**R1-2**" in opened.body
@@ -105,7 +105,7 @@ def test_run_with_an_important_finding(remote: Path, tmp_path: Path) -> None:
     [comment] = github.comments[opened.id]
     assert "**R1-3**, a pre-existing finding" in comment
     assert "**R1-2**" not in comment
-    # FR-104.
+    # FR-603-2.
     assert board_status(github) == "In review"
     # TR-524-1.
     assert list((tmp_path / "home").iterdir()) == []

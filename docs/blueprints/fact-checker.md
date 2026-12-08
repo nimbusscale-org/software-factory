@@ -162,7 +162,7 @@ the role yet.
   (FR-23) then work on the findings with their new marks, as FR-113's scenario shows. When the
   fact checker's job aborts, the run ends (FR-80).
 - **The run's record.** Only the findings to check still open count for FR-29, FR-30, FR-76 and
-  FR-104 (FR-113).
+  FR-603-2 (FR-113).
 - **The reviewers' prompts.** The review rubric's V1 says the implementer doesn't get the finding,
   and the owner checks it. It now says the fact checker checks it first, and the owner gets it when
   the fact checker can't settle it. Change the rubric, and each reviewer's prompt that says the

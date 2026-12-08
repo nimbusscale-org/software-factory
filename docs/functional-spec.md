@@ -465,8 +465,12 @@ branch, not on one an earlier run made.
 *Why:* a run then never has to delete or overwrite an earlier run's branch, which might still be
 needed.
 
-**FR-104.** While none of FR-29, FR-119 and FR-120 applies to a run, when the run opens its PR, the
-factory shall show on the board that the run's PR is ready for the owner.
+**FR-603-2.** While none of FR-29, FR-119, FR-120 and FR-603-3 applies to a run, when the run
+opens its PR, the factory shall show on the board that the run's PR is ready for the owner.
+
+**FR-603-3.** While the description of a run's PR lists a decision under FR-21 or a criterion
+under FR-590-2, when the run opens its PR, the factory shall show on the board that the issue
+needs the owner before work on it can go on.
 
 **FR-29.** While a run has a finding to check, when the run opens its PR, the factory shall show on
 the board that the issue needs the owner before work on it can go on.
@@ -546,8 +550,12 @@ out of its status and back, and a branch deleted on that could still be needed.
 **FR-15.** When a run's last round has ended and the implementer's last result has passed the check
 step, the factory shall open a PR for the run's work.
 
-**FR-16.** The description of a run's PR shall hold `Closes #<number>`, with the number of the
-run's issue.
+**FR-603-1.** The description of a run's PR shall name the run's issue with `Part of #<number>`
+when the description lists a decision under FR-21 or a criterion under FR-590-2, and with
+`Closes #<number>` otherwise.
+
+*Why:* the PR can merge before the owner settles what it lists, and a merge that closed the issue
+would leave what it lists unseen.
 
 **FR-590-1.** Where the default branch of the run's project requires the merge queue, while none
 of FR-29, FR-119 and FR-120 applies to a run, when the run opens its PR, the factory shall have

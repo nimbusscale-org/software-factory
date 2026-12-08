@@ -748,9 +748,9 @@ does a run that stopped before it wrote its job list, which did no work a new ru
 
 ## T-SEC-5. GitHub and the PR
 
-**TD-4.** The implementer's last result holds the text that FR-17, FR-19, FR-20, FR-21 and FR-74
-call for, which the workflow puts in the PR's description. So each of the implementer's results
-holds that text for its whole change so far, not just for its latest answer.
+**TD-4.** The implementer's last result holds the text that FR-17, FR-19, FR-20, FR-21, FR-590-2
+and FR-74 call for, which the workflow puts in the PR's description. So each of the implementer's
+results holds that text for its whole change so far, not just for its latest answer.
 
 *Why:* only the implementer knows what it changed. A later result can undo an earlier decision,
 settle a disagreement, or make an acceptance test the implementer thought was wrong pass, and only
@@ -764,7 +764,7 @@ reason. This meets FR-18.
 declined in an early round isn't in it. A finding the implementer fixes after the fix validator
 gives it back (FR-440-4) has a fix as its last answer, even when it was declined before.
 
-**TD-6.** The workflow writes the line of the PR's description that FR-16 calls for.
+**TD-6.** The workflow writes the line of the PR's description that FR-603-1 calls for.
 
 *Why:* the workflow already has the issue number.
 
@@ -820,8 +820,8 @@ read the GitHub token from the workflow's process.
 
 **TD-30.** The board's settings that GitHub's API can set, the organization's issue types and each
 linked repo's issue labels are set by the factory's own code, not by Terraform or Pulumi. This
-meets FR-11, FR-13, FR-29, FR-104, FR-119, FR-120 and FR-157, which need the statuses on the
-board, and FR-52.
+meets FR-11, FR-13, FR-29, FR-603-2, FR-119, FR-120, FR-603-3 and FR-157, which need the statuses
+on the board, and FR-52.
 
 *Why:* neither the Terraform GitHub provider nor the Pulumi one built from it has resources for
 this kind of board, so a tool like Pulumi would need custom code making the same API calls, plus
@@ -829,8 +829,8 @@ its own state to keep.
 
 **TD-31.** The code TD-30 names sets them from a board file and the statuses, issue types and issue
 labels in the factory's config. It's safe to run again, and has a check mode that lists how GitHub
-differs without changing anything. This meets FR-11, FR-13, FR-29, FR-52, FR-104, FR-119, FR-120
-and FR-157.
+differs without changing anything. This meets FR-11, FR-13, FR-29, FR-52, FR-603-2, FR-119, FR-120,
+FR-603-3 and FR-157.
 
 *Why:* the file is what's intended and committed, and the board is what's set up, so the check can
 tell the two apart.

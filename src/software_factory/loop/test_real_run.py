@@ -141,13 +141,14 @@ def run_on_project(remote: Path, shared: Path) -> ReadingQuery:
     pull_request = asyncio.run(run(request, services))
 
     [opened] = github.pull_requests
-    # FR-15, FR-16.
+    # FR-15.
     assert opened.number == pull_request.number
-    assert opened.body.startswith("Closes #7\n")
+    # FR-603-1: the model's result decides which of the two lines it gets.
+    assert opened.body.startswith(("Closes #7\n", "Part of #7\n"))
     # FR-2.
     readme = run_git("show", f"{opened.head}:README.md", cwd=remote)
     assert "2 to 4 players" in readme
-    # FR-29, FR-104.
+    # FR-29, FR-603-2, FR-603-3.
     assert github.board.status_of(issue) in {"In review", "Needs attention"}
     # FR-40: each role's transcript is there before the role ends.
     assert len(reading.transcript_in_run_folder) >= 2
