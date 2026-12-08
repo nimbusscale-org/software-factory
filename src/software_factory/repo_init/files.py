@@ -7,6 +7,10 @@ from typing import TYPE_CHECKING
 
 from software_factory.config import factory_config
 from software_factory.loop.contract import SPECS
+from software_factory.repo_init.checks_workflow import (
+    CHECKS_WORKFLOW,
+    CHECKS_WORKFLOW_FILE,
+)
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -98,10 +102,15 @@ def file_changes(repo: Path, templates: Path) -> list[FileChange]:
     """The files that make the checkout at `repo` set up for the factory.
 
     A file the repo already has is left as it is (FR-56), apart from two. The settings
-    file gets the standards plugin's entries, and the GitHub Actions workflow is
-    replaced whole when it differs.
+    file gets the standards plugin's entries, and the add-to-board workflow is replaced
+    whole when it differs.
     """
     changes = [settings_change(repo), workflow_change(repo)]
+    # A project changes its checks workflow to fit its own setup, so one that's there
+    # is never replaced.
+    if not (repo / CHECKS_WORKFLOW_FILE).exists():
+        line = f"{CHECKS_WORKFLOW_FILE} is missing. It gets added."
+        changes.append(FileChange(CHECKS_WORKFLOW_FILE, CHECKS_WORKFLOW, line))
     # Meets FR-54. A spec starts from its template, as the project contract allows.
     for path in SPECS.values():
         if not (repo / path).exists():
