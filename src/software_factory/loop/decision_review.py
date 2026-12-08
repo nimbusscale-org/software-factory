@@ -33,11 +33,7 @@ async def run_decision_reviewer(
     ],
 ) -> Review:
     """Runs the decision reviewer on the disagreements and the decisions, in a review
-    copy of its own of the review diff (TD-23), and hands back its review.
-
-    It's given the review context, the work, the disagreements, the decisions and the
-    issue tool, in that order.
-    """
+    copy of its own of the review diff, and hands back its review."""
     review_context, work, disagreements, decisions, issue_tool = given
     user = review_context.role_users.decision_reviewer
     session = review_context.resumed.sessions.get(DECISION_REVIEWER)

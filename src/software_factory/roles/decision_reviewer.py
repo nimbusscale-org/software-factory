@@ -29,7 +29,8 @@ DECISION_REVIEWER_ALLOWED_RULES = (
 
 
 class DecisionFinding(Finding):
-    # Meets FR-82 and FR-71. Its labels hold no note label, so it's never a nit.
+    # Its labels hold no note label, since a decision that breaks no written rule
+    # isn't a finding (FR-590-4), so it's never a nit.
     mark: Literal["important", "pre_existing", "to_check"]
 
 

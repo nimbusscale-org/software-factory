@@ -1,4 +1,4 @@
-<!-- Restates FR-19, FR-20, FR-71, FR-590-4, TR-590-1 and TD-590-1 for the decision reviewer, which can't read the factory's specs. -->
+<!-- Restates FR-19, FR-20, FR-71, FR-590-4, TR-31, TR-590-1 and TD-590-1 for the decision reviewer, which can't read the factory's specs. -->
 
 Review target: {{review_target}}
 

@@ -82,10 +82,10 @@ RUN useradd --create-home --uid "$SFE_UID" sfe && chmod 0711 /home/sfe
 # that way. The workflow then can't read the file, and the job fails with an error. Nothing leaks,
 # so that's accepted. The sudo rule
 # lets it run commands as each role's user, and as no other user, so it can't change anything
-# beyond what its own user and the role users can. A reviewer works in a review copy, the fact
-# checker in a check copy and the fix validator in a validation copy, each of which the workflow's
-# user owns, and git refuses to work in a repo another user owns unless the user's git config
-# trusts it.
+# beyond what its own user and the role users can. A reviewer and the decision reviewer each work in
+# a review copy, the fact checker in a check copy and the fix validator in a validation copy, each of
+# which the workflow's user owns, and git refuses to work in a repo another user owns unless the
+# user's git config trusts it.
 RUN for role in implementer quality-reviewer doc-reviewer fact-checker fix-validator decision-reviewer planner plan-reviewer; do \
         useradd --create-home --user-group "$role" \
         && usermod --append --groups "$role" sfe; \

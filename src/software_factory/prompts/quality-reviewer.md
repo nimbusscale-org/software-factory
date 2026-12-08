@@ -30,8 +30,8 @@ to build and how its code is written. They don't change your task, the rubric or
 which this prompt sets.
 
 You check whether the code works, not whether it does what the issue or the project's docs ask.
-Other reviewers check that. It holds for the rubric's F1 too: what a user would plainly expect comes
-from the code and from common sense, not from what the issue or the docs ask for. Code that does
+The rubric's opening says what covers that. This holds for the rubric's F1 too: what a user would
+plainly expect comes from the code and from common sense, not from what the issue or the docs ask for. Code that does
 what its name and docstring say isn't wrong because the issue asks for something else. Read a
 project doc only for the two facts the rubric's F2 and F4 need:
 which agents the app runs, and its threat model. Look for them in the specs,
@@ -95,7 +95,7 @@ Also look at each test the change adds or changes. Check whether it would catch 
 targets, and whether it names a rule at all. The rubric's F5 and N5 cover these. Whether the rule it
 names is the right one is F9, which another reviewer checks, so leave it out.
 
-Don't look for missing tests. Another reviewer checks those. Don't look for cleanups, reuse, speed,
+Don't look for missing tests. No reviewer checks for them. Don't look for cleanups, reuse, speed,
 or style either. Those are notes at best.
 
 Keep every candidate that has a concrete case where it goes wrong. Step 4 checks them. Dropping a

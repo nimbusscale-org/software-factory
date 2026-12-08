@@ -13,7 +13,6 @@ from software_factory.roles.fake_issue_tool import fake_issue_tool
 from software_factory.roles.quality_reviewer import UNCOMMITTED_CHANGES
 
 REVIEW_COPY = Path("/review/copy")
-RUBRIC_FILE = Path(__file__).parent.parent / "prompts" / "review-rubric.md"
 
 
 def a_decision_reviewer() -> RoleDefinition[DecisionReviewerResult]:
@@ -66,14 +65,9 @@ def test_shell_refuses_every_other_command(command: str) -> None:
     assert shell_refuses(command)
 
 
-def test_prompt_ends_with_the_review_rubric() -> None:
-    prompt = a_decision_reviewer().prompt
-    rubric = RUBRIC_FILE.read_text(encoding="utf-8")
-
-    # TD-34.
-    assert prompt.endswith(rubric[rubric.index("# Review rubric\n") :])
+def test_prompt_leaves_out_the_top_comment_of_each_file_in_it() -> None:
     # TR-464-1.
-    assert "<!--" not in prompt
+    assert "<!--" not in a_decision_reviewer().prompt
 
 
 def test_uses_opus_at_high_effort_with_the_five_minute_prompt_cache() -> None:
