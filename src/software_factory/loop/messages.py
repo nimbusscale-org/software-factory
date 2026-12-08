@@ -9,6 +9,7 @@ if TYPE_CHECKING:
 
     from software_factory.github.review_findings import NumberedFinding
     from software_factory.loop.comment_check import FlaggedComment
+    from software_factory.roles.implementer import Decision, DocCodeDisagreement
 
 FINDINGS_INTRO = (
     "The reviewers reviewed your change. Here are their findings. Fix each one,"
@@ -113,8 +114,8 @@ def fenced(text: str) -> str:
 
 @dataclass(frozen=True)
 class ReviewedWork:
-    """What a reviewer or the fact checker is told about the work, apart from the
-    findings."""
+    """What a reviewer, the decision reviewer or the fact checker is told about the
+    work, apart from what it's given to check."""
 
     # None when the work has no issue, such as a PR that closes no issue.
     issue: TaskIssue | None
@@ -191,6 +192,62 @@ def fact_checker_message(
         f"{work_text(work)}\n\n"
         "The findings to check:\n\n"
         f"<findings_to_check>\n{findings_text}\n</findings_to_check>\n"
+    )
+
+
+def decision_reviewer_message(
+    work: ReviewedWork,
+    disagreements: Sequence[DocCodeDisagreement],
+    decisions: Sequence[Decision],
+) -> str:
+    """The message that starts the decision reviewer (TR-590-1)."""
+    parts = [work_text(work)]
+    if disagreements:
+        texts = "\n\n".join(
+            disagreement_text(place, disagreement)
+            for place, disagreement in enumerate(disagreements, start=1)
+        )
+        parts.append(
+            "The disagreements between a doc and the code that the implementer found"
+            " and left as they were:\n\n"
+            f"<disagreements>\n{texts}\n</disagreements>"
+        )
+    else:
+        parts.append(
+            "The implementer lists no disagreement between a doc and the code."
+        )
+    if decisions:
+        texts = "\n\n".join(
+            decision_text(place, decision)
+            for place, decision in enumerate(decisions, start=1)
+        )
+        parts.append(
+            "The decisions the implementer made on points the issue and the docs left"
+            f" open:\n\n<decisions>\n{texts}\n</decisions>"
+        )
+    else:
+        parts.append("The implementer lists no decision.")
+    return "\n\n".join(parts) + "\n"
+
+
+def disagreement_text(place: int, disagreement: DocCodeDisagreement) -> str:
+    # Quoted, since the implementer's text can hold Markdown headings of its own.
+    return (
+        f"### Disagreement {place}\n\n"
+        f"**The doc item:** {disagreement.item_id}\n\n"
+        f"**The code:**\n\n{block_quote(disagreement.code)}\n\n"
+        "**What the doc says, and what the code does:**\n\n"
+        f"{block_quote(disagreement.disagreement)}"
+    )
+
+
+def decision_text(place: int, decision: Decision) -> str:
+    # Quoted, since the implementer's text can hold Markdown headings of its own.
+    return (
+        f"### Decision {place}\n\n"
+        f"**The text it's about:**\n\n{block_quote(decision.text)}\n\n"
+        f"**What the text left unclear:**\n\n{block_quote(decision.unclear)}\n\n"
+        f"**The decision, and why:**\n\n{block_quote(decision.decision)}"
     )
 
 

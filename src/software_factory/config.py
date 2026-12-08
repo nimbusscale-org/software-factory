@@ -52,6 +52,7 @@ class TurnBudgets(ConfigModel):
     doc_reviewer: int = Field(ge=1)
     fact_checker: int = Field(ge=1)
     fix_validator: int = Field(ge=1)
+    decision_reviewer: int = Field(ge=1)
     planner: int = Field(ge=1)
     plan_reviewer: int = Field(ge=1)
 

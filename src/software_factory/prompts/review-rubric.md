@@ -1,4 +1,4 @@
-<!-- Restates TD-27, FR-23, FR-25, FR-82, FR-84, FR-110, FR-111, FR-112 and FR-113 for the reviewers, which can't read the factory's specs.
+<!-- Restates TD-27, FR-23, FR-25, FR-82, FR-84, FR-110, FR-111, FR-112, FR-113, FR-19, FR-20, FR-590-2 and FR-590-4 for the reviewers, which can't read the factory's specs.
 
 Notes for whoever edits the rubric:
 - It describes kinds of findings, not real cases, so a finding can be labeled with it without
@@ -35,12 +35,23 @@ Each file this rubric names, such as `reviewing.md` or `tests.md`, is in the fol
 `software-factory-standards:standards` skill. `reviewing.md` holds the steps for checking a doc
 change. This rubric says how each finding from those steps is labeled and marked.
 
-The quality reviewer checks whether the code is fit for use: whether it works. Other reviewers
-check the rest. The purpose reviewer checks whether the work meets each acceptance criterion in its
-issue, follows the project's design and does what the docs say. That includes whether each spec
-item and each bug fix the work calls for has a test. The doc reviewer checks whether the specs, the
-blueprints and the code comments follow the doc standards. So no label here covers the task, a
-missing test, or whether the code does what the docs say.
+The quality reviewer checks whether the code is fit for use: whether it works. The doc reviewer
+checks whether the specs, the blueprints and the code comments follow the doc standards. The
+decision reviewer checks each decision the implementer lists with the work, and each disagreement
+between a doc and the code that it lists. Beyond what those three check:
+
+- **Acceptance criteria.** The implementer lists each acceptance criterion in its issue that it
+  couldn't meet, or couldn't show it met. No reviewer checks them.
+- **Missing tests.** No reviewer checks for one. The acceptance tests, the test check script and
+  `tests.md` cover them.
+- **The code against the docs.** The decision reviewer checks the decisions listed with the work.
+  The other labels cover the rest, such as F11 for a code comment that disagrees with its code, and
+  F9 for a test's rule comment that names the wrong spec item.
+- **The design and the standards.** The decision reviewer checks the listed decisions against them,
+  and the doc reviewer checks the docs against the doc standards.
+
+So no label here covers the task, a missing test, or whether code the work lists no decision for
+does what the docs say.
 
 The quality reviewer doesn't look at the doc standards, and doesn't judge the code against the
 docs. Code comments are part of the docs, so checking a comment means checking the specs as well,
@@ -70,6 +81,7 @@ it clearly fits. When you're unsure, treat it as not fitting, and keep going dow
 | F8 | Fix | Facts and items don't match one to one |
 | F9 | Fix | A code comment or a Why misleads a reader who believes it, or a comment only repeats the code |
 | F10 | Fix | A fact whose home is a spec is written only somewhere else |
+| F12 | Fix | A decision or a disagreement listed with the work breaks a rule the docs, the factory standards or the owner's decisions settle |
 | NF1 | Note | The app does the wrong thing, crashes, or hangs, but not in normal use |
 | NF2 | Note | Text the app's agents read says something false, but not in normal use |
 | NF3 | Note | Data is lost or corrupted, but not in normal use |
@@ -81,7 +93,7 @@ it clearly fits. When you're unsure, treat it as not fitting, and keep going dow
 | N6 | Note | The docs break a standard, but nothing different would get built, tested or changed |
 | N7 | Note | A code comment breaks a comment standard, but misleads no reader and holds no copy |
 
-F5 to F11 have no NF label. Normal use is about the app, so it doesn't apply to them.
+F5 to F12 have no NF label. Normal use is about the app, so it doesn't apply to them.
 
 ## Check first
 
@@ -303,6 +315,21 @@ built.
 - **N7: a code comment breaks a comment standard, but misleads no reader and holds no copy,** such
   as history, a comment that isn't needed, or a comment in the wrong place in its file. A comment that states a
   true fact about code in another file, and misleads no one, is N7 too. One that misleads is F9.
+
+## The decision label
+
+**F12: a decision or a disagreement listed with the work breaks a rule the docs, the factory
+standards or the owner's decisions settle.** The implementer lists, with its work, each decision it
+made on a point the issue and the docs left open, and each disagreement between a doc and the code
+that it found and left as it was. A rule is settled when a spec, a blueprint, a factory standard or
+a decision the owner wrote in an issue says it. A decision fits F12 when it goes against such a
+rule. A disagreement always fits F12, since its code breaks what its doc settles. A decision that
+makes a rule other parts of the system rely on, written only outside the specs, is F10, which comes
+first in the table. A decision on a point nothing written settles isn't a finding. It stands.
+
+A listed decision is the work's own, so its F12 finding is important. A disagreement is important
+when the work added it, made it worse or changed either side of it. It's pre-existing when it was
+there before the work, and the work left both sides as they were.
 
 ## From a label to a mark
 

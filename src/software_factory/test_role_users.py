@@ -26,6 +26,7 @@ ROLE_USERS = (
     "doc-reviewer",
     "fact-checker",
     "fix-validator",
+    "decision-reviewer",
     "planner",
     "plan-reviewer",
 )

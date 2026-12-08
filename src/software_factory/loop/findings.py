@@ -3,18 +3,37 @@
 from typing import TYPE_CHECKING
 
 from software_factory.github.review_findings import ReviewerFinding
+from software_factory.roles.decision_reviewer import DECISION_REVIEWER
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from software_factory.roles.decision_reviewer import DecisionReviewerResult
     from software_factory.roles.doc_reviewer import DocReviewerResult
-    from software_factory.roles.quality_reviewer import QualityReviewerResult
+    from software_factory.roles.quality_reviewer import (
+        Finding,
+        QualityReviewerResult,
+    )
 
 
 def quality_reviewer_findings(result: QualityReviewerResult) -> list[ReviewerFinding]:
+    return reviewer_findings(QUALITY_REVIEWER, result.findings)
+
+
+def decision_reviewer_findings(
+    result: DecisionReviewerResult,
+) -> list[ReviewerFinding]:
+    return reviewer_findings(DECISION_REVIEWER, result.findings)
+
+
+def reviewer_findings(
+    reviewer: str, result_findings: Sequence[Finding]
+) -> list[ReviewerFinding]:
     return [
         ReviewerFinding(
-            reviewer=QUALITY_REVIEWER,
+            reviewer=reviewer,
             file=finding.file,
             line=finding.line,
             label=finding.label,
@@ -26,7 +45,7 @@ def quality_reviewer_findings(result: QualityReviewerResult) -> list[ReviewerFin
             ),
             in_result=f"/findings/{place}",
         )
-        for place, finding in enumerate(result.findings)
+        for place, finding in enumerate(result_findings)
     ]
 
 

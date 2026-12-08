@@ -11,6 +11,7 @@ SETTINGS = {
         "doc_reviewer": 100,
         "fact_checker": 100,
         "fix_validator": 100,
+        "decision_reviewer": 100,
         "planner": 100,
         "plan_reviewer": 100,
     },
