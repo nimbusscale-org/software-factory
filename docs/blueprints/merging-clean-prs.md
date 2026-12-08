@@ -29,13 +29,13 @@ the run.
 
 These hold for every phase.
 
-- **A clean PR.** A run's PR is clean when none of FR-29, FR-119 and FR-120 applies to the run.
-  That is, the run has no finding to check, the factory put back no acceptance test file, and the
+- **A clean PR.** A run's PR is clean when none of FR-29, FR-119 and FR-120 applies to the run. That
+  is, the run has no finding to check, the factory put back no acceptance test file, and the
   implementer thinks no acceptance test is wrong. By then the decision reviewer has checked each
-  decision the implementer lists, and the fix validator has checked each answer to an important
-  finding. A fix the fix validator doesn't accept is already a finding to check (FR-440-6). Whether
-  the PR's checks pass against the latest commits of the branch it merges into is the merge queue's
-  part.
+  decision the implementer lists after its answer to the round, and the fix validator has checked
+  each answer to an important finding. A fix the fix validator doesn't accept is already a finding
+  to check (FR-440-6). Whether the PR's checks pass against the latest commits of the branch it
+  merges into is the merge queue's part.
 - **The merge queue merges a clean PR.** When the run opens a clean PR, the workflow has GitHub add
   it to the merge queue once its required checks pass (FR-590-1), and the run ends. The merge queue
   tests the PR with the latest commits of the branch it merges into, and merges it when the
@@ -71,14 +71,14 @@ These hold for every phase.
 
 ## Spec changes the build makes
 
-The specs already hold this blueprint's new requirements and decisions that change no existing
-item: FR-590-1, FR-590-2, FR-590-3, FR-590-4, FR-590-5, FR-590-6, FR-590-7, FR-590-8, FR-590-9,
-FR-590-10, TR-590-1, TR-590-2 and TD-590-1, and the terms Checks workflow and Decision reviewer. The changes below wait for the phase that builds them, since each replaces or
-changes an item the code and the docs cite, or one that a new item would otherwise contradict.
-Those citations move in the same change as the code. Each new item gets its ID from the phase's
-issue. Each replaced item's old ID is then flagged by the doc check wherever it's still cited, such
-as in the Terms, in another item's Why or in a code comment. Each of those places cites the new
-item.
+The specs already hold this blueprint's new requirements and decisions that change no existing item:
+FR-590-1, FR-590-2, FR-590-3, FR-590-4, FR-590-5, FR-590-6, FR-590-7, FR-590-8, FR-590-9, FR-590-10,
+FR-590-11, FR-590-12, TR-590-1, TR-590-2 and TD-590-1, and the terms Checks workflow and Decision
+reviewer. The changes below wait for the phase that builds them, since each replaces or changes an
+item the code and the docs cite, or one that a new item would otherwise contradict. Those citations
+move in the same change as the code. Each new item gets its ID from the phase's issue. Each replaced
+item's old ID is then flagged by the doc check wherever it's still cited, such as in the Terms, in
+another item's Why or in a code comment. Each of those places cites the new item.
 
 - **Phase 1** replaces FR-82 with an item whose table has no row for "A choice only the owner can
   make". With V2 gone, no finding label names such a choice.
@@ -89,14 +89,14 @@ item.
   issue goes to Needs attention only when the factory put back an acceptance test file. It replaces
   FR-73 and FR-103, so each lists the acceptance test files the factory put back, not each one the
   implementer changed. TR-35 then cites FR-68's new item.
-- **Phase 3** adds the decision reviewer to the term Reviewer, and takes it out of the term
-  Finding, which then names it through Reviewer. So the rules for every reviewer, such
-  as FR-82, FR-84, FR-90, TD-23 and TD-27, cover it too. Then each item that has every reviewer do
-  what the decision reviewer does only sometimes, or gives other access, names the quality reviewer
-  and the doc reviewer in place of the reviewers. FR-61 and FR-47 are replaced, since without the
-  change their meaning would grow to the decision reviewer, whose review FR-590-3 and FR-590-6
-  cover. TR-21 and TR-26 change in place, which keeps their meaning, since TR-590-1 and TR-590-2
-  cover the decision reviewer's access. TD-22 cites FR-61's new item and FR-590-3, and TD-26 and TD-32 cite TR-590-1.
+- **Phase 3** adds the decision reviewer to the term Reviewer, and takes it out of the term Finding,
+  which then names it through Reviewer. So the rules for every reviewer, such as FR-82, FR-84,
+  FR-90, TD-23 and TD-27, cover it too. Then each item that has every reviewer do what the decision
+  reviewer does only sometimes, or gives other access, names the quality reviewer and the doc
+  reviewer in place of the reviewers. FR-61 and FR-47 are replaced, since without the change their
+  meaning would grow to the decision reviewer, whose review FR-590-3 and FR-590-6 cover. TR-21 and
+  TR-26 change in place, which keeps their meaning, since TR-590-1 and TR-590-2 cover the decision
+  reviewer's access. TD-22 cites FR-61's new item and FR-590-3, and TD-26 and TD-32 cite TR-590-1.
 - **Phase 4** replaces FR-16, so a run's PR holds `Part of #<number>` in place of
   `Closes #<number>` when it lists a decision under FR-21 or a criterion under FR-590-2. It
   replaces FR-104 with an item that doesn't apply in that case either. It adds the requirement
@@ -215,17 +215,24 @@ Phase 3 builds it.
   for a bug after the run, as it does each pre-existing finding. The decision reviewer has no note
   label, since a decision that breaks no written rule isn't a finding.
 - **What it sees.** What TR-590-1 gives it, and in the review command what TR-590-2 gives it. It
-  reads the project's issues through the issue tool (TD-590-1). Its shell is limited to set commands, such as `git diff`, as the doc reviewer's
-  is. It reads the code, and runs none of it, since a fact that needs a run is V1.
-- **When it starts.** In the run's round, alongside the quality reviewer and the doc reviewer, as
-  FR-590-3 says. A run has one round (FR-458-1), so it starts at most once a run, when the
-  implementer's result before the round lists at least one disagreement or decision. One the
-  implementer adds or changes in its answer to the round's findings isn't reviewed, as FR-590-3's
-  accepted gap says. In the review command, it starts as FR-590-6 says. It doesn't start otherwise, and the comments then
+  reads the project's issues through the issue tool (TD-590-1). Its shell is limited to set
+  commands, such as `git diff`, as the doc reviewer's is. It reads the code, and runs none of it,
+  since a fact that needs a run is V1.
+- **When it starts.** After the run's round, once the implementer has answered the round's
+  findings, as FR-590-3 says. That's when the fix validator makes its first check (FR-440-1), and
+  the two run at the same time. When the round gives the implementer nothing to answer, it starts
+  as soon as the round ends. A run has one round (FR-458-1), so it starts at most once a run, and
+  only when the implementer's last result lists at least one disagreement or decision. It reviews
+  the list after the answer because the answer often adds a decision: in 22 of the 38 runs since a
+  run has had one round, it added one. A decision the implementer adds or changes in its answer to
+  the decision reviewer's own findings isn't reviewed, as FR-590-3's accepted gap says. In the
+  review command, it starts as FR-590-6 says. It doesn't start otherwise, and the comments then
   don't name it among the reviewers that reviewed the work (FR-90).
 - **What happens to its findings.** They're marked from the review rubric, as every reviewer's are.
-  The implementer fixes or declines each one (FR-9), and the fix validator checks the answer to
-  each important one (FR-440-1).
+  The implementer gets each important one together with the answers the fix validator didn't
+  accept, in its one more answer (FR-590-11, FR-440-4), and fixes or declines it (FR-9). The fix
+  validator checks each such answer, and a fix it doesn't accept becomes a finding to check, which
+  the run supervisor settles (FR-590-12). There's no second round.
 - **The role.** It uses Opus (AD-8), at high effort (AD-518-1). Its default turn budget in the
   factory's settings is the one every other role has. It works in a review copy of its own
   (TD-23), and hands back its findings and its dropped candidates as the other reviewers do (FR-84).
@@ -346,10 +353,10 @@ so often, with no model call, until one of these holds, then ends and says which
 A failed check gets one more try, with no model call, since a check can fail by chance, such as a
 test that calls a model. When the merge queue removes the PR for a failed check, the script adds the
 PR to the merge queue again. When a check fails on the PR before it joins the merge queue, or on a
-branch that doesn't require the merge queue, the script runs the failed check again. Each start of the script makes this try at most once. When
-the check fails again, the script ends. The script doesn't bring the PR's branch up to date with
-the branch it merges into, since the merge queue already tests each PR with that branch's latest
-commits.
+branch that doesn't require the merge queue, the script runs the failed check again. Each start of
+the script makes this try at most once. When the check fails again, the script ends. The script
+doesn't bring the PR's branch up to date with the branch it merges into, since the merge queue
+already tests each PR with that branch's latest commits.
 
 The script counts a removal as one for a failed check only when GitHub shows it: the PR doesn't
 conflict, its head commit is the one it was queued with, and GitHub's reason for the removal is a
@@ -375,7 +382,8 @@ When the run opened its PR, the run supervisor does these, in order:
    checks the PR's nits and findings to check for a bug, as "A bug the run left on its PR" says
    today. Once it has settled the PR, on a branch that requires the merge queue, it adds the PR to
    the merge queue as "Merging the PR" says. On any other branch, it doesn't merge yet: step 5
-   merges once the checks pass. Either way it goes on with step 3. What it can't settle, it hands back as `needs the owner`, and the PR waits.
+   merges once the checks pass. Either way it goes on with step 3. What it can't settle, it hands
+   back as `needs the owner`, and the PR waits.
 2. **The pre-existing findings.** It checks each pre-existing finding the PR's comment lists for a
    bug, as it does today, and opens a bug issue only for a real bug that no issue covers. It does
    this right after the run ends, and the PR doesn't wait for it. On a clean PR, it doesn't check
@@ -394,8 +402,8 @@ When the run opened its PR, the run supervisor does these, in order:
    says that the issue waits on the owner for what the issue's comment lists.
 7. **The PR didn't merge.** It finds out why, and resolves it as best it can, within the limits its
    prompt already sets, such as at most one rerun in all. Once it has resolved it, it adds the PR to
-   the merge queue as step 1 says, where the branch requires one, and goes on with step 3. When it can't resolve it, it hands back
-   `needs the owner`, with what it found.
+   the merge queue as step 1 says, where the branch requires one, and goes on with step 3. When it
+   can't resolve it, it hands back `needs the owner`, with what it found.
 
 "Merging the PR" says which command fits the branch. On a branch that requires the merge queue, it's
 `gh pr merge <number> --repo <owner/name>`, with no merge method, since the merge queue's own
@@ -451,7 +459,7 @@ and a run whose implementer changes an assert in one has the file put back.
 
 ### Phase 3. The decision reviewer
 
-- Add the decision reviewer as a role, with its prompt, its result and its place in the round and
+- Add the decision reviewer as a role, with its prompt, its result and its place after the round and
   in the review command, as "The decision reviewer" says.
 - Add its fix label to the review rubric, and change the rubric's opening, as "The decision
   reviewer" says.

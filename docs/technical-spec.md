@@ -857,7 +857,7 @@ the PR closes in place of those of the run's issue, or no issue's number or body
 no issue or more than one.
 
 **TR-590-2.** While the review command runs, the decision reviewer shall have access only to what
-TR-590-1 lets it have in a run's round, with the issue TR-26 gives in place of the run's issue, and
+TR-590-1 lets it have in a run, with the issue TR-26 gives in place of the run's issue, and
 the section of the PR's description under the heading `Decisions on open points` in place of the
 implementer's text.
 

@@ -277,25 +277,40 @@ flagged passes the check step, the factory shall start the run's round.
 *Why:* the doc reviewer checks code comments as well as the specs, so work that changes only code
 still has docs for it to check.
 
-**FR-590-3.** While the implementer's result that the run's round reviews lists a disagreement
-under FR-19 or a decision under FR-20, the factory shall have the decision reviewer review the
-run's work in the run's round.
+**FR-590-3.** While the implementer's last result lists a disagreement under FR-19 or a decision
+under FR-20, when the run's round gives the implementer no finding to answer, or the implementer's
+answer to the round's findings passes the check step, the factory shall have the decision reviewer
+review the run's work.
 
 *Why:* the implementer lists the decisions it made itself, so checking that each one holds is
-what's left of a second look at the run's PR. When the implementer lists none, the decision
-reviewer has nothing to check.
+what's left of a second look at the run's PR. The implementer's answer to the round's findings
+often adds a decision, so the decision reviewer reviews the list as it stands after that answer.
+When the implementer lists none, the decision reviewer has nothing to check.
 
 *Accepted gap:* a disagreement or a decision the implementer adds or changes in its answer to the
-round's findings isn't reviewed, for the reason FR-458-1 gives.
+decision reviewer's findings isn't reviewed, for the reason FR-458-1 gives.
+
+**FR-590-11.** When the decision reviewer reports an important finding, the factory shall give the
+implementer each such finding, together with the findings FR-440-4 gives it.
+
+*Why:* a run has one round (FR-458-1), so the decision reviewer's findings get the one more answer
+that the fix validator's findings get.
+
+**FR-590-12.** When the implementer answers an important finding of the decision reviewer, the
+factory shall have the fix validator check the answer, and, when the fix validator doesn't accept
+it, make the finding a finding to check, with the fix validator's reason as what to check.
+
+*Why:* the run supervisor then settles a decision the implementer couldn't fix, as it settles any
+other finding to check.
 
 **FR-590-4.** The decision reviewer shall report a disagreement or a decision it reviews as a
-finding only when it breaks something the docs, the factory standards or the owner's decisions in an issue
-settle.
+finding only when it breaks something the docs, the factory standards or the owner's decisions in an
+issue settle.
 
 *Why:* a written rule says what the work should do, so the implementer can fix a decision that
-breaks one. The decision reviewer lets a choice that nothing written settles stand, since passing it between agents only
-swaps one agent's guess for another's, and the owner has nearly always kept the implementer's
-choice.
+breaks one. The decision reviewer lets a choice that nothing written settles stand, since passing it
+between agents only swaps one agent's guess for another's, and the owner has nearly always kept the
+implementer's choice.
 
 **FR-167.** Where the run's issue has a parent issue, the doc reviewer shall raise work the run's
 work doesn't do as a problem only when the issue asks for that work, or when the run's work makes a
