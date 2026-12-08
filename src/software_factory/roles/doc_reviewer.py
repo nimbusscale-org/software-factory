@@ -41,7 +41,8 @@ class DocFinding(ResultModel):
     label: str
     label_reason: str
     # Meets FR-596-1 and FR-598-1. A V1 finding goes in `to_check` instead, so a
-    # finding here is marked to check only under FR-598-1.
+    # finding here is marked to check only when it's about a line of an acceptance
+    # test file that isn't a comment line.
     mark: Literal["important", "pre_existing", "nit", "to_check"]
     problem: str
     failure_case: str
