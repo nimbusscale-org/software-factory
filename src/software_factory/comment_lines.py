@@ -3,6 +3,7 @@
 
 import difflib
 import io
+import re
 import tokenize
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
@@ -61,6 +62,12 @@ STRING_ENDS = {
 }
 
 
+# The lines that start with `#` and still count as code, since each one changes how
+# the file is run: a shebang, and an encoding declaration, which Python reads on the
+# file's first two lines to decode the rest of it.
+PYTHON_DIRECTIVE = re.compile(r"#!|[ \t\f]*#.*?coding[:=]")
+
+
 def python_comment_lines(text: str) -> frozenset[int]:
     """The index of each comment line in Python source. Python's own tokenizer tells
     a comment from a line in a string."""
@@ -80,6 +87,9 @@ def python_comment_lines(text: str) -> frozenset[int]:
                 code.update(row - 1 for row in range(first_row, last_row + 1))
     except (tokenize.TokenError, SyntaxError) as error:
         raise CantTellError from error
+    for index, line in enumerate(text.split("\n")[:2]):
+        if PYTHON_DIRECTIVE.match(line):
+            code.add(index)
     return frozenset(comments - code)
 
 
@@ -115,11 +125,11 @@ class SlashedScanner:
     """
 
     def __init__(
-        self, text: str, *, typescript: bool, directives: tuple[str, ...]
+        self, text: str, *, typescript: bool, is_directive: Callable[[str], object]
     ) -> None:
         self.text = text
         self.typescript = typescript
-        self.directives = directives
+        self.is_directive = is_directive
         # What each open level of the text is, from the outside in: "code", or for
         # TypeScript "template" and for Go "raw" for a backquoted string.
         self.levels = ["code"]
@@ -156,7 +166,7 @@ class SlashedScanner:
         return self.levels[-1] == "code" and not self.in_block_comment
 
     def is_comment(self, stripped: str) -> bool:
-        return stripped.startswith("//") and not stripped.startswith(self.directives)
+        return stripped.startswith("//") and not self.is_directive(stripped)
 
     def read(self, line: str) -> None:
         """Reads one line, and leaves the levels as they are at its end."""
@@ -299,22 +309,24 @@ def regex_end(line: str, start: int) -> int:
 
 
 # The lines that start with the comment marker and still count as code, since each one
-# changes how the file is built or run: a TypeScript triple-slash directive, a
-# TypeScript pragma such as `// @ts-ignore` or `// @vitest-environment`, and a Go build
-# constraint or compiler directive.
-TYPESCRIPT_DIRECTIVES = ("///", "// @")
-GO_DIRECTIVES = ("//go:", "// +build")
+# changes how the file is built or run. In TypeScript, a triple-slash directive, and a
+# pragma such as `// @ts-ignore` or `//@vitest-environment`. In Go, a build constraint,
+# with or without a space before `+build`, and each line whose `//` has no space after
+# it, such as `//go:build`, `//line` or `//export`, since that's the form Go gives its
+# directives.
+TYPESCRIPT_DIRECTIVE = re.compile(r"///|//[ \t]*@")
+GO_DIRECTIVE = re.compile(r"//[^ \t\r]|//[ \t]*\+build")
 
 
 def typescript_comment_lines(text: str) -> frozenset[int]:
     return SlashedScanner(
-        text, typescript=True, directives=TYPESCRIPT_DIRECTIVES
+        text, typescript=True, is_directive=TYPESCRIPT_DIRECTIVE.match
     ).comment_lines()
 
 
 def go_comment_lines(text: str) -> frozenset[int]:
     return SlashedScanner(
-        text, typescript=False, directives=GO_DIRECTIVES
+        text, typescript=False, is_directive=GO_DIRECTIVE.match
     ).comment_lines()
 
 

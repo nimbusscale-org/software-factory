@@ -23,7 +23,13 @@ def refused(options: ClaudeAgentOptions, tool: str, file_path: str) -> bool:
         cwd=str(options.cwd),
         hook_event_name="PreToolUse",
         tool_name=tool,
-        tool_input={"file_path": file_path, "content": "Changed\n"},
+        # As an Edit and as a Write, it changes a code line of `def test_deal(): ...`.
+        tool_input={
+            "file_path": file_path,
+            "old_string": "def test_deal(): ...",
+            "new_string": "def test_deal(): pass",
+            "content": "Changed\n",
+        },
         tool_use_id="tool-use",
     )
     for matcher in (options.hooks or {}).get("PreToolUse", []):
@@ -52,7 +58,8 @@ def test_edit_guard_refuses_edits_to_an_acceptance_test_file(
     tmp_path: Path, tool: str, file_path: str
 ) -> None:
     (tmp_path / "tests").mkdir()
-    (tmp_path / "tests" / "test_deal.py").write_text("def test_deal(): ...\n")
+    for name in ("test_deal.py", "test_[ab].py"):
+        (tmp_path / "tests" / name).write_text("def test_deal(): ...\n")
     (tmp_path / "link_to_deal.py").symlink_to(tmp_path / "tests" / "test_deal.py")
     options = role_options(implementer(ACCEPTANCE_TEST_FILES), tmp_path, None)
 

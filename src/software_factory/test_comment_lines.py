@@ -84,3 +84,46 @@ def test_line_the_check_cant_place_outside_a_string_isnt_a_comment_line(
     # FR-597-1: the factory puts the file back when it can't tell the line is a
     # comment line.
     assert not only_comment_lines_differ(file, before, before.replace(old, new))
+
+
+@pytest.mark.parametrize(
+    ("file", "before", "after"),
+    [
+        pytest.param(
+            "a_test.go",
+            "// Tiles.\npackage a\n",
+            "//+build ignore\n// Tiles.\npackage a\n",
+            id="go-build-without-a-space",
+        ),
+        pytest.param(
+            "a_test.go",
+            "// Tiles.\npackage a\n",
+            "//line tiles.go:1\n// Tiles.\npackage a\n",
+            id="go-line-directive",
+        ),
+        pytest.param(
+            "a.test.ts",
+            "// Tiles.\nconst a = 1;\n",
+            "//@ts-nocheck\n// Tiles.\nconst a = 1;\n",
+            id="ts-pragma-without-a-space",
+        ),
+        pytest.param(
+            "a.py",
+            "# Tiles.\nx = 'é'\n",
+            "# -*- coding: latin-1 -*-\n# Tiles.\nx = 'é'\n",
+            id="py-encoding-declaration",
+        ),
+        pytest.param(
+            "a.py",
+            "# Tiles.\nx = 1\n",
+            "#!/usr/bin/env python2\n# Tiles.\nx = 1\n",
+            id="py-shebang",
+        ),
+    ],
+)
+def test_line_that_changes_how_the_file_is_built_or_run_isnt_a_comment_line(
+    file: str, before: str, after: str
+) -> None:
+    # FR-597-1: such a line isn't a comment line, though it starts with a comment
+    # marker.
+    assert not only_comment_lines_differ(file, before, after)

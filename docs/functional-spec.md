@@ -146,8 +146,9 @@ factory shall refuse the run.
 **FR-66.** When an issue's acceptance branch adds, changes or deletes a file that's on the project's
 default branch, the factory shall refuse the run.
 
-*Why:* the implementer can't change an acceptance test file. An acceptance test in a file the
-project already has would keep the implementer from changing that file's other tests.
+*Why:* the implementer can change only the comment lines of an acceptance test file (FR-597-1). An
+acceptance test in a file the project already has would keep the implementer from changing that
+file's other tests.
 
 **FR-126.** When an acceptance test file on an issue's acceptance branch passes on the project's
 default branch, the factory shall refuse the run.
@@ -487,9 +488,9 @@ the board that the issue needs the owner before work on it can go on.
 the run opens its PR, the factory shall show on the board that the issue needs the owner before
 work on it can go on.
 
-*Why:* the implementer changed a line of the file that isn't a comment line, and only the owner can
-change one. The owner doesn't read every PR, so the list in the PR's comment (FR-597-3) alone is
-easy to miss.
+*Why:* the factory threw away a change the implementer made to the file, and only the owner can
+make such a change stand. The owner doesn't read every PR, so the list in the PR's comment
+(FR-597-3) alone is easy to miss.
 
 **FR-120.** While the implementer thinks one of a run's acceptance tests is wrong (FR-69), when the
 run opens its PR, the factory shall show on the board that the issue needs the owner before work on

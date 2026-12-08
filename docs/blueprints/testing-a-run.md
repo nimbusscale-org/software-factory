@@ -197,19 +197,19 @@ each project's `Makefile` would still need a change, so `check` knows what to do
    reader could tell which single test failed in every project. A file with one passing test among
    failing ones isn't flagged. The planning session's own run of the tests covers that.
 4. **Keeping them fixed.** An edit guard refuses the implementer's edits to the acceptance test
-   files, apart from one that changes only comment lines. A shell can still write to them, so after
-   each implementer result the workflow also compares them with the first commit. It puts back
-   each file with a change to a line that isn't a comment line (FR-597-1), and the PR's comment
-   says which files it put back.
+   files, apart from one that changes only lines the factory can tell are comment lines. A shell
+   can still write to them, so after each implementer result the workflow also compares them with
+   the first commit. It puts back each file that FR-597-1 puts back, and the PR's comment says
+   which files it put back.
 5. **A test the implementer thinks is wrong.** The implementer says so in a new field of its
    result, and leaves the test alone. The PR's description lists each one for the owner. Such a
    test still counts when it fails the check step (FR-162). Otherwise the implementer could flag
    any test it finds hard and get past the check step. When it still fails after the implementer's
    last try, the run ends, as step 8 says.
 6. **The reviewers.** The message that starts each reviewer names the acceptance test files. Its
-   prompt says so, and says the implementer can't change them. A problem it finds in one is a
-   finding to check, which sends the issue to Needs attention under FR-29. As an important
-   finding, it would go to the implementer, which could only decline it.
+   prompt says so, and says the implementer can change only their comment lines (FR-597-1). A
+   problem it finds in one is a finding to check, which sends the issue to Needs attention under
+   FR-29. As an important finding, it would go to the implementer, which could only decline it.
 7. **The check step.** After each implementer result, the workflow runs the acceptance tests in the
    check step (FR-162). The failing files and their output go back to the implementer before any
    review, with no findings (FR-163).
@@ -225,7 +225,7 @@ FR-74, FR-597-4, FR-603-2, FR-108 and FR-109. The tasks that build them also mak
 - FR-102 has the init script say the new `Makefile`'s `test` target does nothing too.
 - In the standards' `project-contract.md`, add the `test` target, with the rules above.
 - The implementer's prompt says which files are the acceptance tests, that it can run them with
-  `make test FILE=<path>`, and that it can't change them.
+  `make test FILE=<path>`, and that it can change only their comment lines (FR-597-1).
 - Each reviewer's prompt, as step 6 of the run says.
 
 ## From the sources

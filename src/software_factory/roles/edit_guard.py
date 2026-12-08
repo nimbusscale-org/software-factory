@@ -1,5 +1,5 @@
-"""Refuses a role's edits to the run's acceptance test files, apart from an edit that
-changes only comment lines (FR-597-1).
+"""Refuses a role's edits to the run's acceptance test files, apart from an edit whose
+added, removed and changed lines the check can tell are all comment lines (FR-597-1).
 
 It doesn't look at the shell, which can still write to them.
 """
@@ -90,7 +90,7 @@ def text_of(path: Path) -> str | None:
 
 def edited(text: str, tool: str, tool_input: Mapping[str, JsonValue]) -> str | None:
     """The text the `Edit` or `Write` call would leave, or None when the call's input
-    doesn't say."""
+    doesn't say, or its `old_string` isn't in `text` as it stands."""
     if tool == "Write":
         content = tool_input.get("content")
         return content if isinstance(content, str) else None
@@ -101,6 +101,14 @@ def edited(text: str, tool: str, tool_input: Mapping[str, JsonValue]) -> str | N
         or not isinstance(new, str)
         or not old
     ):
+        return None
+    if old not in text and "\r\n" in text:
+        # The model writes its strings with `\n` alone, and Claude Code matches them
+        # to a file whose lines end with `\r\n`.
+        old, new = old.replace("\n", "\r\n"), new.replace("\n", "\r\n")
+    if old not in text:
+        # Claude Code can still match it, such as by its quotes, to text this
+        # check hasn't seen.
         return None
     if tool_input.get("replace_all") is True:
         return text.replace(old, new)

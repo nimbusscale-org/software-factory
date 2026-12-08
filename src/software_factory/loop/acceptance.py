@@ -153,8 +153,8 @@ async def take_once(
 
 async def put_back(working_copy: WorkingCopy, taken: TakenTests) -> list[str]:
     """Puts back each acceptance test file the working copy changed since the run's
-    first commit in a line that isn't a comment line, and hands back each one
-    (FR-597-1). Adds each one to `taken.changed`.
+    first commit, other than one that `only_comments_changed` lets stand, and hands
+    back each one (FR-597-1). Adds each one to `taken.changed`.
     """
     files = taken.tests.files
     # Each entry is the old mode, the new mode, the two objects and the status, then
@@ -182,8 +182,9 @@ async def put_back(working_copy: WorkingCopy, taken: TakenTests) -> list[str]:
 async def only_comments_changed(
     working_copy: WorkingCopy, first_commit: CommitId, entry: str, file: str
 ) -> bool:
-    """Whether the file that the `git diff --raw` entry is for kept its mode, and
-    changed only in its comment lines since the run's first commit."""
+    """Whether the file that the `git diff --raw` entry is for kept its mode, and each
+    line it added, removed or changed since the run's first commit is one the check
+    can tell is a comment line. False for a file that isn't UTF-8 text."""
     old_mode, new_mode, *_, status = entry.lstrip(":").split()
     if status != "M" or old_mode != new_mode:
         return False
