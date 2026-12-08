@@ -68,8 +68,11 @@ LAST_RESULT = ImplementerResult(
             reason="FR-3 says four tiles.\n\nThe test expects five.",
         )
     ],
+    unmet_criteria=[],
     commit_message="Deal the tiles",
 )
+# Lists nothing under FR-21 or FR-590-2.
+NOTHING_LEFT = LAST_RESULT.model_copy(update={"missing_reasons": []})
 
 
 def finding(finding_id: str, mark: str, problem: str) -> NumberedFinding:
@@ -147,11 +150,11 @@ def test_opens_the_pr_from_the_run_branch_with_the_issues_title() -> None:
     assert pull_request.number == opened.number
 
 
-def test_description_closes_the_issue_and_holds_the_implementers_text() -> None:
+def test_description_names_the_issue_and_holds_the_implementers_text() -> None:
     text = description(record(IMPORTANT, NIT_GIVEN), VERSION)
 
-    # FR-16.
-    assert text.startswith("Closes #7\n\n")
+    # FR-603-1: LAST_RESULT lists a missing reason.
+    assert text.startswith("Part of #7\n\n")
     # FR-17.
     assert LAST_RESULT.summary in text
     # FR-19.
@@ -221,12 +224,13 @@ def test_description_leaves_out_empty_lists() -> None:
             "decisions": [],
             "missing_reasons": [],
             "wrong_acceptance_tests": [],
+            "unmet_criteria": [],
         }
     )
     run = record(IMPORTANT)
     empty = replace(run, last_result=result, declined=[])
 
-    # FR-16, FR-17, FR-33, FR-42.
+    # FR-603-1, FR-17, FR-33, FR-42.
     assert description(empty, VERSION) == (
         f"Closes #7\n\n{LAST_RESULT.summary}\n\n"
         "Made by factory version `0123456789ab`.\n\n"
@@ -323,10 +327,10 @@ def test_pr_gets_the_review_comment() -> None:
 
 
 def test_pr_with_no_finding_to_check_is_ready_for_the_owner() -> None:
-    no_wrong_test = LAST_RESULT.model_copy(update={"wrong_acceptance_tests": []})
+    no_wrong_test = NOTHING_LEFT.model_copy(update={"wrong_acceptance_tests": []})
     github, _ = open_for(replace(record(IMPORTANT, OLD_BUG), last_result=no_wrong_test))
 
-    # FR-104.
+    # FR-603-2.
     assert github.board.status_of(TILES) == "In review"
 
 
@@ -338,7 +342,8 @@ def test_pr_with_a_finding_to_check_needs_the_owner() -> None:
 
 
 def test_issue_whose_pr_has_a_finding_to_check_gets_a_comment_on_why() -> None:
-    github, pull_request = open_for(record(IMPORTANT, OLD_BUG, TO_CHECK))
+    run = record(IMPORTANT, OLD_BUG, TO_CHECK)
+    github, pull_request = open_for(replace(run, last_result=NOTHING_LEFT))
 
     [comment] = github.comments[github.issue(TILES.number).id]
     # FR-76.
@@ -350,9 +355,10 @@ def test_issue_whose_pr_has_a_finding_to_check_gets_a_comment_on_why() -> None:
 
 
 def test_issue_whose_pr_has_no_finding_to_check_gets_no_comment() -> None:
-    github, _ = open_for(record(IMPORTANT, OLD_BUG))
+    run = record(IMPORTANT, OLD_BUG)
+    github, _ = open_for(replace(run, last_result=NOTHING_LEFT))
 
-    # FR-76.
+    # FR-76, FR-590-5.
     assert github.issue(TILES.number).id not in github.comments
 
 
@@ -380,8 +386,9 @@ def test_failed_comment_on_the_issue_still_moves_it_to_needs_attention() -> None
 def test_failed_move_on_the_board_still_comments_on_the_issue() -> None:
     github = FakeGitHub(issues=[TILES], broken={"SetItemStatus"})
 
+    run = replace(record(TO_CHECK), last_result=NOTHING_LEFT)
     with pytest.raises(OpenedPullRequestError, match="doesn't fit its schema"):
-        asyncio.run(open_pull_request(github, REPO, record(TO_CHECK), VERSION))
+        asyncio.run(open_pull_request(github, REPO, run, VERSION))
     # Bug: a failed move on the board kept the comment off the issue.
     [comment] = github.comments[github.issue(TILES.number).id]
     assert "waits on the owner" in comment

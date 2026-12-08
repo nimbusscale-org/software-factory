@@ -124,7 +124,7 @@ def test_fix_validator_checks_the_answer_to_each_important_finding(
     assert DECLINE_REASON in prompt
     assert "R1-3" not in prompt
     assert UNSEEDED not in prompt
-    # FR-104: the fix validator accepted each answer, so no finding to check holds the
+    # FR-603-2: the fix validator accepted each answer, so no finding to check holds the
     # PR.
     assert len(github.pull_requests) == 1
     assert board_status(github) == "In review"
@@ -195,7 +195,7 @@ def test_answer_not_accepted_goes_back_to_the_implementer_and_is_checked_again(
     order = roles_in_order(roles)
     # FR-440-5: the second check comes after the implementer's second answer.
     assert order[-2:] == [IMPLEMENTER.name, FIX_VALIDATOR]
-    # FR-104: the second check accepted it, so no finding to check holds the PR.
+    # FR-603-2: the second check accepted it, so no finding to check holds the PR.
     assert board_status(github) == "In review"
 
 

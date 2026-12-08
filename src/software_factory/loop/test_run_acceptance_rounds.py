@@ -62,7 +62,7 @@ def test_reviewers_get_the_names_of_the_acceptance_test_files(
                 f"<acceptance_test_files>\n- `{TEST_FILE}`\n</acceptance_test_files>"
                 in prompt
             )
-    # FR-104.
+    # FR-603-2.
     assert board_status(github) == "In review"
 
 
@@ -136,5 +136,5 @@ def test_acceptance_test_that_leaves_a_file_on_the_work_fails_the_check_step(
     # FR-109.
     branch_files = run_git("ls-tree", "-r", "--name-only", RUN_BRANCH, cwd=remote)
     assert not any(name.startswith("report.json") for name in branch_files.split())
-    # FR-104.
+    # FR-603-2.
     assert board_status(github) == "In review"

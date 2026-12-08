@@ -20,6 +20,7 @@ IMPLEMENTER_RESULT: dict[str, JsonValue] = {
     "decisions": [],
     "missing_reasons": [],
     "wrong_acceptance_tests": [],
+    "unmet_criteria": [],
     "commit_message": "Check the trip length",
 }
 

@@ -67,6 +67,11 @@ class RunRecord:
     def to_check(self) -> list[NumberedFinding]:
         return to_check(self.findings)
 
+    def leaves_for_owner(self) -> bool:
+        """Whether the last result lists a missing reason or an unmet criterion."""
+        result = self.last_result
+        return bool(result.missing_reasons or result.unmet_criteria)
+
 
 class BranchRef(Reply):
     name: str
@@ -126,7 +131,8 @@ async def open_pull_request(
     graphql: GraphQL, repo: Repo, record: RunRecord, factory_version: str
 ) -> OpenedPullRequest:
     """Opens the run's PR, posts its comment on the PR, and moves the issue on the
-    board. When the run has a finding to check, it also posts a comment on the issue.
+    board. When the run has a finding to check, or the PR leaves something for the
+    owner, it also posts a comment on the issue for each.
 
     The run branch has to be pushed first.
     """
@@ -163,6 +169,16 @@ async def open_pull_request(
                 ),
             )
         )
+    if record.leaves_for_owner():
+        # Meets FR-590-5.
+        steps.append(
+            (
+                "Post the comment on the issue that lists what's left for the owner",
+                lambda: post_comment(
+                    graphql, record.issue.id, left_for_owner(record, pull_request)
+                ),
+            )
+        )
     # Each step runs even when another one fails, so one failed request doesn't lose
     # the others. Otherwise the board could show the issue as being worked on after
     # the run has ended.
@@ -185,15 +201,19 @@ def board_moment(record: RunRecord) -> Moment:
     # Meets FR-120.
     if record.last_result.wrong_acceptance_tests:
         return Moment.PR_OPENED_WITH_WRONG_ACCEPTANCE_TEST
-    # Meets FR-104.
+    # Meets FR-603-3.
+    if record.leaves_for_owner():
+        return Moment.PR_OPENED_PART_OF_ISSUE
+    # Meets FR-603-2.
     return Moment.PR_OPENED
 
 
 def description(record: RunRecord, factory_version: str) -> str:
     """The PR's description. Leaves out each list that has nothing in it."""
     result = record.last_result
-    # Meets FR-16 and TD-6.
-    parts = [f"Closes #{record.issue.number}", result.summary]
+    # Meets FR-603-1 and TD-6.
+    names_issue = "Part of" if record.leaves_for_owner() else "Closes"
+    parts = [f"{names_issue} #{record.issue.number}", result.summary]
     sections = {
         "Declined findings": declined_lines(record),
         "Doc and code disagreements": [
@@ -206,11 +226,8 @@ def description(record: RunRecord, factory_version: str) -> str:
             f"  The implementer chose: {indent(d.decision)}"
             for d in result.decisions
         ],
-        "Missing reasons": [
-            f"- What's the reason for this decision?\n\n{quote(m.decision)}\n\n"
-            f"  {indent(suggestion(m.suggested_reason))}"
-            for m in result.missing_reasons
-        ],
+        MISSING_REASONS: missing_reason_lines(result),
+        UNMET_CRITERIA: unmet_criterion_lines(result),
         # Meets FR-74.
         "Acceptance tests the implementer thinks are wrong": [
             f"- `{w.test}`, in `{w.file}`: {indent(w.reason)}"
@@ -227,6 +244,27 @@ def description(record: RunRecord, factory_version: str) -> str:
     # Meets FR-42.
     parts.append(transcripts_line(record.run_folder_name))
     return "\n\n".join(parts) + "\n"
+
+
+MISSING_REASONS = "Missing reasons"
+UNMET_CRITERIA = "Acceptance criteria the implementer couldn't meet or show it met"
+
+
+def missing_reason_lines(result: ImplementerResult) -> list[str]:
+    """Meets FR-21."""
+    return [
+        f"- What's the reason for this decision?\n\n{quote(m.decision)}\n\n"
+        f"  {indent(suggestion(m.suggested_reason))}"
+        for m in result.missing_reasons
+    ]
+
+
+def unmet_criterion_lines(result: ImplementerResult) -> list[str]:
+    """Meets FR-590-2."""
+    return [
+        f"- On this criterion:\n\n{quote(u.criterion)}\n\n  Why: {indent(u.reason)}"
+        for u in result.unmet_criteria
+    ]
 
 
 def transcripts_line(run_folder_name: str) -> str:
@@ -317,6 +355,24 @@ def waits_on_owner(record: RunRecord, pull_request: PullRequest) -> str:
         f"The factory's run on this issue opened its PR, {pull_request.url}. The PR"
         " waits on the owner because of these findings to check.\n\n"
         + "\n".join(to_check_lines(record.findings))
+        + "\n"
+    )
+
+
+def left_for_owner(record: RunRecord, pull_request: PullRequest) -> str:
+    """Meets FR-590-5."""
+    sections = {
+        MISSING_REASONS: missing_reason_lines(record.last_result),
+        UNMET_CRITERIA: unmet_criterion_lines(record.last_result),
+    }
+    return (
+        f"The factory's run on this issue opened its PR, {pull_request.url}. The PR"
+        " is part of this issue, and leaves these for the owner.\n\n"
+        + "\n\n".join(
+            f"## {heading}\n\n" + "\n".join(lines)
+            for heading, lines in sections.items()
+            if lines
+        )
         + "\n"
     )
 
