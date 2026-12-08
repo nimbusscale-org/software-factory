@@ -65,6 +65,10 @@ class CheckTests(ConfigModel):
     ignore: list[str]
 
 
+class ProtectedFiles(ConfigModel):
+    paths: list[str]
+
+
 class Settings(ConfigModel):
     """The settings a run and the review command use. A project can set each one in its
     settings file."""
@@ -75,6 +79,8 @@ class Settings(ConfigModel):
     # settings that aren't valid (TR-14, FR-26, FR-94).
     check_docs: CheckDocs
     check_tests: CheckTests
+    # Meets FR-647-1.
+    protected_files: ProtectedFiles
 
 
 class FactoryConfig(ConfigModel):

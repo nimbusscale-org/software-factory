@@ -526,6 +526,13 @@ meets FR-468-1.
 *Why:* the doc check script is in the factory standards, which people's own sessions run too, and a
 session can add a spec item with no issue whose number its ID could carry.
 
+**TD-647-1.** A project sets its protected files as a list of plain paths from the repo's root, with
+no `.gitignore` patterns. An entry that ends in `/` covers each file in that folder. It meets
+FR-647-1.
+
+*Why:* code that checks a path against the list, such as a hook in a person's session, can then
+match it without a library.
+
 **TR-12.** When the implementer finishes the work the issue asks for, its answer to the comment
 check, its changes in answer to a round's findings or to the findings that FR-440-4 or FR-590-11
 gives it, or a try that FR-163 gives it, the implementer shall run the project's checks, and the

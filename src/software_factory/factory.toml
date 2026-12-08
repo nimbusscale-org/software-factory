@@ -109,3 +109,7 @@ ignore = []
 # The paths the test check script leaves out, written like a .gitignore.
 [settings.check_tests]
 ignore = []
+
+# The paths of the protected files (FR-647-1), written as TD-647-1 says.
+[settings.protected_files]
+paths = []

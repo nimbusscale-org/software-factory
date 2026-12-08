@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from software_factory.github.review_findings import NumberedFinding
+    from software_factory.loop.protected_files import ChangedProtectedFile
     from software_factory.roles.agent_list import AgentListEntry
     from software_factory.roles.implementer import DeclinedFinding, ImplementerResult
 
@@ -70,6 +71,8 @@ class RunRecord:
     put_back_acceptance_files: Sequence[str] | None
     # Each time the run started or resumed a role.
     starts: Sequence[AgentListEntry]
+    # Each protected file the run's work changes.
+    protected_files: Sequence[ChangedProtectedFile]
 
     def to_check(self) -> list[NumberedFinding]:
         return to_check(self.findings)
@@ -248,6 +251,7 @@ def description(record: RunRecord, factory_version: str) -> str:
         "Declined findings": declined_lines(record),
         DISAGREEMENTS: disagreement_lines(result.disagreements),
         DECISIONS: decision_lines(result.decisions),
+        PROTECTED_FILES: protected_file_lines(record.protected_files),
         MISSING_REASONS: missing_reason_lines(result),
         UNMET_CRITERIA: unmet_criterion_lines(result),
         # Meets FR-74.
@@ -268,6 +272,7 @@ def description(record: RunRecord, factory_version: str) -> str:
     return "\n\n".join(parts) + "\n"
 
 
+PROTECTED_FILES = "Changes to protected files"
 MISSING_REASONS = "Missing reasons"
 UNMET_CRITERIA = "Acceptance criteria the implementer couldn't meet or show it met"
 
@@ -279,6 +284,20 @@ def missing_reason_lines(result: ImplementerResult) -> list[str]:
         f"  {indent(suggestion(m.suggested_reason))}"
         for m in result.missing_reasons
     ]
+
+
+def protected_file_lines(changed: Sequence[ChangedProtectedFile]) -> list[str]:
+    """Meets FR-647-3."""
+    return [
+        f"- `{change.file}`: {indent(reason_given(change.reason))}"
+        for change in changed
+    ]
+
+
+def reason_given(reason: str | None) -> str:
+    if reason is None:
+        return "The implementer's last result gives no reason."
+    return reason
 
 
 def unmet_criterion_lines(result: ImplementerResult) -> list[str]:

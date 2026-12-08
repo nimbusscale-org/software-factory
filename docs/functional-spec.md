@@ -71,6 +71,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Project setup.** The steps that build the environment a project's code runs in, such as
   installing its packages.
 - **Project tests.** A project's own tests.
+- **Protected file.** A file in a project's repo that the project sets as protected (FR-647-1).
 - **Quality reviewer.** The agent that checks whether the code in the work it reviews works.
 - **Review command.** The factory's command that reviews an existing PR, one made outside the
   factory.
@@ -204,6 +205,8 @@ the run with no PR and throwing its work away.
 **FR-528-2.** The turn budget of each agent the factory starts shall be the one the project sets for
 that agent, else the factory's default for it.
 
+**FR-647-1.** The factory shall let a project set which files in its repo are protected.
+
 **FR-99.** When a run or the review command reads the settings a project sets, the factory shall
 read them from the commit the work started from, not from the work.
 
@@ -217,7 +220,8 @@ turn budgets.
 **FR-162.** When the implementer hands back a result, the factory shall run the check step on the
 result before any review of it and before the run's PR opens: the project checks, each acceptance
 test file on its own, the doc check script against the branch the run's PR merges into, the test
-check script, and the check of new spec items' IDs (FR-468-1).
+check script, the check of new spec items' IDs (FR-468-1), and the check of the reasons for
+protected files (FR-647-2).
 
 *Why:* otherwise work that fails a check costs a whole round of reviews before the implementer
 hears of the failure. After the last round, the step finds anything in the work that doesn't pass,
@@ -238,6 +242,13 @@ step as failing on each test the script flags.
 **FR-468-1.** When the check step runs on one of the implementer's results, the factory shall check
 that each spec item the run's work adds has an ID made of its prefix, the run's issue number and a
 count.
+
+**FR-647-2.** When the check step runs on one of the implementer's results, the factory shall check
+that the result gives a reason for each protected file the run's work changes.
+
+*Why:* the factory finds the changed protected files itself, from the work. So an implementer that
+changes one without saying so still has to give a reason, and the decision reviewer has one to
+check.
 
 **FR-163.** When the check step fails on one of the implementer's results, the factory shall give
 the implementer what failed, with its output and none of a round's findings, as a try outside the
@@ -599,6 +610,9 @@ the issue and the docs left open, with the text it's about, what was unclear and
 
 *Why:* the implementer has no one to ask during a run, so it decides each open point itself, and
 the list is what lets those decisions be checked.
+
+**FR-647-3.** The description of a run's PR shall list each protected file the run's work changes,
+with the implementer's reason for the change.
 
 **FR-33.** The description of a run's PR shall name the run's factory version (FR-92).
 

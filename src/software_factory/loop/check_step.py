@@ -21,6 +21,10 @@ from software_factory.loop.contract import (
     working_copy_folder,
 )
 from software_factory.loop.new_item_ids import misnumbered_items
+from software_factory.loop.protected_files import (
+    changed_protected_files,
+    no_reason_failure,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -28,6 +32,7 @@ if TYPE_CHECKING:
 
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.loop.acceptance import TakenTests
+    from software_factory.roles.implementer import ImplementerResult
 
 DOC_CHECK_SCRIPT = ("skills", "standards", "check_docs.py")
 # The docs folder the doc check script checks.
@@ -54,14 +59,26 @@ class CheckFailure:
     how_it_failed: str
 
 
+@dataclass(frozen=True)
+class CheckedResult:
+    """One of the implementer's committed results, and what the check step checks it
+    against."""
+
+    result: ImplementerResult
+    # The run's issue.
+    issue_number: int
+    # The project's protected files, as its settings set them.
+    protected_paths: Sequence[str]
+
+
 async def check_step(
     working_copy: WorkingCopy,
     taken: TakenTests | None,
     standards_plugin: Path,
-    issue_number: int,
+    checked: CheckedResult,
 ) -> list[CheckFailure]:
     """Each part of the check step that fails on the implementer's committed result
-    (FR-162), in a run on the issue `issue_number`.
+    (FR-162).
 
     It runs every part, so the implementer gets every failure at once.
     """
@@ -81,9 +98,15 @@ async def check_step(
     how = await failed_test_check(working_copy, standards_plugin)
     if how is not None:
         failures.append(CheckFailure("The test check", how))
-    how = await new_item_ids_failure(working_copy, issue_number)
+    how = await new_item_ids_failure(working_copy, checked.issue_number)
     if how is not None:
         failures.append(CheckFailure("The check of new spec items' IDs", how))
+    changed = await changed_protected_files(
+        working_copy, checked.protected_paths, checked.result
+    )
+    how = no_reason_failure(changed)
+    if how is not None:
+        failures.append(CheckFailure("The check of reasons for protected files", how))
     return failures
 
 

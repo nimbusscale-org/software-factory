@@ -87,6 +87,7 @@ def implementer_turn(
             "missing_reasons": [],
             "wrong_acceptance_tests": [],
             "unmet_criteria": [],
+            "protected_files": [],
             "commit_message": commit_message,
         }
         return [

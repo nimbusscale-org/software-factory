@@ -1,4 +1,10 @@
-from software_factory.config import CheckDocs, CheckTests, Settings, TurnBudgets
+from software_factory.config import (
+    CheckDocs,
+    CheckTests,
+    ProtectedFiles,
+    Settings,
+    TurnBudgets,
+)
 from software_factory.loop.settings import project_settings
 
 DEFAULTS = Settings(
@@ -14,6 +20,7 @@ DEFAULTS = Settings(
     ),
     check_docs=CheckDocs(ignore=[]),
     check_tests=CheckTests(ignore=[]),
+    protected_files=ProtectedFiles(paths=[]),
 )
 
 
@@ -39,6 +46,7 @@ def test_setting_the_project_leaves_out_keeps_its_default() -> None:
         ),
         check_docs=CheckDocs(ignore=[]),
         check_tests=CheckTests(ignore=[]),
+        protected_files=ProtectedFiles(paths=[]),
     )
 
 

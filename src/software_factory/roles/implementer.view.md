@@ -136,6 +136,15 @@ decision in `missing_reasons`, so the owner can give the reason.
 When you can't meet one of the issue's acceptance criteria, or can't show that your change meets
 it, list it in `unmet_criteria`, with why, so the owner sees it.
 
+A protected file holds a project's checks or their settings, such as its linter's rules. The
+project lists its protected files in `paths` under `[protected_files]` in `software-factory.toml`,
+at the repo's root. Each entry is a path from the repo's root, and an entry that ends in `/` covers
+every file in that folder. The workflow reads the list as the commit your work started from has it,
+so a change your work makes to the list doesn't count. Change a protected file only when the issue
+needs it. List each protected file your work changes in `protected_files`, with why the change is
+needed. The workflow finds the protected files your work changes from its diff. When your result
+gives no reason for one, the workflow's checks fail and give it back to you.
+
 ## Answering the comment check
 
 When your work on the issue passes the workflow's checks, the comment check checks each code
@@ -235,14 +244,14 @@ When `status` is `"stopped"`, the workflow ends the run, as "When to stop" says.
 
 - It commits your changes, with `commit_message` as the commit's message.
 - When the last review is done, it opens the PR. The PR's title is the issue's title. The workflow
-  writes the PR's description from `summary`, `disagreements`, `decisions`, `missing_reasons`,
-  `unmet_criteria` and `wrong_acceptance_tests` in your last result. It adds each finding whose
-  last answer from you is a decline, with your reason. It also adds a line that names the issue.
-  The line closes the issue when the PR merges, unless your last result lists a missing reason or
-  an unmet criterion. Then the PR is only part of the issue, and the issue stays open for the
-  owner.
+  writes the PR's description from `summary`, `disagreements`, `decisions`, `protected_files`,
+  `missing_reasons`, `unmet_criteria` and `wrong_acceptance_tests` in your last result. It adds
+  each finding whose last answer from you is a decline, with your reason. It also adds a line that
+  names the issue. The line closes the issue when the PR merges, unless your last result lists a
+  missing reason or an unmet criterion. Then the PR is only part of the issue, and the issue stays
+  open for the owner.
 
-So those six fields cover your whole change so far, and each result replaces the one before. When
+So those seven fields cover your whole change so far, and each result replaces the one before. When
 a later fix undoes a decision or settles a disagreement, leave it out. People read these fields in
 the PR without the findings, so don't point back to a finding or an earlier result, as in "Fixed
 R1-2". `declined` and `commit_message` cover only what you did since your last result.
@@ -425,6 +434,27 @@ your answer, not the files you read.
         "title": "MissingReason",
         "type": "object"
       },
+      "ProtectedFileChange": {
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "description": "The file's path from the repo's root.",
+            "title": "File",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why your change needs to change it.",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "reason"
+        ],
+        "title": "ProtectedFileChange",
+        "type": "object"
+      },
       "UnmetCriterion": {
         "additionalProperties": false,
         "properties": {
@@ -543,6 +573,14 @@ your answer, not the files you read.
         "title": "Wrong Acceptance Tests",
         "type": "array"
       },
+      "protected_files": {
+        "description": "Each protected file your change changes, with why. Covers your whole change so far, so leave out one a later change put back as it was.",
+        "items": {
+          "$ref": "#/$defs/ProtectedFileChange"
+        },
+        "title": "Protected Files",
+        "type": "array"
+      },
       "commit_message": {
         "description": "The message the workflow uses when it commits your changes. The commit holds the changes you made since your last result, or since the start for your first result. Follow the project's docs on commit messages. In the message, give the history of the change, such as what you tried and why you chose this way.",
         "title": "Commit Message",
@@ -559,6 +597,7 @@ your answer, not the files you read.
       "missing_reasons",
       "unmet_criteria",
       "wrong_acceptance_tests",
+      "protected_files",
       "commit_message"
     ],
     "title": "ImplementerResult",

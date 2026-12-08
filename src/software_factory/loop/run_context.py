@@ -8,6 +8,7 @@ from software_factory.git.command import CommitId
 from software_factory.git.working_copy import commit, head, in_copy
 from software_factory.loop.acceptance import put_back
 from software_factory.loop.check_step import (
+    CheckedResult,
     CheckFailure,
     CheckStepError,
     check_step,
@@ -209,8 +210,13 @@ async def checked(
         job = context.jobs.next_job("check_step")
         if job.handed_back is not None:
             return from_json(list[CheckFailure], job.handed_back.get("failures"))
+        checked_result = CheckedResult(
+            outcome.result,
+            context.issue.number,
+            context.settings.protected_files.paths,
+        )
         failures = await check_step(
-            copy, context.taken, context.standards_plugin, context.issue.number
+            copy, context.taken, context.standards_plugin, checked_result
         )
         context.jobs.finished(
             "check_step", {"failures": [as_json(failure) for failure in failures]}

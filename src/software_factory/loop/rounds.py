@@ -16,6 +16,7 @@ from software_factory.loop.messages import (
     implementer_message,
     reviewer_message,
 )
+from software_factory.loop.protected_files import changed_protected_files
 from software_factory.loop.review_list import add_entry, review_entry
 from software_factory.loop.reviewers import (
     REVIEWERS,
@@ -133,6 +134,9 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         reviewers=reviewer_names(reviewers),
         put_back_acceptance_files=None if taken is None else taken.changed_files(),
         starts=list(context.runner.starts),
+        protected_files=await changed_protected_files(
+            copy, context.settings.protected_files.paths, outcome.result
+        ),
     )
 
 

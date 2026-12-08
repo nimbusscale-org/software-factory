@@ -61,6 +61,11 @@ class WrongAcceptanceTest(ResultModel):
     reason: str = Field(description="Why you think the test is wrong.")
 
 
+class ProtectedFileChange(ResultModel):
+    file: str = Field(description="The file's path from the repo's root.")
+    reason: str = Field(description="Why your change needs to change it.")
+
+
 class ImplementerResult(ResultModel):
     status: Literal["done", "stopped"] = Field(
         description=(
@@ -122,6 +127,12 @@ class ImplementerResult(ResultModel):
             "Each acceptance test you think is wrong, with your reason. Covers your"
             " whole change so far, so leave out one you no longer think is wrong."
             " Empty when the issue has no acceptance tests."
+        )
+    )
+    protected_files: list[ProtectedFileChange] = Field(
+        description=(
+            "Each protected file your change changes, with why. Covers your whole"
+            " change so far, so leave out one a later change put back as it was."
         )
     )
     commit_message: str = Field(
