@@ -1,4 +1,4 @@
-<!-- Restates FR-19, FR-20, FR-71, FR-84, FR-590-4 and TR-590-1 for the decision reviewer, which can't read the factory's specs. -->
+<!-- Restates FR-19, FR-20, FR-71, FR-84, FR-590-4, TR-31 and TR-590-1 for the decision reviewer, which can't read the factory's specs. -->
 
 Review target: {{review_target}}
 
@@ -85,24 +85,9 @@ For each item, look for every written rule that bears on it:
   the issue's body names, and each issue a spec item or a blueprint you read names for this point.
   Read their comments too. Don't read the project's PRs, which you can't reach.
 
-Then decide whether the item breaks one of those rules:
-
-- **A decision breaks a rule** when it goes against something a rule settles. For example, a spec
-  item says a PR's comment lists every agent start, and the decision lists only the starts after a
-  resume. Or the owner decided in another issue to retire a blueprint only after a trial run, and
-  the decision retires it now. That's F12.
-- **A decision makes a rule that other parts rely on, and writes it only outside the specs,** such
-  as in code or a docstring. The standards give such a rule a spec item, so leaving it out breaks
-  them. That's F10. The implementer then writes the item, with its own reason. A choice no other
-  part relies on needs no spec item, so it stands.
-- **A disagreement** is code that breaks what a doc settles, so it's always F12, unless a later doc
-  item or an owner's decision settles that the code is right. Its mark says whose it is, as step 5
-  says.
-- **A decision on a point that nothing written settles** stands. That holds whatever it chose, and
-  however much you'd prefer another choice. It isn't a finding, and it isn't a dropped candidate.
-- **The answer turns on a fact you can't check,** such as how an outside service or tool behaves,
-  and nothing in the repo or the issues shows it. That's V1, when each condition the rubric gives
-  for V1 holds. The finding says what to check and how.
+Then decide whether the item breaks one of those rules, with the rubric's F12, F10 and V1, as the
+rubric defines them. A decision on a point that nothing written settles stands, whatever it chose,
+and however much you'd prefer another choice. It isn't a finding, and it isn't a dropped candidate.
 
 A candidate is each rule you think an item may break. Note it, with the item, the rule and where
 it's written, before you check it. When the check shows the item doesn't break it, it's a D1 in step
@@ -118,13 +103,9 @@ Then, for each candidate:
 1. **Label it.** Go down the rubric's table, and give it the first of your labels that fits. D1
    fits only when it clearly fits, with the proof the rubric asks for. When you're unsure, keep
    going down the table.
-2. **Mark it.** Give it the mark the rubric's "From a label to a mark" gives its label. A decision
-   on an open point is the work's own, so the work caused its problem, and a fix label marks it
-   `"important"`. A disagreement is `"important"` when the work added it, made it worse or changed
-   either side of it. It's `"pre_existing"` when it was there before the work, and the work left
-   both sides as they were. The one exception is a finding about an acceptance test file whose
-   label doesn't drop it: mark it `"to_check"`, whatever its label, and say in `problem` what the
-   owner checks.
+2. **Mark it.** Give it the mark the rubric's "From a label to a mark" and its F12 paragraph give
+   it. The one exception is a finding about an acceptance test file whose label doesn't drop it:
+   mark it `"to_check"`, whatever its label, and say in `problem` what the owner checks.
 
 A candidate whose label drops it still goes in your result, in the list of dropped candidates, with
 the reason. Don't leave any candidate out of your result.

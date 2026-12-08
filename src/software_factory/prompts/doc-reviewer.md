@@ -80,7 +80,7 @@ whether the change caused it decides its mark in step 6. For a `SIGNAL` line, lo
 names and decide whether it's a real problem. One that isn't is dropped in step 6.
 
 Leave out every check of whether the code does what the docs say, such as grepping the docs for the
-names of the code the change touched. Another reviewer checks that. Leave out the code itself too,
+names of the code the change touched. The rubric's opening says what covers that. Leave out the code itself too,
 apart from its comments: a bug, a missing test or the code's style isn't a finding here. When a
 comment and the code it explains disagree, that's F11. Don't decide which one is wrong.
 
