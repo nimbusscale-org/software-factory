@@ -226,7 +226,7 @@ def test_result_that_leaves_out_a_finding_aborts_the_job(tmp_path: Path) -> None
         check(roles, repo, diff, ["R1-1", "R1-2"])
 
 
-def test_fact_checker_has_only_the_tools_and_access_tr_50_gives_it(
+def test_fact_checker_has_only_the_tools_and_access_tr_601_1_gives_it(
     tmp_path: Path,
 ) -> None:
     repo, diff = project(tmp_path, PASSING_MAKEFILE)
