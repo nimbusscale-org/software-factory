@@ -718,11 +718,14 @@ each doc through CLAUDE.md's doc map.**
   which `project-contract.md` in the standards plugin gives. Built in #105.
 
 **The doc check script checks only the specs and blueprints, and the spec IDs cited
-anywhere in the repo. The checks it used to run on other docs, such as history in CLAUDE.md and
-links into research docs, wait in #55.**
+anywhere in the repo. It doesn't run the checks it used to run on other docs, such as history in
+CLAUDE.md and links into research docs. If a problem in those docs turns up, a check for it can be
+weighed then.**
 - Why: Joe wanted the script's scope to match the skill's. He didn't want the checks on other docs
-  lost, so they went into an issue right away.
-- Decided in: #46.
+  lost, so they went into an issue right away. He later dropped them, since the gap hadn't caused a
+  problem: "it's addressing something that just hasn't been a problem as far as I could tell. So
+  if it becomes a problem, maybe we revisit it in the future."
+- Decided in: #46. The checks were dropped in #55.
 - Likely home: `TD`.
 
 **The doc standards decide when a fact's home is a code comment instead of a spec. The code comment
