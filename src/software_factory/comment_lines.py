@@ -121,14 +121,21 @@ class SlashedScanner:
     line.
 
     It reads TypeScript, whose template literals can hold code in `${}` and whose `/`
-    can start a regular expression, or Go, whose backquoted strings are raw.
+    can start a regular expression, or Go, whose backquoted strings are raw. It can't
+    read JSX, whose text can hold a line that starts with `//` and isn't a comment.
     """
 
     def __init__(
-        self, text: str, *, typescript: bool, is_directive: Callable[[str], object]
+        self,
+        text: str,
+        *,
+        typescript: bool,
+        jsx: bool = False,
+        is_directive: Callable[[str], object],
     ) -> None:
         self.text = text
         self.typescript = typescript
+        self.jsx = jsx
         self.is_directive = is_directive
         # What each open level of the text is, from the outside in: "code", or for
         # TypeScript "template" and for Go "raw" for a backquoted string.
@@ -231,6 +238,8 @@ class SlashedScanner:
             return self.read_slash(line, at)
         if char == "}":
             return self.close_brace(at)
+        if self.jsx and char == "<" and self.last != "value" and starts_jsx(line, at):
+            raise CantTellError
         if char.isalnum() or char in "_$":
             return self.read_word(line, at)
         if char == "{":
@@ -268,6 +277,13 @@ class SlashedScanner:
         self.levels.pop()
         self.braces.pop()
         return at + 1
+
+
+def starts_jsx(line: str, at: int) -> bool:
+    """Whether the `<` at `at`, where a value can start, opens a JSX element or
+    fragment."""
+    following = line[at + 1 : at + 2]
+    return following == ">" or following.isalpha()
 
 
 def quoted_end(line: str, start: int) -> int:
@@ -324,6 +340,12 @@ def typescript_comment_lines(text: str) -> frozenset[int]:
     ).comment_lines()
 
 
+def tsx_comment_lines(text: str) -> frozenset[int]:
+    return SlashedScanner(
+        text, typescript=True, jsx=True, is_directive=TYPESCRIPT_DIRECTIVE.match
+    ).comment_lines()
+
+
 def go_comment_lines(text: str) -> frozenset[int]:
     return SlashedScanner(
         text, typescript=False, is_directive=GO_DIRECTIVE.match
@@ -335,6 +357,6 @@ def go_comment_lines(text: str) -> frozenset[int]:
 LANGUAGES: dict[str, Callable[[str], frozenset[int]]] = {
     ".py": python_comment_lines,
     ".ts": typescript_comment_lines,
-    ".tsx": typescript_comment_lines,
+    ".tsx": tsx_comment_lines,
     ".go": go_comment_lines,
 }

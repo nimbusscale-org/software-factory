@@ -76,6 +76,20 @@ def test_comment_line_after_strings_is_a_comment_line(
             "// FR-26.",
             id="ts-string-over-two-lines",
         ),
+        pytest.param(
+            "a.test.tsx",
+            "const a = (\n  <p>\n    // Tiles.\n  </p>\n);\n// FR-3.\n",
+            "// FR-3.",
+            "// FR-26.",
+            id="tsx-after-jsx",
+        ),
+        pytest.param(
+            "a.test.tsx",
+            "const a = <>\n  // Tiles.\n</>;\n",
+            "// Tiles.",
+            "// Tile.",
+            id="tsx-jsx-text",
+        ),
     ],
 )
 def test_line_the_check_cant_place_outside_a_string_isnt_a_comment_line(
