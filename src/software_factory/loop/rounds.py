@@ -85,7 +85,9 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
             f"{changed}."
         )
         raise NothingToReviewError(message)
-    outcome = await checked(context, implementer_role, outcome, kept)
+    outcome = await checked(
+        context, ImplementerSession(implementer_role, outcome), kept
+    )
     outcome = await answer_comment_check(
         context, ImplementerSession(implementer_role, outcome), kept, work_start
     )
@@ -102,10 +104,12 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
             ImplementerSession(implementer_role, outcome),
             findings_message(given),
         )
-        # An answer that changes no file, such as one that declines each finding,
-        # passed the check step already.
-        if made is not None:
-            outcome = await checked(context, implementer_role, outcome, kept)
+        outcome = await checked(
+            context,
+            ImplementerSession(implementer_role, outcome),
+            kept,
+            changed_files=made is not None,
+        )
         important = [n for n in given if n.finding.mark == "important"]
     # Meets FR-590-3: the list as it stands once the round gave nothing to answer, or
     # once the answer to it passed the check step.

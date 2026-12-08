@@ -83,10 +83,12 @@ async def validate_fixes(
     outcome, made = await implementer_job(
         context, kept, ImplementerSession(session.role, outcome), message
     )
-    # An answer that changes no file, such as one that declines each finding, passed
-    # the check step already.
-    if made is not None:
-        outcome = await checked(context, session.role, outcome, kept)
+    outcome = await checked(
+        context,
+        ImplementerSession(session.role, outcome),
+        kept,
+        changed_files=made is not None,
+    )
     last = await fix_check(
         context,
         kept,

@@ -203,16 +203,22 @@ def replayed_implementer_job(
 
 async def checked(
     context: RunContext,
-    implementer_role: RoleDefinition[ImplementerResult],
-    outcome: RoleOutcome[ImplementerResult],
+    session: ImplementerSession,
     kept: Kept,
+    *,
+    changed_files: bool = True,
 ) -> RoleOutcome[ImplementerResult]:
-    """Runs the check step on the implementer's committed result, and hands back the
-    outcome whose result passes it. Meets FR-163 and FR-164.
+    """Runs the check step on the implementer's committed result, the last one of
+    `session`, and hands back the outcome whose result passes it. Meets FR-163 and
+    FR-164.
+
+    `changed_files` is False for a result whose job changed no file. Its work already
+    passed the check step, so only the parts that read the result run on it.
 
     Raises CheckStepError when the result still fails after the last try.
     """
     copy = context.working_copy
+    implementer_role, outcome = session.role, session.outcome
 
     def checked_result(
         outcome: RoleOutcome[ImplementerResult],
@@ -236,7 +242,12 @@ async def checked(
         )
         return failures
 
-    failures = await check()
+    if changed_files:
+        failures = await check()
+    else:
+        failures = await with_protected_files_checked_again(
+            copy, [], checked_result(outcome)
+        )
     for _ in range(CHECK_STEP_TRIES):
         if not failures:
             return outcome
@@ -250,7 +261,7 @@ async def checked(
             failures = await check()
         else:
             # A try that changes no file leaves the work the check step failed on,
-            # but its result can give the reasons that FR-647-2 checks for.
+            # but its result can give the reasons FR-647-2 checks for.
             failures = await with_protected_files_checked_again(
                 copy, failures, checked_result(outcome)
             )
