@@ -9,7 +9,7 @@ REPO_AND_PR = ["example-org/example-repo", "5"]
 def test_review_command_reads_the_reviewer_to_run() -> None:
     request = parse_request([*REPO_AND_PR, "--reviewer", "quality-reviewer"])
 
-    # FR-170: the reviewer's name as REVIEWER_NAMES gives it.
+    # FR-170.
     assert request.reviewer == QUALITY_REVIEWER
 
 

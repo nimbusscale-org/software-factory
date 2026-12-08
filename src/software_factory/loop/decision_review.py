@@ -84,9 +84,8 @@ def decision_review_of(result: DecisionReviewerResult) -> Review:
 
 
 def decision_reviewer_with(issue_tool: WorkflowTool) -> Reviewer:
-    """The decision reviewer, to run with `run_reviewers`, reading the project's issues
-    through `issue_tool` (TD-590-1). The message that starts it is to be
-    `decision_reviewer_message`'s."""
+    """The decision reviewer, reading the project's issues through `issue_tool`
+    (TD-590-1). The message that starts it is to be `decision_reviewer_message`'s."""
     return Reviewer(
         DECISION_REVIEWER,
         lambda start: decision_review(start, issue_tool),
