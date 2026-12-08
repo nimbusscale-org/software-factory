@@ -334,6 +334,21 @@ what they already settle, such as whether a spec ID exists. A reviewer gets the 
 since a new spec item's ID carries the number of the issue it was added for, so without it the
 reviewer can't check that ID.
 
+**TR-590-1.** The decision reviewer shall have access only to what TR-21 lets the doc reviewer
+have, the text the implementer's result gives for each disagreement under FR-19 and each decision
+under FR-20, and the project's issues, without changing them.
+
+*Why:* TR-21 keeps the author's reasons from a reviewer, so an explanation doesn't sway it.
+Checking the implementer's decisions is the decision reviewer's whole task, so it sees them as the
+implementer wrote them. The owner's
+decisions it checks them against can be in any of the project's issues, such as the run's parent
+issue.
+
+**TD-590-1.** The decision reviewer reads the project's issues through the issue tool. This meets
+TR-590-1 and AD-7.
+
+*Why:* the reason TD-60 gives for the fact checker holds for the decision reviewer.
+
 **TR-34.** When the project setup fails in the quality reviewer's review copy, the quality
 reviewer's job shall abort.
 
@@ -840,6 +855,11 @@ branch branched off its base branch.
 to what TR-21 and TR-50 let it have in a run's round, with the number and body of the issue
 the PR closes in place of those of the run's issue, or no issue's number or body when the PR closes
 no issue or more than one.
+
+**TR-590-2.** While the review command runs, the decision reviewer shall have access only to what
+TR-590-1 lets it have in a run's round, with the issue TR-26 gives in place of the run's issue, and
+the section of the PR's description under the heading `Decisions on open points` in place of the
+implementer's text.
 
 ## T-SEC-14. The plan command
 

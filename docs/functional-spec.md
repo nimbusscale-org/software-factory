@@ -15,8 +15,11 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Blueprint.** A plan for building a change to a project, written before the code.
 - **Board.** The factory's GitHub project board.
 - **Check step.** The checks that the factory runs on one of the implementer's results (FR-162).
+- **Checks workflow.** The GitHub Actions workflow in a project's repo at the path where the init
+  script adds the workflow that runs the project checks.
 - **Comment check.** The check the factory makes of the code comments, docstrings included, that
   the implementer added or changed in its work on the issue.
+- **Decision reviewer.** The agent that checks the decisions listed with the work it reviews.
 - **Declined finding.** A finding that the implementer chose not to fix.
 - **Doc check script.** The factory's script that checks a project's docs for the problems in the
   factory standards that code can find, and reports each one as a broken rule or as only worth a
@@ -271,6 +274,26 @@ flagged passes the check step, the factory shall start the run's round.
 *Why:* the doc reviewer checks code comments as well as the specs, so work that changes only code
 still has docs for it to check.
 
+**FR-590-3.** While the implementer's result that the run's round reviews lists a disagreement
+under FR-19 or a decision under FR-20, the factory shall have the decision reviewer review the
+run's work in the run's round.
+
+*Why:* the implementer lists the decisions it made itself, so checking that each one holds is
+what's left of a second look at the run's PR. When the implementer lists none, the decision
+reviewer has nothing to check.
+
+*Accepted gap:* a disagreement or a decision the implementer adds or changes in its answer to the
+round's findings isn't reviewed, for the reason FR-458-1 gives.
+
+**FR-590-4.** The decision reviewer shall report a disagreement or a decision it reviews as a
+finding only when it breaks something the docs, the factory standards or the owner's decisions in an issue
+settle.
+
+*Why:* a written rule says what the work should do, so the implementer can fix a decision that
+breaks one. The decision reviewer lets a choice that nothing written settles stand, since passing it between agents only
+swaps one agent's guess for another's, and the owner has nearly always kept the implementer's
+choice.
+
 **FR-167.** Where the run's issue has a parent issue, the doc reviewer shall raise work the run's
 work doesn't do as a problem only when the issue asks for that work, or when the run's work makes a
 doc false without it.
@@ -448,6 +471,12 @@ list in the PR's description (FR-74) alone is easy to miss.
 comment on the issue that says the run's PR waits on the owner because of the findings to check,
 links the PR, and gives each finding to check by its ID, where it is and what it says.
 
+**FR-590-5.** While the description of a run's PR lists a decision under FR-21 or a criterion under
+FR-590-2, when the run opens its PR, the factory shall post a comment on the issue that lists each
+such decision and criterion, and links the PR.
+
+*Why:* the owner doesn't read every PR, so what's left for the owner goes on the issue.
+
 **FR-13.** When a run ends after the admission phase without opening a PR, the factory shall show
 on the board that the issue needs the owner before work on it can go on.
 
@@ -502,12 +531,14 @@ step, the factory shall open a PR for the run's work.
 **FR-16.** The description of a run's PR shall hold `Closes #<number>`, with the number of the
 run's issue.
 
-**FR-590-1.** While none of FR-29, FR-119 and FR-120 applies to a run, when the run opens its PR,
-the factory shall add the PR to the merge queue.
+**FR-590-1.** Where the default branch of the run's project requires the merge queue, while none
+of FR-29, FR-119 and FR-120 applies to a run, when the run opens its PR, the factory shall have
+GitHub add the PR to the merge queue once the PR's required checks pass.
 
-*Why:* a PR with nothing left for anyone to settle needs no second look before it merges. The merge
-queue tests it with the latest commits of the branch it merges into, so two PRs that each pass their
-checks can't break that branch once both merge.
+*Why:* a run's PR then merges at the least cost. Only what has to be settled before the merge holds
+it up, and what the owner can settle after it, such as a decision written with no reason (FR-21),
+doesn't. The merge queue tests the PR with the latest commits of the branch it merges into, so two
+PRs that each pass their checks can't break that branch once both merge.
 
 **FR-17.** The description of a run's PR shall say in a few plain sentences what the run changed.
 
@@ -520,8 +551,8 @@ that the implementer found and left as it was, by the doc item's ID and the code
 **FR-20.** The description of a run's PR shall list each decision the implementer made on a point
 the issue and the docs left open, with the text it's about, what was unclear and the decision.
 
-*Why:* the implementer has no one to ask during a run, so the owner checks each such decision at
-the PR.
+*Why:* the implementer has no one to ask during a run, so it decides each open point itself, and
+the list is what lets those decisions be checked.
 
 **FR-33.** The description of a run's PR shall name the run's factory version (FR-92).
 
@@ -532,8 +563,8 @@ decision and suggests a reason where the implementer has one.
 **FR-590-2.** The description of a run's PR shall list each acceptance criterion in the run's issue
 that the implementer couldn't meet, or couldn't show it met, with why.
 
-*Why:* no reviewer checks the work against each acceptance criterion, so the implementer, which
-knows where its work fell short, says so.
+*Why:* the implementer knows where its work fell short, so its own list is how a criterion the run
+left reaches the owner.
 
 **FR-74.** The description of a run's PR shall list each acceptance test the implementer thinks is
 wrong, with the implementer's reason.
@@ -739,6 +770,12 @@ reviewer, the review command shall review the PR's work with each reviewer.
 
 *Why:* work done outside the factory, such as in the owner's own session, then gets the same review
 as a run's work.
+
+**FR-590-6.** Where the PR's description lists a decision under the heading `Decisions on open
+points`, when the review command is called with a project's repo and the PR's number, and no
+reviewer, the review command shall have the decision reviewer review the PR's work too.
+
+*Why:* the reason FR-47 gives holds for the decision reviewer.
 
 **FR-170.** When the review command is called with a project's repo, a PR's number and a reviewer,
 the review command shall review the PR's work with only that reviewer.
@@ -982,6 +1019,33 @@ and that its `test` target does nothing until the project gives it its tests.
 **FR-60.** Where a project's repo is private, when the init script runs on the repo, the init script
 shall warn the owner that issues opened in the repo won't be added to the board, for the reason
 FR-51's accepted gap gives.
+
+**FR-590-7.** When the init script runs on a project's repo that has no checks workflow, the init
+script shall add a checks workflow that runs the project's `make setup` and `make check` on each PR
+and in the merge queue.
+
+*Why:* the merge queue tests a PR with the latest commits of the default branch only through the
+checks it requires.
+
+**FR-590-8.** Where a project's repo is public, and its checks workflow, as the init script leaves
+it, runs its check on each PR and in the merge queue, when the init script runs on the repo, the
+init script shall have the repo's default branch require the merge queue, with the checks
+workflow's check as a required check.
+
+*Why:* a run's PR on the repo then merges through the merge queue (FR-590-1).
+
+**FR-590-9.** When the init script runs on a project's repo whose checks workflow doesn't run its
+check on each PR and in the merge queue, the init script shall tell the owner what the checks
+workflow lacks.
+
+*Why:* the merge queue removes a PR whose required check never reports, so the init script doesn't
+require the merge queue for such a repo (FR-590-8), and the owner fixes the checks workflow.
+
+**FR-590-10.** Where a project's repo is private, when the init script runs on the repo, the init
+script shall warn the owner that a run's PR there merges without the merge queue's test against the
+latest commits of the default branch.
+
+*Why:* on GitHub Free, a private repo can have no merge queue (AD-17).
 
 **FR-98.** When the init script can't set up a project's repo, the init script shall tell the owner
 why.

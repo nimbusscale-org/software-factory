@@ -11,15 +11,15 @@ and the status above says so.
 
 It plans how a run's PR reaches merge with no second look when nothing in it needs one: FR-590-1
 and FR-590-2, and the spec changes under "Spec changes the build makes". It also plans the changes
-to the run supervisor's prompt, so the run supervisor handles only the PRs that aren't clean.
+to the run supervisor's prompt, so the run supervisor settles only the PRs that aren't clean.
 
 ## Why
 
-Today the run supervisor settles every run's PR before it merges it. It settles each finding to
-check, fixes a call on an open point that goes against the specs or the owner's decisions, checks
-the other items the PR lists for a bug, and merges. Most runs' PRs need none of that. A PR whose
-work the reviewers passed, whose decisions hold, and whose checks pass can merge on its own, and the
-run supervisor's work, and the owner's, is then spent only where it's needed.
+The run supervisor settles every run's PR before it merges it. It settles each finding to check,
+fixes a call on an open point that goes against the specs or the owner's decisions, checks the
+other items the PR lists for a bug, and merges. Most runs' PRs need none of that. A PR whose work
+the reviewers passed, whose decisions hold, and whose checks pass can merge on its own. The run
+supervisor's work, and the owner's, is then spent only where it's needed.
 
 The implementer's own notes are what catch most problems before merge: the decisions it lists in
 the PR's description. So what's left of a second look is a check of those decisions, made once, in
@@ -29,15 +29,20 @@ the run.
 
 These hold for every phase.
 
-- **A clean PR.** A run's PR is clean when none of FR-29, FR-119 and FR-120 applies to the run:
-  the run has no finding to check, and the implementer neither changed an acceptance test nor
-  thinks one is wrong. The decision reviewer has then checked each decision the implementer lists,
-  and the fix validator each answer to its important findings. A fix the fix validator doesn't
-  accept is already a finding to check (FR-440-6).
-- **The merge queue merges a clean PR.** The workflow adds a clean PR to the merge queue (FR-590-1),
-  and the run ends. The merge queue tests the PR together with the latest commits of the branch it
-  merges into, and merges it when the required checks pass. A merge queue is required for every
-  PR into that branch, not only for runs' PRs.
+- **A clean PR.** A run's PR is clean when none of FR-29, FR-119 and FR-120 applies to the run.
+  That is, the run has no finding to check, the factory put back no acceptance test file, and the
+  implementer thinks no acceptance test is wrong. By then the decision reviewer has checked each
+  decision the implementer lists, and the fix validator has checked each answer to an important
+  finding. A fix the fix validator doesn't accept is already a finding to check (FR-440-6). Whether
+  the PR's checks pass against the latest commits of the branch it merges into is the merge queue's
+  part.
+- **The merge queue merges a clean PR.** When the run opens a clean PR, the workflow has GitHub add
+  it to the merge queue once its required checks pass (FR-590-1), and the run ends. The merge queue
+  tests the PR with the latest commits of the branch it merges into, and merges it when the
+  required checks pass. That branch requires the merge queue for every PR, not only for runs' PRs.
+  On a project whose default branch doesn't require the merge queue, such as a private repo, the
+  run supervisor merges a clean PR itself once its checks pass, as it does today, with nothing to
+  settle first.
 - **What doesn't keep a PR from being clean.** Nits, pre-existing findings, and an agent start
   that went past its turn budget.
 - **The checking happens in one place.** The decision reviewer checks the implementer's listed
@@ -47,51 +52,59 @@ These hold for every phase.
   includes a behavior that other parts rely on with no spec item behind it, since the factory
   standards give each such behavior a spec item. The implementer then writes the item, with its
   own reason.
-- **A new choice that nothing settles stands.** It stays listed in the PR's description (FR-20),
-  and nothing about it goes to the owner.
-- **Some things merge, and still reach the owner.** A decision the implementer wrote into a spec
-  with no reason, because nobody gave one (FR-21), and an acceptance criterion the implementer
-  couldn't meet, or couldn't show it met (FR-590-2). The PR merges as part of the issue, not
-  closing it, and the issue goes to Needs attention with a comment that lists what's left.
+- **A new choice that nothing written settles stands.** It stays listed in the PR's description
+  (FR-20), and nothing about it goes to the owner. It gets a spec item when other parts rely on it,
+  as the last point says.
+- **Some things merge, and still reach the owner.** These are a decision the implementer wrote into
+  a spec with no reason, because nobody gave one (FR-21), and an acceptance criterion the
+  implementer couldn't meet, or couldn't show it met (FR-590-2). The PR merges as part of the issue,
+  without closing it, and the issue goes to Needs attention with a comment that lists what's left.
 - **V2 retires.** No finding is marked to check because the work writes a rule or a reason that
   nothing settles. Each kind of V2 finding goes where "Retiring V2" says.
 - **The implementer may change the comments in an acceptance test, and nothing else in it.**
-- **What the run supervisor still does after a run:** it settles a PR that isn't clean, checks the
-  pre-existing findings on a clean one, and handles a PR the merge queue removed. "The run
-  supervisor after a run" says how.
-- **FR-29, FR-119 and FR-120 stay as they are.** The issue still goes to Needs attention when a
-  run's PR opens with a finding to check or a problem with an acceptance test. A run can't tell
-  whether a run supervisor is there to settle it.
+- **What the run supervisor still does after a run.** It settles a PR that isn't clean, checks
+  each pre-existing finding on a PR for a bug, waits for the merge, and handles a PR that doesn't
+  merge. "The run supervisor after a run" says how.
+- **Findings to check and acceptance test problems still send the issue to Needs attention:**
+  FR-29, FR-120, and FR-119 as phase 2 narrows it. A run can't tell whether a run supervisor is
+  there to settle them.
 
 ## Spec changes the build makes
 
-These spec items wait for the phase that builds them, since the code and the docs cite the items
-they change, and those citations move in the same change as the code. Each new item gets its ID
-from the phase's issue.
+The specs already hold this blueprint's new requirements and decisions that change no existing
+item: FR-590-1, FR-590-2, FR-590-3, FR-590-4, FR-590-5, FR-590-6, FR-590-7, FR-590-8, FR-590-9,
+FR-590-10, TR-590-1, TR-590-2 and TD-590-1, and the terms Checks workflow and Decision reviewer. The changes below wait for the phase that builds them, since each replaces or
+changes an item the code and the docs cite, or one that a new item would otherwise contradict.
+Those citations move in the same change as the code. Each new item gets its ID from the phase's
+issue. Each replaced item's old ID is then flagged by the doc check wherever it's still cited, such
+as in the Terms, in another item's Why or in a code comment. Each of those places cites the new
+item.
 
 - **Phase 1** replaces FR-82 with an item whose table has no row for "A choice only the owner can
   make". With V2 gone, no finding label names such a choice.
 - **Phase 2** replaces FR-68, so the factory puts an acceptance test file back only when the
   implementer changed a line of it that isn't a comment line, as "Acceptance test comments" says.
   It replaces FR-71, so only a problem in an acceptance test's code is a finding to check, and a
-  problem in its comments is a finding like any other. It replaces FR-119 to match FR-68's new
-  item, so a change to comment lines alone doesn't send the issue to Needs attention.
-- **Phase 3** adds the decision reviewer to the term Reviewer, and adds the term Decision reviewer:
-  "The agent that checks the decisions the implementer lists in its work." It replaces FR-61, so the
-  decision reviewer reviews in the round only while the implementer lists a decision, as "The
-  decision reviewer" says. It adds the requirement that the decision reviewer reports a listed
-  decision as a finding only when the decision breaks something the docs, the factory standards or
-  the owner's decisions in an issue settle. It adds a requirement for what the decision reviewer
-  has access to, next to TR-21, and changes each item that names "the reviewers" but doesn't fit
-  the decision reviewer, such as TR-21 itself.
+  problem in one of its comments is marked like any other problem. It replaces FR-119, so the
+  issue goes to Needs attention only when the factory put back an acceptance test file. It replaces
+  FR-73 and FR-103, so each lists the acceptance test files the factory put back, not each one the
+  implementer changed. TR-35 then cites FR-68's new item.
+- **Phase 3** adds the decision reviewer to the term Reviewer, so the rules for every reviewer, such
+  as FR-82, FR-84, FR-90, TD-23 and TD-27, cover it too. Then each item that has every reviewer do
+  what the decision reviewer does only sometimes, or gives other access, names the quality reviewer
+  and the doc reviewer in place of the reviewers. FR-61 and FR-47 are replaced, since without the
+  change their meaning would grow to the decision reviewer, whose review FR-590-3 and FR-590-6
+  cover. TR-21 and TR-26 change in place, which keeps their meaning, since TR-590-1 and TR-590-2
+  cover the decision reviewer's access. TD-22 cites FR-61's new item and FR-590-3, and TD-26 and TD-32 cite TR-590-1.
 - **Phase 4** replaces FR-16, so a run's PR holds `Part of #<number>` in place of
   `Closes #<number>` when it lists a decision under FR-21 or a criterion under FR-590-2. It
-  replaces FR-104 with an item that doesn't apply in that case either. It adds the requirements that, in
-  that case, the factory posts a comment on the issue that lists each such decision and criterion,
-  and shows on the board that the issue needs the owner. TD-4's list gains FR-590-2.
-- **Phase 7** adds the requirement that the init script requires the merge queue for a project's
-  default branch, and changes FR-58's Why, which says a PR works whether or not the default branch
-  is protected.
+  replaces FR-104 with an item that doesn't apply in that case either. It adds the requirement
+  that, in that case, the factory shows on the board that the issue needs the owner. Until FR-104
+  is replaced, that requirement would contradict it. When FR-76 also applies, the issue gets both
+  its comment and FR-590-5's. TD-4's list gains FR-590-2. TD-30 and TD-31 cite the new board item.
+
+FR-58's Why stays as it is: a private repo's default branch has no protection, so a PR is still the
+one way that works on any repo.
 
 ## How it works
 
@@ -101,178 +114,371 @@ What the phases build to. Each part names the phase that builds it.
 
 Phase 1 builds it.
 
-V2 leaves the review rubric and the doc reviewer's prompt. Each kind of problem it covered is
-labeled this way:
+V2 leaves the review rubric and the doc reviewer's prompt, with the doc reviewer's result's list of
+V2 findings. Each kind of problem it covered is labeled this way:
 
 - **A reason nobody gave,** or a part of one, for a decision someone else made, such as the owner in
   an issue. It's F9: a Why that misleads a reader who believes it. The implementer cuts the part
   nobody gave. What's left is a decision with no reason, which the implementer lists under FR-21.
+  F9 also takes the other case V2 covered: a reason with a part left out that nothing gives. Its
+  rewrite narrows the Why or the comment to the part it covers.
 - **A change that goes against or past the issue, the owner's decisions or the factory
   standards.** It's F6: something the source settled is missing from the docs, or changed. For
   example, the owner gives each case one rerun, and the change writes "at most once in all".
-- **A gap the change fills with a choice of its own.** It isn't a finding. When the choice is a
-  rule other parts rely on, and it's written only in code or a docstring, it's F10: a fact whose
-  home is a spec is written only somewhere else.
+- **A gap the change fills with a choice of its own,** such as a number the source never gives. It
+  isn't a finding. When the choice is a rule other parts rely on, and it's written only in code or
+  a docstring, it's F10: a fact whose home is a spec is written only somewhere else.
 
 V1 stays, and so does the fact checker's check of it (FR-110).
 
 The implementer's own reason for its own choice isn't a reason nobody gave. When it writes a spec
-item for a choice it made, the item's Why gives the implementer's reason.
+item for a choice it made, the item's Why gives the implementer's reason. The implementer's prompt
+says this, in place of telling it to leave a spec silent on a point it chose. When other parts rely
+on its choice, it writes the spec item, and it still lists the choice under FR-20.
 
 ### Acceptance test comments
 
 Phase 2 builds it.
 
-The implementer may fix a wrong comment in an acceptance test, such as one that names the wrong spec
-item. A comment can't weaken a test, so the reason the implementer can't change an acceptance test
-doesn't reach its comments.
+The implementer may fix a wrong comment in an acceptance test, such as a rule comment that names the
+wrong spec item. A comment can't weaken a test, so the reason the implementer can't change an
+acceptance test doesn't reach its comments.
 
-The workflow lets the implementer's change to an acceptance test file stand only when each line the
-change adds, removes or changes is a comment line. A comment line is one that starts, after any
-spaces, with the comment marker of the file's language:
+After each of the implementer's results, the workflow compares each acceptance test file with the
+run's first commit (FR-67), as it does to put files back today. It lets the file stand only when
+each line the comparison adds, removes or changes is a comment line, in each version of the file
+that has the line. Otherwise it puts the whole file back as the run's first commit has it, the
+comment fixes included.
 
-| Language | Comment marker | Lines that count as code, though they start with the marker |
-|---|---|---|
-| Python | `#` | none |
-| TypeScript | `//` | `///`, and `// @`, such as `// @ts-ignore` or `// @vitest-environment` |
-| Go | `//` | `//go:` and `// +build`, such as `//go:build ignore` |
+A comment line is a line that holds a comment and nothing else. After any spaces, it starts with the
+comment marker of the file's language, and it isn't inside a string, such as a Python triple-quoted
+string, a TypeScript template literal or a Go raw string. The file's language comes from its name.
 
-The lines in the last column change how a test is built or run, so they count as code. Any other
-change to the file puts the whole file back, as FR-68 does today. When the check can't tell, such
-as for a file in a language the table doesn't list, the file goes back. A comment at the end of a
-line of code, and a Python docstring, can't be changed this way.
+| Language | Files | Comment marker | Lines that count as code, though they start with the marker |
+|---|---|---|---|
+| Python | `.py` | `#` | none |
+| TypeScript | `.ts`, `.tsx` | `//` | `///`, and `// @`, such as `// @ts-ignore` or `// @vitest-environment` |
+| Go | `.go` | `//` | `//go:` and `// +build`, such as `//go:build ignore` |
+
+The lines in the last column change how a test is built or run, so they count as code. A blank
+line isn't a comment line.
+
+When the check can't tell, the file goes back. That covers a file in a language the table doesn't
+list, a file the check can't read, a line it can't place inside or outside a string, and a file the
+implementer deleted, renamed or changed the mode of. Python's own tokenizer tells a comment from a
+line in a string. For TypeScript and Go, the check tells them apart itself, or the file goes back.
+A comment at the end of a line of code, and a Python docstring, can't be changed this way, since
+neither is a comment line.
+
+The edit guard applies the same check to each of the implementer's edits to an acceptance test
+file. It lets an edit through when each line it changes is a comment line, and refuses any other,
+with a reason that says only the comment lines of an acceptance test can change. So the implementer
+learns at once, instead of finding its edit gone. The shell can still change a file, so the check
+after each result stays.
+
+The implementer's prompt says it may fix a comment in an acceptance test, and change nothing else
+in it. Each other prompt that says the implementer can't change an acceptance test, or that only the
+owner can fix one, says the same. Each one lists FR-68 or FR-71 in the comment at its top, or
+names the rule in a comment, such as the acceptance test writer's.
 
 ### The decision reviewer
 
 Phase 3 builds it.
 
-- **What it checks.** Each decision the implementer lists in its result under FR-19 and FR-20. For
-  each one, it decides whether the decision breaks a written rule, as "What's settled" says. When
-  it does, that's a finding, which goes to the implementer like any other. When it doesn't, the
-  decision stands, and the decision reviewer reports nothing about it.
-- **What only it checks.** The other reviewers check the work against the docs as text. The
-  decision reviewer also checks a listed decision in the code against the specs, and against the
-  owner's decisions in the issue and in the other issues it reads. For example, a decision that
-  lists only the agent starts after a resume in a PR comment breaks FR-528-3. A decision that
-  retires a blueprint breaks an owner's decision, in another issue, to retire it only after a trial
-  run.
-- **What it sees.** What TR-21 gives a reviewer, and the decisions the implementer lists, with the
-  implementer's reasons. TR-21 keeps the author's reasons from the reviewers so an explanation
-  doesn't sway them. Checking the implementer's decisions is the decision reviewer's whole task, so
-  it sees them as the implementer wrote them.
-- **When it starts.** In the run's round, alongside the quality reviewer and the doc reviewer, only
-  when the implementer's result lists at least one decision under FR-19 or FR-20. A run has one
-  round (FR-458-1), so it starts at most once a run. A decision the implementer adds or changes in
-  its answer to the round's findings isn't reviewed, which is the gap FR-458-1 already accepts.
-- **What happens to its findings.** They're marked from the review rubric, as every reviewer's are
-  (TD-27). The implementer fixes or declines each one (FR-9), and the fix validator checks the
-  answer to each important one (FR-440-1).
+- **What it checks.** Each disagreement the implementer lists in its result under FR-19, and each
+  decision it lists under FR-20. In
+  the review command, it's each decision the PR's description lists under "Decisions on open
+  points", the section the GitHub standards give a PR made in a person's session. For each
+  decision, it decides whether the decision breaks a written rule, as "What's settled" says. When
+  it does, that's a finding (FR-590-4), marked and handled like any other reviewer's. When it
+  doesn't, the decision stands, and the decision reviewer reports nothing about it.
+- **How it judges.** It checks the decision in the code and the docs against the specs, the
+  factory standards, and the owner's decisions in the run's issue and in the project's other
+  issues, such as the run's parent issue or an issue the run's issue names. The quality reviewer
+  doesn't judge the code against the docs, and the doc reviewer checks the docs against the doc
+  standards, so neither makes this check. For example, a decision that lists only the agent starts
+  after a resume in a PR's comment breaks FR-528-3. A decision that retires a blueprint breaks an
+  owner's decision, in another issue, to retire it only after a trial run. A disagreement between
+  a doc and the code that the implementer left as it was (FR-19) is code that breaks what the doc
+  settles, so it's a finding, and its mark says whose it is, as the next point says.
+- **Its finding labels.** It labels its findings from the review rubric, as every reviewer does
+  (TD-27). The rubric gains a fix label for its main finding: a decision listed with the work breaks
+  a rule the docs, the factory standards or the owner's decisions settle. The decision reviewer also
+  looks for F10, for a listed decision that makes a rule other parts rely on and is written only
+  outside the specs. It looks for V1 when the answer turns on a fact outside the repo, which the
+  fact checker then checks (FR-110), and D1 drops a false claim. It marks each finding from FR-82's
+  table, as every reviewer does. A decision under FR-20 is the work's own, so a fix label marks its
+  finding important. A disagreement under FR-19 is important when the work added it, made it worse
+  or changed either side of it. It's pre-existing when it was there before and the work left both
+  sides as they were. The implementer then doesn't get it (FR-23), and the run supervisor checks it
+  for a bug after the run, as it does each pre-existing finding. The decision reviewer has no note
+  label, since a decision that breaks no written rule isn't a finding.
+- **What it sees.** What TR-590-1 gives it, and in the review command what TR-590-2 gives it. It
+  reads the project's issues through the issue tool (TD-590-1). Its shell is limited to set commands, such as `git diff`, as the doc reviewer's
+  is. It reads the code, and runs none of it, since a fact that needs a run is V1.
+- **When it starts.** In the run's round, alongside the quality reviewer and the doc reviewer, as
+  FR-590-3 says. A run has one round (FR-458-1), so it starts at most once a run, when the
+  implementer's result before the round lists at least one disagreement or decision. One the
+  implementer adds or changes in its answer to the round's findings isn't reviewed, as FR-590-3's
+  accepted gap says. In the review command, it starts as FR-590-6 says. It doesn't start otherwise, and the comments then
+  don't name it among the reviewers that reviewed the work (FR-90).
+- **What happens to its findings.** They're marked from the review rubric, as every reviewer's are.
+  The implementer fixes or declines each one (FR-9), and the fix validator checks the answer to
+  each important one (FR-440-1).
+- **The role.** It uses Opus (AD-8), at high effort (AD-518-1). Its default turn budget in the
+  factory's settings is the one every other role has. It works in a review copy of its own
+  (TD-23), and hands back its findings and its dropped candidates as the other reviewers do (FR-84).
+  The workflow starts it once a run, so it uses the 5-minute prompt cache (TD-410-1). It has a view
+  file, as every role does (CS-6).
 - **The review rubric's opening.** It names the purpose reviewer, which won't be built. It says
   instead what holds for each of the purpose reviewer's four checks:
   - Acceptance criteria: the implementer lists each criterion it couldn't meet or couldn't show it
     met (FR-590-2).
-  - Missing tests: the acceptance tests, the test check script and the test standards cover them.
-  - Code against the docs: the decision reviewer checks the implementer's listed decisions, and the
-    finding labels cover the rest.
-  - Design and standards: the doc reviewer and the decision reviewer check them.
+  - Missing tests: no reviewer checks for one. The acceptance tests, the test check script and the
+    test standards cover them.
+  - Code against the docs: the decision reviewer checks the decisions listed with the work, and
+    the other finding labels cover the rest, such as F11 for a code comment that disagrees with its
+    code, and F9 for a test's rule comment that names the wrong spec item.
+  - Design and standards: the decision reviewer checks the listed decisions against them, and the
+    doc reviewer checks the docs against the doc standards.
+
+### Where the purpose reviewer is named
+
+Phase 1 changes the spec notes, since the specs already hold the decision reviewer's rules that
+they disagree with. Phase 3 changes the rest.
+
+Each other place that leaves a check to the purpose reviewer says what holds instead, from the list
+under "The review rubric's opening":
+
+- **The spec notes.** The entries under "Reviewers in a round" that name the purpose reviewer, every
+  entry under "Decision reviewer", and the entry that makes a missing test the purpose reviewer's
+  check. An entry whose rule the specs now hold is deleted, as the spec notes' opening says. These
+  are the entries that start "The factory has no decision reviewer", "The decision reviewer gets the
+  implementer's decisions on open points (FR-20) and each finding to check", "A decision the
+  implementer makes beyond the plan is a purpose reviewer's finding" and "Whether the decision
+  reviewer also finds new choices on its own", which FR-590-3, FR-590-4 and TR-590-1 now settle.
+  The entry that starts "A choice in the work that breaks a rule a doc or one of the factory's
+  standards already settles" keeps only the part with no spec home: a spec or a code comment that
+  breaks the doc standards is the doc reviewer's finding, with its Why and quote. An entry that
+  still holds a rule with no spec home, such as the quality reviewer's skip of a round that changes
+  no code, keeps that rule without the purpose reviewer. An entry the owner's decisions replace is
+  rewritten to hold them, quoting the owner, as the spec notes' opening asks. Those decisions are
+  under "What's settled" and "The decision reviewer": a new choice stands, V2 retires, no reviewer
+  checks for a missing test, and a finding to check that the run couldn't settle goes to the run
+  supervisor.
+- **The testing blueprint.** Its sentences that make a missing test the purpose reviewer's check.
+- **The factory's overview page,** `docs/factory-overview.html`, which lists the purpose reviewer
+  as a design still open.
+
+A retired blueprint, a research doc and an eval case's files stay as they are, since each is
+frozen.
 
 ### What's left for the owner
 
 Phase 4 builds it.
 
 - The implementer's result gets a list of each acceptance criterion in the run's issue that it
-  couldn't meet, or couldn't show it met, with why. The workflow puts it in the PR's description
+  couldn't meet, or couldn't show it met, with why. It covers the implementer's whole change so far,
+  as TD-4 has each of the description's lists do. The workflow puts it in the PR's description
   (FR-590-2).
 - When the PR lists a decision under FR-21 or a criterion under FR-590-2, the PR's description holds
   `Part of #<number>` in place of `Closes #<number>`. The PR can still be clean, and merge, and the
   issue stays open.
-- In that case, the workflow posts one comment on the issue that lists each such decision and
-  criterion, and links the PR. It moves the issue to Needs attention. The owner settles them in a
-  session, and closes the issue.
+- In that case, when the run opens its PR, the workflow posts one comment on the issue that lists
+  each such decision and criterion, and links the PR (FR-590-5). It moves the issue to Needs
+  attention. The
+  owner settles them in a session, and closes the issue.
 
 ### The merge queue
 
 Phases 5, 6 and 7 build it.
 
-- **Software-factory's own repo.** The CI workflow runs its checks on the `merge_group` event as
-  well as on `pull_request`, since the merge queue starts its checks with that event. Once that's
-  merged, the default branch requires the merge queue. GitHub's free plan for an organization
-  allows a repository ruleset that requires the merge queue on a public repo.
-- **The workflow adds a clean PR to the merge queue** when the run opens it (FR-590-1).
-- **The init script** requires the merge queue for a project's default branch.
+- **The factory's own repo.** The CI workflow runs its checks on the `merge_group` event as well as
+  on `pull_request`, since the merge queue starts its checks with that event. The default branch
+  then requires the merge queue, with these settings, and GitHub's defaults for the rest:
+  - The merge queue merges with a merge commit, as the run supervisor's `gh pr merge --merge` does.
+    So the first parent of the commit the CI's jobs check is the branch the PR merges into. The doc
+    check job, and the claude-tests job's check of whether the change can affect a run, diff
+    against that parent.
+  - It merges only PRs that pass their required checks, so a PR whose check fails is removed rather
+    than merged with the PRs after it.
+  - Its required checks are the CI workflow's jobs.
+  - Its status check timeout is longer than the CI's slowest job takes, as the CI's recent runs
+    show, with room to spare. GitHub removes a PR whose checks don't report within the timeout, so a
+    timeout shorter than a job would remove every PR.
+
+  The CI's jobs run on both events, the claude-tests job included. GitHub adds a PR to the merge
+  queue only once its required checks have passed on the PR, so each required job runs there. A
+  run's check step doesn't run the tests that call Claude or the container tests (FR-162,
+  CS-540-1), so the PR's own run is the first to show a failure in them, before the PR waits in the
+  queue. The run in the queue then tests the PR with the latest commits.
+
+  GitHub's free plan for an organization allows a merge queue on a public repo (AD-17). A person
+  sets this by hand, from the how-to doc of the factory's GitHub settings, which gains a section for
+  it, with the reason for each setting.
+- **The workflow's request** (FR-590-1). The workflow asks GitHub whether the default branch
+  requires the merge queue, and makes no request when it doesn't. GitHub adds a PR to the merge
+  queue only once its required checks have passed, and a run's PR has just opened. So the workflow
+  asks the way `gh pr merge` does on a branch that requires the merge queue. It adds the PR at once
+  when GitHub can queue it, and otherwise turns on auto-merge, so GitHub adds the PR once its
+  required checks pass. GitHub's docs say auto-merge works so on such a branch, whatever the repo's
+  own auto-merge setting. A community report says GitHub has refused auto-merge while a PR's checks
+  were pending, so phase 6's check on a real run is what shows which holds. When GitHub refuses the
+  request, it's handled as any request after the PR opens that fails: the run ends with the reason
+  (FR-160), and the run supervisor handles it.
+- **The init script** (phase 7). It adds the checks workflow (FR-590-7) and has the default branch
+  require the merge queue (FR-590-8). The init script owns the checks workflow: its file's path and
+  its job's name are the init script's, and the ruleset requires that job. The project contract
+  gives `make check` as the project's checks, so every project has a check to require. On a new
+  repo, the `Makefile` the init script adds has targets that do nothing (FR-102), so the checks
+  workflow passes until the project gives it its checks. A project changes the checks workflow to
+  fit its own setup, such as a tool `make setup` needs, so the init script leaves one that's
+  already at its path as it is (FR-56), when it runs the job on both `pull_request` and
+  `merge_group`. When it doesn't, the init script tells the owner what it lacks (FR-590-9), and
+  leaves the default branch's rules as they are, since the merge queue would remove every PR whose
+  required check never reports. Its check mode lists the same (FR-57). The ruleset has the merge
+  queue settings the factory's own repo has, apart from the timeout, which is GitHub's default,
+  since the init script can't know how long a project's checks take.
+- **A repo with no merge queue.** On GitHub Free, a private repo can have neither a merge queue nor
+  rules on its default branch, so the init script warns the owner (FR-590-10). On such a repo, and
+  on any other whose default branch doesn't require the merge queue, the workflow makes no request
+  (FR-590-1), and the run supervisor merges a clean PR itself once its checks pass, as "The run
+  supervisor after a run" says. The project repos that the init script set up before phase 7 are
+  such repos until it runs on them again.
+
+### The waiting script
+
+Phase 8 builds it.
+
+The run supervisor starts the waiting script in the background, from the factory's checkout, once
+the PR is in the merge queue or set to join it, or, on a branch that doesn't require the merge
+queue, once the PR is ready to merge when its checks pass. The script asks GitHub about the PR every
+so often, with no model call, until one of these holds, then ends and says which:
+
+- **The PR merged.**
+- **Every check on the PR passed, on a branch that doesn't require the merge queue.**
+- **The PR closed without merging.**
+- **The PR conflicts with the branch it merges into.**
+- **A check failed, after the one more try below.**
+- **The merge queue removed the PR for any other reason, or one the script can't place.** It says
+  the reason GitHub gives, if any.
+
+A failed check gets one more try, with no model call, since a check can fail by chance, such as a
+test that calls a model. When the merge queue removes the PR for a failed check, the script adds the
+PR to the merge queue again. When a check fails on the PR before it joins the merge queue, or on a
+branch that doesn't require the merge queue, the script runs the failed check again. Each start of the script makes this try at most once. When
+the check fails again, the script ends. The script doesn't bring the PR's branch up to date with
+the branch it merges into, since the merge queue already tests each PR with that branch's latest
+commits.
+
+The script counts a removal as one for a failed check only when GitHub shows it: the PR doesn't
+conflict, its head commit is the one it was queued with, and GitHub's reason for the removal is a
+failed or timed-out check. GitHub doesn't document its reasons as a fixed list. So phase 8 takes the
+reason text GitHub gives for a real removal for a failed check, and keeps it in a test's saved
+response, which stands in for GitHub (CS-4).
+
+The script has no time limit of its own. In the merge queue, the queue's own timeout removes a PR
+whose checks don't report. Before it, the run supervisor's empty commit is what starts checks that
+didn't start.
 
 ### The run supervisor after a run
 
 Phase 8 builds it.
 
-1. **A PR that isn't clean.** The run supervisor settles it as it does today, apart from the
-   implementer's calls on open points, which the decision reviewer has checked. It settles each
-   finding to check that the run couldn't, such as a fact about an outside tool that needs a real
-   run, or a fix the fix validator didn't accept. Once it has settled them, it adds the PR to the
-   merge queue. What it can't settle, it hands back as needing the owner.
-2. **The pre-existing findings.** When the PR comment lists a pre-existing finding, the run
-   supervisor checks each one for a bug, as it does today, right after the run ends. It doesn't
-   wait for the merge. It checks the nits for a bug only when it reads the PR for something else,
-   as in step 1.
-3. **The wait.** It runs a script in the background that asks GitHub about the PR until the PR
-   merges or leaves the merge queue, and waits for Claude Code's notice that the script ended. It
-   makes no model call while it waits.
-4. **A failed check.** When the merge queue removes the PR because a check failed, the script adds
-   it to the merge queue once more before it ends, since a check can fail by chance, such as a test
-   that calls a model. When the merge queue removes it again, or removes it for any other reason,
-   such as a conflict, the script ends.
-5. **A PR the merge queue removed.** The run supervisor finds out why, and resolves it as best it
-   can, within the limits its prompt already sets, such as at most one rerun in all. When it can't,
-   it hands back that the issue needs the owner, and the session that started it moves the issue to
-   Needs attention and tells the owner.
-6. **A merged PR.** It posts its comments on the later issues the merged work changes, and hands
-   back its summary.
+When the run opened its PR, the run supervisor does these, in order:
 
-## Open points for the planner
+1. **A PR that isn't clean.** When FR-29, FR-119 or FR-120 applied to the run, it settles the PR as
+   it does today, with two changes. It doesn't check or fix the implementer's calls on open points,
+   since the decision reviewer has checked them. The findings to check it settles are the ones the
+   run couldn't: a fact about an outside tool that needs a real run, such as building the SFE's
+   image, and a fix the fix validator didn't accept (FR-440-6). Since it reads the PR anyway, it
+   checks the PR's nits and findings to check for a bug, as "A bug the run left on its PR" says
+   today. Once it has settled the PR, on a branch that requires the merge queue, it adds the PR to
+   the merge queue as "Merging the PR" says. On any other branch, it doesn't merge yet: step 5
+   merges once the checks pass. Either way it goes on with step 3. What it can't settle, it hands back as `needs the owner`, and the PR waits.
+2. **The pre-existing findings.** It checks each pre-existing finding the PR's comment lists for a
+   bug, as it does today, and opens a bug issue only for a real bug that no issue covers. It does
+   this right after the run ends, and the PR doesn't wait for it. On a clean PR, it doesn't check
+   the nits. It no longer checks the implementer's calls on open points for a bug, so no new bug
+   issue gets the `from-open-point` issue label.
+3. **Checks that didn't start.** When no check has started on the PR, it pushes an empty commit to
+   start them, as it does today.
+4. **The wait.** It starts the waiting script, and waits for Claude Code's notice that the script
+   ended. It makes no model call while it waits. When the script ends, it goes on with whichever of
+   the steps below fits how the script ended.
+5. **The checks passed, with no merge queue.** When the script says every check on the PR passed,
+   on a branch that doesn't require the merge queue, it merges the PR as "Merging the PR" says, and
+   goes on as step 6 says once the merge is done.
+6. **The PR merged.** It posts its comments on the later issues the merged work changes, and hands
+   back its summary, with `merged` as the outcome. When the PR is part of its issue, the summary
+   says that the issue waits on the owner for what the issue's comment lists.
+7. **The PR didn't merge.** It finds out why, and resolves it as best it can, within the limits its
+   prompt already sets, such as at most one rerun in all. Once it has resolved it, it adds the PR to
+   the merge queue as step 1 says, where the branch requires one, and goes on with step 3. When it can't resolve it, it hands back
+   `needs the owner`, with what it found.
 
-- How the decision reviewer's findings are labeled: with the rubric's existing labels, or labels of
-  its own.
-- Which model and turn budget the decision reviewer gets.
-- Whether the review command runs the decision reviewer on a PR made outside a run, from the
-  decisions in the PR's description, as FR-47 would have it run every reviewer.
-- How the workflow adds a PR to the merge queue, and whether the GitHub access a run has can do it.
-- How the waiting script tells that the merge queue removed a PR, and why.
-- What the merge queue does on a project whose default branch requires no checks, and what the init
-  script does about it.
+"Merging the PR" says which command fits the branch. On a branch that requires the merge queue, it's
+`gh pr merge <number> --repo <owner/name>`, with no merge method, since the merge queue's own
+setting decides it. There `gh pr merge` adds the PR to the merge queue at once when its required
+checks have passed, and otherwise turns on auto-merge. On any other branch, it's the command the
+prompt gives today, with `--merge`. The Claude Code settings in the factory's checkout allow the
+waiting script's command too, for the reason "Merging the PR" gives for `gh pr merge`.
+
+The issue orchestrator, on a `needs the owner` summary, also moves the issue to Needs attention on
+the board when it isn't there already. A summary of `merged` for a PR that's part of its issue
+starts the issues it unblocks, as any merged summary does, since the work is on the default branch.
+The run supervisor's and the issue orchestrator's descriptions say the run supervisor sees the PR
+through to merge, in place of saying it merges every PR.
 
 ## Phases
 
-Phases 1, 2, 3, 4 and 5 can be built at the same time. Phases 1 and 3 both change the review rubric,
-so the second of them to merge takes the first one's changes in. Phase 6 needs phases 1, 2, 3, 4 and 5: until
-the decision reviewer checks the listed decisions, a clean PR would merge with nothing checking
-them. Phase 7 needs phase 5. Phase 8 needs phase 6.
+Phases 1, 2, 3, 4 and 5 can be built at the same time. Several of them change the same items or
+files, such as FR-82, FR-104 and the review rubric, so the second of them to merge takes the first
+one's changes in. Phase 6 needs phases 1, 2, 3, 4 and 5. Until the decision reviewer checks the
+listed decisions, a clean PR would merge with nothing checking them. Until a PR with a missing
+reason is part of its issue, the PR's merge would close the issue, and the reason would never reach
+the owner. Phase 7 needs phase 5. Phase 8 needs phase 6.
+
+Once phase 5 merges, the session that sent it through the factory turns on the merge queue for the
+factory's default branch, since a run can't change GitHub's settings. Until phase 8 merges, the run
+supervisor's merge command then adds a PR to the merge queue, and the PR merges once the queue's
+checks pass.
+
+Each phase that changes a role's prompt writes that role's view file again (CS-6).
 
 ### Phase 1. Retire V2
 
-- Take V2 out of the review rubric and the doc reviewer's prompt, and label its kinds of problem as
-  "Retiring V2" says.
+- Take V2 out of the review rubric, the doc reviewer's prompt and its result, and label its kinds
+  of problem as "Retiring V2" says.
+- Change the implementer's prompt, as "Retiring V2" says.
+- Change the spec notes, as "Where the purpose reviewer is named" says.
 - Replace FR-82, as "Spec changes the build makes" says.
-- Write the role views again.
 
-Done when no prompt or spec names V2, and a doc reviewer's review of a change that writes a Why
-nobody gave reports it as F9, for the implementer.
+Done when no spec and no role's prompt, the review rubric included, names V2, and a doc reviewer's
+review of a change that writes a Why nobody gave reports it as F9, for the implementer.
 
 ### Phase 2. Let the implementer fix an acceptance test's comments
 
 - Put an acceptance test file back only when the change touches a line that isn't a comment line,
-  as "Acceptance test comments" says.
-- Replace FR-68, FR-71 and FR-119.
-- Tell the implementer it may fix an acceptance test's comments, and nothing else in it.
+  and have the edit guard refuse only such an edit, as "Acceptance test comments" says.
+- Tell the implementer it may fix an acceptance test's comments, and nothing else in it, and change
+  the other prompts "Acceptance test comments" names.
+- Change the testing blueprint's sentence that says the implementer can't change an acceptance
+  test.
+- Make the spec changes "Spec changes the build makes" gives phase 2.
 
 Done when a run whose implementer fixes a wrong rule comment in an acceptance test keeps the fix,
 and a run whose implementer changes an assert in one has the file put back.
 
 ### Phase 3. The decision reviewer
 
-- Add the decision reviewer as a role, with its prompt, its result and its place in the round, as
-  "The decision reviewer" says.
+- Add the decision reviewer as a role, with its prompt, its result and its place in the round and
+  in the review command, as "The decision reviewer" says.
+- Add its fix label to the review rubric, and change the rubric's opening, as "The decision
+  reviewer" says.
+- Change the testing blueprint and the overview page, as "Where the purpose reviewer is named"
+  says.
 - Make the spec changes "Spec changes the build makes" gives phase 3.
-- Change the review rubric's opening, as "The decision reviewer" says.
 
 Done when a run whose implementer lists a decision that breaks a spec item gets the decision
 reviewer's finding, and a run whose implementer lists no decision doesn't start the decision
@@ -284,42 +490,59 @@ reviewer.
   on the issue and Needs attention, as "What's left for the owner" says.
 - Make the spec changes "Spec changes the build makes" gives phase 4.
 
-Done when a run whose implementer lists a decision with no reason opens a PR that's part of the
-issue, posts the comment on the issue, and moves the issue to Needs attention.
+Done when a run whose implementer lists a decision with no reason, or a criterion it couldn't meet,
+opens a PR that's part of the issue, posts the comment on the issue, and moves the issue to Needs
+attention.
 
 ### Phase 5. The checks run in the merge queue
 
 - Run the CI workflow's checks on the `merge_group` event as well.
+- Add the merge queue's settings to the how-to doc of the factory's GitHub settings, as "The merge
+  queue" says.
 
-Done when the CI workflow runs on `merge_group`. Once this merges, the session that sent it through
-the factory turns on the merge queue for the default branch, since a run can't change GitHub's
+Done when the CI workflow runs on `merge_group`, and the how-to doc holds the merge queue's
 settings.
 
 ### Phase 6. The workflow adds a clean PR to the merge queue
 
-- When a run opens a clean PR, add it to the merge queue (FR-590-1).
+- When a run opens a clean PR, have GitHub add it to the merge queue where the default branch
+  requires it, as "The merge queue" says (FR-590-1).
 
-Done when a run's clean PR merges through the merge queue with nobody acting on it.
+Done when a run's clean PR merges through the merge queue with nobody acting on it, and a run on a
+repo whose default branch doesn't require the merge queue makes no request.
 
 ### Phase 7. The init script requires the merge queue
 
-- Have the init script require the merge queue for a project's default branch, and make the spec
-  changes "Spec changes the build makes" gives phase 7.
+- Have the init script add the checks workflow, require the merge queue, tell the owner what an
+  existing checks workflow lacks, and warn on a private repo, as FR-590-7, FR-590-8, FR-590-9 and
+  FR-590-10 and "The merge queue" say.
 
-Done when the init script, run on a project's repo, leaves its default branch requiring the merge
-queue.
+Done when the init script, run on a project's public repo, leaves its default branch requiring the
+merge queue and the checks workflow's job. Once phase 7 merges, the session that sent it through
+the factory runs the init script again on each public project repo it set up before, so their runs'
+PRs merge through the merge queue too.
 
 ### Phase 8. The run supervisor after a run
 
-- Change the run supervisor's prompt, as "The run supervisor after a run" says.
-- Add the waiting script.
+- Add the waiting script, as "The waiting script" says.
+- Change the run supervisor's prompt, the issue orchestrator's skill and the Claude Code settings in
+  the factory's checkout, as "The run supervisor after a run" says.
 
 Done when a run supervisor whose run opens a clean PR makes no model call between the end of the
 run and the merge, other than for pre-existing findings.
 
 ## Retiring
 
-- The decision reviewer's prompt, the rubric and the run supervisor's prompt hold what this
-  blueprint says of them.
-- The waiting script's top comment says what it waits for and why it adds a PR back once.
+- The decision reviewer's prompt, the review rubric, the run supervisor's prompt and the issue
+  orchestrator's skill hold what this blueprint says of them.
+- The check of an acceptance test file's comment lines holds the table of languages, markers and
+  lines that count as code, with a comment that says why those lines count as code.
+- The workflow's request to GitHub has a comment that says why it turns on auto-merge rather than
+  adding the PR to the merge queue at once.
+- The CI workflow has a comment that says why it runs on `merge_group`.
+- The waiting script's top comment says what it waits for, why it gives a failed check one more
+  try, and why it doesn't sort removals by GitHub's reason text alone.
+- The how-to doc of the factory's GitHub settings holds the merge queue's settings, with their
+  reasons.
 - Every issue in `issues` is closed.
+- The doc is archived, frozen, with `status: retired` and the date in `retired`.
