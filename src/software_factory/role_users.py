@@ -48,6 +48,7 @@ class RoleUsers:
     implementer: RoleUser
     quality_reviewer: RoleUser
     doc_reviewer: RoleUser
+    decision_reviewer: RoleUser
     fact_checker: RoleUser
     fix_validator: RoleUser
     planner: RoleUser
@@ -63,6 +64,7 @@ SFE_ROLE_USERS = RoleUsers(
     implementer=sfe_role_user("implementer"),
     quality_reviewer=sfe_role_user("quality-reviewer"),
     doc_reviewer=sfe_role_user("doc-reviewer"),
+    decision_reviewer=sfe_role_user("decision-reviewer"),
     fact_checker=sfe_role_user("fact-checker"),
     fix_validator=sfe_role_user("fix-validator"),
     planner=sfe_role_user("planner"),

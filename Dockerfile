@@ -86,15 +86,15 @@ RUN useradd --create-home --uid "$SFE_UID" sfe && chmod 0711 /home/sfe
 # checker in a check copy and the fix validator in a validation copy, each of which the workflow's
 # user owns, and git refuses to work in a repo another user owns unless the user's git config
 # trusts it.
-RUN for role in implementer quality-reviewer doc-reviewer fact-checker fix-validator planner plan-reviewer; do \
+RUN for role in implementer quality-reviewer doc-reviewer decision-reviewer fact-checker fix-validator planner plan-reviewer; do \
         useradd --create-home --user-group "$role" \
         && usermod --append --groups "$role" sfe; \
     done \
-    && for role in quality-reviewer doc-reviewer fact-checker fix-validator; do \
+    && for role in quality-reviewer doc-reviewer decision-reviewer fact-checker fix-validator; do \
         git config --file "/home/$role/.gitconfig" safe.directory '*' \
         && chown "$role:$role" "/home/$role/.gitconfig"; \
     done \
-    && echo 'sfe ALL=(implementer,quality-reviewer,doc-reviewer,fact-checker,fix-validator,planner,plan-reviewer) NOPASSWD: ALL' \
+    && echo 'sfe ALL=(implementer,quality-reviewer,doc-reviewer,decision-reviewer,fact-checker,fix-validator,planner,plan-reviewer) NOPASSWD: ALL' \
         > /etc/sudoers.d/software-factory \
     && chmod 0440 /etc/sudoers.d/software-factory \
     && visudo --check --quiet --file /etc/sudoers.d/software-factory
