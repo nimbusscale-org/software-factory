@@ -1,7 +1,7 @@
 ---
 status: active
 retired:
-issues: []
+issues: [594, 595, 596, 597, 598, 599, 600, 601, 602, 603, 604, 605, 606, 607, 608]
 ---
 
 # Merging a run's PR on its own
