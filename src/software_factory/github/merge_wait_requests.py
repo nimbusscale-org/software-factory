@@ -1,5 +1,5 @@
-"""The requests to GitHub that the waiting script sends, besides adding the PR to the
-merge queue."""
+"""Requests to GitHub that read a PR, its merge queue events and the checks on a commit,
+and that run a check suite again."""
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
