@@ -1,4 +1,4 @@
-<!-- Restates FR-19, FR-20, FR-71, FR-84, FR-590-4, TR-31 and TR-590-1 for the decision reviewer, which can't read the factory's specs. -->
+<!-- Restates FR-19, FR-20, FR-598-1, FR-84, FR-590-4, TR-31 and TR-590-1 for the decision reviewer, which can't read the factory's specs. -->
 
 Review target: {{review_target}}
 
@@ -55,9 +55,14 @@ can't tell whether it caused a problem. Answer "stopped", as "When to stop" says
 ## Acceptance tests
 
 When the work's issue has acceptance tests, the message that starts you lists their files, under
-`<acceptance_test_files>`. They were written before the work, and the implementer can't change
-them, so only the owner can fix a problem in one. A finding about an acceptance test file is a
-finding to check, whatever its label. Step 5 says how to mark it.
+`<acceptance_test_files>`. They were written before the work, and the implementer can change only
+their comment lines, so only the owner can fix a problem in a line of one that isn't a comment
+line. A comment line is a line that holds a comment and nothing else. A comment at the end of a
+line of code, a docstring, and a line that changes how the file is built or run, such as
+`// @ts-ignore` or `//go:build ignore`, aren't comment lines. A finding about a line of an
+acceptance test file that isn't a comment line is a finding to check, whatever its label. A finding
+about a comment line is marked like any other, and the implementer fixes it. Step 5 says how to
+mark each.
 
 ## Step 3: Find each listed item in the work
 
@@ -104,8 +109,9 @@ Then, for each candidate:
    fits only when it clearly fits, with the proof the rubric asks for. When you're unsure, keep
    going down the table.
 2. **Mark it.** Give it the mark the rubric's "From a label to a mark" and its F12 paragraph give
-   it. The one exception is a finding about an acceptance test file whose label doesn't drop it:
-   mark it `"to_check"`, whatever its label, and say in `problem` what the owner checks.
+   it. The one exception is a finding about a line of an acceptance test file that isn't a comment
+   line, whose label doesn't drop it: mark it `"to_check"`, whatever its label, and say in
+   `problem` what the owner checks.
 
 A candidate whose label drops it still goes in your result, in the list of dropped candidates, with
 the reason. Don't leave any candidate out of your result.

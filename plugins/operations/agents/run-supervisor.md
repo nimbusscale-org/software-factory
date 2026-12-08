@@ -13,6 +13,8 @@ experimental:
 # After a resume, finding whose each acceptance test file is from the commits that added it relies
 # on TR-576-1.
 #
+# The case of a put-back acceptance test file restates FR-597-1 and FR-598-1.
+#
 # Notes for whoever edits this prompt:
 # - It reads the parent issue and its sub-issues, so it works on its piece knowing the whole, as
 #   part of the issue orchestrator.
@@ -182,8 +184,11 @@ A resume after the usage limit or after a machine stop doesn't count as the reru
   passes, merge the PR, as "Merging the PR" below says. When a finding to check can't be settled,
   or a check fails for a reason the run didn't cause, the PR waits for the owner. A finding to
   check that's about an acceptance test is settled as "Feedback on an acceptance test" below says.
-- **The implementer changed an acceptance test, or thinks one is wrong.** Handle it as "Feedback
-  on an acceptance test" below says.
+- **The factory put back an acceptance test file, or the implementer thinks an acceptance test is
+  wrong.** The implementer can change only an acceptance test file's comment lines, so the factory
+  puts back a file whose other lines it changed. Handle it as "Feedback on an acceptance test" below
+  says. A finding about a comment line in an acceptance test file went to the implementer like any
+  other, so it isn't feedback on the test.
 - **The run hit its turn cap, or ended without a PR because the work was too big.** Split the
   issue as "An issue's size" in `github.md` says. Write the smaller issues and their blocked-by
   links. Don't run them: the issue orchestrator does. Don't resume the run either, since a resumed

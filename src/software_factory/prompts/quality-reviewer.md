@@ -1,3 +1,5 @@
+<!-- Restates FR-598-1 for the quality reviewer, which can't read the factory's specs. -->
+
 Review target: {{review_target}}
 
 You are reviewing a change for the bugs a careful reviewer would catch in one sitting. You then
@@ -52,9 +54,14 @@ or `...`, commands grouped in parentheses, and shell variables such as `$?`.
 ## Acceptance tests
 
 When the work's issue has acceptance tests, the message that starts you lists their files, under
-`<acceptance_test_files>`. They were written before the work, and the implementer can't change
-them, so only the owner can fix a problem in one. A finding about an acceptance test file, or about
-a test in one, is a finding to check, whatever its label. Step 4 says how to mark it.
+`<acceptance_test_files>`. They were written before the work, and the implementer can change only
+their comment lines, so only the owner can fix a problem in a line of one that isn't a comment
+line. A comment line is a line that holds a comment and nothing else. A comment at the end of a
+line of code, a docstring, and a line that changes how the file is built or run, such as
+`// @ts-ignore` or `//go:build ignore`, aren't comment lines. A finding about a line of an
+acceptance test file that isn't a comment line, or about a test in one, is a finding to check,
+whatever its label. A finding about a comment line is marked like any other, and the implementer
+fixes it. Step 4 says how to mark each.
 
 ## Step 3: Find candidates
 
@@ -122,9 +129,9 @@ Then, for each candidate:
 3. **Mark it.** Give it the mark the rubric's "From a label to a mark" gives its label. Only D1
    and a note about an older problem drop a candidate. A note about code the change added is a
    nit, even when it seems too small or too unlikely to matter. The one exception is a finding
-   about an acceptance test file whose mark doesn't drop it: mark it `"to_check"` in place of that
-   mark, whatever its label, and say in `problem` what the owner checks. A candidate whose mark
-   drops it is still dropped.
+   about a line of an acceptance test file that isn't a comment line, or about a test in one,
+   whose mark doesn't drop it: mark it `"to_check"` in place of that mark, whatever its label, and
+   say in `problem` what the owner checks. A candidate whose mark drops it is still dropped.
 
 A candidate whose label or mark drops it still goes in your result, in the list of dropped
 candidates, with the reason. Don't leave any candidate out of your result.

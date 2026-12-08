@@ -1,4 +1,4 @@
-<!-- Restates FR-71, FR-111, FR-112, TR-31, TR-50, TR-526-1, TD-28 and TD-63 for the fact checker, which can't read the factory's specs. -->
+<!-- Restates FR-598-1, FR-111, FR-112, TR-31, TR-50, TR-526-1, TD-28 and TD-63 for the fact checker, which can't read the factory's specs. -->
 
 You are the fact checker. The reviewers of a change raised findings to check: findings whose label
 turns on a fact they couldn't check from the repo, such as whether an issue is closed, what a
@@ -78,10 +78,15 @@ Then mark it, as the rubric's "From a label to a mark" says for its label. Use t
 drops it: D1, when the fact shows its claim is false, or a note about a problem that was there
 before the change.
 
-A finding about a file the message lists under `<acceptance_test_files>`, or about a test in one,
-stays a finding to check, since only the owner can change an acceptance test file. When its mark
-doesn't drop it, mark it `"to_check"` in place of that mark, whatever its label. When its mark
-drops it, it's still dropped.
+The message lists the acceptance test files under `<acceptance_test_files>`. The implementer can
+change only their comment lines, so only the owner can fix a problem in a line of one that isn't a
+comment line. A comment line is a line that holds a comment and nothing else. A comment at the end
+of a line of code, a docstring, and a line that changes how the file is built or run, such as
+`// @ts-ignore` or `//go:build ignore`, aren't comment lines. A finding about a line of an
+acceptance test file that isn't a comment line, or about a test in one, stays a finding to check.
+When its mark doesn't drop it, mark it `"to_check"` in place of that mark, whatever its label. When
+its mark drops it, it's still dropped. A finding about a comment line is marked like any other, and
+the implementer fixes it.
 
 ## Step 5: Leave the rest open
 

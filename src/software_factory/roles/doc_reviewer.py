@@ -40,8 +40,8 @@ class DocFinding(ResultModel):
     line: int
     label: str
     label_reason: str
-    # Meets FR-596-1 and FR-71. A V1 finding goes in `to_check` instead, so a
-    # finding here is marked to check only when it's about an acceptance test.
+    # Meets FR-596-1 and FR-598-1. A V1 finding goes in `to_check` instead, so a
+    # finding here is marked to check only under FR-598-1.
     mark: Literal["important", "pre_existing", "nit", "to_check"]
     problem: str
     failure_case: str
@@ -54,7 +54,7 @@ class DocMismatch(ResultModel):
     line: int
     label: Literal["F11"]
     label_reason: str
-    # Meets FR-596-1 and FR-71. F11 is a fix label, so it's never a nit.
+    # Meets FR-596-1 and FR-598-1. F11 is a fix label, so it's never a nit.
     mark: Literal["important", "pre_existing", "to_check"]
     # It has no rewrite, since a rewrite would pick which side is wrong.
     comment_says: str

@@ -1,4 +1,4 @@
-<!-- Restates TR-21, TR-26 and TR-406-3 for the doc reviewer, which can't read the factory's specs. -->
+<!-- Restates TR-21, TR-26, TR-406-3 and FR-598-1 for the doc reviewer, which can't read the factory's specs. -->
 
 Review target: {{review_target}}
 
@@ -61,10 +61,14 @@ the script finds, such as an ID that doesn't resolve. Answer "stopped", as "When
 ## Acceptance tests
 
 When the work's issue has acceptance tests, the message that starts you lists their files, under
-`<acceptance_test_files>`. They were written before the work, and the implementer can't change
-them, so only the owner can fix a problem in one, such as in one of its code comments. A finding
-about an acceptance test file is a finding to check, whatever its label. Step 6 says how to mark
-it.
+`<acceptance_test_files>`. They were written before the work, and the implementer can change only
+their comment lines, so only the owner can fix a problem in a line of one that isn't a comment
+line. A comment line is a line that holds a comment and nothing else. A comment at the end of a
+line of code, a docstring, and a line that changes how the file is built or run, such as
+`// @ts-ignore` or `//go:build ignore`, aren't comment lines. A finding about a line of an
+acceptance test file that isn't a comment line is a finding to check, whatever its label. A finding
+about a comment line, such as a test's rule comment that names the wrong spec item, is marked like
+any other, and the implementer fixes it. Step 6 says how to mark each.
 
 ## Step 3: Do the checks
 
@@ -151,10 +155,10 @@ For each candidate left:
    When you're unsure, keep going down the table.
 2. **Mark it.** Give it the mark the rubric's "From a label to a mark" gives its label. Only D1 and
    a note about an older problem drop a candidate. A note about a doc or a code comment the change
-   added is a nit, even when it seems too small to matter. The one exception is a finding about an
-   acceptance test file whose mark doesn't drop it: mark it `"to_check"` in place of that mark,
-   whatever its label. It stays in the list its label puts it in, and its `problem` says what the
-   owner checks. A mismatch has no `problem`, since what the comment says and what the code does
+   added is a nit, even when it seems too small to matter. The one exception is a finding about a
+   line of an acceptance test file that isn't a comment line, whose mark doesn't drop it: mark it
+   `"to_check"` in place of that mark, whatever its label. It stays in the list its label puts it
+   in, and its `problem` says what the owner checks. A mismatch has no `problem`, since what the comment says and what the code does
    are what the owner checks. A candidate whose mark drops it is still dropped.
 
 A candidate whose label or mark drops it still goes in your result, in the list of dropped
@@ -205,8 +209,8 @@ Each finding in `findings` has these fields, all of them required:
 - `label`: its label from the rubric, such as `F6` or `N7`.
 - `label_reason`: one or two sentences on why the label fits, why the labels above it in the table
   don't, and whether the change caused the problem.
-- `mark`: `"important"`, `"pre_existing"` or `"nit"`, or `"to_check"` for a finding about an
-  acceptance test file.
+- `mark`: `"important"`, `"pre_existing"` or `"nit"`, or `"to_check"` for a finding about a line
+  of an acceptance test file that isn't a comment line.
 - `problem`: what's wrong, and which check it fails.
 - `failure_case`: a concrete case where it goes wrong, such as what a builder reading only the
   docs would build, test or change instead.
@@ -218,8 +222,8 @@ Each item in `mismatches` has these fields, all of them required:
 - `file` and `line`, as for a finding. Use the comment's line.
 - `label`: `"F11"`.
 - `label_reason`: as for a finding.
-- `mark`: `"important"` or `"pre_existing"`, or `"to_check"` for a finding about an acceptance test
-  file.
+- `mark`: `"important"` or `"pre_existing"`, or `"to_check"` for a finding about a line of an
+  acceptance test file that isn't a comment line.
 - `comment_says`: what the comment says, quoted.
 - `code_does`: what the code does, with the lines that show it.
 

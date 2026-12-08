@@ -53,7 +53,7 @@ behind it yet.
   - Each item in `settled` has `finding_id`, `label`, `label_reason`, `mark` and `evidence`. The
     mark is `"important"`, `"pre_existing"`, `"nit"`, `"to_check"` or `"dropped"`. `label_reason`
     says why the label fits and whether the change caused the problem. The mark is `"to_check"` only
-    for a real problem in an acceptance test file, which stays a finding to check (FR-111, FR-71).
+    for a real problem in an acceptance test file, which stays a finding to check (FR-111, FR-598-1).
     `evidence` says what the fact checker ran or read, such as a command or an issue or a URL, and
     what that showed, quoted.
   - Each item in `still_open` has `finding_id`, `tried`, `why_open` and `what_to_check`.
@@ -116,7 +116,7 @@ end (TD-34). Its steps:
    web search and web fetch, and the shell in its check copy. It settles a finding only with
    something it ran or read, never with an argument alone.
 4. **Label and mark each one it settles** with the rubric, as the reviewer would have with the fact
-   known. A real problem in an acceptance test file stays a finding to check (FR-71). That rule is
+   known. A real problem in an acceptance test file stays a finding to check (FR-598-1). That rule is
    in each reviewer's prompt, not in the rubric, so its prompt says it too. It gets the review diff
    with `git diff HEAD` to tell whether the change caused the problem (FR-111).
 5. **Leave the rest open** (FR-112). That includes a fact only the project's CI, a call to Claude,
