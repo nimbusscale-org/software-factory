@@ -107,8 +107,8 @@ don't.
 ## Phase 4. Acceptance tests written before the work
 
 A run on an issue with acceptance tests takes them before the implementer starts, and the
-implementer can't change them. The tests come from the planning session, where the owner agrees on
-the issue. An issue without them runs as it does now.
+implementer can change only their comment lines. The tests come from the planning session, where
+the owner agrees on the issue. An issue without them runs as it does now.
 
 An acceptance test is a test like any other. It differs only in being written before the work, and
 in being locked while a run works on its issue. Once the issue's PR merges, nothing treats it
@@ -197,9 +197,10 @@ each project's `Makefile` would still need a change, so `check` knows what to do
    reader could tell which single test failed in every project. A file with one passing test among
    failing ones isn't flagged. The planning session's own run of the tests covers that.
 4. **Keeping them fixed.** An edit guard refuses the implementer's edits to the acceptance test
-   files. A shell can still write to them, so after each implementer result the workflow also
-   compares them with the first commit. It puts back any change, and the PR's comment says which
-   files the implementer changed.
+   files, apart from one that changes only comment lines. A shell can still write to them, so after
+   each implementer result the workflow also compares them with the first commit. It puts back
+   each file with a change to a line that isn't a comment line (FR-597-1), and the PR's comment
+   says which files it put back.
 5. **A test the implementer thinks is wrong.** The implementer says so in a new field of its
    result, and leaves the test alone. The PR's description lists each one for the owner. Such a
    test still counts when it fails the check step (FR-162). Otherwise the implementer could flag
@@ -218,8 +219,8 @@ each project's `Makefile` would still need a change, so `check` knows what to do
 
 ### The spec changes
 
-The functional spec holds the new items: FR-65, FR-66, FR-67, FR-68, FR-69, FR-71, FR-73, FR-74,
-FR-103, FR-603-2, FR-108 and FR-109. The tasks that build them also make these changes:
+The functional spec holds the new items: FR-65, FR-66, FR-67, FR-597-1, FR-69, FR-71, FR-597-3,
+FR-74, FR-597-4, FR-603-2, FR-108 and FR-109. The tasks that build them also make these changes:
 
 - FR-102 has the init script say the new `Makefile`'s `test` target does nothing too.
 - In the standards' `project-contract.md`, add the `test` target, with the rules above.

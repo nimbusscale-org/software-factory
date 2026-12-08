@@ -21,6 +21,9 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   script adds the workflow that runs the project checks.
 - **Comment check.** The check the factory makes of the code comments, docstrings included, that
   the implementer added or changed in its work on the issue.
+- **Comment line.** A line of a file that holds a comment and nothing else. A line that changes how
+  the file is built or run, such as `//go:build ignore`, isn't one, though it starts with a comment
+  marker.
 - **Decision reviewer.** The agent that checks the decisions listed with the work it reviews.
 - **Declined finding.** A finding that the implementer chose not to fix.
 - **Doc check script.** The factory's script that checks a project's docs for the problems in the
@@ -421,8 +424,13 @@ what to check.
 help. An answer the fix validator still doesn't accept can leave a real problem in the PR, so the
 owner looks at it before the PR merges (FR-29).
 
-**FR-68.** When the implementer changes an acceptance test file, the factory shall put the file
-back as the run's first commit has it.
+**FR-597-1.** When the implementer changes an acceptance test file, other than by adding, removing
+or changing lines that the factory can tell are comment lines in each version of the file that has
+them, the factory shall put the whole file back as the run's first commit has it.
+
+*Why:* a comment can't weaken a test, so the implementer can fix a wrong comment in an acceptance
+test, such as a rule comment that names the wrong spec item. Any other change could weaken the
+test, so when the factory can't tell a line is a comment line, the file goes back.
 
 **FR-69.** When the implementer thinks an acceptance test is wrong, the implementer shall say which
 test and why.
@@ -465,7 +473,7 @@ branch, not on one an earlier run made.
 *Why:* a run then never has to delete or overwrite an earlier run's branch, which might still be
 needed.
 
-**FR-603-2.** While none of FR-29, FR-119, FR-120 and FR-603-3 applies to a run, when the run
+**FR-603-2.** While none of FR-29, FR-597-2, FR-120 and FR-603-3 applies to a run, when the run
 opens its PR, the factory shall show on the board that the run's PR is ready for the owner.
 
 **FR-603-3.** While the description of a run's PR lists a decision under FR-21 or a criterion
@@ -475,12 +483,13 @@ needs the owner before work on it can go on.
 **FR-29.** While a run has a finding to check, when the run opens its PR, the factory shall show on
 the board that the issue needs the owner before work on it can go on.
 
-**FR-119.** While the implementer has changed one of a run's acceptance test files, when the run
-opens its PR, the factory shall show on the board that the issue needs the owner before work on it
-can go on.
+**FR-597-2.** While the factory has put back one of a run's acceptance test files (FR-597-1), when
+the run opens its PR, the factory shall show on the board that the issue needs the owner before
+work on it can go on.
 
-*Why:* only the owner can fix an acceptance test (FR-71). The owner doesn't read every PR, so the
-list in the PR's comment (FR-73) alone is easy to miss.
+*Why:* the implementer changed a line of the file that isn't a comment line, and only the owner can
+change one. The owner doesn't read every PR, so the list in the PR's comment (FR-597-3) alone is
+easy to miss.
 
 **FR-120.** While the implementer thinks one of a run's acceptance tests is wrong (FR-69), when the
 run opens its PR, the factory shall show on the board that the issue needs the owner before work on
@@ -512,9 +521,9 @@ comment on the issue that gives the reason.
 **FR-43.** When a run ends after the admission phase without opening a PR, the comment that FR-14
 calls for shall name the run's run folder.
 
-**FR-103.** Where a run has acceptance test files, when the run ends after the admission phase
+**FR-597-4.** Where a run has acceptance test files, when the run ends after the admission phase
 without opening a PR, the comment that FR-14 calls for shall list each acceptance test file the
-implementer changed.
+factory put back (FR-597-1).
 
 **FR-86.** When a run that ends after the admission phase without opening a PR puts its run branch
 on GitHub, the comment that FR-14 calls for shall name the run branch.
@@ -558,7 +567,7 @@ when the description lists a decision under FR-21 or a criterion under FR-590-2,
 would leave what it lists unseen.
 
 **FR-590-1.** Where the default branch of the run's project requires the merge queue, while none
-of FR-29, FR-119 and FR-120 applies to a run, when the run opens its PR, the factory shall have
+of FR-29, FR-597-2 and FR-120 applies to a run, when the run opens its PR, the factory shall have
 GitHub add the PR to the merge queue once the PR's required checks pass.
 
 *Why:* a run's PR then merges at the least cost. Only what has to be settled before the merge holds
@@ -609,8 +618,8 @@ what to check.
 checked, apart from one that FR-440-6 makes a finding to check, with whether its last check
 accepted the implementer's answer, and its reason.
 
-**FR-73.** Where a run has acceptance test files, the comment on the run's PR (FR-89) shall list
-each acceptance test file the implementer changed.
+**FR-597-3.** Where a run has acceptance test files, the comment on the run's PR (FR-89) shall list
+each acceptance test file the factory put back (FR-597-1).
 
 **FR-528-3.** The comment on a run's PR (FR-89) shall list each time the factory started or resumed
 an agent that took more turns than its turn budget, with the agent, its turn budget and the turns

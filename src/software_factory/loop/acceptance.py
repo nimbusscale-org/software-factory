@@ -5,6 +5,7 @@ them, and running them one file at a time."""
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from software_factory.comment_lines import only_comment_lines_differ
 from software_factory.git.command import CommitId, GitError
 from software_factory.git.working_copy import commit, head, in_copy
 from software_factory.loop.contract import (
@@ -14,6 +15,7 @@ from software_factory.loop.contract import (
     working_copy_folder,
 )
 from software_factory.loop.job_list import as_json, from_json
+from software_factory.role_users import run_as
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -151,25 +153,56 @@ async def take_once(
 
 async def put_back(working_copy: WorkingCopy, taken: TakenTests) -> list[str]:
     """Puts back each acceptance test file the working copy changed since the run's
-    first commit, and hands back each one (FR-68). Adds each one to `taken.changed`.
+    first commit in a line that isn't a comment line, and hands back each one
+    (FR-597-1). Adds each one to `taken.changed`.
     """
     files = taken.tests.files
+    # Each entry is the old mode, the new mode, the two objects and the status, then
+    # the path.
     changes = await in_copy(
         working_copy,
-        *("--literal-pathspecs", "diff", "--name-only", "-z", "--no-renames"),
+        *("--literal-pathspecs", "diff", "--raw", "-z", "--no-renames"),
         *(taken.first_commit, "--", *files),
     )
-    changed = set(filter(None, changes.split("\0")))
-    to_put_back = [file for file in files if file in changed]
+    fields = changes.split("\0")
+    entries = dict(zip(fields[1::2], fields[0::2], strict=False))
+    to_put_back = []
+    for file in files:
+        entry = entries.get(file)
+        if entry is not None and not await only_comments_changed(
+            working_copy, taken.first_commit, entry, file
+        ):
+            to_put_back.append(file)
     if to_put_back:
         await check_out(working_copy, taken.first_commit, to_put_back)
         taken.changed.update(to_put_back)
     return to_put_back
 
 
+async def only_comments_changed(
+    working_copy: WorkingCopy, first_commit: CommitId, entry: str, file: str
+) -> bool:
+    """Whether the file that the `git diff --raw` entry is for kept its mode, and
+    changed only in its comment lines since the run's first commit."""
+    old_mode, new_mode, *_, status = entry.lstrip(":").split()
+    if status != "M" or old_mode != new_mode:
+        return False
+    user, path = working_copy.user, working_copy.path
+    # Every byte, so a blank line added or removed at the end of the file counts as a
+    # change.
+    before = await run_as(
+        user, "git", "-C", str(path), "cat-file", "blob", f"{first_commit}:{file}"
+    )
+    after = await run_as(user, "cat", "--", str(path / file))
+    try:
+        return only_comment_lines_differ(file, before.decode(), after.decode())
+    except UnicodeDecodeError:
+        return False
+
+
 def put_back_text(taken: TakenTests | None) -> str:
-    """Meets FR-103: the paragraph of a run's ending reason that names each acceptance
-    test file the run put back. Empty when it put back none.
+    """Meets FR-597-4: the paragraph of a run's ending reason that names each
+    acceptance test file the run put back. Empty when it put back none.
     """
     if taken is None or not taken.changed:
         return ""
