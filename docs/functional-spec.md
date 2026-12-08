@@ -15,6 +15,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Blueprint.** A plan for building a change to a project, written before the code.
 - **Board.** The factory's GitHub project board.
 - **Check step.** The checks that the factory runs on one of the implementer's results (FR-162).
+- **Checks job.** The job in a project's checks workflow with the name the init script gives the
+  job that runs the project checks.
 - **Checks workflow.** The GitHub Actions workflow in a project's repo at the path where the init
   script adds the workflow that runs the project checks.
 - **Comment check.** The check the factory makes of the code comments, docstrings included, that
@@ -33,7 +35,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Factory.** The app this spec describes, which does a project's work from its issues and docs.
 - **Factory standards.** The rules the factory holds a project's work to, such as how its docs,
   tests and PRs are written and checked.
-- **Finding.** A problem that a reviewer or the plan reviewer reports in a review.
+- **Finding.** A problem that a reviewer, the decision reviewer or the plan reviewer reports in a
+  review.
 - **Finding label.** The factory's name for the kind of problem a finding is.
 - **Finding to check.** A finding marked as one to check (FR-82).
 - **Fix validator.** The agent that checks the implementer's answers to a round's important
@@ -1028,14 +1031,14 @@ and in the merge queue.
 checks it requires.
 
 **FR-590-8.** Where a project's repo is public, and its checks workflow, as the init script leaves
-it, runs its check on each PR and in the merge queue, when the init script runs on the repo, the
-init script shall have the repo's default branch require the merge queue, with the checks
-workflow's check as a required check.
+it, runs the checks job on each PR and in the merge queue, when the init script runs on the repo,
+the init script shall have the repo's default branch require the merge queue, with the checks job
+as a required check.
 
 *Why:* a run's PR on the repo then merges through the merge queue (FR-590-1).
 
-**FR-590-9.** When the init script runs on a project's repo whose checks workflow doesn't run its
-check on each PR and in the merge queue, the init script shall tell the owner what the checks
+**FR-590-9.** When the init script runs on a project's repo whose checks workflow doesn't run the
+checks job on each PR and in the merge queue, the init script shall tell the owner what the checks
 workflow lacks.
 
 *Why:* the merge queue removes a PR whose required check never reports, so the init script doesn't

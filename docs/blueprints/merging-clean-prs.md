@@ -89,7 +89,8 @@ item.
   issue goes to Needs attention only when the factory put back an acceptance test file. It replaces
   FR-73 and FR-103, so each lists the acceptance test files the factory put back, not each one the
   implementer changed. TR-35 then cites FR-68's new item.
-- **Phase 3** adds the decision reviewer to the term Reviewer, so the rules for every reviewer, such
+- **Phase 3** adds the decision reviewer to the term Reviewer, and takes it out of the term
+  Finding, which then names it through Reviewer. So the rules for every reviewer, such
   as FR-82, FR-84, FR-90, TD-23 and TD-27, cover it too. Then each item that has every reviewer do
   what the decision reviewer does only sometimes, or gives other access, names the quality reviewer
   and the doc reviewer in place of the reviewers. FR-61 and FR-47 are replaced, since without the
@@ -306,8 +307,8 @@ Phases 5, 6 and 7 build it.
   request, it's handled as any request after the PR opens that fails: the run ends with the reason
   (FR-160), and the run supervisor handles it.
 - **The init script** (phase 7). It adds the checks workflow (FR-590-7) and has the default branch
-  require the merge queue (FR-590-8). The init script owns the checks workflow: its file's path and
-  its job's name are the init script's, and the ruleset requires that job. The project contract
+  require the merge queue (FR-590-8). The init script owns the checks workflow's path and the checks
+  job's name, and the ruleset requires the checks job. The project contract
   gives `make check` as the project's checks, so every project has a check to require. On a new
   repo, the `Makefile` the init script adds has targets that do nothing (FR-102), so the checks
   workflow passes until the project gives it its checks. A project changes the checks workflow to
