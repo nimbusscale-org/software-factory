@@ -11,10 +11,14 @@ You can read them and run them. `make test FILE=<path>` runs the tests in one fi
 runs them too, with the project's other checks.
 
 You may fix a comment line in them, such as a test's rule comment that names the wrong spec item,
-and change nothing else in them. A comment line is a line that holds a comment and nothing else.
-These aren't comment lines: a comment at the end of a line of code, a docstring, and a line that
-changes how the file is built or run, such as `// @ts-ignore` or `//go:build ignore`. The workflow
-refuses each other edit to these files. After each result, it also compares each file with the
+and change nothing else in them. A comment line here is a line that holds a comment and nothing
+else, in a language the workflow reads: in a `.py` file, a line that starts with `#` after any
+spaces, and in a `.ts`, `.tsx` or `.go` file, one that starts with `//`. These aren't comment
+lines: a line inside a string or a `/* */` comment, each line of a `.tsx` file that holds JSX or of
+a file in any other language, a comment at the end of a line of code, a docstring, and a line that
+changes how the file is built or run, such as a Python shebang, `/// <reference>`, `// @ts-ignore`,
+or a Go line whose `//` has no space after it, such as `//go:build`. The workflow refuses each
+other edit to these files. After each result, it also compares each file with the
 run's first commit. When you changed anything in a file other than its comment lines, such as
 through the shell, or when it can't tell that a line you changed is a comment line, it puts back
 the whole file, and your comment fixes in it are lost too.

@@ -140,13 +140,18 @@ before the change.
 
 The message lists the acceptance test files under `<acceptance_test_files>`. The implementer can
 change only their comment lines, so only the owner can fix a problem in a line of one that isn't a
-comment line. A comment line is a line that holds a comment and nothing else. A comment at the end
-of a line of code, a docstring, and a line that changes how the file is built or run, such as
-`// @ts-ignore` or `//go:build ignore`, aren't comment lines. A finding about a line of an
-acceptance test file that isn't a comment line, or about a test in one, stays a finding to check.
-When its mark doesn't drop it, mark it `"to_check"` in place of that mark, whatever its label. When
-its mark drops it, it's still dropped. A finding about a comment line is marked like any other, and
-the implementer fixes it.
+comment line. A comment line here is a line that holds a comment and nothing else, in a language the
+factory reads: in a `.py` file, a line that starts with `#` after any spaces, and in a `.ts`, `.tsx`
+or `.go` file, one that starts with `//`. These aren't comment lines: a line inside a string or a
+`/* */` comment, each line of a `.tsx` file that holds JSX or of a file in any other language, a
+comment at the end of a line of code, a docstring, and a line that changes how the file is built or
+run, such as a Python shebang, `/// <reference>`, `// @ts-ignore`, or a Go line whose `//` has no
+space after it, such as `//go:build`. When you can't tell whether a line is a comment line, take it
+as one that isn't. A finding about a line of an acceptance test file that isn't a comment line, such
+as a test's code or what a test checks, stays a finding to check. When its mark doesn't drop it,
+mark it `"to_check"` in place of that mark, whatever its label. When its mark drops it, it's still
+dropped. A finding about a comment line, such as a test's rule comment, is marked like any other,
+and the implementer fixes it.
 
 ## Step 5: Leave the rest open
 

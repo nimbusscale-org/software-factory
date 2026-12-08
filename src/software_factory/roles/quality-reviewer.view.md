@@ -90,13 +90,18 @@ or `...`, commands grouped in parentheses, and shell variables such as `$?`.
 
 When the work's issue has acceptance tests, the message that starts you lists their files, under
 `<acceptance_test_files>`. They were written before the work, and the implementer can change only
-their comment lines, so only the owner can fix a problem in a line of one that isn't a comment
-line. A comment line is a line that holds a comment and nothing else. A comment at the end of a
-line of code, a docstring, and a line that changes how the file is built or run, such as
-`// @ts-ignore` or `//go:build ignore`, aren't comment lines. A finding about a line of an
-acceptance test file that isn't a comment line, or about a test in one, is a finding to check,
-whatever its label. A finding about a comment line is marked like any other, and the implementer
-fixes it. Step 4 says how to mark each.
+their comment lines, so only the owner can fix a problem in a line of one that isn't a comment line.
+A comment line here is a line that holds a comment and nothing else, in a language the factory
+reads: in a `.py` file, a line that starts with `#` after any spaces, and in a `.ts`, `.tsx` or
+`.go` file, one that starts with `//`. These aren't comment lines: a line inside a string or a
+`/* */` comment, each line of a `.tsx` file that holds JSX or of a file in any other language, a
+comment at the end of a line of code, a docstring, and a line that changes how the file is built or
+run, such as a Python shebang, `/// <reference>`, `// @ts-ignore`, or a Go line whose `//` has no
+space after it, such as `//go:build`. When you can't tell whether a line is a comment line, take it
+as one that isn't. A finding about a line of an acceptance test file that isn't a comment line, such
+as a test's code or what a test checks, is a finding to check, whatever its label. A finding about a
+comment line, such as a test's rule comment, is marked like any other, and the implementer fixes it.
+Step 4 says how to mark each.
 
 ## Step 3: Find candidates
 
@@ -164,8 +169,8 @@ Then, for each candidate:
 3. **Mark it.** Give it the mark the rubric's "From a label to a mark" gives its label. Only D1
    and a note about an older problem drop a candidate. A note about code the change added is a
    nit, even when it seems too small or too unlikely to matter. The one exception is a finding
-   about a line of an acceptance test file that isn't a comment line, or about a test in one,
-   whose mark doesn't drop it: mark it `"to_check"` in place of that mark, whatever its label, and
+   about a line of an acceptance test file that isn't a comment line, whose mark doesn't drop
+   it: mark it `"to_check"` in place of that mark, whatever its label, and
    say in `problem` what the owner checks. A candidate whose mark drops it is still dropped.
 
 A candidate whose label or mark drops it still goes in your result, in the list of dropped

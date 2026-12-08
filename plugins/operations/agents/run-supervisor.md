@@ -186,7 +186,8 @@ A resume after the usage limit or after a machine stop doesn't count as the reru
   check that's about an acceptance test is settled as "Feedback on an acceptance test" below says.
 - **The factory put back an acceptance test file, or the implementer thinks an acceptance test is
   wrong.** The implementer can change only an acceptance test file's comment lines, so the factory
-  puts back a file whose other lines it changed. Handle it as "Feedback on an acceptance test" below
+  puts back a file where it changed another line, or where the factory can't tell that a changed
+  line is a comment line. Handle it as "Feedback on an acceptance test" below
   says. A finding about a comment line in an acceptance test file went to the implementer like any
   other, so it isn't feedback on the test.
 - **The run hit its turn cap, or ended without a PR because the work was too big.** Split the

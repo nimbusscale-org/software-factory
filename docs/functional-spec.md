@@ -344,11 +344,11 @@ and whether the reviewed work caused it.
 work (FR-20), so no finding asks the owner to make it.
 
 **FR-598-1.** Where a problem a reviewer finds is in a line of an acceptance test file that isn't
-a comment line, and isn't a minor problem that was there before the work, the reviewers shall each
-mark it as a finding to check.
+a comment line the factory can tell is one (FR-597-1), and isn't a minor problem that was there
+before the work, the reviewers shall each mark it as a finding to check.
 
-*Why:* the implementer can change only the comment lines of an acceptance test file (FR-597-1), so
-only the owner can fix a problem in its other lines. A comment can't weaken a test, so a problem in
+*Why:* the implementer can change only the lines of an acceptance test file that the factory can
+tell are comment lines (FR-597-1), so only the owner can fix a problem in its other lines. A comment can't weaken a test, so a problem in
 a comment line, such as a rule comment that names the wrong spec item, is marked like any other
 problem (FR-596-1), and the implementer fixes it. A minor problem that was there before the work is
 still dropped, since it isn't worth stopping the issue for.

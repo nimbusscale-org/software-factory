@@ -92,11 +92,15 @@ It names the `FR` or `TR` it checks, as above. It fails before the work is done.
 
 Once the issue's PR merges, an acceptance test is one of the project's tests like any other. While
 a run works on the issue, the implementer can read and run it, and can change only its file's
-comment lines. A comment line is a line that holds a comment and nothing else. A comment at the end
-of a line of code, a docstring, and a line that changes how the file is built or run, such as
-`//go:build ignore`, aren't comment lines. So a reviewer's finding about a comment line, such as a
-rule comment that names the wrong spec item, goes to the implementer like any other. Only the owner
-can fix a problem in any other line of the file.
+comment lines. A comment line here is a line that holds a comment and nothing else, in a language
+the factory reads: in a `.py` file, a line that starts with `#` after any spaces, and in a `.ts`,
+`.tsx` or `.go` file, one that starts with `//`. A line inside a string or a `/* */` comment, each
+line of a `.tsx` file that holds JSX or of a file in any other language, a comment at the end of a
+line of code, a docstring, and a line that changes how the file is built or run, such as
+`// @ts-ignore` or `//go:build ignore`, aren't comment lines. So a reviewer's finding about a
+comment line, such as a rule comment that names the wrong spec item, goes to the implementer like
+any other. Only the owner can fix a problem in any other line of the file. Write each comment in
+an acceptance test as comment lines, so the implementer can fix it.
 
 ### What it calls is settled first
 
