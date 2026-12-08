@@ -240,15 +240,13 @@ things the app doesn't do. So a limit goes in only when it passes all three of t
    - "The assistant shall see only the customer's own orders" passes. Building the assistant means
      choosing what data it can reach, and the limit makes that choice.
 
-Apply the checks to each clause of a requirement that says where the app stops or what it doesn't
-do, not only to the whole requirement. In "When an order ships, the app shall email the customer a
-tracking link, not a text message", the clause "not a text message" fails check 3 when nothing asks
-for text messages. A clause that says the rule holds "even when" something happens fails check 3
-when the specs already cover that case, and nothing treats it differently. Without the clause, the
-rule still applies to that case, so nothing is left to choose. In "When an order ships, the app
-shall email the customer a tracking link, even when the order was paid with a gift card", the
-clause fails when nothing treats gift card orders differently. Cut the clause, and keep the rest of
-the requirement.
+The checks apply to the whole requirement, not to each clause of it. A clause that clarifies the
+requirement is part of it, and is fine. In "When an issue's PR merges, the app shall move the issue
+to Done, regardless of its current status", the clause "regardless of its current status" settles a
+case a reader could read either way. A clause or a sentence that only says again what the
+requirement already says is cut, such as "An issue whose PR merged is in Done" after that
+requirement. A clause for a case no reader would doubt, there only because someone talked about it,
+is cut too, as "Write the rule, not the discussion" in `project-docs.md` says.
 
 A limit is checked mostly by whether designs keep to it, not by a test. Don't rewrite one only
 because no test can prove it holds.
