@@ -125,8 +125,8 @@ async def first_checks(
     important, listed_review = answered.important, answered.listed_review
     try:
         # The two run at the same time, since both start once the answer passes the
-        # check step (FR-440-1, FR-590-3). When one aborts, which ends the run
-        # (FR-80), the task group stops the other, since its work can't be used.
+        # check step (FR-440-1, FR-590-3). A job that aborts ends the run (FR-80), so
+        # the task group then stops the other, since its work can't be used.
         async with asyncio.TaskGroup() as group:
             check = (
                 group.create_task(

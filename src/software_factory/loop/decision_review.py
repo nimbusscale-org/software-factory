@@ -66,8 +66,8 @@ async def run_decision_reviewer(
     async with job_copy(review_context, user, session) as path:
         start = ReviewerStart(
             review_context.runner,
-            # Meets TR-590-1. FR-590-3 starts the decision reviewer only on work the
-            # check step passed.
+            # Meets TR-590-1, which gives it which checks passed, as TR-21 does the doc
+            # reviewer.
             decision_reviewer_message(work, listed, checks_passed=True),
             path,
             user,

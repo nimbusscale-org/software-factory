@@ -103,7 +103,7 @@ def accepting(finding_id: str) -> RoleTurn:
 
 
 def failed_implementer() -> RoleTurn:
-    """The implementer's session ends with an error, so its job aborts."""
+    """The implementer's session ends with an error."""
     return RoleTurn(
         IMPLEMENTER.name,
         lambda _: [result_message(is_error=True, result="API Error: 500")],
