@@ -1,3 +1,5 @@
+<!-- Restates FR-20 for projects, which can't read the factory's specs. -->
+
 # Project docs
 
 The standards for a project's functional spec, technical spec and blueprints: which doc a fact
@@ -118,6 +120,15 @@ if the app keeps a copy, so it stays out with the copy. Two uses of these words 
 something. A "may" that says what a person is allowed to do is a rule: "a member may cancel a
 booking before it starts" means the app lets them. A "such as" that gives an example of a rule is
 an example, not an option.
+
+Some tasks have the author settle each open point itself, with no one to ask, and list each call it
+made, with the text it's about, what was unclear and what it chose. An implementer that works an
+issue with no one watching is one such author. There, a call the author lists is settled. It goes
+in the docs like any rule the source settles, and the author's own reason for it is its Why. It
+isn't a guess, since the author had to choose, and its list shows each call as one it made.
+Vague wording is still kept out. A call settles a point by choosing what the vague word means, and
+that meaning is what goes in. Everywhere else, and for a point the author doesn't list, the rest of
+this section holds.
 
 ## When a doc and the code disagree
 

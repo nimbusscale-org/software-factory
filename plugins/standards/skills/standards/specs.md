@@ -1,3 +1,5 @@
+<!-- Restates FR-20 for projects, which can't read the factory's specs. -->
+
 # Specs
 
 The standards for the functional spec and the technical spec: how to write each kind of item, the
@@ -370,7 +372,9 @@ often a fact with no other option, which isn't a decision: see "Is there no othe
 question 8 of "Which doc a fact goes in", in `project-docs.md`. If it's such a fact, it goes where
 that question says, and it has no reason to find. If it's a decision, it's written with no Why
 until someone gives the reason. Never write a reason the source doesn't give, however likely it
-seems. A decision with no Why is one whose reason is still unknown.
+seems. A decision with no Why is one whose reason is still unknown. When the author settled the
+point itself and listed its call, as "Not settled by the source?" in `project-docs.md` says, the
+author's own reason for that call is a reason the source gives.
 
 > **AD-1.** TypeScript for the whole app.
 >
