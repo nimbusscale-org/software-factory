@@ -68,7 +68,8 @@ class FakeInitGitHub(FakeBoardOwner):
         return {"data": handlers[operation](variables)}
 
     async def rest_patch(self, path: str, fields: Mapping[str, JsonValue]) -> JsonValue:
-        """Answers a PATCH request to GitHub's REST API for the repo's settings."""
+        """Answers a PATCH request to GitHub's REST API that changes the repo's
+        auto-merge setting, and refuses any other."""
         expect("the repo's path", holds=path == f"repos/{REPO_NAME}")
         expect("only the auto-merge setting", holds=set(fields) == {"allow_auto_merge"})
         allowed = fields["allow_auto_merge"]

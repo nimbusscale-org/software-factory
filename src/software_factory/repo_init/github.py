@@ -72,7 +72,6 @@ class OpenPullRequests(Reply):
 
 class RepoToSetUp(LinkedRepo):
     is_private: bool
-    # The repo's "Allow auto-merge" setting.
     auto_merge_allowed: bool
     # None for a repo with no commits.
     default_branch_ref: BranchRef | None
