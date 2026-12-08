@@ -45,7 +45,7 @@ def test_implementers_edit_guard_points_to_its_result_for_a_wrong_test(
 ) -> None:
     reason = refusal(implementer([OWNERS_TEST]), tmp_path)
 
-    # FR-68.
+    # FR-597-1.
     assert f"`{OWNERS_TEST}` is an acceptance test file" in reason
     # FR-69: a test the implementer thinks is wrong goes in its result.
     assert "`wrong_acceptance_tests`" in reason

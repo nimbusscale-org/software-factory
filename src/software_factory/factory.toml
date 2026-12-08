@@ -9,7 +9,7 @@ number = 2
 # from these, in this order, and agents in a project read them from the board. So each
 # description says what the status means. For a status a run moves an issue to, it says
 # what the requirement that moves it calls for the board to show (FR-11, FR-29, FR-13,
-# FR-104, FR-119, FR-120).
+# FR-104, FR-597-2, FR-120).
 
 [statuses.backlog]
 name = "Backlog"

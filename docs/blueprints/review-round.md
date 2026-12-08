@@ -588,7 +588,7 @@ flag it (TD-443-2).
   > breaks the rule. These don't break it: what this code itself does, or what its own fields,
   > inputs and outputs hold; a reason that rests on an outside tool or service, such as git or the
   > operating system; the ID of the spec item this code carries out, on its own, such as 'Meets
-  > FR-68.'; what a spec item the comment cites requires, given as the reason this code exists; in
+  > FR-597-1.'; what a spec item the comment cites requires, given as the reason this code exists; in
   > a test, the rule its asserts check; for a tool or permission rule a role gets, what part of the
   > role's task needs it; a fact about the role or thing this module itself defines. Rule 2: for
   > each spec ID the comment cites, does that item's text say what the comment says or implies it

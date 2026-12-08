@@ -49,8 +49,8 @@ def test_run_whose_implementer_changed_an_acceptance_test_file_needs_the_owner(
 
     start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # FR-119: the test file passes and no review found anything, but the implementer
-    # changed the file.
+    # FR-597-2: the test file passes and no review found anything, but the factory put
+    # back the file.
     assert board_status(github) == "Needs attention"
 
 

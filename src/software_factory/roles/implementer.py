@@ -184,7 +184,7 @@ def implementer(
 
 
 def acceptance_tests_section(acceptance_test_files: Sequence[str]) -> str:
-    """The part of the prompt that names the acceptance test files (FR-68, FR-69)."""
+    """The part of the prompt that names the acceptance test files (FR-597-1, FR-69)."""
     template = read_prompt("implementer-acceptance-tests.md")
     files = "\n".join(f"- `{file}`" for file in acceptance_test_files)
     return template.replace(ACCEPTANCE_TEST_FILES_PLACEHOLDER, files)

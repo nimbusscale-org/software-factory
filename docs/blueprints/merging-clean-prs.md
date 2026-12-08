@@ -29,7 +29,7 @@ the run.
 
 These hold for every phase.
 
-- **A clean PR.** A run's PR is clean when none of FR-29, FR-119 and FR-120 applies to the run. That
+- **A clean PR.** A run's PR is clean when none of FR-29, FR-597-2 and FR-120 applies to the run. That
   is, the run has no finding to check, the factory put back no acceptance test file, and the
   implementer thinks no acceptance test is wrong. By then the decision reviewer has checked each
   decision the implementer lists after its answer to the round, and the fix validator has checked
@@ -66,7 +66,7 @@ These hold for every phase.
   each pre-existing finding on a PR for a bug, waits for the merge, and handles a PR that doesn't
   merge. "The run supervisor after a run" says how.
 - **Findings to check and acceptance test problems still send the issue to Needs attention:**
-  FR-29, FR-120, and FR-119 as phase 2 narrows it. A run can't tell whether a run supervisor is
+  FR-29, FR-120 and FR-597-2. A run can't tell whether a run supervisor is
   there to settle them.
 
 ## Spec changes the build makes
@@ -82,13 +82,9 @@ another item's Why or in a code comment. Each of those places cites the new item
 
 - **Phase 1** replaces FR-82 with an item whose table has no row for "A choice only the owner can
   make". With V2 gone, no finding label names such a choice.
-- **Phase 2** replaces FR-68, so the factory puts an acceptance test file back only when the
-  implementer changed a line of it that isn't a comment line, as "Acceptance test comments" says.
-  It replaces FR-71, so only a problem in an acceptance test's code is a finding to check, and a
-  problem in one of its comments is marked like any other problem. It replaces FR-119, so the
-  issue goes to Needs attention only when the factory put back an acceptance test file. It replaces
-  FR-73 and FR-103, so each lists the acceptance test files the factory put back, not each one the
-  implementer changed. TR-35 then cites FR-68's new item.
+- **Phase 2** replaces FR-71, so only a problem in an acceptance test's code is a finding to check,
+  and a problem in one of its comments is marked like any other problem. The specs already hold
+  phase 2's other items, FR-597-1, FR-597-2, FR-597-3 and FR-597-4, and the term Comment line.
 - **Phase 3** adds the decision reviewer to the term Reviewer, and takes it out of the term Finding,
   which then names it through Reviewer. So the rules for every reviewer, such as FR-82, FR-84,
   FR-90, TD-23 and TD-27, cover it too. Then each item that has every reviewer do what the decision
@@ -190,7 +186,7 @@ after each result stays.
 
 The implementer's prompt says it may fix a comment in an acceptance test, and change nothing else
 in it. Each other prompt that says the implementer can't change an acceptance test, or that only the
-owner can fix one, says the same. Each one lists FR-68 or FR-71 in the comment at its top, or
+owner can fix one, says the same. Each one lists FR-597-1 or FR-71 in the comment at its top, or
 names the rule in a comment, such as the acceptance test writer's.
 
 ### The decision reviewer
@@ -396,7 +392,7 @@ Phase 8 builds it.
 
 When the run opened its PR, the run supervisor does these, in order:
 
-1. **A PR that isn't clean.** When FR-29, FR-119 or FR-120 applied to the run, it settles the PR as
+1. **A PR that isn't clean.** When FR-29, FR-597-2 or FR-120 applied to the run, it settles the PR as
    it does today, with two changes. It doesn't check or fix the implementer's calls on open points,
    since the decision reviewer has checked them. The findings to check it settles are the ones the
    run couldn't: a fact about an outside tool that needs a real run, such as building the SFE's

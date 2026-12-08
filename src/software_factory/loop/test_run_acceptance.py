@@ -101,7 +101,7 @@ def test_comment_says_none_when_the_implementer_changed_no_acceptance_test(
 
     [opened] = github.pull_requests
     [comment] = github.comments[opened.id]
-    # FR-73.
+    # FR-597-3.
     assert f"{CHANGED}\n\nNone.\n" in comment
 
 
@@ -121,7 +121,7 @@ def test_run_with_no_acceptance_branch_lists_no_changed_acceptance_test_files(
 
     [opened] = github.pull_requests
     [comment] = github.comments[opened.id]
-    # FR-73: only a run with acceptance test files has the list.
+    # FR-597-3: only a run with acceptance test files has the list.
     assert "Acceptance test files" not in comment
     # FR-67: with no acceptance branch, the implementer's commit is the first.
     assert len(run_branch_commits(remote)) == 1
@@ -158,7 +158,7 @@ def test_implementers_changes_to_acceptance_test_files_are_put_back_and_listed(
     start_run(services(github, roles, remote, tmp_path / "home"))
 
     first, *work = run_branch_commits(remote)
-    # FR-68: each file is as the run's first commit has it, in every commit after it.
+    # FR-597-1: each file is as the run's first commit has it, in every commit after it.
     for commit in work:
         assert run_git("diff", "--name-only", first, commit, cwd=remote) == "TILES.md"
     # TR-3: the review diff holds none of the implementer's changes to them.
@@ -166,7 +166,7 @@ def test_implementers_changes_to_acceptance_test_files_are_put_back_and_listed(
     assert run_git("diff", "HEAD", "--name-only", cwd=quality_copy) == "TILES.md"
     [opened] = github.pull_requests
     [comment] = github.comments[opened.id]
-    # FR-73: from each of the implementer's results, in the order of the files.
+    # FR-597-3: from each of the implementer's results, in the order of the files.
     assert (
         f"{CHANGED}\n\n- `tests/needs_more.sh`\n- `tests/needs_tiles.sh`\n"
     ) in comment
@@ -199,7 +199,7 @@ def test_implementer_of_a_run_with_acceptance_tests_is_told_of_them(
     assert isinstance(options.system_prompt, dict)
     # FR-69: the prompt names the run's acceptance test files.
     assert "- `tests/needs_tiles.sh`\n" in str(options.system_prompt.get("append"))
-    # FR-68: the edit guard is on.
+    # FR-597-1: the edit guard is on.
     assert options.hooks is not None
     [opened] = github.pull_requests
     # FR-74.
@@ -221,7 +221,7 @@ def test_change_only_to_an_acceptance_test_file_is_no_work(
     with pytest.raises(RunEndedError) as ended:
         start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # TR-35, FR-103.
+    # TR-35, FR-597-4.
     assert (
         "without changing any file but acceptance tests.\n\nThe implementer changed"
         " acceptance test files, and the run put each one back as its first commit"
@@ -249,10 +249,10 @@ def test_run_that_ends_without_a_pr_puts_back_the_acceptance_test_files(
         start_run(services(github, roles, remote, tmp_path / "home"))
 
     first, left = run_branch_commits(remote)
-    # FR-68: the changes no result holds leave the file as the first commit has it.
+    # FR-597-1: the changes no result holds leave the file as the first commit has it.
     assert run_git("diff", "--name-only", first, left, cwd=remote) == "TILES.md"
     [comment] = issue_comments(github)
-    # FR-103.
+    # FR-597-4.
     assert "the run put each one back as its first commit has it:" in comment
     assert "`tests/needs_tiles.sh`" in comment
 

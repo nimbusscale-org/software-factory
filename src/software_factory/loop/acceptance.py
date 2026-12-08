@@ -1,12 +1,13 @@
 """An issue's acceptance tests in a run: the check of its acceptance branch, taking its
-acceptance test files into the run branch, putting back the implementer's changes to
-them, and running them one file at a time."""
+acceptance test files into the run branch, putting back each one the implementer
+changed other than in its comment lines, and running them one file at a time."""
 
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from software_factory.git.command import CommitId, GitError
 from software_factory.git.working_copy import commit, head, in_copy
+from software_factory.loop.acceptance_changes import files_to_put_back
 from software_factory.loop.contract import (
     left_no_files,
     listed,
@@ -45,7 +46,7 @@ class TakenTests:
     # Each acceptance test file the run has put back.
     changed: set[str] = field(default_factory=set)
 
-    def changed_files(self) -> list[str]:
+    def put_back_files(self) -> list[str]:
         """Each acceptance test file the run has put back, in the order of the files."""
         return [file for file in self.tests.files if file in self.changed]
 
@@ -150,17 +151,12 @@ async def take_once(
 
 
 async def put_back(working_copy: WorkingCopy, taken: TakenTests) -> list[str]:
-    """Puts back each acceptance test file the working copy changed since the run's
-    first commit, and hands back each one (FR-68). Adds each one to `taken.changed`.
+    """Puts back each acceptance test file that FR-597-1 calls for, and hands back each
+    one. Adds each one to `taken.changed`.
     """
-    files = taken.tests.files
-    changes = await in_copy(
-        working_copy,
-        *("--literal-pathspecs", "diff", "--name-only", "-z", "--no-renames"),
-        *(taken.first_commit, "--", *files),
+    to_put_back = await files_to_put_back(
+        working_copy, taken.first_commit, taken.tests.files
     )
-    changed = set(filter(None, changes.split("\0")))
-    to_put_back = [file for file in files if file in changed]
     if to_put_back:
         await check_out(working_copy, taken.first_commit, to_put_back)
         taken.changed.update(to_put_back)
@@ -168,14 +164,14 @@ async def put_back(working_copy: WorkingCopy, taken: TakenTests) -> list[str]:
 
 
 def put_back_text(taken: TakenTests | None) -> str:
-    """Meets FR-103: the paragraph of a run's ending reason that names each acceptance
-    test file the run put back. Empty when it put back none.
+    """Meets FR-597-4: the paragraph of a run's ending reason that names each
+    acceptance test file the run put back. Empty when it put back none.
     """
     if taken is None or not taken.changed:
         return ""
     return (
         "\n\nThe implementer changed acceptance test files, and the run put each one"
-        f" back as its first commit has it: {listed(taken.changed_files())}."
+        f" back as its first commit has it: {listed(taken.put_back_files())}."
     )
 
 
