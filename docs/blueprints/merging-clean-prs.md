@@ -137,6 +137,13 @@ item for a choice it made, the item's Why gives the implementer's reason. The im
 says this, in place of telling it to leave a spec silent on a point it chose. When other parts rely
 on its choice, it writes the spec item, and it still lists the choice under FR-20.
 
+The doc standards change to match. Today they say that a part of a rule the source leaves open goes
+in no doc until someone settles it, and every reviewer checks that nothing was added that the source
+didn't settle. In a run, the implementer settles each open point itself, and lists its call under
+FR-20. So a call it lists is settled, and a spec item for it, with the implementer's reason, isn't a
+guess. A call it doesn't list is still a guess, which the standards keep out of the docs, and the
+eval case that checks the doc reviewer flags a guess stays as it is.
+
 ### Acceptance test comments
 
 Phase 2 builds it.
@@ -447,7 +454,7 @@ Each phase that changes a role's prompt writes that role's view file again (CS-6
 
 - Take V2 out of the review rubric, the doc reviewer's prompt and its result, and label its kinds
   of problem as "Retiring V2" says.
-- Change the implementer's prompt, as "Retiring V2" says.
+- Change the implementer's prompt and the doc standards, as "Retiring V2" says.
 - Replace FR-82, as "Spec changes the build makes" says.
 
 Done when no spec and no role's prompt, the review rubric included, names V2, and a doc reviewer's
