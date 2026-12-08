@@ -1370,8 +1370,7 @@ pass first, then its role run. Once the role run passes, it can become the eval 
 
 **The doc reviewer checks only whether the specs, the blueprints and the code comments follow the
 doc standards, not whether the code does what the docs say. The decision reviewer checks the code
-against the docs only for the decisions the implementer lists, as
-`docs/blueprints/merging-clean-prs.md` plans.**
+against the docs only for the decisions the implementer lists (FR-590-3, FR-590-4).**
 - Why: Joe: "I thought that checking that the code does what the docs say is actually the purpose
   reviewer." The purpose reviewer won't be built. What's left of its job is checking the decisions
   the implementer lists. Joe: "we can rely on the implementer to self-select, to self-identify. And
