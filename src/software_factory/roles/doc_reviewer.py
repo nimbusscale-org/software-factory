@@ -40,8 +40,8 @@ class DocFinding(ResultModel):
     line: int
     label: str
     label_reason: str
-    # Meets FR-596-1 and FR-71. A finding to check goes in `to_check` instead,
-    # except one about an acceptance test, which keeps its F or N label.
+    # Meets FR-596-1 and FR-71. A V1 finding goes in `to_check` instead, so a
+    # finding here is marked to check only when it's about an acceptance test.
     mark: Literal["important", "pre_existing", "nit", "to_check"]
     problem: str
     failure_case: str
