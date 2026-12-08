@@ -113,7 +113,6 @@ def doc_review(findings: Sequence[JsonValue] = ()) -> dict[str, JsonValue]:
         "findings": list(findings),
         "mismatches": [],
         "to_check": [],
-        "questions": [],
         "dropped": [],
     }
 

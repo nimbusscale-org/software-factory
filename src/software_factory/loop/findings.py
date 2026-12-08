@@ -82,21 +82,4 @@ def doc_reviewer_findings(result: DocReviewerResult) -> list[ReviewerFinding]:
         )
         for place, item in enumerate(result.to_check)
     )
-    findings.extend(
-        ReviewerFinding(
-            reviewer=DOC_REVIEWER,
-            file=question.file,
-            line=question.line,
-            label=question.label,
-            mark=question.mark,
-            problem=(
-                f"Nothing in the issue or the docs settles this: {question.unclear}"
-                f"\n\nThe text it's about: {question.source_text}"
-                f"\n\nThe suggested answer: {question.suggested_answer}"
-            ),
-            details=(),
-            in_result=f"/questions/{place}",
-        )
-        for place, question in enumerate(result.questions)
-    )
     return findings

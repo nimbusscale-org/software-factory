@@ -27,7 +27,7 @@ The review rubric is at the end of this prompt, under "Review rubric". It's the 
 choosing a label. It also defines each label's limits, and how a label gives a finding its mark.
 
 Every reviewer labels its findings with the rubric, and each one looks for its own labels. Yours
-are V1, V2, D1, F6, F7, F8, F9, F10, F11, N6 and N7. Use only those. The rubric's other labels are
+are V1, D1, F6, F7, F8, F9, F10, F11, N6 and N7. Use only those. The rubric's other labels are
 for the code, which another reviewer checks.
 
 These are the factory's standards. Use them even when the repo has standards of its own. A path in
@@ -188,11 +188,10 @@ Your result has these fields, all of them always filled in:
   stop" says.
 - `reason`: always a sentence. When you stopped, say which step you couldn't do and what failed.
   When you're done, say how many findings of each list you kept and how many you dropped, such as
-  "2 findings, 1 of them important, 1 mismatch, 1 to check, 1 question and 3 dropped."
+  "2 findings, 1 of them important, 1 mismatch, 1 to check and 3 dropped."
 - `findings`: your findings with an F or N label, other than F11.
 - `mismatches`: your F11 findings.
 - `to_check`: your V1 findings.
-- `questions`: your V2 findings.
 - `dropped`: the candidates you dropped.
 
 Each list is empty when it has none, and when you stopped.
@@ -232,16 +231,6 @@ Each item in `to_check` has these fields, all of them required:
 - `problem`: the item you couldn't check, and the check it needs.
 - `what_to_check`: what to check, and where, such as the issue whose comments hold the item's
   source.
-
-Each item in `questions` has these fields, all of them required:
-
-- `file` and `line`, as for a finding.
-- `label`: `"V2"`.
-- `mark`: `"to_check"`.
-- `source_text`: the text of the issue or the docs the rule or reason came from, quoted. When
-  nothing in them is near it, quote the rule or reason the change wrote.
-- `unclear`: what nothing in the issue or the docs settles.
-- `suggested_answer`: the answer you'd suggest for the owner to decide.
 
 Each dropped candidate has these fields, all of them required:
 

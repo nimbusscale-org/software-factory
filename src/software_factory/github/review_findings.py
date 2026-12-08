@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
 
-# Meets FR-82.
+# Meets FR-596-1.
 type Mark = Literal["important", "pre_existing", "nit", "to_check"]
 
 

@@ -8,7 +8,6 @@ import pytest
 from software_factory.loop.conftest import (
     DocReview,
     doc_finding,
-    doc_question,
     doc_reviewer_turn,
     doc_to_check,
     fake_github,
@@ -55,7 +54,6 @@ def test_run_that_changes_a_spec_gets_both_reviews(
                         doc_finding("pre_existing", "An item has no Why."),
                     ],
                     to_check=[doc_to_check("The item's source is outside the repo.")],
-                    questions=[doc_question("How many tiles each player gets.")],
                 )
             ),
             open_fact_check_turn("R1-4", "The comments on the issue."),
@@ -102,7 +100,6 @@ def test_run_that_changes_a_spec_gets_both_reviews(
                 "R1-2": "/findings/0",
                 "R1-3": "/findings/1",
                 "R1-4": "/to_check/0",
-                "R1-5": "/questions/0",
             },
         ),
     ]
@@ -115,8 +112,6 @@ def test_run_that_changes_a_spec_gets_both_reviews(
     # FR-30, FR-62.
     assert "**R1-4**, from the doc reviewer," in comment
     assert "What to check: The comments on the issue." in comment
-    assert "**R1-5**, from the doc reviewer," in comment
-    assert "How many tiles each player gets." in comment
 
 
 def test_doc_reviewers_important_finding_goes_to_the_implementer(

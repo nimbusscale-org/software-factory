@@ -78,12 +78,12 @@ def test_finding_takes_each_mark(mark: str) -> None:
         }
     )
 
-    # FR-82.
+    # FR-596-1.
     assert result.findings[0].mark == mark
 
 
 def test_finding_refuses_any_other_mark() -> None:
-    # FR-82.
+    # FR-596-1.
     with pytest.raises(ValidationError, match="mark"):
         QualityReviewerResult.model_validate(
             {
@@ -99,7 +99,7 @@ def test_dropped_candidate_takes_only_the_two_reasons() -> None:
     schema = QualityReviewerResult.model_json_schema()
 
     dropped_as = schema["$defs"]["DroppedCandidate"]["properties"]["dropped_as"]
-    # FR-82, FR-84.
+    # FR-596-1, FR-84.
     assert dropped_as["enum"] == ["false_claim", "older_note"]
 
 

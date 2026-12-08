@@ -37,13 +37,13 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   tests and PRs are written and checked.
 - **Finding.** A problem that a reviewer or the plan reviewer reports in a review.
 - **Finding label.** The factory's name for the kind of problem a finding is.
-- **Finding to check.** A finding marked as one to check (FR-82).
+- **Finding to check.** A finding marked as one to check (FR-596-1).
 - **Fix validator.** The agent that checks the implementer's answers to a round's important
   findings.
 - **Implementation phase.** The phase of a run that does the work the issue asks for: the
   implementer's work, the comment check, the round, and opening the PR.
 - **Implementer.** The agent that makes a run's changes and handles the findings.
-- **Important finding.** A finding marked as important (FR-82, FR-406-30).
+- **Important finding.** A finding marked as important (FR-596-1, FR-406-30).
 - **Init script.** The factory's script that sets up a project's repo for the factory.
 - **Issue.** A GitHub issue in a project's repo.
 - **Issue label.** A GitHub label on an issue or PR.
@@ -52,7 +52,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   code, such as the implementer's work on the issue, a reviewer's review or the project setup.
 - **Merge queue.** GitHub's queue that tests each PR in it with the latest commits of the branch
   the PR merges into, and merges the PR once its required checks pass.
-- **Nit.** A finding marked as a nit (FR-82, FR-406-30).
+- **Nit.** A finding marked as a nit (FR-596-1, FR-406-30).
 - **Operations plugin.** The Claude Code plugin that holds what a person's session uses to operate
   the factory in a repo, such as agents, hooks and MCP servers.
 - **Owner.** The person the factory does a project's work for.
@@ -61,7 +61,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Plan reviewer.** The agent that checks the planner's work on a blueprint.
 - **Planner.** The agent that finishes a draft blueprint.
 - **PR.** A GitHub pull request in a project's repo.
-- **Pre-existing finding.** A finding marked as pre-existing (FR-82).
+- **Pre-existing finding.** A finding marked as pre-existing (FR-596-1).
 - **Project.** A piece of software the factory builds, with its own GitHub repo.
 - **Project checks.** A project's own checks of its code, such as its tests and its linter.
 - **Project contract.** What a project's repo must hold for the factory to run on it.
@@ -326,7 +326,7 @@ writes its docs without the pointer. Nothing adds the pointer back once that sub
 is accepted because the reviewer can check only what's false when the work lands. When a sub-issue
 needs another sub-issue's doc change, a blocked-by link on the sub-issue avoids the gap.
 
-**FR-82.** Where FR-71 doesn't apply, the reviewers shall each mark each problem they find, or
+**FR-596-1.** Where FR-71 doesn't apply, the reviewers shall each mark each problem they find, or
 make it a dropped candidate, as this table shows, from the kind of problem its finding label names
 and whether the reviewed work caused it.
 
@@ -335,7 +335,9 @@ and whether the reviewed work caused it.
 | A problem, not a minor one | Important finding | Pre-existing finding |
 | A minor problem | Nit | Dropped candidate |
 | A possible problem that turns on a fact outside the project's repo | Finding to check | Finding to check |
-| A choice only the owner can make | Finding to check | Finding to check |
+
+*Why:* a choice that nothing written settles stands as the implementer made it, listed with the
+work (FR-20), so no finding asks the owner to make it.
 
 **FR-71.** Where a problem a reviewer finds is about an acceptance test, and isn't a minor problem
 that was there before the work, the reviewers shall each mark it as a finding to check.
@@ -360,8 +362,8 @@ the quality reviewer and the doc reviewer don't have can find out many such fact
 reading an issue on GitHub or a service's docs, or by running the project's code.
 
 **FR-111.** When the fact checker finds out the fact a finding to check turns on, the fact checker
-shall mark the finding, or make it a dropped candidate, as FR-82 and FR-71 have a reviewer do with
-that fact known.
+shall mark the finding, or make it a dropped candidate, as FR-596-1 and FR-71 have a reviewer do
+with that fact known.
 
 **FR-112.** When the fact checker can't find out the fact a finding to check turns on, the fact
 checker shall leave it a finding to check.

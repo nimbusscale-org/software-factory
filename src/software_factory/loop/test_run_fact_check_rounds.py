@@ -7,7 +7,7 @@ import pytest
 from software_factory.loop.conftest import (
     DocReview,
     board_status,
-    doc_question,
+    doc_finding,
     doc_reviewer_turn,
     doc_to_check,
     fake_github,
@@ -40,7 +40,8 @@ if TYPE_CHECKING:
 
 SPEC = "docs/functional-spec.md"
 TO_CHECK = "The item says 7 tiles, and the issue's comments may settle another count."
-QUESTION = "How many tiles each player gets."
+ACCEPTANCE_TEST = "tests/test_deal.py"
+ACCEPTANCE_TEST_PROBLEM = "The acceptance test counts 6 tiles."
 EVIDENCE = "The issue tool read #7. Its last comment says: 'Each player gets 9 tiles.'"
 
 
@@ -80,23 +81,28 @@ def test_finding_to_check_the_fact_checker_marks_important_goes_to_the_implement
             quality_reviewer_turn([]),
             doc_reviewer_turn(
                 DocReview(
+                    findings=[
+                        doc_finding(
+                            "to_check", ACCEPTANCE_TEST_PROBLEM, ACCEPTANCE_TEST
+                        )
+                    ],
                     to_check=[doc_to_check(TO_CHECK)],
-                    questions=[doc_question(QUESTION)],
                 )
             ),
-            fact_checker_turn([settled("R1-1", "F6", "important")]),
+            fact_checker_turn([settled("R1-2", "F6", "important")]),
             implementer_turn({SPEC: "# Functional spec\n\nDeal 9 tiles.\n"}, "Fix"),
-            accepting_fix_validator_turn(["R1-1"]),
+            accepting_fix_validator_turn(["R1-2"]),
         ]
     )
 
     start_run(services(fake_github(), roles, remote, tmp_path / "home"))
 
     [prompt] = roles.prompts_of(FACT_CHECKER)
-    # FR-110: the V1 finding, and not the V2 one, whose fact isn't outside the repo.
-    assert "R1-1" in prompt
+    # FR-110: the V1 finding, and not the F6 one, whose label doesn't name a fact
+    # outside the repo.
+    assert "R1-2" in prompt
     assert TO_CHECK in prompt
-    assert QUESTION not in prompt
+    assert ACCEPTANCE_TEST_PROBLEM not in prompt
     order = [call.role for call in roles.calls]
     first_reviews = max(order.index(QUALITY_REVIEWER), order.index(DOC_REVIEWER))
     answer = [p for p, role in enumerate(order) if role == IMPLEMENTER.name][1]
@@ -104,13 +110,13 @@ def test_finding_to_check_the_fact_checker_marks_important_goes_to_the_implement
     assert first_reviews < order.index(FACT_CHECKER) < answer
     [_, answer_prompt] = roles.prompts_of(IMPLEMENTER.name)
     # FR-113, FR-23.
-    assert "### R1-1, an important finding" in answer_prompt
+    assert "### R1-2, an important finding" in answer_prompt
     # FR-114.
     assert EVIDENCE in answer_prompt
     assert not roles.turns
     [check_prompt] = roles.prompts_of(FIX_VALIDATOR)
     # FR-113, FR-440-1: the fix validator checks the answer to it.
-    assert "R1-1" in check_prompt
+    assert "R1-2" in check_prompt
 
 
 def test_finding_to_check_the_fact_checker_drops_doesnt_hold_the_pr(

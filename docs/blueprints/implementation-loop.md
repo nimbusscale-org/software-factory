@@ -126,7 +126,7 @@ Each finding holds:
 - the problem, and for a finding to check, what to check and how
 - a concrete case where it goes wrong
 - its label from the review rubric, and why that label fits
-- the mark FR-82 gives it
+- the mark FR-596-1 gives it
 
 Each dropped candidate holds its file and line, what it claimed, its label, which of the review
 rubric's two reasons for dropping it applies, and why.
