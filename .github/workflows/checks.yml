@@ -2,8 +2,11 @@
 # Claude.
 name: Checks
 
+# The merge queue starts its checks with the merge_group event, and removes a PR whose required
+# checks don't report there, so every job runs on it too.
 on:
   pull_request:
+  merge_group:
 
 permissions:
   contents: read
@@ -25,7 +28,10 @@ jobs:
   doc-check:
     runs-on: ubuntu-latest
     steps:
-      # The merge commit and its first parent, the base branch, so the doc check can diff them.
+      # The commit to check and its first parent, the base branch, so the doc check can diff them.
+      # On a PR, the commit is GitHub's merge of the PR into the base branch. In the merge queue,
+      # it's the queue's merge commit, whose first parent is the base branch with the PRs ahead in
+      # the queue, as long as the queue merges with a merge commit.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
@@ -44,13 +50,15 @@ jobs:
   claude-tests:
     runs-on: ubuntu-latest
     steps:
-      # The merge commit and its first parent, the base branch, so the next step can diff them.
+      # The commit to check and its first parent, the base branch, so the next step can diff them,
+      # on a PR and in the merge queue alike, as in the doc-check job.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
 
-      # The job runs on every PR and passes when the change can't affect a run, rather than being
-      # left out by a paths filter. A required check that never starts blocks the PR's merge.
+      # The job runs on every PR and in the merge queue, and passes when the change can't affect a
+      # run, rather than being left out by a paths filter. A required check that never starts
+      # blocks the PR's merge.
       - name: See whether the change can affect a run
         id: changes
         run: |
@@ -61,14 +69,18 @@ jobs:
             echo "affects_run=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # In the merge queue, on merge_group, the job passes without building the image or running
+      # its tests, since they've passed on the PR. A run takes 3 to 4 minutes, and can fail by
+      # chance when Haiku doesn't call the structured output tool, so a second run in the merge
+      # queue would slow each merge and add a chance to fail.
       - name: Build the SFE's image
-        if: steps.changes.outputs.affects_run == 'true'
+        if: github.event_name == 'pull_request' && steps.changes.outputs.affects_run == 'true'
         run: bash tools/build-sfe.sh
 
       # Haiku, so a run costs little. The container tests need the image this job builds from the
       # PR, so each PR that could change how roles start is checked against its own image.
       - name: Run the tests that call Claude, and the container tests, on Haiku
-        if: steps.changes.outputs.affects_run == 'true'
+        if: github.event_name == 'pull_request' && steps.changes.outputs.affects_run == 'true'
         env:
           CLAUDE_TOKEN: ${{ secrets.FACTORY_CLAUDE_CODE_OAUTH_TOKEN }}
           FACTORY_TEST_MODEL: claude-haiku-5-5
