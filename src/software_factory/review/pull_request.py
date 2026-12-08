@@ -43,7 +43,6 @@ class PullRequestToReview(Reply):
     number: int
     url: str
     base_ref_name: str
-    # The PR's description.
     body: str
     closing_issues_references: ClosingIssues
 
@@ -57,8 +56,14 @@ class PullRequestToReview(Reply):
         except StopIteration:
             return ""
         section: list[str] = []
+        fence: str | None = None
         for line in lines[start + 1 :]:
-            if line.startswith("## "):
+            marker = fence_marker(line)
+            if fence is None and marker is not None:
+                fence = marker
+            elif fence is not None and marker == fence:
+                fence = None
+            elif fence is None and is_level_2_heading(line):
                 break
             section.append(line)
         return "\n".join(section)
@@ -80,6 +85,33 @@ class PullRequestToReview(Reply):
         (FR-168)."""
         closing = self.closing_issues_references
         return closing.total_count == 1 and closing.nodes[0].parent is not None
+
+
+# Markdown still reads a heading or a code fence indented by up to this many spaces as
+# one. More makes the line an indented code block.
+MARKDOWN_MAX_INDENT = 3
+
+
+def unindented(line: str) -> str | None:
+    """The line without its indent, or None when Markdown reads it as code."""
+    text = line.lstrip(" ")
+    if len(line) - len(text) > MARKDOWN_MAX_INDENT:
+        return None
+    return text
+
+
+def fence_marker(line: str) -> str | None:
+    """The fence a line of Markdown opens or closes a code block with, "```" or "~~~",
+    or None when it's no fence."""
+    text = unindented(line)
+    if text is None:
+        return None
+    return next((m for m in ("```", "~~~") if text.startswith(m)), None)
+
+
+def is_level_2_heading(line: str) -> bool:
+    text = unindented(line)
+    return text is not None and text.startswith("## ")
 
 
 class PullRequestRepository(Reply):
