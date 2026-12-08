@@ -17,8 +17,8 @@ The issue orchestrator is a session the owner starts and gives a list of issues:
 several issues, or a parent issue's sub-issues. It sees each one through the factory to merge. It
 doesn't do an issue's work itself. For each issue, it starts a run supervisor, an agent that does
 everything one issue's run needs: it has the acceptance test writer, an agent of its own, write the
-issue's acceptance tests, starts the run, settles the run's PR and merges it, and hands back a short
-summary.
+issue's acceptance tests, starts the run, settles the run's PR when it isn't clean, sees the PR
+through to merge, and hands back a short summary.
 
 The run supervisor is this plugin's `run-supervisor` agent. Start it with the Agent tool,
 in the background, even for a list of one issue.
@@ -84,8 +84,28 @@ summary.
 - **Merged:** start the issues it unblocks.
 - **Split:** add the new issues to the list, with their blocked-by links, and start the ones that
   are unblocked.
-- **Needs the owner:** bring the question or the report to the owner, with its evidence. Hold every
-  issue that the waiting issue blocks. The other issues go on.
+- **Needs the owner:** move the issue to Needs attention on the board when it isn't there already,
+  as below. Bring the question or the report to the owner, with its evidence. Hold every issue that
+  the waiting issue blocks. The other issues go on.
+
+A merged summary can say the issue waits on the owner, for a PR that's part of its issue. The work
+is on the default branch, so start the issues it unblocks as for any merged summary. The run has
+already moved the issue to Needs attention, so the issue stays open there, and goes in the final
+report as waiting on the owner.
+
+To move an issue to Needs attention, read the board's owner and number from `[board]`, and the
+status's name from `[statuses.needs_attention]`, in the factory checkout's
+`src/software_factory/factory.toml`. See the issue's status with
+`gh issue view <number> --repo <owner/name> --json projectItems`. When it isn't already that status:
+
+1. Get the issue's item ID on the board with
+   `gh project item-add <board number> --owner <board owner> --url <issue URL> --format json`.
+   For an issue already on the board, it hands back the item it has.
+2. Get the board's ID with `gh project view <board number> --owner <board owner> --format json`,
+   and the Status field's ID and its option IDs with
+   `gh project field-list <board number> --owner <board owner> --format json`.
+3. Set the status:
+   `gh project item-edit --id <item ID> --project-id <board ID> --field-id <Status field ID> --single-select-option-id <Needs attention option ID>`.
 
 When a summary doesn't say enough to act on, read that run supervisor's transcript.
 
