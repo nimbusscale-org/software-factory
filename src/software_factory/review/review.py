@@ -303,7 +303,9 @@ async def review_clone(
     # Meets TR-26: no check step passed, since the review command runs none.
     message = reviewer_message(work, checks_passed=False)
     # Meets TR-590-2.
-    decisions_message = decision_reviewer_message(work, pull_request.listed_decisions())
+    decisions_message = decision_reviewer_message(
+        work, pull_request.listed_decisions(), checks_passed=False
+    )
     review_context = ReviewContext(
         services.runner,
         clone.path,
@@ -317,7 +319,7 @@ async def review_clone(
         reviewers,
         lambda name: decisions_message if name == DECISION_REVIEWER else message,
         # The IDs of a run's first round, so the comment and the printed findings
-        # name each finding the way a run's would (TD-12).
+        # name each finding the way a run's would (TD-601-1).
         lambda reviews: keep_reviews(
             services.review_list, round_number=1, reviews=reviews
         ),

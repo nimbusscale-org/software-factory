@@ -19,7 +19,7 @@ A finding to check stops a run until the owner settles it (FR-29). Many of them 
 reviewer can't check from the repo, but an agent with the right tools could, such as whether an
 issue is closed, what a service's docs say, or what a command prints when it's run. The specs now
 have a fact checker that tries to settle each such finding before the factory acts on a round's
-findings: FR-110, FR-111, FR-112, FR-113, FR-114, FR-116, FR-117, TR-50, TR-526-1, TR-52, TD-58, TD-59, TD-60 and TD-63, and the changes to FR-528-2, FR-63, FR-81, FR-596-1, TD-34 and TR-26.
+findings: FR-601-1, FR-111, FR-112, FR-113, FR-114, FR-116, FR-117, TR-601-1, TR-526-1, TR-52, TD-58, TD-59, TD-60 and TD-601-2, and the changes to FR-528-2, FR-63, FR-81, FR-596-1, TD-34 and TR-26.
 Evals now give an agent no tool whose answer comes from an outside service: TR-53, TD-61 and TD-62,
 and the change to TR-38.
 
@@ -111,7 +111,7 @@ end (TD-34). Its steps:
    do.
 2. **Read the findings.** The message that starts it gives each finding to check it checks, by its
    ID, with where it is, what the reviewer couldn't check, and what to check. It also gives the
-   issue's body and the names of the run's acceptance test files (TR-50).
+   issue's body and the names of the run's acceptance test files (TR-601-1).
 3. **Find out each fact** from outside the repo or by running the project's code: the issue tool,
    web search and web fetch, and the shell in its check copy. It settles a finding only with
    something it ran or read, never with an argument alone.
@@ -130,8 +130,8 @@ It only reads and reports. It stops as every role does when a tool it needs fail
 - **Tools:** Read, Glob, Grep, Bash, WebSearch, WebFetch, the standards skill, the task-list tools
   and the issue tool. No tool that edits.
 - **Permission rules:** web fetch refused on `github.com`, so it can't read the project's PRs and
-  commits there (TR-50). It reads issues through the issue tool. Also the reviewers' denied
-  commands, and `Bash(claude:*)`. TR-50 gives it no
+  commits there (TR-601-1). It reads issues through the issue tool. Also the reviewers' denied
+  commands, and `Bash(claude:*)`. TR-601-1 gives it no
   calls to Claude, and the prefix rule alone doesn't meet that, since other commands can start
   Claude Code, such as `"$FACTORY_CLAUDE_CODE" -p` or `bash -c 'claude -p ...'`, with the token in
   the role's environment. Find what does meet it, such as keeping the Claude token out of the
@@ -145,7 +145,7 @@ It only reads and reports. It stops as every role does when a tool it needs fail
 ### Running it
 
 A function that runs the fact checker on a round's findings to check and hands back its checked
-result. It makes the check copy with the code that makes a review copy (TD-59, TD-63), runs the
+result. It makes the check copy with the code that makes a review copy (TD-59, TD-601-2), runs the
 project setup in it as the fact checker's user (TR-526-1, TD-33), and aborts the job when the setup
 fails (TR-52).
 
@@ -157,7 +157,7 @@ the role yet.
 
 - **Start it.** After a round's reviews, when any finding has a label whose kind is a possible
   problem that turns on a fact outside the repo (V1), run the fact checker on those findings,
-  before the factory acts on any of the round's findings (FR-110). Apply its result with phase 1's
+  before the factory acts on any of the round's findings (FR-601-1). Apply its result with phase 1's
   function. The check for the run's last round and the findings the implementer gets
   (FR-23) then work on the findings with their new marks, as FR-113's scenario shows. When the
   fact checker's job aborts, the run ends (FR-80).

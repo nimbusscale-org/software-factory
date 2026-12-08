@@ -16,6 +16,7 @@ from pydantic import (
     ValidationError,
 )
 
+from software_factory.roles.decision_reviewer import DECISION_REVIEWER
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fact_checker import FACT_CHECKER
 from software_factory.roles.fix_validator import FIX_VALIDATOR
@@ -38,6 +39,7 @@ type JobKind = Literal[
     "doc_reviewer",
     "fact_checker",
     "fix_validator",
+    "decision_reviewer",
 ]
 
 ROLE_JOB_KINDS: dict[str, JobKind] = {
@@ -46,6 +48,7 @@ ROLE_JOB_KINDS: dict[str, JobKind] = {
     DOC_REVIEWER: "doc_reviewer",
     FACT_CHECKER: "fact_checker",
     FIX_VALIDATOR: "fix_validator",
+    DECISION_REVIEWER: "decision_reviewer",
 }
 
 

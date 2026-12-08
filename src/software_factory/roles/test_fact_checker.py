@@ -127,10 +127,10 @@ def test_web_fetch_is_refused_on_each_host_that_serves_prs_and_commits() -> None
 
     options = role_options(definition, Path("/work/check"), session_id=None)
 
-    # TR-50: not the project's PRs and commits through GitHub's API, nor a PR's
+    # TR-601-1: not the project's PRs and commits through GitHub's API, nor a PR's
     # patch. A `domain:` rule matches only the host it names.
     assert "WebFetch(domain:api.github.com)" in options.disallowed_tools
-    # TR-50: nor through www.github.com.
+    # TR-601-1: nor through www.github.com.
     assert "WebFetch(domain:www.github.com)" in options.disallowed_tools
     assert (
         "WebFetch(domain:patch-diff.githubusercontent.com)" in options.disallowed_tools
@@ -142,7 +142,7 @@ def test_fact_checker_has_no_tool_that_reads_prs() -> None:
 
     options = role_options(definition, Path("/work/check"), session_id=None)
 
-    # TR-50: the fact checker gets the issue tool, and not the PR tool.
+    # TR-601-1: the fact checker gets the issue tool, and not the PR tool.
     assert [t.name for t in definition.workflow_tools] == [ISSUE_TOOL]
     assert fake_pull_request_tool(()).permission_rule not in options.allowed_tools
 

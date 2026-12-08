@@ -185,7 +185,7 @@ def checks_text(work: ReviewedWork) -> str:
 def fact_checker_message(
     work: ReviewedWork, findings: Sequence[NumberedFinding]
 ) -> str:
-    """The message that starts the fact checker on `findings` (TR-50)."""
+    """The message that starts the fact checker on `findings` (TR-601-1)."""
     findings_text = "\n\n".join(finding_text(n) for n in findings)
     return (
         f"{work_text(work)}\n\n"
@@ -194,15 +194,25 @@ def fact_checker_message(
     )
 
 
-def decision_reviewer_message(work: ReviewedWork, listed: str) -> str:
+def decision_reviewer_message(
+    work: ReviewedWork, listed: str, *, checks_passed: bool
+) -> str:
     """The message that starts the decision reviewer on the disagreements and
-    decisions in `listed` (TR-590-1)."""
-    return (
-        f"{work_text(work)}\n\n"
+    decisions in `listed` (TR-590-1, TR-590-2).
+
+    `checks_passed` says whether the check step passed on the work the decision
+    reviewer reviews. When it's True, the message says which checks passed, since
+    TR-590-1 gives the decision reviewer what TR-21 gives the doc reviewer.
+    """
+    parts = [work_text(work)]
+    if checks_passed:
+        parts.append(checks_text(work))
+    parts.append(
         "The disagreements between a doc and the code, and the decisions on open"
         " points, listed with the work:\n\n"
-        f"<listed>\n{listed.strip()}\n</listed>\n"
+        f"<listed>\n{listed.strip()}\n</listed>"
     )
+    return "\n\n".join(parts) + "\n"
 
 
 @dataclass(frozen=True)
@@ -268,15 +278,29 @@ GIVEN_BACK_INTRO = (
 )
 
 
+LISTED_FINDINGS_INTRO = (
+    "A review checked the disagreements and decisions your last result lists, and"
+    " found these problems in them. Fix each one, or decline it with a reason."
+)
+
+
 def given_back_message(
-    findings: Sequence[NumberedFinding], answers: FindingAnswers
+    findings: Sequence[NumberedFinding],
+    answers: FindingAnswers,
+    listed_findings: Sequence[NumberedFinding] = (),
 ) -> str:
-    """Meets FR-440-4."""
-    parts = [GIVEN_BACK_INTRO]
-    parts.extend(
-        finding_text(n) + fact_check_text(n) + given_back_text(n, answers)
-        for n in findings
-    )
+    """Meets FR-440-4, and FR-590-11 with the decision reviewer's important findings
+    in `listed_findings`. Leaves out the part for a list that's empty."""
+    parts: list[str] = []
+    if findings:
+        parts.append(GIVEN_BACK_INTRO)
+        parts.extend(
+            finding_text(n) + fact_check_text(n) + given_back_text(n, answers)
+            for n in findings
+        )
+    if listed_findings:
+        parts.append(LISTED_FINDINGS_INTRO)
+        parts.extend(finding_text(n) + fact_check_text(n) for n in listed_findings)
     return "\n\n".join(parts) + "\n"
 
 

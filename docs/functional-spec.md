@@ -41,10 +41,10 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Finding.** A problem that a reviewer or the plan reviewer reports in a review.
 - **Finding label.** The factory's name for the kind of problem a finding is.
 - **Finding to check.** A finding marked as one to check (FR-596-1).
-- **Fix validator.** The agent that checks the implementer's answers to a round's important
-  findings.
+- **Fix validator.** The agent that checks the implementer's answers to important findings.
 - **Implementation phase.** The phase of a run that does the work the issue asks for: the
-  implementer's work, the comment check, the round, and opening the PR.
+  implementer's work, the comment check, the round, the decision reviewer's review with the checks
+  and the answer that follow it, and opening the PR.
 - **Implementer.** The agent that makes a run's changes and handles the findings.
 - **Important finding.** A finding marked as important (FR-596-1, FR-406-30).
 - **Init script.** The factory's script that sets up a project's repo for the factory.
@@ -360,13 +360,15 @@ was dropped.
 such as a real bug a reviewer dropped as a false claim. The dropped candidates aren't there for the
 owner to read on each PR.
 
-**FR-110.** When a review in a round reports a finding to check whose finding label names a
-possible problem that turns on a fact outside the project's repo, the factory shall have the fact
-checker check the finding before the factory acts on any of the round's findings.
+**FR-601-1.** When a review in a round, or the decision reviewer's review in a run, reports a
+finding to check whose finding label names a possible problem that turns on a fact outside the
+project's repo, the factory shall have the fact checker check the finding before the factory acts on
+any finding of the round or of the decision reviewer's review that reported it.
 
 *Why:* a finding to check stops the work until the owner settles it (FR-29). An agent with tools
-the quality reviewer and the doc reviewer don't have can find out many such facts, such as by
-reading an issue on GitHub or a service's docs, or by running the project's code.
+a reviewer doesn't have can find out many such facts, such as by reading a service's docs or by
+running the project's code. The fact checker also reads the project's issues, which the quality
+reviewer and the doc reviewer can't.
 
 **FR-111.** When the fact checker finds out the fact a finding to check turns on, the fact checker
 shall mark the finding, or make it a dropped candidate, as FR-596-1 and FR-598-1 have a reviewer do
@@ -837,7 +839,7 @@ reviews.
 PR closes in place of the run's issue, and as for an issue with no parent issue when the PR closes
 no issue or more than one.
 
-**FR-116.** When a review in the review command reports a finding to check that FR-110 would have
+**FR-116.** When a review in the review command reports a finding to check that FR-601-1 would have
 the fact checker check in a run, the review command shall have the fact checker check it before the
 review command's review ends.
 
