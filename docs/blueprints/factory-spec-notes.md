@@ -1124,16 +1124,19 @@ template.**
 - Decided in: an interactive session about the copy signals.
 - Likely home: `TD`.
 
-**Whether each spec item and bug fix the work calls for has a test is the purpose reviewer's
-check, not the quality reviewer's. The quality reviewer's rubric has no label for a missing test.
-It checks only whether a test is wrong (F5) and whether a test names a rule (N5).**
+**Whether each spec item and bug fix the work calls for has a test isn't the quality reviewer's
+check, or any reviewer's. The quality reviewer's rubric has no label for a missing test. It checks
+only whether a test is wrong (F5) and whether a test names a rule (N5). The acceptance tests, the
+test check script and the test standards cover a missing test instead.**
 - Why: Joe: "The quality checker says, of the things that were built, are they of quality? The
   purpose checker says, of the things that are built, does it meet what the issue is being asked
   for?" Knowing which spec items call for a test means reading what they say, and the quality
-  reviewer doesn't judge the code against the docs. Until the purpose reviewer is built, no
-  reviewer checks for a missing test. Joe raised the move, and Claude agreed.
-- Decided in: #110.
-- Likely home: the rubric and the purpose reviewer's prompt.
+  reviewer doesn't judge the code against the docs. Joe raised the move, and Claude agreed. The
+  check was meant for the purpose reviewer, which won't be built: in the merged factory PRs, a
+  requirement with no test almost never merged, as
+  `docs/research/purpose-reviewer-evidence/README.md` shows.
+- Decided in: #110. The purpose reviewer was dropped in #590.
+- Likely home: the rubric.
 
 **A test that a change adds or changes, and that names no rule, is a note (N5), so it's a nit.
 It isn't a fix.**
@@ -1365,127 +1368,43 @@ pass first, then its role run. Once the role run passes, it can become the eval 
 
 ## Reviewers in a round
 
-**Whether the code does what the docs say is the purpose reviewer's check. The doc reviewer checks
-only whether the specs, the blueprints and the code comments follow the doc standards.**
-- Why: the specs are the project's design, and the purpose reviewer already checks that the work
-  follows it. Joe: "I thought that checking that the code does what the docs say is actually the
-  purpose reviewer." The doc standards' review checks still include it, since they also serve the
-  doc curator and interactive sessions. The doc reviewer's prompt leaves it out.
+**The doc reviewer checks only whether the specs, the blueprints and the code comments follow the
+doc standards, not whether the code does what the docs say. The decision reviewer checks the code
+against the docs only for the decisions the implementer lists, as
+`docs/blueprints/merging-clean-prs.md` plans.**
+- Why: Joe: "I thought that checking that the code does what the docs say is actually the purpose
+  reviewer." The purpose reviewer won't be built. What's left of its job is checking the decisions
+  the implementer lists. Joe: "we can rely on the implementer to self-select, to self-identify. And
+  then really we just need to validate that those decisions that it made, that have identified,
+  make sense." The doc standards' review checks still include it, since they also serve the doc
+  curator and interactive sessions. The doc reviewer's prompt leaves it out.
 - Decided in: an interactive session about how the doc reviewer and the purpose reviewer split
-  the work. Code comments and blueprints were added in #173.
-- Likely home: `FR`, with the purpose reviewer (#141).
+  the work. Code comments and blueprints were added in #173. The purpose reviewer was dropped in
+  #590.
+- Likely home: `FR`, with the decision reviewer.
 
-**The purpose reviewer runs in every round. The quality reviewer runs when the round changes code,
-so a round that changes only docs skips it. The doc reviewer runs in every round. FR-61 has every
-reviewer run in every round, so the quality reviewer's skip changes it.**
+**The quality reviewer runs when the round changes code, so a round that changes only docs skips
+it. The doc reviewer runs in every round. FR-61 has every reviewer run in every round, so the
+quality reviewer's skip changes it.**
 - Why: a reviewer with nothing in its scope to check costs a run and finds nothing.
 - Decided in: the same session. The doc reviewer's part changed in #173, when it took the code
   comments.
-- Likely home: `FR`, with the purpose reviewer (#141).
+- Likely home: `FR`.
+
+**A spec or a code comment that breaks the doc standards is the doc reviewer's finding, which goes
+to the implementer as the review rubric's labels decide.**
+- Why: a rule that's written down settles what the work should do, so the implementer can fix the
+  work without the owner. Joe agreed.
+- Decided in: an interactive session that reviewed #160's decisions on open points. The rest of
+  that entry, on the purpose reviewer and the decision reviewer, was replaced in #590 by FR-590-3,
+  FR-590-4 and TR-590-1.
+- Likely home: `FR`, with the doc reviewer.
 
 **Whether a change to a prompt or a skill file counts as code for the quality reviewer's skip isn't
 confirmed yet.**
 - Why it matters: they're Markdown, but they're text the app's agents read. The quality reviewer's
   rubric checks that text (F2, NF2, N3), so Claude proposed counting them as code. Joe didn't say.
 - Raised in: the same session.
-- Likely home: `FR`.
-
-**The purpose reviewer checks four things: that the work meets each acceptance criterion, that
-each spec item and bug fix the work calls for has a test, that the code does what the docs say,
-and that the work follows the plan. A planner and a plan reviewer don't change its name or its
-other checks.**
-- Why: the plan reviewer checks a plan, and the code can still fall short of it. Not every
-  acceptance criterion has an acceptance test, such as one that changes a spec item. The plan
-  can't show whether the implementer wrote the tests. Nothing else checks that the code does what
-  the docs say, since the doc reviewer checks only that the docs follow the doc standards. Each of
-  the four asks whether the work does what it was meant to, so it's still a check of fit for
-  purpose. Joe asked whether, with a planner, the purpose reviewer only checks drift from the plan,
-  and whether its name still fits. Claude proposed the four checks and the name, and Joe: "Yes, I
-  agree with keeping the purpose reviewer and the 4 checks in its name."
-- Not decided yet: the check that the work follows the plan, since an issue has no plan of its own.
-  A blueprint covers many issues, so it may not tell the reviewer of one issue's
-  work what that work should do. Joe: "It could be none. It could be that everything has to be
-  part of the issue, and it's just making sure that it's following the issue". #141 holds it.
-- Decided in: an interactive session on 2026-12-02 that followed PR #313.
-- Likely home: `FR`, with the purpose reviewer (#141).
-
-**A decision the implementer makes beyond the plan is a purpose reviewer's finding only when it
-breaks the plan or a rule a doc or a standard settles. A new choice that breaks neither isn't
-checked. The implementer lists it in the PR's description (FR-20), as today.**
-- Why: Joe: "They're probably smaller decisions, so maybe it's not even worth having a check." It
-  matches the entry under "Decision reviewer" that waits for real runs before adding a check of
-  decisions.
-- Not decided yet: what "the plan" is here, since an issue has no plan of its own. #141 holds it,
-  with the entry above.
-- Decided in: an interactive session on 2026-12-02 that followed PR #313.
-- Likely home: `FR`, with the purpose reviewer (#141).
-
-## Decision reviewer
-
-**The factory has no decision reviewer. Whether to add one, and where in a run, waits until the
-planner, the plan reviewer and the purpose reviewer are built and real runs show whether bad
-decisions get through. Meanwhile the implementer lists its decisions on open points in the PR's
-description (FR-20), and each finding to check puts the issue in Needs attention (FR-29). The
-entries below hold for a decision reviewer if one is added.**
-- Why: Joe: "maybe it's better just to leave where the decision check is going to happen after we've gotten the purpose
-  reviewer and the planner done, and we run a few rounds, and then we can kind of see where it
-  makes sense to add it, or if it makes sense to add it." And: "I guess the decision really hasn't
-  been bad".
-- Weighed: a check right after the implementer's first result, before the rounds. Joe raised it
-  in case a cheaper implementer model, such as Sonnet, makes worse decisions. It's the first place
-  to look if runs show a need.
-- Decided in: an interactive session on 2026-12-02 about the purpose reviewer and the decision
-  reviewer.
-- Likely home: `FR`.
-
-**A choice in the work that breaks a rule a doc or one of the factory's standards already settles,
-such as the test standards, is a purpose reviewer's finding. A spec or a code comment that breaks
-the doc standards is the doc reviewer's finding. The review rubric's labels decide whether either
-finding goes to the implementer, who fixes it or declines it. A new choice that nothing settles is
-the decision reviewer's. It decides which such choices go to the owner, and none goes back to
-the implementer. While there's no decision reviewer, the doc reviewer flags such a choice in a
-spec as V2. The two reviewers stay separate.**
-- Why: a rule that's written down settles what the work should do, so the implementer can fix
-  the work without the owner. A new choice is settled only by the owner. If the implementer and a
-  reviewer pass it back and forth, one agent's guess replaces another's, and it still isn't
-  settled. For example, a run gave a new repo a `Makefile` whose `check` target does nothing, so a
-  run can start. A reviewer would rather make `check` fail until the project adds its checks.
-  Both are reasonable, and only the owner can pick. One reviewer checks the work against what's
-  already decided and loops back. The other finds what isn't decided yet and hands it to the
-  owner. Folding them into one would blur "this breaks a rule, fix it" with "this needs the
-  owner". Joe agreed to the split.
-- Decided in: an interactive session that reviewed #160's decisions on open points.
-- Likely home: `FR`, with the decision reviewer and the purpose reviewer (#141).
-
-**The decision reviewer gets the implementer's decisions on open points (FR-20) and each finding
-to check that the run's reviews raised. For each finding to check, it decides whether one of the
-implementer's decisions settles it, and whether that decision is reasonable. Only a finding to
-check that no reasonable decision settles puts the issue in Needs attention. While there's no
-decision reviewer, every finding to check puts the issue in Needs attention (FR-29), and the owner
-settles each one.**
-- Why: Joe relies on Needs attention to tell him when an issue needs him, and doesn't review every
-  PR. A finding to check stops the issue, and the owner has to work it out in a session. Often the
-  implementer has already made the call: it settles an open point with a decision, and the doc
-  reviewer, which can't make a decision, raises the same point as V2. Joe can't think of a case
-  where he disagreed with the implementer's decisions. Neither side can settle it alone: the
-  implementer would be judging its own choice, and the doc reviewer can't choose. The decision
-  reviewer is the third agent, outside both. For example, in a run that locked an issue's
-  acceptance tests, both findings to check were choices the implementer had already listed under
-  "Decisions on open points", and Joe accepted both as they were. The issue still went to Needs
-  attention.
-- Rejected: sending each finding to check back to the implementer first, to settle with a decision
-  or send on to the owner. The implementer could settle a point it should have sent on.
-- Decided in: an interactive session reviewing the factory's runs on #199 and #200 (PRs #230 and
-  #231).
-- Likely home: `FR`.
-
-**Whether the decision reviewer also finds new choices on its own, from the diff, the issue and the
-docs, isn't decided yet.**
-- Why it matters: the ideation doc has the decision reviewer find choices that way, without the
-  implementer's reasons. Working that way, it also catches choices the implementer made without
-  listing them and that no reviewer raised.
-- Raised in: an interactive session that reviewed #160's decisions on open points. It's settled
-  when the decision reviewer is designed.
 - Likely home: `FR`.
 
 ## What reaches the owner
@@ -1579,7 +1498,7 @@ decided yet.**
 issues, sees each one through to merge. The list is one issue, several issues, or a parent issue's
 sub-issues. For each issue, it starts a run supervisor, an agent. The run
 supervisor writes the issue's acceptance tests just before the run, starts the run, settles the
-run's PR and merges it, and hands back a short summary.**
+run's PR when it isn't clean, sees it merge, and hands back a short summary.**
 - Why: a poller assumes a backlog of issues waiting to run, and the owner doesn't have one. Issues
   are written and talked through a few at a time, and the owner hands them to a session to run.
   Joe: "that approach is based on an assumption that we'd have a whole bunch of items ready for the
@@ -1602,7 +1521,7 @@ run's PR and merges it, and hands back a short summary.**
   issues because it is tied to the issue. It may run several run supervisors to get one of the
   issues completed."
 - Replaces: the poller as the way runs start, decided in #10 as the direction and never built.
-- Decided in: #409.
+- Decided in: #409. Changed in #590, under which the merge queue merges a clean PR (FR-590-1).
 - Carried out in: the issue orchestrator's instructions and the run supervisor's agent file, in
   the factory's operations plugin. The rest of the decisions in #409 about how they work are there
   too.

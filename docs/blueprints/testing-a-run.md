@@ -64,10 +64,10 @@ a rule.
 Then:
 
 - **The implementer's prompt** has it read `tests.md` before it starts the work.
-- **The review rubric's labels for a missing test** are removed. Whether each spec item and bug
-  fix the work calls for has a test is the purpose reviewer's check, since it's part
-  of whether the work meets the issue. The quality reviewer doesn't read the specs to know which
-  items apply. A new note label, N5, is for a test the change adds or changes that names no rule.
+- **The review rubric's labels for a missing test** are removed. No reviewer checks whether each
+  spec item and bug fix the work calls for has a test. The acceptance tests, the test check script
+  and the test standards cover it instead. The quality reviewer doesn't read the specs to know
+  which items apply. A new note label, N5, is for a test the change adds or changes that names no rule.
   It's a note, not a fix, so a test with no rule shows in the PR without the implementer having to
   fix it.
 - **The quality reviewer's prompt** has it read `tests.md` with the rubric. Where it says to look
@@ -101,7 +101,8 @@ The spike decides whether the loop gets a mutation step, and its shape. The shap
 each implementer result, the workflow runs the project's mutation command on the changed lines.
 It gives the surviving mutants to the implementer with the round's findings. Each project names its
 mutation command in its settings file, since the tool depends on the language. The spike also says
-whether the purpose reviewer's check for a missing test stays once a mutation step runs.
+how many missing tests a mutation step finds that the acceptance tests and the test check script
+don't.
 
 ## Phase 4. Acceptance tests written before the work
 

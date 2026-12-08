@@ -244,34 +244,13 @@ Phase 3 builds it.
 
 ### Where the purpose reviewer is named
 
-Phase 1 changes the spec notes, since the specs already hold the decision reviewer's rules that
-they disagree with. Phase 3 changes the rest.
+Phase 3 builds it.
 
-Each other place that leaves a check to the purpose reviewer says what holds instead, from the list
-under "The review rubric's opening":
-
-- **The spec notes.** The entries under "Reviewers in a round" that name the purpose reviewer, every
-  entry under "Decision reviewer", and the entry that makes a missing test the purpose reviewer's
-  check. An entry whose rule the specs now hold is deleted, as the spec notes' opening says. These
-  are the entries that start "The factory has no decision reviewer", "The decision reviewer gets the
-  implementer's decisions on open points (FR-20) and each finding to check", "A decision the
-  implementer makes beyond the plan is a purpose reviewer's finding" and "Whether the decision
-  reviewer also finds new choices on its own", which FR-590-3, FR-590-4 and TR-590-1 now settle.
-  The entry that starts "A choice in the work that breaks a rule a doc or one of the factory's
-  standards already settles" keeps only the part with no spec home: a spec or a code comment that
-  breaks the doc standards is the doc reviewer's finding, with its Why and quote. An entry that
-  still holds a rule with no spec home, such as the quality reviewer's skip of a round that changes
-  no code, keeps that rule without the purpose reviewer. An entry the owner's decisions replace is
-  rewritten to hold them, quoting the owner, as the spec notes' opening asks. Those decisions are
-  under "What's settled" and "The decision reviewer": a new choice stands, V2 retires, no reviewer
-  checks for a missing test, and a finding to check that the run couldn't settle goes to the run
-  supervisor.
-- **The testing blueprint.** Its sentences that make a missing test the purpose reviewer's check.
-- **The factory's overview page,** `docs/factory-overview.html`, which lists the purpose reviewer
-  as a design still open.
-
-A retired blueprint, a research doc and an eval case's files stay as they are, since each is
-frozen.
+The spec notes and the testing blueprint already say what holds in place of the purpose reviewer.
+The review rubric's opening changes as "The decision reviewer" says. The factory's overview page,
+`docs/factory-overview.html`, lists the purpose reviewer as a design still open, and says what
+holds instead once it's built again from the default branch. A retired blueprint, a research doc
+and an eval case's files stay as they are, since each is frozen.
 
 ### What's left for the owner
 
@@ -451,7 +430,6 @@ Each phase that changes a role's prompt writes that role's view file again (CS-6
 - Take V2 out of the review rubric, the doc reviewer's prompt and its result, and label its kinds
   of problem as "Retiring V2" says.
 - Change the implementer's prompt, as "Retiring V2" says.
-- Change the spec notes, as "Where the purpose reviewer is named" says.
 - Replace FR-82, as "Spec changes the build makes" says.
 
 Done when no spec and no role's prompt, the review rubric included, names V2, and a doc reviewer's
@@ -476,8 +454,7 @@ and a run whose implementer changes an assert in one has the file put back.
   in the review command, as "The decision reviewer" says.
 - Add its fix label to the review rubric, and change the rubric's opening, as "The decision
   reviewer" says.
-- Change the testing blueprint and the overview page, as "Where the purpose reviewer is named"
-  says.
+- Build the overview page again, as "Where the purpose reviewer is named" says.
 - Make the spec changes "Spec changes the build makes" gives phase 3.
 
 Done when a run whose implementer lists a decision that breaks a spec item gets the decision
