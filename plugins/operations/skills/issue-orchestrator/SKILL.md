@@ -17,8 +17,8 @@ The issue orchestrator is a session the owner starts and gives a list of issues:
 several issues, or a parent issue's sub-issues. It sees each one through the factory to merge. It
 doesn't do an issue's work itself. For each issue, it starts a run supervisor, an agent that does
 everything one issue's run needs: it has the acceptance test writer, an agent of its own, write the
-issue's acceptance tests, starts the run, settles the run's PR and merges it, and hands back a short
-summary.
+issue's acceptance tests, starts the run, settles the run's PR when it isn't clean, sees the PR
+through to merge, and hands back a short summary.
 
 The run supervisor is this plugin's `run-supervisor` agent. Start it with the Agent tool,
 in the background, even for a list of one issue.
@@ -84,8 +84,10 @@ summary.
 - **Merged:** start the issues it unblocks.
 - **Split:** add the new issues to the list, with their blocked-by links, and start the ones that
   are unblocked.
-- **Needs the owner:** bring the question or the report to the owner, with its evidence. Hold every
-  issue that the waiting issue blocks. The other issues go on.
+- **Needs the owner:** when the issue isn't in Needs attention on the board, move it there. The
+  board is the one `[board]` in the factory's `src/software_factory/factory.toml` names, and the
+  status is `[statuses.needs_attention]` there. Bring the question or the report to the owner, with
+  its evidence. Hold every issue that the waiting issue blocks. The other issues go on.
 
 When a summary doesn't say enough to act on, read that run supervisor's transcript.
 
