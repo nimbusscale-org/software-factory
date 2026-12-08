@@ -32,9 +32,10 @@ code or the check's config.
   needs, when the repo lacks them. It leaves a part that's already set up as it is (FR-56), and
   tells the owner what a checks workflow that's already there lacks (FR-590-9). It has a public
   repo's default branch require the merge queue only once the checks workflow is on the default
-  branch (FR-590-8), so on a new repo, run it again once its PR merges. While its PR is open, a
-  second run adds to that PR's branch. It never force pushes. It refuses a repo with no commits,
-  since its PR needs a branch to go into. It warns when the repo is private (FR-60, FR-590-10).
+  branch (FR-590-8), so on a new repo, run it again once its PR merges. It turns on the repo's
+  "Allow auto-merge" setting once the default branch requires the merge queue (FR-623-1). While
+  its PR is open, a second run adds to that PR's branch. It never force pushes. It refuses a repo
+  with no commits, since its PR needs a branch to go into. It warns when the repo is private (FR-60, FR-590-10).
   `--check` lists what it would set up and changes nothing. Run it from this repo's root. It uses
   the GitHub CLI's login, which needs the `project` scope. The add-to-board workflow reads the
   board App's client ID from

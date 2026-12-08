@@ -26,6 +26,8 @@ if TYPE_CHECKING:
 type Handler = Callable[[Mapping[str, JsonValue]], JsonValue]
 
 REPO_NAME = "example-org/example-repo"
+# What `operations` lists for a PATCH request to the repo, which has no GraphQL name.
+UPDATE_REPO = "UpdateRepo"
 
 
 @dataclass
@@ -37,6 +39,8 @@ class FakeInitGitHub(FakeBoardOwner):
     # None for a repo with no commits.
     default_branch: str | None = "main"
     private: bool = False
+    # The repo's "Allow auto-merge" setting, off on a new GitHub repo.
+    auto_merge_allowed: bool = False
     # The input of each createRepositoryRuleset mutation, in GitHub's GraphQL shape.
     rulesets: list[dict[str, JsonValue]] = field(default_factory=list)
 
@@ -62,6 +66,17 @@ class FakeInitGitHub(FakeBoardOwner):
             return await super().__call__(query, variables)
         self.operations.append(operation)
         return {"data": handlers[operation](variables)}
+
+    async def rest_patch(self, path: str, fields: Mapping[str, JsonValue]) -> JsonValue:
+        """Answers a PATCH request to GitHub's REST API for the repo's settings."""
+        expect("the repo's path", holds=path == f"repos/{REPO_NAME}")
+        expect("only the auto-merge setting", holds=set(fields) == {"allow_auto_merge"})
+        allowed = fields["allow_auto_merge"]
+        if not isinstance(allowed, bool):
+            raise BadRequestError(str(allowed))
+        self.operations.append(UPDATE_REPO)
+        self.auto_merge_allowed = allowed
+        return {"full_name": REPO_NAME, "allow_auto_merge": allowed}
 
     @property
     def open_pull_requests(self) -> list[FakePullRequest]:
@@ -94,6 +109,7 @@ class FakeInitGitHub(FakeBoardOwner):
                     else {"name": self.default_branch}
                 ),
                 "isPrivate": self.private,
+                "autoMergeAllowed": self.auto_merge_allowed,
                 "projectsV2": {"nodes": linked},
                 "pullRequests": {"nodes": open_ones},
             }

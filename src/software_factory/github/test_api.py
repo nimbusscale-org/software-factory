@@ -10,8 +10,10 @@ from software_factory.github.api import (
     GraphQL,
     Reply,
     Repo,
+    RestReply,
     ask,
     gh_graphql,
+    patch,
 )
 from software_factory.github.fake_github import FakeGitHub
 
@@ -74,6 +76,19 @@ def test_reply_with_no_data_ends_the_run() -> None:
     # TR-14, TR-33.
     with pytest.raises(GitHubError, match="doesn't fit its schema"):
         asyncio.run(ask(github, "query Count { }", {}, CountReply))
+
+
+class Setting(RestReply):
+    allow_auto_merge: bool
+
+
+def test_rest_reply_that_doesnt_fit_its_schema_ends_the_run() -> None:
+    async def github(_path: str, _fields: Mapping[str, JsonValue]) -> JsonValue:
+        return {"allow_auto_merge": "true"}
+
+    # TR-14, TR-33.
+    with pytest.raises(GitHubError, match="doesn't fit its schema"):
+        asyncio.run(patch(github, "repos/o/r", {"allow_auto_merge": True}, Setting))
 
 
 def fake_gh(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, script: str) -> None:

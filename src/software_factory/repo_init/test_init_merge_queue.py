@@ -16,6 +16,8 @@ from software_factory.repo_init.fake_init_github import REPO_NAME, FakeInitGitHu
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from pydantic import JsonValue
+
 CHECKS_WORKFLOW = ".github/workflows/checks.yml"
 CHECKS_JOB = "make-check"
 # GitHub's default status check timeout for a merge queue.
@@ -219,6 +221,32 @@ def test_checks_workflow_that_lacks_a_part_gets_a_warning(
     assert file_on(remote, INIT_BRANCH, CHECKS_WORKFLOW) == text
     # FR-590-8.
     assert github.rulesets == []
+
+
+def test_auto_merge_is_turned_on_for_a_merge_queue_whatever_the_checks_workflow(
+    remote: Path, author: Path
+) -> None:
+    push_checks_workflow(author, LACKING_WORKFLOWS["merge_group"])
+    merge_queue_rule: dict[str, JsonValue] = {
+        "type": "MERGE_QUEUE",
+        "parameters": {"mergeQueue": {"mergeMethod": "MERGE"}},
+    }
+    ruleset: dict[str, JsonValue] = {
+        "name": "Merge queue",
+        "target": "BRANCH",
+        "enforcement": "ACTIVE",
+        "conditions": {"refName": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+        "rules": [merge_queue_rule],
+    }
+    github = FakeInitGitHub(rulesets=[ruleset])
+
+    init(github, remote)
+
+    # FR-623-1: the default branch requires the merge queue, though the checks workflow
+    # lacks a part and the checks job isn't a required check.
+    assert github.auto_merge_allowed is True
+    # FR-590-8.
+    assert github.rulesets == [ruleset]
 
 
 def test_private_repo_gets_a_warning_about_the_merge_queue(

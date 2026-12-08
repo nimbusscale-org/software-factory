@@ -5,7 +5,15 @@ from typing import TYPE_CHECKING
 from pydantic import Field
 
 from software_factory.git.command import git
-from software_factory.github.api import GraphQL, Reply, Repo, ask
+from software_factory.github.api import (
+    GraphQL,
+    Reply,
+    Repo,
+    RestPatch,
+    RestReply,
+    ask,
+    patch,
+)
 from software_factory.github.board_settings import Change
 from software_factory.repo_init.checks_workflow import (
     CHECKS_JOB,
@@ -102,18 +110,31 @@ def private_repo_warnings(found: RepoToSetUp) -> list[str]:
     return [warning]
 
 
+class UpdatedRepo(RestReply):
+    allow_auto_merge: bool
+
+
 async def merge_queue_changes(
-    graphql: GraphQL, repo: Repo, found: RepoToSetUp, workflow: str | None
+    graphql: GraphQL, rest: RestPatch, found: RepoToSetUp, workflow: str | None
 ) -> list[Change]:
-    """Meets FR-590-8, for the checks workflow on the default branch, `workflow`.
-    Leaves a default branch that already requires the merge queue and the checks job
-    as it is (FR-56)."""
+    """Meets FR-590-8, for the checks workflow on the default branch, `workflow`, and
+    FR-623-1. Leaves a default branch that already requires the merge queue and the
+    checks job as it is, and a repo that already allows auto-merge (FR-56)."""
     if found.is_private:
         return []
-    if workflow is None or checks_workflow_gaps(workflow):
-        return []
-    if await requires_the_merge_queue(graphql, repo):
-        return []
+    rules = await default_branch_rules(graphql, Repo.parse(found.name_with_owner))
+    workflow_is_ready = workflow is not None and not checks_workflow_gaps(workflow)
+    adds_ruleset = workflow_is_ready and not requires_the_merge_queue(rules)
+    changes: list[Change] = []
+    if adds_ruleset:
+        changes.append(ruleset_change(graphql, found))
+    has_merge_queue = any(rule.type == "MERGE_QUEUE" for rule in rules)
+    if not found.auto_merge_allowed and (adds_ruleset or has_merge_queue):
+        changes.append(auto_merge_change(rest, found))
+    return changes
+
+
+def ruleset_change(graphql: GraphQL, found: RepoToSetUp) -> Change:
     line = (
         f"{found.name_with_owner}'s default branch doesn't require the merge queue with"
         f" the {CHECKS_JOB} check. It gets a ruleset that requires them."
@@ -128,7 +149,21 @@ async def merge_queue_changes(
             CreateRepositoryRulesetReply,
         )
 
-    return [Change((line,), create)]
+    return Change((line,), create)
+
+
+def auto_merge_change(rest: RestPatch, found: RepoToSetUp) -> Change:
+    """GitHub's GraphQL API can't change the setting, so this uses its REST API."""
+    line = (
+        f"{found.name_with_owner} doesn't allow auto-merge, so no PR can join its merge"
+        " queue. Its setting that allows auto-merge gets turned on."
+    )
+
+    async def allow() -> None:
+        fields: dict[str, JsonValue] = {"allow_auto_merge": True}
+        await patch(rest, f"repos/{found.name_with_owner}", fields, UpdatedRepo)
+
+    return Change((line,), allow)
 
 
 async def default_branch_checks_workflow(found: RepoToSetUp, clone: Path) -> str | None:
@@ -143,13 +178,16 @@ async def default_branch_checks_workflow(found: RepoToSetUp, clone: Path) -> str
     return await git("show", f"{ref}:{CHECKS_WORKFLOW_FILE}", cwd=clone)
 
 
-async def requires_the_merge_queue(graphql: GraphQL, repo: Repo) -> bool:
+async def default_branch_rules(graphql: GraphQL, repo: Repo) -> list[BranchRule]:
     variables: dict[str, JsonValue] = {"owner": repo.owner, "name": repo.name}
     reply = await ask(
         graphql, READ_DEFAULT_BRANCH_RULES, variables, ReadDefaultBranchRulesReply
     )
     branch = reply.repository.default_branch_ref
-    rules = [] if branch is None or branch.rules is None else branch.rules.nodes
+    return [] if branch is None or branch.rules is None else branch.rules.nodes
+
+
+def requires_the_merge_queue(rules: list[BranchRule]) -> bool:
     merge_queue = any(rule.type == "MERGE_QUEUE" for rule in rules)
     checks = {
         check.context

@@ -17,7 +17,14 @@ from typing import TYPE_CHECKING
 
 from software_factory.git.command import GitError, git
 from software_factory.git.working_copy import Remote
-from software_factory.github.api import GitHubError, GraphQL, Repo, gh_graphql
+from software_factory.github.api import (
+    GitHubError,
+    GraphQL,
+    Repo,
+    RestPatch,
+    gh_graphql,
+    gh_rest_patch,
+)
 from software_factory.repo_init.checks_workflow import (
     CHECKS_WORKFLOW_FILE,
     checks_workflow_warnings,
@@ -65,7 +72,9 @@ class InitResult:
     warnings: list[str]
 
 
-async def init_repo(graphql: GraphQL, request: InitRequest) -> InitResult:
+async def init_repo(
+    graphql: GraphQL, request: InitRequest, rest: RestPatch
+) -> InitResult:
     """Sets up the repo. Changes nothing when `request.check` (FR-57).
 
     It finds every difference before it changes anything, so in the check mode, or when
@@ -98,9 +107,7 @@ async def init_repo(graphql: GraphQL, request: InitRequest) -> InitResult:
         if warned is None and in_clone.exists():
             warned = in_clone.read_text(encoding="utf-8", errors="replace")
         warnings.extend(checks_workflow_warnings(warned))
-        changes.extend(
-            await merge_queue_changes(graphql, request.repo, found, on_default)
-        )
+        changes.extend(await merge_queue_changes(graphql, rest, found, on_default))
         lines = [line for change in changes for line in change.lines]
         lines.extend(change.line for change in files)
         if request.check:
@@ -195,7 +202,7 @@ def main() -> None:
         request = InitRequest(
             repo, remote, TEMPLATES, check=check, started_at=datetime.now(UTC)
         )
-        result = asyncio.run(init_repo(gh_graphql, request))
+        result = asyncio.run(init_repo(gh_graphql, request, gh_rest_patch))
     except (InitError, GitHubError, GitError) as error:
         sys.exit(str(error))
     sys.stdout.writelines(f"{line}\n" for line in result.lines)
