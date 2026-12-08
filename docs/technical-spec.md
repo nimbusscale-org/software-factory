@@ -336,9 +336,9 @@ reviewer can't check that ID.
 
 **TR-590-1.** The decision reviewer shall have access only to what TR-21 lets the doc reviewer
 have, with the docs and code as they stand when the decision reviewer starts, and the run's changes
-up to then, in place of TR-21's. It shall also have the text the implementer's last result gives for
-each disagreement under FR-19 and each decision under FR-20, and the project's issues, without
-changing them.
+up to then, in place of TR-21's, and the text the implementer's last result gives for each
+disagreement under FR-19 and each decision under FR-20, and the project's issues, without changing
+them.
 
 *Why:* TR-21 keeps the author's reasons from a reviewer, so an explanation doesn't sway it.
 Checking the implementer's decisions is the decision reviewer's whole task, so it sees them as the
