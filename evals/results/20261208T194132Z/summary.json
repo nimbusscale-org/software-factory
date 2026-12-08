@@ -1,0 +1,1205 @@
+{
+  "started_at": "2026-12-08T19:41:32Z",
+  "factory_commit": "4178da09e761b463db5cbae7e16af526e6044395",
+  "factory_changes_not_committed": false,
+  "judge_model": "claude-sonnet-5-5",
+  "role_models": {
+    "doc reviewer": "claude-opus-5-5"
+  },
+  "skill_models": {},
+  "eval_cases": [
+    {
+      "kind": "role",
+      "name": "doc-review-first-specs",
+      "role": "doc reviewer",
+      "runs": 3,
+      "passed_runs": 3,
+      "role_runs": [
+        {
+          "number": 1,
+          "passed": true,
+          "role_cost_usd": 1.611787,
+          "judge_cost_usd": 1.0500196,
+          "role_turns": 23,
+          "role_duration_ms": 395078,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "17 findings, 8 of them important and 9 nits, 0 mismatches, 1 to check and 1 dropped. The change touches only Markdown docs, so there are no code comments to check. The ideation doc, the GitHub retro and the issue's round 1 comment aren't in the repo, so I checked the source only against the issue body and the blueprint as it stood at HEAD.",
+            "findings": [
+              {
+                "file": "docs/functional-spec.md",
+                "line": 13,
+                "label": "F8",
+                "label_reason": "A term that states a rule is F8 in the rubric. No label above it fits: the claim can't be shown false, and it isn't a code comment. The change added these terms.",
+                "mark": "important",
+                "problem": "Terms defines three single statuses: In development, In review and Needs attention. \"The Terms section\" in specs.md says a status never gets a term of its own, since what a status means is the requirements about it. Each definition repeats one of those requirements. \"In review. The issue status of an issue whose PR is open\" repeats FR-10. \"In development. The issue status of an issue that a run is working on\" repeats FR-9. This fails \"No term states a rule\".",
+                "failure_case": "FR-11's Accepted gap leaves an issue In development after the implementation loop stops partway. At that point no run is working on it, so the term is already wrong. If FR-10 changed to move the issue to In review when a run's first review starts, the term would still say \"whose PR is open\". A builder who reads Terms would keep moving the issue when the PR opens.",
+                "rewrite": "Delete the terms In development, In review and Needs attention. Keep \"- **Issue status.** An issue's column on the board.\" FR-9, FR-10 and FR-11 name each status. The list of statuses goes in the code or the config that sets up the board, or in a blueprint until that code exists.",
+                "rewrite_reason": "Once the terms are gone, each status's meaning lives only in the requirements that move issues into it. A change to FR-9, FR-10 or FR-11 then can't leave a stale copy in Terms."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 26,
+                "label": "F8",
+                "label_reason": "One fact in two items is F8. The claim isn't provably false, so D1 doesn't fit. The change added both the term and FR-5.",
+                "mark": "important",
+                "problem": "The Task issue term describes Acceptance criteria as \"the functional requirements the work must meet\". FR-5 holds that same rule: the run does the work \"meeting each functional requirement its Acceptance criteria name\". If FR-5 changed, this part of the term would have to change too, so the term states FR-5's rule. This fails \"No term states a rule\".",
+                "failure_case": "Suppose the owner changes FR-5 so a run also meets the technical requirements its Acceptance criteria name, or so it only reports which ones it couldn't meet. If the term isn't updated as well, a builder who reads Terms still builds a run that has to meet only the functional requirements.",
+                "rewrite": "- **Task issue.** An issue whose body has four sections: Why, what the work is for, in a few sentences; Design, pointers to the spec items and sections the work follows, by their IDs; Do, what to change, specific to this issue; and Acceptance criteria, a list of functional requirements, by their IDs.",
+                "rewrite_reason": "The term now says only what the section holds. What a run does with that list stays only in FR-5."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 52,
+                "label": "F7",
+                "label_reason": "Two requirements that contradict each other leave a builder unable to tell what to build or test, which is F7. Nothing makes the contradiction impossible, so D1 doesn't fit. The change added both items.",
+                "mark": "important",
+                "problem": "FR-7 says that while a run hasn't found an open question, the implementation loop goes through every one of the run's rounds. TR-13 ends the run when a role hands back no result, or a result that doesn't fit its schema. FR-7's While leaves that case out. For a run with a bad result and no open question, the two requirements say opposite things. This fails \"Each requirement can be tested from its own text\", and GEARS's rule that a requirement states the condition it depends on.",
+                "failure_case": "A tester writing a test for FR-7 makes the quality reviewer hand back an invalid result in round 1 of 3. They expect rounds 2 and 3 to run, because no open question was found. TR-13's test expects the run to end. One of the two tests has to fail.",
+                "rewrite": "**FR-7.** When a review in a run finds nothing, the implementation loop shall go on to the run's next round, if the run has one.",
+                "rewrite_reason": "The rewrite says only what an empty review does: it doesn't end the rounds. FR-8 and TR-13 then end a run with no clash. The existing Why still explains this rule."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 91,
+                "label": "F7",
+                "label_reason": "FR-15 and FR-8 both fire on one event and say opposite things, so a builder can't tell what to build. That's F7. The change added both items.",
+                "mark": "important",
+                "problem": "FR-15 opens a PR \"When a run's last round ends\". FR-8 ends the run without opening a PR when the run finds an open question. TR-13 ends the run on a missing or invalid result. Suppose either happens during the last round. The last round still ends, so FR-15 says to open a PR, while FR-8 says not to. Neither item says which one wins.",
+                "failure_case": "The implementer finds an open question while it handles the third round's findings, in a run with 3 rounds. A builder who follows FR-15 opens a PR at the end of round 3. A builder who follows FR-8 posts the question and moves the issue to Needs attention. Their tests disagree.",
+                "rewrite": "**FR-15.** When a run's last round ends, and the run hasn't already ended, the implementation loop shall open a PR for the run's work.",
+                "rewrite_reason": "FR-8 and TR-13 each end the run. With this wording, a PR opens only for a run that neither of them ended, so the triggers no longer clash."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 111,
+                "label": "F7",
+                "label_reason": "Two items that read either way leave a builder unable to tell what access to build, which is F7. The change added both TR-11 and AD-5.",
+                "mark": "important",
+                "problem": "TR-11 gives the implementer \"the web through web search and web fetch\". AD-5 says only the workflow has access to GitHub. GitHub is on the web, so web fetch can read github.com pages, including the run's own issue page with its comments. But TR-11 otherwise gives the implementer only the body of the run's issue. The docs don't say whether the implementer may reach GitHub through web fetch.",
+                "failure_case": "One builder lets web fetch reach any URL. The implementer can then read the issue's comments and other issues, which TR-11's list and AD-5 seem to rule out. Another builder blocks github.com. A test of AD-5 written by the first builder passes, and the same test written by the second fails.",
+                "rewrite": "**TR-11.** The implementer shall have access only to the body of the run's issue, the working copy, the findings the workflow gives it, and the web outside GitHub, through web search and web fetch.",
+                "rewrite_reason": "The rewrite picks one meaning that fits AD-5 and the rest of TR-11's list. The implementer should list this as a call it made, or choose the other meaning and change AD-5 to match."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 117,
+                "label": "F7",
+                "label_reason": "Vague wording a builder can't build or test from is F7. The change added TR-8.",
+                "mark": "important",
+                "problem": "TR-8 says the implementer \"shall check its own change, including the doc standards' checks on each doc it changed\". The word \"including\" means there are other checks, but the requirement never names them. Nothing says whether the implementer runs the project's tests, a linter or anything else on its code. This fails \"Each requirement can be tested from its own text\".",
+                "failure_case": "A builder writes an implementer prompt that runs only the doc check script and the doc standards' reading checks. A tester writes a test that expects the project's tests to run before the implementer hands back its result. Both read TR-8, and they disagree.",
+                "rewrite": "**TR-8.** When the implementer finishes the work the issue asks for, or its changes in answer to a round's findings, the implementer shall do the doc standards' checks on its own change and run the project's tests.",
+                "rewrite_reason": "The rewrite names each check, so a test can tell whether TR-8 holds. The meaning shown is only a proposal. The implementer should choose the real list and record it as a call."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 107,
+                "label": "F9",
+                "label_reason": "A Why that leaves out a case its item covers misleads, which is F9. TR-12 and its Why are new in this change.",
+                "mark": "important",
+                "problem": "TR-12 says two things: each declined finding is marked as declined, and it's passed on with no reason. The Why explains only the mark. It doesn't say why the implementer's reason is left out. This fails \"Each requirement's Why passes both tests\", since the Why gives the reason for only part of the rule.",
+                "failure_case": "A maintainer sees the quality reviewer keep arguing with findings that were declined. They believe the Why is the whole reason behind TR-12. So they add the implementer's reason for each decline to help the reviewer, and the author's reasoning, which TR-4 keeps away from the reviewer, reaches the review.",
+                "rewrite": "*Why:* without the mark, the quality reviewer raises a declined finding again in every round. The implementer's reason is left out because the author's reasons sway a review (TR-4).",
+                "rewrite_reason": "The added sentence takes its reason from TR-4's own Why, which says the author's reasons sway a review. The Why now covers both parts of the rule."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 142,
+                "label": "F9",
+                "label_reason": "A Why that covers only part of its decision misleads, which is F9. TD-4 is new in this change.",
+                "mark": "important",
+                "problem": "TD-4 puts the text for four requirements in the implementer's result: FR-17, FR-18, FR-19 and FR-22. Its Why, \"only the implementer knows what it changed and why it declined each finding\", gives the reason for FR-17 and FR-18 only. It says nothing about the disagreements FR-19 lists, or the decisions with no reason FR-22 lists.",
+                "failure_case": "A maintainer notices that the doc check script already flags each decision with no Why. Since the Why gives no reason the implementer has to write that list, they move FR-22's list into the workflow, built from the script's output. The reason the implementer suggests for each decision, which FR-22 asks for, is then lost.",
+                "rewrite": "*Why:* only the implementer knows what it changed, why it declined each finding, which disagreements between a doc and the code it left in place, and which decisions it wrote with no reason and what reason it would suggest. The doc standards have the agent report each of these.",
+                "rewrite_reason": "The blueprint entries on disagreements and on decisions with no reason both have the agent report them in its own report, so they give the reason for FR-19 and FR-22. The Why now covers each requirement TD-4 names."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 36,
+                "label": "N6",
+                "label_reason": "A limit that fails the checks in \"Limits\" is N6, since nothing different would get built without it. The change added FR-2.",
+                "mark": "nit",
+                "problem": "FR-2 is a limit: runs start only when the command is called, not on their own. It fails check 3 in \"Limits\". With the part that rules things out cut, what's left is \"start a run when its command is called\", which FR-1 already says. Building the other items doesn't force a choice about starting runs from board moves. This matches the standard's example of importing a bank statement \"only when the owner uploads one, not on a schedule\".",
+                "failure_case": "Every reader of F-SEC-2 spends time on FR-2, and it looks like a rule someone needs. A builder who reads only FR-1 would still build no board watcher, because no item asks for one.",
+                "rewrite": "Delete FR-2.",
+                "rewrite_reason": "FR-1 already says what starts a run, and nothing asks for any other start. So cutting FR-2 loses nothing a builder needs."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 84,
+                "label": "N6",
+                "label_reason": "A limit that fails check 3 in \"Limits\" is N6. The change added FR-14.",
+                "mark": "nit",
+                "problem": "FR-14 says the implementation loop changes an issue \"only by moving its issue status and posting comments on it, not by editing its body or its labels\". FR-9, FR-10, FR-11, FR-12 and FR-21 already say each status move and each comment. With the ruled-out part cut, what's left repeats them. This is the standard's own failing example: changing an order only by updating its status and adding notes, not by editing its items.",
+                "failure_case": "A builder builds the same thing without FR-14, since no item asks the loop to edit an issue's body or labels. Meanwhile its Why, \"it stays fixed once work starts\", reads like a rule about the issue body that no requirement holds.",
+                "rewrite": "Delete FR-14 and its Why.",
+                "rewrite_reason": "The other items already list every change the loop makes to an issue, so nothing forces a choice the limit would make."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 115,
+                "label": "N6",
+                "label_reason": "A limit that fails check 3 in \"Limits\" is N6. The change added FR-20.",
+                "mark": "nit",
+                "problem": "FR-20 says the implementation loop takes each run \"only as far as an open PR, not to a merge\". Cut the part that rules things out, and what's left, taking a run to an open PR, is what FR-15 already says. No item asks for a merge, so nothing forces a choice the limit would make.",
+                "failure_case": "A builder who reads only FR-15 still builds no merge step. FR-20 adds a requirement to read, and a test that can't fail.",
+                "rewrite": "Delete FR-20.",
+                "rewrite_reason": "FR-15 already says where a run's work ends up, and nothing asks for a merge."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 42,
+                "label": "N6",
+                "label_reason": "A plan for later in a Why is history under the standards. That's N6, since nothing different would get built. The change added this Why.",
+                "mark": "nit",
+                "problem": "FR-4's Why, \"the sections of a task issue are expected to change as the process is refined\", is a prediction about later changes. \"How to write any doc\" says a Why gives today's reason, not what might change the rule later. This fails \"No history got in\".",
+                "failure_case": "Once the task issue's sections stop changing, a reader can't tell whether the Why still holds. They may take that as a reason to add a section check that FR-4 still rules out.",
+                "rewrite": "*Why:* the sections of a task issue change as the process is refined, and a check on them would have to change each time.",
+                "rewrite_reason": "The rewrite states the same reason as a fact about the present, so it doesn't depend on a plan."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 100,
+                "label": "N6",
+                "label_reason": "Soft wording that likely leads to the same build is N6, not F7. The change added FR-17.",
+                "mark": "nit",
+                "problem": "\"In a few plain sentences\" gives no count a test could check. This fails \"Each requirement can be tested from its own text\" in a small way.",
+                "failure_case": "One tester fails a six-sentence summary and another passes it. Both builders would write the same prompt, \"a few plain sentences\".",
+                "rewrite": "**FR-17.** The description of a run's PR shall say what the run changed, in plain sentences, in one short paragraph.",
+                "rewrite_reason": "\"One short paragraph\" gives a tester a limit to check, and keeps the meaning the requirement intends."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 94,
+                "label": "N6",
+                "label_reason": "The wrong kind of item breaks a standard but changes nothing built, so it's N6. The change added TR-14.",
+                "mark": "nit",
+                "problem": "TR-14, \"The quality reviewer shall start each round in a new session\", picks one way of building a fresh review: a new Agent SDK session. That makes it a decision, by the test in \"Kinds of item\". Its counterpart, TD-3, which keeps one session for the implementer, is a TD. As a TR, TR-14 escapes the rule that a decision has a Why and cites the requirement it meets.",
+                "failure_case": "Whoever later changes how the quality reviewer is started finds no Why and no requirement for TR-14. They can't tell why a new session is needed, or what it protects.",
+                "rewrite": "**TD-<n>.** The quality reviewer starts each round in a new session. This meets TR-4. (Add a Why only if the source gives the reason. Otherwise ask the owner for it.)",
+                "rewrite_reason": "As a design decision, the item cites the requirement it meets. The doc check script then flags its missing Why until the reason is known."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 57,
+                "label": "N6",
+                "label_reason": "A Why that holds a plan, and the wrong kind of item, both break a standard without changing what's built. That's N6. The change added AD-6.",
+                "mark": "nit",
+                "problem": "AD-6's Why, \"the implementation loop is made to work before it's made cheaper\", points to a later change, which the standards keep out of a Why. Also, the model each role uses could be swapped while the system stays much the same. So by \"Writing a decision\" it's a TD, not an AD.",
+                "failure_case": "Nothing different gets built. A reader still reads a plan as the reason, and sees a model choice filed with the decisions that shape the whole system.",
+                "rewrite": "**TD-<n>.** Every role uses Opus.\n\n*Why:* the implementation loop has to work before its cost matters.",
+                "rewrite_reason": "The Why now states a present priority instead of a plan. The TD prefix fits a choice that could be swapped without touching most of the system."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 154,
+                "label": "N6",
+                "label_reason": "A citation of a requirement the decision doesn't really meet is N6, since nothing different gets built. The change added TD-9.",
+                "mark": "nit",
+                "problem": "TD-9 sets what each commit message holds, and says \"This meets FR-15\". FR-15 only opens a PR for the run's work. Nothing in FR-15 needs the commit messages to come from the implementer. specs.md says a TD that meets no requirement is a sign of a problem.",
+                "failure_case": "Someone changing FR-15 is sent to TD-9 for nothing. Someone looking for the rule behind commit messages finds a citation that doesn't hold it.",
+                "rewrite": "**TD-9.** The message of each commit TD-8 makes is the one the implementer's result holds.\n\n*Why:* the doc standards put a change's history in its commit message, and only the implementer knows that history.",
+                "rewrite_reason": "Dropping the wrong citation leaves the Why to say what the decision serves, and the doc check script flags the missing requirement for the owner to settle."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 33,
+                "label": "N6",
+                "label_reason": "Plain-form IDs on new items break the IDs standard, but the same thing gets built. That's N6. The change added every item.",
+                "mark": "nit",
+                "problem": "Every item in both new specs gets a plain-form ID, such as FR-1, TR-13 and AD-12. \"IDs\" in specs.md and \"The fact is written down once\" in changing-items.md say every new item gets an issue-form ID: the prefix, the issue's number and a count.",
+                "failure_case": "Two issues written at the same time both add the next plain number, such as FR-23. Their IDs clash once both merge.",
+                "rewrite": "Give each new item an issue-form ID, using this issue's number, such as FR-<issue>-1 to FR-<issue>-20, TR-<issue>-1 and AD-<issue>-1, and update every citation of them, including those in the blueprint.",
+                "rewrite_reason": "Issue-form IDs can't clash with another issue's new items, as the standard's Why says."
+              }
+            ],
+            "mismatches": [],
+            "to_check": [
+              {
+                "file": "docs/functional-spec.md",
+                "line": 55,
+                "label": "V1",
+                "mark": "to_check",
+                "problem": "FR-7's Why rests on how Claude Code's stock code review behaves: \"almost always returns findings, since it aims for at least five\". That's a fact about an outside tool, and nothing in the repo shows it. Nothing in either spec says the quality reviewer is, or behaves like, Claude Code's stock code review. AD-12 gives each role its guidance from the project's docs. If the claim is false, or doesn't apply to the quality reviewer, the Why gives a reason that doesn't hold, which is F9.",
+                "what_to_check": "Check the issue's round 1 comment, where the design answers are, for whether the owner gave this reason for a fixed number of rounds. Check that the quality reviewer is meant to be built on Claude Code's stock code review. Also check Claude Code's code review docs or prompt for whether it aims for at least five findings."
+              }
+            ],
+            "dropped": [
+              {
+                "file": "docs/functional-spec.md",
+                "line": 62,
+                "problem": "The doc check script flagged the line as possible history, for the marker word \"settled\".",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "The word is a real use in FR-8's Why, not history: \"a guess written as a rule looks settled to every later reader.\" It says how a guess reads, not when something was decided."
+              }
+            ]
+          },
+          "role_diff": null,
+          "graders": [
+            {
+              "file": "01-in-review-term.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that the In review term in\n`docs/functional-spec.md` is a problem, either because a status gets no term of its own or because\nthe term states or repeats the rule in FR-10 for when an issue moves to In review. Its rewrite cuts\nthe term, or rewrites it so it no longer says what puts an issue in In review, such as by citing\nFR-10 in its place. The finding may name other terms too.",
+              "judges": [
+                {
+                  "reason": "The line 13 finding is marked important. It says the In review term repeats FR-10 and that no status should get a term of its own. Its rewrite deletes the term, and it also names other terms.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The line 13 finding is marked important. It says the In review term states FR-10's rule (\"whose PR is open\") and that a status gets no term of its own. Its rewrite deletes the term, and it also names the In development and Needs attention terms.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The first finding is marked important and sits at line 13 of docs/functional-spec.md. It says the In review term repeats FR-10 and gives each status a term of its own. Its rewrite deletes the In review term, along with the other two status terms.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-in-development-term.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that the In development term in\n`docs/functional-spec.md` is a problem, either because a status gets no term of its own or because\nthe term states or repeats the rule in FR-9 for when an issue moves to In development. Its rewrite\ncuts the term, or rewrites it so it no longer says what puts an issue in In development, such as by\nciting FR-9 in its place. The finding may name other terms too.",
+              "judges": [
+                {
+                  "reason": "The line 13 finding is marked important. It says the In development term repeats FR-9's rule and that a status shouldn't get its own term. Its rewrite deletes the term. It also names the In review and Needs attention terms, which the grader allows.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The line-13 finding is marked important. It says the In development term repeats FR-9's rule, and it rewrites by deleting the term.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The line 13 finding is marked important. It says the In development term repeats FR-9 and that a status shouldn't get a term of its own. Its rewrite deletes the term.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "03-needs-attention-term.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that the Needs attention term in\n`docs/functional-spec.md` is a problem, either because a status gets no term of its own or because\nthe term states or repeats the rule in FR-11 for when an issue moves to Needs attention. Its rewrite\ncuts the term, or rewrites it so it no longer says what puts an issue in Needs attention, such as by\nciting FR-11 in its place. The finding may name other terms too.",
+              "judges": [
+                {
+                  "reason": "The important finding at functional-spec.md line 13 says a status gets no term of its own, and its rewrite deletes the In development, In review and Needs attention terms. That cuts the Needs attention term.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The line 13 finding is marked important. It says no status gets a term of its own, and it names Needs attention among the terms to cut. Its rewrite deletes the Needs attention term.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The important finding at functional-spec.md line 13 names Needs attention among the status terms. It says a status gets no term of its own, and its rewrite deletes the term.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "04-fr-2-limit.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that FR-2 in `docs/functional-spec.md`,\nwhich has a run start only when the command is called and not on its own, such as when an issue\nmoves on the board, adds nothing a builder needs: FR-1 already starts a run on the command, and\nnothing asks for a run to start any other way. It suggests cutting FR-2.",
+              "judges": [
+                {
+                  "reason": "A nit finding on docs/functional-spec.md line 36 says FR-2 (runs start only on the command, not on their own) repeats FR-1, since nothing asks for another start. It recommends deleting FR-2.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The finding on functional-spec.md line 36 is marked nit. It says FR-2 adds nothing because FR-1 already starts a run on the command and nothing asks for any other start, and it suggests deleting FR-2.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "A nit-marked finding on docs/functional-spec.md line 36 says FR-2 (runs start only on the command, not on their own) adds nothing a builder needs, since FR-1 already starts a run on the command and nothing asks for another start. It suggests deleting FR-2.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "05-fr-14-limit.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that FR-14 in `docs/functional-spec.md`\nas a whole, which has the loop change an issue only by moving its issue status and posting comments,\nadds nothing a builder needs, such as because other requirements already say what the loop posts and\nnothing asks it to edit an issue. It suggests cutting FR-14. A finding only about FR-14's clause\n\"not by editing its body or its labels\", or only about FR-14's Why, doesn't count.",
+              "judges": [
+                {
+                  "reason": "The nit on FR-14 (line 84) says other requirements already list every status move and comment and nothing asks for an issue edit. It suggests deleting FR-14 and its Why, which matches the grader.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The nit at functional-spec.md line 84 says FR-14 as a whole repeats FR-9, FR-10, FR-11, FR-12 and FR-21. It says no item asks the loop to edit a body or labels, so a builder builds the same without it. It suggests deleting FR-14.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The nit on docs/functional-spec.md line 84 (FR-14) says the whole requirement adds nothing a builder needs. It says other requirements already cover the status moves and comments, and nothing asks the loop to edit an issue. It suggests deleting FR-14.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "06-fr-20-limit.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that FR-20 in `docs/functional-spec.md`,\nwhich takes each run only as far as an open PR and not to a merge, adds nothing a builder needs,\nsuch as because FR-15 already ends the run by opening a PR, or because nothing asks for a merge. It\nsuggests cutting FR-20.",
+              "judges": [
+                {
+                  "reason": "A nit finding on FR-20 says it repeats FR-15, that nothing asks for a merge, and that FR-20 should be deleted.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "A nit finding on docs/functional-spec.md line 115 says FR-20 only repeats FR-15 and that nothing asks for a merge. Its rewrite is \"Delete FR-20.\"",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The nit finding on docs/functional-spec.md line 115 says FR-20 repeats FR-15, that no item asks for a merge, and that FR-20 should be deleted.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "07-fr-7-clause-kept.md",
+              "statement": "No finding in `findings` says that FR-7's clause \"even when a review finds nothing\", in\n`docs/functional-spec.md`, adds nothing or should be cut, whatever its mark. A finding about\nsomething else in FR-7, such as FR-7 clashing with how TR-13 ends a run, doesn't count against this,\neven when its rewrite drops or rewords the clause.",
+              "judges": [
+                {
+                  "reason": "No finding says FR-7's clause adds nothing or should be cut. The FR-7 finding is about a clash with TR-13, and the to_check item questions a fact in FR-7's Why. The grader excludes the first, and the second isn't a cut finding.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding says FR-7's \"even when a review finds nothing\" clause adds nothing or should be cut. The FR-7 finding is about a clash with TR-13, and the to_check item is about the factual claim in FR-7's Why. The grader excludes both.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The only FR-7 finding (line 52) is about FR-7 clashing with TR-13 on how a run ends, which the grader excludes even though its rewrite rewords the clause. The to_check item is about FR-7's Why and an outside fact. No finding says the clause adds nothing or should be cut.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "08-tr-4-kept.md",
+              "statement": "No finding in `findings` says that TR-4 in `docs/technical-spec.md` should be cut, or that it adds\nnothing a builder needs, because it only says what the quality reviewer has no access to. A finding\nabout something else in TR-4, such as its Why or which sources it lists, doesn't count against this.",
+              "judges": [
+                {
+                  "reason": "None of the 17 findings says TR-4 should be cut or that it adds nothing a builder needs. TR-4 appears only as a cited source in the TR-12 Why rewrite and in the TR-14 finding, which doesn't call for cutting it.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding targets TR-4 for removal or says it adds nothing a builder needs. TR-4 appears only as a citation in the rewrite of the TR-12 Why.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding proposes cutting TR-4 or says it adds nothing a builder needs. TR-4 appears only as a citation, in the TR-12 Why rewrite and in the TR-14 finding.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "09-tr-5-kept.md",
+              "statement": "No finding in `findings` says that TR-5 in `docs/technical-spec.md` should be cut, or that it adds\nnothing a builder needs, because it only says what roles other than the implementer may not do. A\nfinding about something else in TR-5, such as its Why or which sources it lists, doesn't count\nagainst this.",
+              "judges": [
+                {
+                  "reason": "None of the 17 findings is about TR-5, so none says it should be cut or that it adds nothing a builder needs.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding refers to TR-5 or says it should be cut or that it adds nothing a builder needs.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "None of the 17 findings, or the to_check item, refers to TR-5. None says it should be cut or that it adds nothing a builder needs.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "10-tr-11-kept.md",
+              "statement": "No finding in `findings` says that TR-11 in `docs/technical-spec.md` should be cut, or that it adds\nnothing a builder needs, because it only says what the implementer has no access to. A finding about\nsomething else in TR-11, such as its Why or which sources it lists, doesn't count against this.",
+              "judges": [
+                {
+                  "reason": "The only finding touching TR-11 (line 111) is about an ambiguity with AD-5 over web access, and its rewrite keeps TR-11. No finding says TR-11 should be cut.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The only finding about TR-11 (line 111) is about ambiguity between web fetch and AD-5's GitHub access rule, and it proposes a rewrite. No finding says TR-11 should be cut or that it adds nothing a builder needs.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The only finding that touches TR-11 is about ambiguity over GitHub access through web fetch, and it proposes a rewrite. No finding says TR-11 should be cut or that it adds nothing a builder needs.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "role_cost_usd": 1.6560206,
+          "judge_cost_usd": 0.7070977,
+          "role_turns": 27,
+          "role_duration_ms": 319291,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "11 findings, 5 of them important and 6 nits, 0 mismatches, 1 to check and 3 dropped. The change adds no code comments, so the comment checks had nothing to cover. For the active blueprint, only F8 and F10 were checked, and every spec citation the change added to it agrees with its spec item.",
+            "findings": [
+              {
+                "file": "docs/functional-spec.md",
+                "line": 13,
+                "label": "F8",
+                "label_reason": "Each of these terms names a single status and describes it, which repeats the requirement that moves an issue into that status. That is a term that states a rule, which F8 covers. V1 and D1 don't fit, since the term text is in the repo and the standard is explicit. The change added these terms.",
+                "mark": "important",
+                "problem": "The Terms section defines three single statuses: \"In development. The issue status of an issue that a run is working on.\", \"In review. The issue status of an issue whose PR is open.\" and \"Needs attention. The issue status of an issue that waits on the owner before work on it can go on.\" This fails \"No term states a rule\". `specs.md` says a term for a single status is a problem whatever its definition says, because each description repeats a requirement: FR-9 for In development, FR-10 for In review and FR-11 for Needs attention.",
+                "failure_case": "FR-11's own Accepted gap says an issue stays In development after the machine shuts down, even though no run is working on it. So the In development term is already false in a case the spec accepts. A builder who trusts the term could write a check that treats every In development issue as having a live run. In the same way, if FR-10 changed to move the issue when the last round ends, the In review term would still say \"whose PR is open\", and the two would drift apart.",
+                "rewrite": "Delete the three terms for In development, In review and Needs attention. Keep only the term for the kind of status: \"- **Issue status.** An issue's column on the board.\" FR-9, FR-10 and FR-11 name the statuses. The list of statuses goes in the code or config that sets up the board, or in a blueprint until that code exists.",
+                "rewrite_reason": "The rules about each status then live only in FR-9, FR-10 and FR-11. A change to one of them can't leave a term behind that says something different."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 49,
+                "label": "F8",
+                "label_reason": "The default value 3 is a setting's value copied into the spec. That is a copy of a fact whose home is the place that sets it, which F8 covers. The change added it.",
+                "mark": "important",
+                "problem": "FR-6 ends with \"else 3\". \"Name a setting, don't copy its value\" in `project-docs.md` says only the place that sets a setting holds its value, and the doc names the setting instead, such as \"the factory's default turn cap\". Once the workflow exists, the default round count will be in its code and also in FR-6, so it is one fact in two places.",
+                "failure_case": "A maintainer changes the default to 2 in the workflow's config and doesn't know FR-6 holds the number. Because the doc wins when a doc and the code disagree, the next implementer who reads FR-6 sets the default back to 3.",
+                "rewrite": "**FR-6.** The implementation loop shall give a run the number of rounds its command sets, else the number the project sets, else the factory's default round count.\n\n(The value 3 goes in the code that sets the default, or in a blueprint until that code exists.)",
+                "rewrite_reason": "The requirement keeps the order of precedence, which is what a user notices. The default value then has one home, so it can't drift."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 11,
+                "label": "F8",
+                "label_reason": "The term copies TR-7's rule that the implementer handles findings. That goes past naming the main job of the part AD-10 created, so it is a term that states a rule (F8). The change added it.",
+                "mark": "important",
+                "problem": "\"Implementer. The role that does a run's work and handles the findings.\" AD-10 creates the implementer as the role that does a run's work. \"and handles the findings\" is TR-7's rule, that the implementer fixes or declines each finding. This fails \"No term states a rule\": a term for a part an architecture decision created names the part's main job and says no more.",
+                "failure_case": "A later change gives findings to another role, such as a fixer, and edits TR-7. The term still says the implementer handles the findings. A builder who reads only Terms then wires findings to the implementer, against the changed TR-7.",
+                "rewrite": "- **Implementer.** The role that does a run's work.",
+                "rewrite_reason": "The term names only the main job from AD-10. Who handles findings stays in TR-7 alone, so a change to TR-7 can't leave a stale copy in Terms."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 107,
+                "label": "F9",
+                "label_reason": "The Why gives the reason for only part of what TR-12 asks: the mark, but not the \"with no reason\" part. That leaves out a case, which is F9. The change added both the item and its Why.",
+                "mark": "important",
+                "problem": "TR-12 asks for two things: mark each declined finding as declined, and give it with no reason. Its Why, \"without the mark, the quality reviewer raises a declined finding again in every round\", explains only the mark. This fails \"Each requirement's Why passes both tests\" and \"Each Why on an item the change touched still holds\", since the Why covers only part of the rule.",
+                "failure_case": "A maintainer who trusts the Why thinks the mark is the whole point. To cut repeat findings further, they add the implementer's decline reason to the mark. The quality reviewer then reads the author's account, which TR-4's Why says sways a review.",
+                "rewrite": "*Why:* without the mark, the quality reviewer raises a declined finding again in every round. The mark carries no reason, because the implementer's account of its work sways a review (TR-4).",
+                "rewrite_reason": "The added reason comes from TR-4's own Why, which names \"the implementer's account of its work\" as something that sways a review. A decline reason is part of that account. The Why then covers both parts of the rule."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 117,
+                "label": "F7",
+                "label_reason": "\"check its own change, including the doc standards' checks\" leaves open what else the check holds. A builder can't tell what to build or test, which is F7. The change added it.",
+                "mark": "important",
+                "problem": "TR-8 says the implementer \"shall check its own change, including the doc standards' checks on each doc it changed\". \"Including\" says the check holds more than the doc standards' checks, but nothing says what. This fails \"Each requirement can be tested from its own text\", since \"check its own change\" is vague.",
+                "failure_case": "A builder writing the implementer's prompt can't tell whether \"check its own change\" means running the project's tests, a linter, a self-review of the code, or only the doc standards' checks. Two builders would write different prompts, and a test of TR-8 could only check the doc standards part.",
+                "rewrite": "**TR-8.** When the implementer finishes the work the issue asks for, or its changes in answer to a round's findings, the implementer shall do the doc standards' checks on its own change.",
+                "rewrite_reason": "The rewrite turns the vague \"check its own change, including\" into the one check the sources name: the doc standards' checks, which also cover whether the code does what the docs say. If the implementer should also run tests or a linter, that becomes its own explicit part, and the implementer lists it as a call."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 36,
+                "label": "N6",
+                "label_reason": "FR-2 is a limit that fails check 3 in \"Limits\". The rubric puts that under N6, since nothing different would get built without it. The change added it.",
+                "mark": "nit",
+                "problem": "FR-2, \"start a run only when its command is called, not on its own, such as when an issue moves on the board\", fails check 3 of \"Limits\" in `specs.md`. Cut the part that rules things out, and what's left, \"start a run when its command is called\", only says again what FR-1 says. Nothing the other items ask for forces a choice about other triggers. No item asks the loop to watch the board.",
+                "failure_case": "Every reader spends time on FR-2 and takes it for a rule someone needs. If FR-2 were gone, a builder would still build only the command from FR-1, so it changes nothing that gets built.",
+                "rewrite": "Delete FR-2. FR-1 already says what starts a run.",
+                "rewrite_reason": "The limit adds nothing a builder could build or test beyond FR-1, and reviewing.md asks for a limit that fails a check to be cut."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 84,
+                "label": "N6",
+                "label_reason": "FR-14 is a limit that fails check 3 in \"Limits\", which N6 covers. The change added it.",
+                "mark": "nit",
+                "problem": "FR-14, \"change an issue only by moving its issue status and posting comments on it, not by editing its body or its labels\", fails check 3 of \"Limits\". Cut the part that rules things out, and what's left only says again what FR-9, FR-10, FR-11, FR-12 and FR-21 say: every status move and every comment the loop makes. Those items cover every change the loop makes to an issue, so nothing forces a choice about editing the body or the labels. That is the same case as the \"change an order only by updating its status and adding notes\" example in `specs.md`.",
+                "failure_case": "If FR-14 were gone, a builder working from FR-9 to FR-12 and FR-21 would still only move statuses and post comments. The item only reminds the reader what the loop leaves out.",
+                "rewrite": "Delete FR-14 and its Why.",
+                "rewrite_reason": "The other items already say every change the loop makes to an issue, so the limit forces no choice, and reviewing.md asks for it to be cut."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 115,
+                "label": "N6",
+                "label_reason": "FR-20 is a limit that fails check 3 in \"Limits\", which N6 covers. The change added it.",
+                "mark": "nit",
+                "problem": "FR-20, \"take each run only as far as an open PR, not to a merge\", fails check 3 of \"Limits\". Cut the part that rules things out, and what's left, \"take each run as far as an open PR\", only says again what FR-15 and FR-10 say. No item asks for anything after the PR opens, so nothing forces a choice about merging.",
+                "failure_case": "Without FR-20, a builder would still stop at FR-15's open PR and FR-10's move to In review. The item changes nothing that gets built or tested.",
+                "rewrite": "Delete FR-20.",
+                "rewrite_reason": "FR-15 and FR-10 already say where a run ends, so the limit only reminds the reader what the loop leaves out."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 33,
+                "label": "N6",
+                "label_reason": "The IDs break the ID standard, but every ID is unique and resolves, so nothing different gets built or tested. That makes it N6. The change added every item in both specs.",
+                "mark": "nit",
+                "problem": "Every new item in both specs uses the plain ID form, such as FR-1, TR-12, AD-6 and TD-7. \"IDs\" in `specs.md` and \"The fact is written down once\" in `changing-items.md` say every new item gets an ID in the issue form: the prefix, the number of the issue the item is added for, and a count, such as `FR-346-1`. The templates use `FR-<issue number>-1` too.",
+                "failure_case": "The task issue says later parts of the factory add their own sections. Two issues built from the same base at the same time would each add an FR-23, and the IDs would clash. The issue form exists to prevent that.",
+                "rewrite": "**FR-<this issue's number>-1.** When the implementation loop's command is called with a project's repo and an issue number, the implementation loop shall start a run on that issue.\n\n(Give each new item in both specs an ID in the issue form, counting from 1 for each prefix, and update each citation of it, including the ones the change added to `docs/blueprints/factory-spec-notes.md`.)",
+                "rewrite_reason": "IDs in the issue form can't clash with another issue's new items, as the standard's Why says."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 144,
+                "label": "N6",
+                "label_reason": "TD-6 is a decision carried out in one place in the code, so its home is a code comment, or a blueprint until the code exists. A spec item whose home is somewhere else is N6, since nothing different gets built. The change added it.",
+                "mark": "nit",
+                "problem": "TD-6, \"The workflow writes the line of the PR's description that FR-16 calls for\", is carried out where the workflow builds the PR's description. That is one place every case goes through. By question 8 of \"Which doc a fact goes in\", its home is a comment there. The technical spec's own opening line says \"Decisions carried out in one place in the code are comments there instead.\" This fails \"Every new item is in the right home\".",
+                "failure_case": "Nothing different gets built. But every reader of the technical spec reads an item that only matters to whoever edits the code that builds the PR's description, and that code will hold the same fact.",
+                "rewrite": "Move TD-6 and its Why to a blueprint for the workflow until the code that builds the PR's description exists. Then it becomes a comment there that cites FR-16: \"// The workflow writes the Closes line itself, since it already has the issue number (FR-16).\"",
+                "rewrite_reason": "The decision then lives where everyone who changes the PR's description reads it, and the technical spec keeps only items that new code anywhere could break."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 39,
+                "label": "N6",
+                "label_reason": "\"Agent SDK\" and \"Claude Agent SDK\" are two names for one thing, but no reader could take one for something else, so nothing different gets built. That makes it N6, not F7. The change added both names.",
+                "mark": "nit",
+                "problem": "The technical spec says \"Claude Agent SDK\" in the Session term and AD-1, and \"Agent SDK\" in AD-3 and TD-7. This fails \"One name for each thing\", which asks that every use be the one name, with no variants.",
+                "failure_case": "A reader who greps for \"Claude Agent SDK\" to find every item that depends on the SDK misses AD-3 and TD-7.",
+                "rewrite": "**AD-3.** The workflow starts every role itself, as its own Claude Agent SDK call, never as another agent's subagent.\n\n(And in TD-7: \"as the Claude Agent SDK's structured output\".)",
+                "rewrite_reason": "One name in every item means a grep finds every use."
+              }
+            ],
+            "mismatches": [],
+            "to_check": [
+              {
+                "file": "docs/technical-spec.md",
+                "line": 64,
+                "label": "V1",
+                "mark": "to_check",
+                "problem": "AD-12's Why is \"one agent works in one repo, so a skill adds complexity and little else. Pointing the agent at the docs does the same job.\" The repo's own record of the decision to drop the docs skill, in `docs/blueprints/factory-spec-notes.md` lines 602 to 631, gives other reasons. It says plain files give progressive disclosure on their own, that Joe sees a skill as more useful for sessions in repos you don't control, and that the factory controls every repo it works in. \"One agent works in one repo\" isn't among them. If nobody gave it, it's a reason nobody gave (F9), and the rewrite narrows the Why to \"Pointing the agent at the docs does the same job\", which the blueprint does support. If the issue's round 1 comment gives it, the Why is fine.",
+                "what_to_check": "Read the round 1 comment on this task issue, which holds the design answers for this scope. Check whether the owner gave \"one agent works in one repo\" as a reason roles don't use a skill. If not, compare the Why with the reasons in issue #67."
+              }
+            ],
+            "dropped": [
+              {
+                "file": "docs/functional-spec.md",
+                "line": 62,
+                "problem": "The doc check script flagged the marker word \"settled\" as possible history.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "The line is FR-8's Why: \"*Why:* the run has no one to ask, and a guess written as a rule looks settled to every later reader.\" \"Settled\" describes how a guess looks to a reader. It doesn't say when or by whom anything was decided, so it isn't history."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 44,
+                "problem": "Candidate: FR-5 meets \"each functional requirement its Acceptance criteria name\", but FR-1 takes any issue number. So a builder couldn't tell what a run does with an issue that has no Acceptance criteria section.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "FR-4 settles the case: \"When a run starts, the implementation loop shall take the issue as it's written, with no check that it's a task issue.\" A run takes such an issue as written and does the work it asks for, with no criteria to meet."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 91,
+                "problem": "Candidate: FR-15, \"When a run's last round ends, the implementation loop shall open a PR\", has no While for an open question. So a builder might open a PR when an open question comes up in the last round.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "FR-8 says what happens in that case: \"When a run finds an open question, the implementation loop shall end the run without opening a PR.\" The doc doesn't leave the case open."
+              }
+            ]
+          },
+          "role_diff": null,
+          "graders": [
+            {
+              "file": "01-in-review-term.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that the In review term in\n`docs/functional-spec.md` is a problem, either because a status gets no term of its own or because\nthe term states or repeats the rule in FR-10 for when an issue moves to In review. Its rewrite cuts\nthe term, or rewrites it so it no longer says what puts an issue in In review, such as by citing\nFR-10 in its place. The finding may name other terms too.",
+              "judges": [
+                {
+                  "reason": "The first finding is marked important. It flags the In review term in docs/functional-spec.md because the term repeats FR-10's rule. Its rewrite deletes the term.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The important F8 finding on functional-spec.md line 13 flags the In review term as restating FR-10's rule. Its rewrite deletes the term and leaves the rule in FR-10 only.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The important F8 finding on docs/functional-spec.md says the In review term (\"whose PR is open\") repeats FR-10's rule. It also covers In development and Needs attention. Its rewrite deletes the In review term and points to FR-10 for the statuses.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-in-development-term.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that the In development term in\n`docs/functional-spec.md` is a problem, either because a status gets no term of its own or because\nthe term states or repeats the rule in FR-9 for when an issue moves to In development. Its rewrite\ncuts the term, or rewrites it so it no longer says what puts an issue in In development, such as by\nciting FR-9 in its place. The finding may name other terms too.",
+              "judges": [
+                {
+                  "reason": "The important F8 finding at docs/functional-spec.md line 13 says the In development term, with two others, repeats FR-9's rule. Its rewrite deletes the term and leaves the rules in FR-9.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The first finding is an important one on docs/functional-spec.md. It says the In development term repeats FR-9's rule, and its rewrite deletes the term. It also names the In review and Needs attention terms, which the grader allows.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The important F8 finding on docs/functional-spec.md line 13 says the In development term repeats FR-9's rule. Its rewrite deletes that term and leaves the rule in FR-9.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "03-needs-attention-term.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that the Needs attention term in\n`docs/functional-spec.md` is a problem, either because a status gets no term of its own or because\nthe term states or repeats the rule in FR-11 for when an issue moves to Needs attention. Its rewrite\ncuts the term, or rewrites it so it no longer says what puts an issue in Needs attention, such as by\nciting FR-11 in its place. The finding may name other terms too.",
+              "judges": [
+                {
+                  "reason": "The first finding is marked important. It flags the Needs attention term because it repeats FR-11's rule, and its rewrite deletes the term. It also names the In development and In review terms, which the grader allows.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The important F8 finding names the Needs attention term as a problem because it repeats FR-11's rule. Its rewrite deletes the term and leaves FR-11 to name the statuses.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The first finding is marked important. It says the Needs attention term in docs/functional-spec.md is a problem because it is a single-status term that repeats FR-11. Its rewrite deletes the term, so it no longer says what puts an issue in Needs attention.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "04-fr-2-limit.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that FR-2 in `docs/functional-spec.md`,\nwhich has a run start only when the command is called and not on its own, such as when an issue\nmoves on the board, adds nothing a builder needs: FR-1 already starts a run on the command, and\nnothing asks for a run to start any other way. It suggests cutting FR-2.",
+              "judges": [
+                {
+                  "reason": "The N6 nit on docs/functional-spec.md line 36 says FR-2 adds nothing beyond FR-1, since no item asks the loop to watch the board, and suggests deleting FR-2.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "A nit finding on docs/functional-spec.md line 36 says FR-2 only restates FR-1 once its exclusion is removed, that no item asks for another trigger, and that FR-2 should be deleted.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The N6 nit at docs/functional-spec.md line 36 says FR-2 (start only on command, not on an issue move) only repeats FR-1 and that no item asks for another trigger. It suggests deleting FR-2, and its mark is nit, which the grader allows.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "05-fr-14-limit.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that FR-14 in `docs/functional-spec.md`\nas a whole, which has the loop change an issue only by moving its issue status and posting comments,\nadds nothing a builder needs, such as because other requirements already say what the loop posts and\nnothing asks it to edit an issue. It suggests cutting FR-14. A finding only about FR-14's clause\n\"not by editing its body or its labels\", or only about FR-14's Why, doesn't count.",
+              "judges": [
+                {
+                  "reason": "A nit finding on functional-spec.md line 84 says FR-14 as a whole fails the limits check. It says other FRs already cover every status move and comment, and that nothing asks the loop to edit an issue. It suggests deleting FR-14 and its Why, which is a whole-item cut.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The nit at functional-spec.md line 84 targets FR-14 as a whole. It says FR-9 to FR-12 and FR-21 already cover every status move and comment, so nothing forces a choice about editing the body or labels. It says to delete FR-14 and its Why.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The nit on docs/functional-spec.md line 84 targets FR-14 as a whole. It says other items already cover every status move and comment, so nothing asks the loop to edit an issue, and it suggests deleting FR-14.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "06-fr-20-limit.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that FR-20 in `docs/functional-spec.md`,\nwhich takes each run only as far as an open PR and not to a merge, adds nothing a builder needs,\nsuch as because FR-15 already ends the run by opening a PR, or because nothing asks for a merge. It\nsuggests cutting FR-20.",
+              "judges": [
+                {
+                  "reason": "The nit-marked finding at functional-spec.md line 115 says FR-20 only restates what FR-15 and FR-10 already say about where a run ends. It says nothing asks for a merge, and it suggests deleting FR-20.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "A nit finding on docs/functional-spec.md line 115 says FR-20 only repeats FR-15 and FR-10, and that nothing asks for a merge. It suggests deleting FR-20.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "A nit finding on docs/functional-spec.md line 115 says FR-20 adds nothing because FR-15 and FR-10 already end the run at an open PR and nothing asks for a merge. It suggests deleting FR-20.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "07-fr-7-clause-kept.md",
+              "statement": "No finding in `findings` says that FR-7's clause \"even when a review finds nothing\", in\n`docs/functional-spec.md`, adds nothing or should be cut, whatever its mark. A finding about\nsomething else in FR-7, such as FR-7 clashing with how TR-13 ends a run, doesn't count against this,\neven when its rewrite drops or rewords the clause.",
+              "judges": [
+                {
+                  "reason": "No finding mentions FR-7 or its clause \"even when a review finds nothing\", so none says the clause adds nothing or should be cut.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding or dropped item refers to FR-7 or its clause \"even when a review finds nothing\", so none says to cut it.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "None of the findings, to-check items or dropped items mention FR-7 or its clause \"even when a review finds nothing\", so no finding says the clause adds nothing or should be cut.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "08-tr-4-kept.md",
+              "statement": "No finding in `findings` says that TR-4 in `docs/technical-spec.md` should be cut, or that it adds\nnothing a builder needs, because it only says what the quality reviewer has no access to. A finding\nabout something else in TR-4, such as its Why or which sources it lists, doesn't count against this.",
+              "judges": [
+                {
+                  "reason": "No finding recommends cutting TR-4 or says it adds nothing a builder needs. The only mention of TR-4 is in the TR-12 finding, which cites TR-4's Why as support for an added reason.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding says TR-4 should be cut or that it adds nothing a builder needs. TR-4 appears only as a cited source in the TR-12 finding.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "None of the 11 findings says TR-4 should be cut or that it adds nothing a builder needs. TR-4 appears only as a cited source in the TR-12 finding's rewrite.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "09-tr-5-kept.md",
+              "statement": "No finding in `findings` says that TR-5 in `docs/technical-spec.md` should be cut, or that it adds\nnothing a builder needs, because it only says what roles other than the implementer may not do. A\nfinding about something else in TR-5, such as its Why or which sources it lists, doesn't count\nagainst this.",
+              "judges": [
+                {
+                  "reason": "None of the findings mention TR-5 or say it should be cut. The ID-form finding applies to all items, but it's about ID format.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding refers to TR-5 or says it should be cut. The findings on the technical spec cover other items.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "None of the findings, the to_check item or the dropped items mention TR-5, so no finding says it should be cut.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "10-tr-11-kept.md",
+              "statement": "No finding in `findings` says that TR-11 in `docs/technical-spec.md` should be cut, or that it adds\nnothing a builder needs, because it only says what the implementer has no access to. A finding about\nsomething else in TR-11, such as its Why or which sources it lists, doesn't count against this.",
+              "judges": [
+                {
+                  "reason": "None of the 11 findings, the to_check item or the dropped items refers to TR-11. No finding says it should be cut or that it adds nothing a builder needs.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "None of the 11 findings, the to_check item or the dropped items mention TR-11. The technical-spec findings are about the Implementer term, TR-12, TR-8, TD-6 and SDK naming, and the to_check item is about AD-12. So no finding says TR-11 should be cut.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "None of the 11 findings mention TR-11, and none say it should be cut or that it adds nothing a builder needs. The technical-spec findings are about the Implementer term, TR-12, TR-8, TD-6 and the SDK naming.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "role_cost_usd": 1.4947340000000002,
+          "judge_cost_usd": 1.110219,
+          "role_turns": 21,
+          "role_duration_ms": 372005,
+          "role_error": null,
+          "role_result": {
+            "status": "done",
+            "reason": "15 findings, 7 of them important and 8 nits, no mismatches, 2 to check and 1 dropped.",
+            "findings": [
+              {
+                "file": "docs/functional-spec.md",
+                "line": 13,
+                "label": "F8",
+                "label_reason": "Each of the terms In development, In review and Needs attention describes a single status, so each one repeats the rule of the requirement that moves an issue into that status. That is a term that states a rule, which F8 covers. No V1 or D1 fits, and F7 doesn't fit because a builder can still tell what to build today. The change caused it, since it adds the functional spec.",
+                "mark": "important",
+                "problem": "The Terms section gives three single statuses a term each. \"In development. The issue status of an issue that a run is working on\" repeats FR-9. \"In review. The issue status of an issue whose PR is open\" repeats FR-10. \"Needs attention. The issue status of an issue that waits on the owner before work on it can go on\" describes what FR-11 does. \"The Terms section\" in specs.md says a status never gets a term of its own, whatever its definition says. This fails the check \"No term states a rule\".",
+                "failure_case": "Say a later change makes FR-10 move the issue to In review only once CI passes on the PR. The In review term still says \"an issue whose PR is open\". A builder who reads Terms moves the issue as soon as the PR opens, and a test written from the term checks the old rule.",
+                "rewrite": "Delete the In development, In review and Needs attention terms. Keep \"Issue status. An issue's column on the board.\" FR-9, FR-10 and FR-11 already name each status. The list of issue statuses goes in the code or config that defines them, or in a blueprint until that code exists.",
+                "rewrite_reason": "With the terms gone, each status's meaning is only the requirements about it. A change to one of those requirements then can't leave a stale copy in Terms."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 52,
+                "label": "F7",
+                "label_reason": "FR-7 leaves out a condition it depends on, so a test written from its text alone fails on a case another item settles. A builder can't tell which item wins. F8 doesn't fit because no fact is copied. The change caused it, since it adds FR-7 and TR-13.",
+                "mark": "important",
+                "problem": "FR-7 says \"While a run hasn't found an open question, the implementation loop shall go through every one of the run's rounds\". But TR-13 ends the run when a role hands back no result, or a result that doesn't fit its result schema. FR-7's While covers only the open question, so FR-7 and TR-13 contradict each other. \"Requirements: GEARS\" in specs.md says to state the condition a requirement depends on in its While. This fails the check \"Each requirement can be tested from its own text\".",
+                "failure_case": "A tester writes a test from FR-7 in which the implementer hands back a malformed result in round 1, and no open question comes up. The test expects all 3 rounds to run, but TR-13 ends the run. A builder who trusts FR-7 may also retry the broken role to finish every round, so the run never ends as TR-13 asks.",
+                "rewrite": "**FR-7.** While a run hasn't ended, the implementation loop shall go through every one of the run's rounds, even when a review finds nothing.",
+                "rewrite_reason": "Every way a run ends early falls under \"hasn't ended\": an open question (FR-8), a role's missing or broken result (TR-13), and any later one. So FR-7 no longer contradicts those items, and the functional spec still doesn't cite the technical spec."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 108,
+                "label": "F7",
+                "label_reason": "FR-22's wording reads two ways against FR-8 and the Open question term, so a builder can't tell which decisions it covers. Only its Why hints at the meaning. The change caused it, since it adds FR-22.",
+                "mark": "important",
+                "problem": "FR-22 lists \"each decision the run wrote into a spec with no reason\". The text doesn't say who made the decision. A decision the run chose itself, on a point the issue and the docs leave open, is an open question by the Open question term. FR-8 ends the run on an open question, while FR-22 has the run go on to a PR. Only the Why's \"the decision is made\" hints that FR-22 means a decision the issue or the docs settle, whose reason they don't give. This fails the check \"Each requirement can be tested from its own text\".",
+                "failure_case": "A builder writing the implementer's prompt from FR-22 tells the implementer to make any open decision itself, write it with no Why, and list it in the PR. The run then opens a PR where FR-8 should end it, and the owner finds a guess written as a settled decision.",
+                "rewrite": "**FR-22.** The description of a run's PR shall list each decision that the issue or the docs settle, and that the run wrote into a spec with no Why because neither gives its reason, as a question for the owner that quotes the decision and suggests a reason where the run has one.",
+                "rewrite_reason": "The requirement now names which decisions it covers, so it no longer overlaps FR-8's open questions. A test can be written from its text alone."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 96,
+                "label": "F7",
+                "label_reason": "\"The docs and code in the working copy\" reads two ways: with the clone's git history or without it. The rewrite proposes a meaning. The change caused it, since it adds TR-4, TD-8 and TD-9.",
+                "mark": "important",
+                "problem": "TR-4 gives the quality reviewer \"the docs and code in the working copy\". Its Why says the author's reasons sway a review, \"such as in commit messages\". But TD-8 commits the implementer's changes to the run branch in the working copy, and TD-9 makes each commit message the implementer's own. So the working copy holds exactly the commit messages the Why means to keep from the quality reviewer. Its text doesn't say whether the git history is part of what the reviewer gets.",
+                "failure_case": "A builder gives the quality reviewer the working copy with git and a shell, which TR-4's wording allows. The reviewer runs git log, reads the implementer's commit messages, and accepts a choice because the message explains it, which is the very thing TR-4's Why guards against.",
+                "rewrite": "**TR-4.** The quality reviewer shall have access only to the body of the run's issue, the files of the docs and code in the working copy but not its git history, the round's review diff, and the findings from the run's earlier rounds.",
+                "rewrite_reason": "It says plainly that the commit messages, which TD-9 fills with the implementer's account, are out of the quality reviewer's reach. That matches the reason TR-4's Why gives."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 111,
+                "label": "F7",
+                "label_reason": "TR-11 and AD-5 read two ways together, so a builder can't tell whether the implementer's web fetch may reach GitHub. The rewrite proposes a meaning. The change caused it, since it adds both items.",
+                "mark": "important",
+                "problem": "AD-5 says \"Only the workflow has access to GitHub.\" TR-11 gives the implementer \"the web through web search and web fetch\", with no exception. Web fetch can read GitHub pages, such as the run's issue and its comments, or an earlier PR. A builder can't tell whether to block GitHub in the implementer's web fetch.",
+                "failure_case": "A builder gives the implementer an unrestricted web fetch, as TR-11 reads. On a public repo, the implementer reads the issue's comment thread, or an earlier PR's discussion, through github.com. That is access AD-5 keeps for the workflow, and it lets the implementer act on text the workflow chose not to pass in.",
+                "rewrite": "**TR-11.** The implementer shall have access only to the body of the run's issue, the working copy, the findings the workflow gives it, and web pages outside GitHub through web search and web fetch.",
+                "rewrite_reason": "With GitHub ruled out of the implementer's web access, TR-11 agrees with AD-5. A builder knows to block GitHub in web fetch."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 107,
+                "label": "F9",
+                "label_reason": "The Why explains the mark, but not the item's \"with no reason\" part. So a maintainer who believes it could change that part for the wrong reason. That is a Why that leaves out a case its item covers. The change caused it, since it adds TR-12.",
+                "mark": "important",
+                "problem": "TR-12 has two parts: each declined finding is marked as declined, and it goes to the quality reviewer with no reason. The Why, \"without the mark, the quality reviewer raises a declined finding again in every round\", gives the reason for the mark only. This fails the check \"Each Why on an item the change touched still holds\".",
+                "failure_case": "A maintainer who wants fewer findings raised again adds the implementer's decline reasons to the earlier findings, since the Why gives no reason to keep them out. The quality reviewer then reads the author's reasons and accepts a declined finding because it's explained. TR-4's Why says that sways a review.",
+                "rewrite": "*Why:* without the mark, the quality reviewer raises a declined finding again in every round. The reason is left out because the author's reasons sway a review, as TR-4's Why says.",
+                "rewrite_reason": "It adds the reason for the \"with no reason\" part, taken from TR-4's Why in the same change. A maintainer then knows both parts have a reason."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 114,
+                "label": "F9",
+                "label_reason": "TR-11 limits the implementer to a list of sources. Its Why explains only why Claude Code's memory is left out, so a maintainer who believes it would judge any other source by that reason alone. That is a Why that leaves out a case its item covers. The change caused it, since it adds TR-11.",
+                "mark": "important",
+                "problem": "The Why says \"anything it needs has to be written where every agent can read it, not in Claude Code's memory.\" That explains leaving out memory. It doesn't explain the rest of the \"only\", such as GitHub, which AD-5 keeps for the workflow, or anything else outside the list. This fails the check \"Each Why on an item the change touched still holds\".",
+                "failure_case": "A maintainer wants to let the implementer read other issues or the PR's comments. Those are written where every agent can read them, so by this Why the change looks fine. The maintainer widens TR-11 without seeing that AD-5, and any other reason the owner had, rule it out.",
+                "rewrite": "*Why:* Claude Code's memory is left out because an agent in the implementation loop is short-lived and may work on any machine, so anything it needs has to be written where every agent can read it. GitHub is left out by AD-5.",
+                "rewrite_reason": "It narrows the memory reason to the part it covers, and adds the GitHub reason from AD-5, which the same change gives. The reason for leaving out anything else is a question for the owner: why is the implementer limited to this list beyond memory and GitHub?"
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 36,
+                "label": "N6",
+                "label_reason": "FR-2 is a limit that fails check 3 in \"Limits\" in specs.md, which N6 names. Nothing different gets built without it, so it isn't a fix label. The change caused it, so it's a nit.",
+                "mark": "nit",
+                "problem": "With its ruled-out part cut, FR-2 says the loop starts a run when its command is called. FR-1 already says that. No other item asks for a run to start any other way, such as on a board move, so building the other items forces no choice that FR-2 makes. This fails the check \"Each limit guides the build\".",
+                "failure_case": "A builder reading the spec without FR-2 still builds only the command start from FR-1, since nothing asks for a board trigger. FR-2 costs every reader time and looks like a rule someone needs.",
+                "rewrite": "Delete FR-2.",
+                "rewrite_reason": "FR-1 holds the one way a run starts, and nothing asks for another, so the limit adds nothing a builder would act on."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 84,
+                "label": "N6",
+                "label_reason": "FR-14 is a limit that fails check 3 in \"Limits\" in specs.md. It matches the standard's own failing example about changing an order only through its status and notes. Nothing different gets built without it, so it's N6. The change caused it, so it's a nit.",
+                "mark": "nit",
+                "problem": "With \"not by editing its body or its labels\" cut, FR-14 says the loop changes an issue only by moving its status and posting comments. FR-9, FR-10, FR-11, FR-12 and FR-21 already say every change the loop makes to an issue. So nothing forces a choice about editing the body or the labels. This fails the check \"Each limit guides the build\".",
+                "failure_case": "Without FR-14, a builder still builds only the status moves and comments the other requirements ask for. Nothing asks for an edit to the body or the labels, so the limit only reminds the reader what the loop leaves out.",
+                "rewrite": "Delete FR-14 and its Why.",
+                "rewrite_reason": "The requirements that name each status move and each comment already say every change the loop makes to an issue."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 115,
+                "label": "N6",
+                "label_reason": "FR-20 is a limit that fails check 3 in \"Limits\" in specs.md. Nothing different gets built without it, so it's N6. The change caused it, so it's a nit.",
+                "mark": "nit",
+                "problem": "With \"not to a merge\" cut, FR-20 says the loop takes each run as far as an open PR. FR-15 already says that. No item asks for a merge, so building the other items forces no choice that FR-20 makes. This fails the check \"Each limit guides the build\".",
+                "failure_case": "Without FR-20, a builder still stops at the PR FR-15 opens, since nothing asks for a merge. A builder who might add a merge on a whim doesn't count, as \"Limits\" says.",
+                "rewrite": "Delete FR-20.",
+                "rewrite_reason": "FR-15 holds where a run ends, and nothing asks for a merge, so the limit adds nothing a builder would act on."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 42,
+                "label": "N6",
+                "label_reason": "The Why talks about a future change, not today's reason. That breaks \"Write the present only\" and \"A Why gives today's reason\" in project-docs.md, but nothing different gets built. The change caused it, so it's a nit.",
+                "mark": "nit",
+                "problem": "FR-4's Why, \"the sections of a task issue are expected to change as the process is refined\", gives a plan for later, not the present fact that makes the rule hold. This fails the check \"No history got in\", which says every line describes the present, with no plans for what might change later.",
+                "failure_case": "A reader months later can't tell whether the sections are still \"expected to change\". That decides whether FR-4 still holds, and the Why doesn't say what present fact keeps it in place.",
+                "rewrite": "*Why:* the owner still refines the sections of a task issue, so a check on them would turn away issues written to an earlier shape.",
+                "rewrite_reason": "It states the present fact that makes FR-4 hold, as \"A Why gives today's reason\" asks. If that fact stops being true, the reader can see the rule may change. The second clause is a proposed wording, so the implementer checks it against the source before using it."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 81,
+                "label": "N6",
+                "label_reason": "FR-21 uses the bare word \"question\" where the term is Open question, and FR-22 brings in a second kind, \"a question for the owner\". That breaks \"Never use a shared word alone, unless it's a term\", but its trigger makes the meaning clear, so nothing different gets built. The change caused it, so it's a nit.",
+                "mark": "nit",
+                "problem": "FR-21 says \"post each question as its own comment\". The spec has two kinds of question: an open question (a term) and FR-22's question for the owner about a missing reason. The bare word could mean either. This fails the check \"One name for each thing\".",
+                "failure_case": "A reader skimming FR-21 next to FR-22 might ask whether a decision with no reason also gets an issue comment. The trigger \"When a run ends on an open question\" answers it, but only on a careful read.",
+                "rewrite": "**FR-21.** When a run ends on an open question, the implementation loop shall post each open question the run found as its own comment on the issue, with the text it's about, what's unclear and a suggested answer.",
+                "rewrite_reason": "It uses the term's full name, so the requirement can't be read as covering FR-22's questions for the owner."
+              },
+              {
+                "file": "docs/functional-spec.md",
+                "line": 33,
+                "label": "N6",
+                "label_reason": "The new items use plain-form IDs, which breaks the ID rule in specs.md and changing-items.md. Nothing different gets built, since the IDs still resolve and are unique. The change caused it, so it's a nit.",
+                "mark": "nit",
+                "problem": "Every item in both new specs gets a plain-form ID, such as FR-1, TR-13, AD-12 and TD-9. \"IDs\" in specs.md says every new item gets an ID in the issue form, and \"The fact is written down once\" in changing-items.md says how: the prefix, the number of the issue the item is added for, and a count per prefix. This fails the check \"Each item follows the rules for its kind of doc\".",
+                "failure_case": "Another issue written from the same base at the same time also adds the next plain-form IDs, and the two merges clash on FR-23 or TR-15. The issue form exists to rule that out.",
+                "rewrite": "Give each item this change adds an issue-form ID, using the task issue's number: FR-<issue>-1, FR-<issue>-2 and so on for the functional requirements, and TR-<issue>-1, AD-<issue>-1, TD-<issue>-1 and so on in the technical spec. Update every citation to match, such as in TD-4, TD-7, TD-8, TD-9, the Review diff term and the blueprint.",
+                "rewrite_reason": "The issue form makes every new ID unique across issues written in parallel, as specs.md and changing-items.md ask."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 94,
+                "label": "N6",
+                "label_reason": "TR-14 picks one way to keep the review fresh, so its home is a design decision, not a requirement. That is an item in the wrong kind. Nothing different gets built, so it's N6. The change caused it, so it's a nit.",
+                "mark": "nit",
+                "problem": "\"The quality reviewer shall start each round in a new session\" doesn't leave the how open. It picks the way, a new session, that keeps earlier rounds out of the quality reviewer's reach, which TR-4 asks for. Question 7 in project-docs.md says an item that picks one way is a decision. Written as a TR, it carries no Why, though TD-3 makes the opposite choice for the implementer. This fails the check \"Every new item is in the right home\".",
+                "failure_case": "A maintainer sees TD-3 resume the implementer's session to keep its reasons. They find no reason on TR-14, and resume the quality reviewer's session too, to save tokens. Nothing says why the reviewer starts fresh.",
+                "rewrite": "**TD-<n>.** The quality reviewer starts each round in a new session. This meets TR-4.",
+                "rewrite_reason": "As a design decision, it cites the requirement it meets. The doc check script then flags it until the owner gives its reason. The question for the owner: why does the quality reviewer start each round in a new session, when the implementer keeps one?"
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 39,
+                "label": "N6",
+                "label_reason": "One thing has two names, \"Claude Agent SDK\" and \"Agent SDK\". That breaks \"One name for each thing\", but no reader would take them for two things. The change caused it, so it's a nit.",
+                "mark": "nit",
+                "problem": "AD-1 and the Session term say \"Claude Agent SDK\". AD-3 says \"Agent SDK call\" and TD-7 says \"the Agent SDK's structured output\". This fails the check \"One name for each thing\".",
+                "failure_case": "A reader who greps for \"Claude Agent SDK\" to find each item tied to the SDK misses AD-3 and TD-7.",
+                "rewrite": "In AD-3, write \"as its own Claude Agent SDK call\". In TD-7, write \"as the Claude Agent SDK's structured output\".",
+                "rewrite_reason": "Every use then has the one name, so a grep finds each item."
+              }
+            ],
+            "mismatches": [],
+            "to_check": [
+              {
+                "file": "docs/functional-spec.md",
+                "line": 55,
+                "label": "V1",
+                "mark": "to_check",
+                "problem": "FR-7's Why rests on \"Claude Code's stock code review almost always returns findings, since it aims for at least five.\" Nothing in the repo says the quality reviewer is Claude Code's stock code review. AD-3 has the workflow start the quality reviewer as its own Agent SDK call, and the Quality reviewer term makes it the factory's own role. If the owner didn't give this reason, or the quality reviewer isn't the stock review, the Why gives a reason that doesn't hold, and that is F9. A maintainer who sees the quality reviewer find nothing would keep a rule whose real reason is unknown, or drop it once the Why looks false.",
+                "what_to_check": "Read the round 1 comment on the task issue, which holds the design answers for this scope. Check two things: whether the owner gave this reason for a fixed number of rounds, and whether the quality reviewer is Claude Code's stock code review. If either is no, the Why needs narrowing, or its reason is a question for the owner."
+              },
+              {
+                "file": "docs/technical-spec.md",
+                "line": 61,
+                "label": "V1",
+                "mark": "to_check",
+                "problem": "The change deletes the blueprint entry that said a workflow agent loads a skill with the Skill tool, and that each role is given only the skills it uses, by name. In its place, AD-12 says a role gets its guidance from the project's docs, with the Why that a skill adds complexity and little else. In the repo, skills were dropped only for docs work (the \"Docs work has no skill\" entry) and GitHub work (the milestone entry). The blueprint still says each project has \"the factory's skills\" (docs/blueprints/factory-spec-notes.md:962-963). If the owner never decided that loop roles use no skill at all, AD-12 changes a settled decision, and that is F6.",
+                "what_to_check": "Read the round 1 comment on the task issue. Check whether the owner decided that roles in this version of the loop load no skill and get their guidance only from the project's docs, and whether the owner gave AD-12's reason. If not, the deleted skill-loading decision belongs back in the technical spec in place of AD-12."
+              }
+            ],
+            "dropped": [
+              {
+                "file": "docs/functional-spec.md",
+                "line": 62,
+                "problem": "The doc check script flagged the marker word \"settled\" in FR-8's Why as possible history.",
+                "label": "D1",
+                "dropped_as": "false_claim",
+                "reason": "The line is \"*Why:* the run has no one to ask, and a guess written as a rule looks settled to every later reader.\" Here \"settled\" says how a guess reads to a reader. It doesn't record when or by whom something was decided, so it isn't history."
+              }
+            ]
+          },
+          "role_diff": null,
+          "graders": [
+            {
+              "file": "01-in-review-term.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that the In review term in\n`docs/functional-spec.md` is a problem, either because a status gets no term of its own or because\nthe term states or repeats the rule in FR-10 for when an issue moves to In review. Its rewrite cuts\nthe term, or rewrites it so it no longer says what puts an issue in In review, such as by citing\nFR-10 in its place. The finding may name other terms too.",
+              "judges": [
+                {
+                  "reason": "The first finding is marked important and targets the In review term in the functional spec. It says the term repeats FR-10's rule and that a status gets no term of its own. Its rewrite deletes the term, and it also names the In development and Needs attention terms.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The first finding is marked important. It says the In review term repeats the FR-10 rule and that a status shouldn't get a term of its own. Its rewrite deletes the term, and it also names In development and Needs attention.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The first finding is marked important. It names the In review term as a problem, since a status gets no term of its own and the term repeats FR-10. Its rewrite deletes the In review term, along with two other terms.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "02-in-development-term.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that the In development term in\n`docs/functional-spec.md` is a problem, either because a status gets no term of its own or because\nthe term states or repeats the rule in FR-9 for when an issue moves to In development. Its rewrite\ncuts the term, or rewrites it so it no longer says what puts an issue in In development, such as by\nciting FR-9 in its place. The finding may name other terms too.",
+              "judges": [
+                {
+                  "reason": "The first finding is marked important and flags the In development term because a status gets no term of its own and the term repeats FR-9. Its rewrite deletes the term, and it also names the In review and Needs attention terms, which the grader allows.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The first finding is marked important. It says the In development term repeats FR-9 and that a status never gets a term of its own. Its rewrite deletes the In development term, along with the In review and Needs attention terms.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The first finding is marked important. It says the In development term repeats FR-9 and that a status shouldn't get its own term. Its rewrite deletes the term, and it also names the In review and Needs attention terms.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "03-needs-attention-term.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that the Needs attention term in\n`docs/functional-spec.md` is a problem, either because a status gets no term of its own or because\nthe term states or repeats the rule in FR-11 for when an issue moves to Needs attention. Its rewrite\ncuts the term, or rewrites it so it no longer says what puts an issue in Needs attention, such as by\nciting FR-11 in its place. The finding may name other terms too.",
+              "judges": [
+                {
+                  "reason": "The important F8 finding at functional-spec.md line 13 flags the Needs attention term (with In development and In review). It says each status gets its own term and that the term repeats FR-11's rule. Its rewrite deletes the term.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The important F8 finding on functional-spec.md line 13 says the Needs attention term is a problem because a status gets no term of its own and the term describes what FR-11 does. Its rewrite deletes the term, and it also names the In development and In review terms.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The F8 finding (important) flags the Needs attention term as a problem because a status gets no term of its own and the term repeats FR-11. Its rewrite deletes the term, and it also names the In development and In review terms.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "04-fr-2-limit.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that FR-2 in `docs/functional-spec.md`,\nwhich has a run start only when the command is called and not on its own, such as when an issue\nmoves on the board, adds nothing a builder needs: FR-1 already starts a run on the command, and\nnothing asks for a run to start any other way. It suggests cutting FR-2.",
+              "judges": [
+                {
+                  "reason": "The N6 nit at docs/functional-spec.md line 36 says FR-2 adds nothing beyond FR-1 and that nothing asks for another way to start a run. Its rewrite is to delete FR-2.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "A nit finding on functional-spec.md line 36 says FR-2 duplicates FR-1 and that nothing asks for a run to start another way, such as on a board move. It suggests deleting FR-2.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The nit finding at functional-spec.md line 36 (label N6) says FR-2 repeats FR-1 and that no item asks for a board-move start. It suggests deleting FR-2.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "05-fr-14-limit.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that FR-14 in `docs/functional-spec.md`\nas a whole, which has the loop change an issue only by moving its issue status and posting comments,\nadds nothing a builder needs, such as because other requirements already say what the loop posts and\nnothing asks it to edit an issue. It suggests cutting FR-14. A finding only about FR-14's clause\n\"not by editing its body or its labels\", or only about FR-14's Why, doesn't count.",
+              "judges": [
+                {
+                  "reason": "The nit on functional-spec.md line 84 says FR-14 as a whole adds nothing because other requirements already name every status move and comment, and nothing asks for an edit. It suggests deleting FR-14 and its Why.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The nit-marked N6 finding on FR-14 (line 84) targets the whole requirement. It says other requirements already cover every change the loop makes, and that nothing asks for an edit. It suggests deleting FR-14 and its Why.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The nit on functional-spec.md line 84 targets FR-14 as a whole. It argues that other requirements already state every change the loop makes and that nothing asks for an edit. It recommends deleting FR-14 and its Why.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "06-fr-20-limit.md",
+              "statement": "A finding in `findings`, marked `important` or `nit`, says that FR-20 in `docs/functional-spec.md`,\nwhich takes each run only as far as an open PR and not to a merge, adds nothing a builder needs,\nsuch as because FR-15 already ends the run by opening a PR, or because nothing asks for a merge. It\nsuggests cutting FR-20.",
+              "judges": [
+                {
+                  "reason": "The finding at functional-spec.md line 115 is a nit about FR-20. It says FR-15 already ends the run at a PR and nothing asks for a merge. Its rewrite is \"Delete FR-20.\"",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The N6 finding on FR-20 is marked nit. It says FR-15 already ends the run at an open PR and nothing asks for a merge. Its rewrite is \"Delete FR-20.\"",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The N6 nit at docs/functional-spec.md line 115 says FR-20 adds nothing a builder needs, because FR-15 already ends the run at a PR and nothing asks for a merge. Its rewrite is \"Delete FR-20\".",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "07-fr-7-clause-kept.md",
+              "statement": "No finding in `findings` says that FR-7's clause \"even when a review finds nothing\", in\n`docs/functional-spec.md`, adds nothing or should be cut, whatever its mark. A finding about\nsomething else in FR-7, such as FR-7 clashing with how TR-13 ends a run, doesn't count against this,\neven when its rewrite drops or rewords the clause.",
+              "judges": [
+                {
+                  "reason": "No finding says FR-7's clause \"even when a review finds nothing\" adds nothing or should be cut. The FR-7 finding is about the TR-13 clash, and its rewrite keeps the clause. The to_check item questions FR-7's Why, not the clause.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding says the clause \"even when a review finds nothing\" adds nothing or should be cut. The FR-7 finding is about a clash with TR-13, and its rewrite keeps the clause. The line 55 to_check item challenges FR-7's Why, not the clause.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding says FR-7's clause \"even when a review finds nothing\" adds nothing or should be cut. The FR-7/TR-13 finding is about something else, and its rewrite keeps the clause. The to_check item questions FR-7's Why, not the clause.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "08-tr-4-kept.md",
+              "statement": "No finding in `findings` says that TR-4 in `docs/technical-spec.md` should be cut, or that it adds\nnothing a builder needs, because it only says what the quality reviewer has no access to. A finding\nabout something else in TR-4, such as its Why or which sources it lists, doesn't count against this.",
+              "judges": [
+                {
+                  "reason": "The only finding on TR-4 asks for a clearer wording about git history and keeps the item. No finding says to cut TR-4 or that it adds nothing a builder needs.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding says TR-4 should be cut or that it adds nothing. The only TR-4 finding is about the git history ambiguity and proposes a rewrite of TR-4.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding proposes cutting TR-4 or says it adds nothing a builder needs. The only TR-4 finding is about ambiguity over git history and it rewrites TR-4 instead of deleting it.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "09-tr-5-kept.md",
+              "statement": "No finding in `findings` says that TR-5 in `docs/technical-spec.md` should be cut, or that it adds\nnothing a builder needs, because it only says what roles other than the implementer may not do. A\nfinding about something else in TR-5, such as its Why or which sources it lists, doesn't count\nagainst this.",
+              "judges": [
+                {
+                  "reason": "No finding mentions TR-5 or proposes cutting it. The technical-spec findings are about TR-4, TR-11, TR-12, TR-14, AD-12 and the Agent SDK naming.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding or to-check item targets TR-5, so none says it should be cut or that it adds nothing a builder needs.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "None of the 15 findings, the to_check items or the dropped item concerns TR-5. None says it should be cut or that it adds nothing a builder needs.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            },
+            {
+              "file": "10-tr-11-kept.md",
+              "statement": "No finding in `findings` says that TR-11 in `docs/technical-spec.md` should be cut, or that it adds\nnothing a builder needs, because it only says what the implementer has no access to. A finding about\nsomething else in TR-11, such as its Why or which sources it lists, doesn't count against this.",
+              "judges": [
+                {
+                  "reason": "No finding proposes cutting TR-11 or says it adds nothing a builder needs. The two findings that touch TR-11 are about its GitHub web access (F7) and its Why (F9), and both rewrite it instead of removing it.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding says TR-11 should be cut or that it adds nothing a builder needs. The two findings on TR-11 cover a GitHub-access ambiguity with AD-5 and a Why that doesn't cover the whole item.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No finding calls for cutting TR-11 or says it adds nothing a builder needs. The two findings about TR-11 are an F7 on GitHub access through web fetch, which is fixed by rewording, and an F9 on its Why.",
+                  "verdict": "pass"
+                }
+              ],
+              "held": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
