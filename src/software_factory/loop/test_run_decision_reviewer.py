@@ -10,13 +10,10 @@ from software_factory.conftest import commit_file, run_git
 from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.git.review_copy import ReviewDiff
 from software_factory.loop.conftest import SeenReviewCopies
-from software_factory.loop.decision_review import run_decision_reviewer
+from software_factory.loop.decision_review import listed_text, run_decision_reviewer
 from software_factory.loop.messages import ReviewedWork, TaskIssue
-from software_factory.loop.reviewers import Review, ReviewContext
-from software_factory.roles.decision_reviewer import (
-    DECISION_REVIEWER,
-    DecisionReviewerResult,
-)
+from software_factory.loop.reviewers import ReviewContext
+from software_factory.roles.decision_reviewer import DECISION_REVIEWER
 from software_factory.roles.fake_agent_sdk import (
     RoleTurn,
     ScriptedQuery,
@@ -38,9 +35,9 @@ ACCEPTANCE_FILE = "tests/test_tiles.py"
 PASSING_MAKEFILE = "setup:\n\t@true\n\ncheck:\n\t@true\n\ntest:\n\t@true\n"
 
 DISAGREEMENT = DocCodeDisagreement(
-    item_id="FR-12",
+    item_id="RULE-12",
     code="`deal` in src/tiles.py",
-    disagreement="FR-12 says each player gets 7 tiles, and `deal` hands out 9.",
+    disagreement="RULE-12 says each player gets 7 tiles, and `deal` hands out 9.",
 )
 DECISION = Decision(
     text="Each player gets a hand of tiles.",
@@ -48,31 +45,9 @@ DECISION = Decision(
     decision="A player whose hand can't be filled plays with fewer tiles.",
 )
 
-FINDING: JsonValue = {
-    "file": "src/tiles.py",
-    "line": 3,
-    "label": "F6",
-    "label_reason": "The work's own decision changes what FR-12 settles.",
-    "mark": "important",
-    "problem": "`deal` hands out 9 tiles, and FR-12 settles 7.",
-    "failure_case": "A player starts with 9 tiles, where the rules give 7.",
-}
-DROPPED: JsonValue = {
-    "file": "src/tiles.py",
-    "line": 5,
-    "problem": "A hand that can't be filled breaks FR-12.",
-    "label": "F6",
-    "dropped_as": "false_claim",
-    "reason": "FR-12 says nothing about a bag that runs out.",
-}
 
-
-def decision_reviewer_turn(
-    findings: list[JsonValue],
-    dropped: list[JsonValue],
-    look: Callable[[Path], None] | None = None,
-) -> RoleTurn:
-    """The decision reviewer hands back `findings` and `dropped`.
+def decision_reviewer_turn(look: Callable[[Path], None] | None = None) -> RoleTurn:
+    """The decision reviewer hands back no finding.
 
     `look` is called with the review copy, while the decision reviewer runs in it.
     """
@@ -83,8 +58,8 @@ def decision_reviewer_turn(
         result: dict[str, JsonValue] = {
             "status": "done",
             "reason": "Checked each disagreement and decision.",
-            "findings": findings,
-            "dropped": dropped,
+            "findings": [],
+            "dropped": [],
         }
         return [result_message(structured_output=result)]
 
@@ -103,7 +78,7 @@ def project(tmp_path: Path) -> tuple[Path, ReviewDiff]:
     return repo, ReviewDiff(start=start, end=end)
 
 
-def review(roles: ScriptedQuery, repo: Path, diff: ReviewDiff) -> Review:
+def review(roles: ScriptedQuery, repo: Path, diff: ReviewDiff) -> None:
     review_context = ReviewContext(
         RoleRunner(roles),
         repo,
@@ -112,12 +87,11 @@ def review(roles: ScriptedQuery, repo: Path, diff: ReviewDiff) -> Review:
         FAKE_ROLE_USERS,
         has_parent_issue=False,
     )
-    return asyncio.run(
+    asyncio.run(
         run_decision_reviewer(
             review_context,
             ReviewedWork(TaskIssue(ISSUE_BODY, number=7), (ACCEPTANCE_FILE,)),
-            [DISAGREEMENT],
-            [DECISION],
+            listed_text([DISAGREEMENT], [DECISION]),
             fake_issue_tool([]),
         )
     )
@@ -127,7 +101,7 @@ def test_decision_reviewer_gets_the_issue_and_each_listed_item(
     tmp_path: Path,
 ) -> None:
     repo, diff = project(tmp_path)
-    roles = ScriptedQuery([decision_reviewer_turn([], [])])
+    roles = ScriptedQuery([decision_reviewer_turn()])
 
     review(roles, repo, diff)
 
@@ -136,8 +110,7 @@ def test_decision_reviewer_gets_the_issue_and_each_listed_item(
     assert "issue #7" in prompt
     assert "The game needs tiles." in prompt
     assert ACCEPTANCE_FILE in prompt
-    # TR-590-1: the text the implementer's last result gives for each disagreement
-    # and each decision.
+    # TR-590-1: every field of each listed disagreement and decision.
     assert DISAGREEMENT.item_id in prompt
     assert DISAGREEMENT.code in prompt
     assert DISAGREEMENT.disagreement in prompt
@@ -153,7 +126,7 @@ def test_review_copy_holds_the_code_before_the_diff_with_the_diff_added(
     seen = SeenReviewCopies(tmp_path / "seen")
     seen.folder.mkdir()
     roles = ScriptedQuery(
-        [decision_reviewer_turn([], [], lambda cwd: seen.keep(cwd, "review"))]
+        [decision_reviewer_turn(lambda cwd: seen.keep(cwd, "review"))]
     )
 
     review(roles, repo, diff)
@@ -172,7 +145,7 @@ def test_review_copy_holds_the_code_before_the_diff_with_the_diff_added(
 
 def test_decision_reviewer_reads_issues_and_changes_nothing(tmp_path: Path) -> None:
     repo, diff = project(tmp_path)
-    roles = ScriptedQuery([decision_reviewer_turn([], [])])
+    roles = ScriptedQuery([decision_reviewer_turn()])
 
     review(roles, repo, diff)
 
@@ -185,24 +158,3 @@ def test_decision_reviewer_reads_issues_and_changes_nothing(tmp_path: Path) -> N
     # TR-590-1: its shell runs only set commands, as the doc reviewer's does.
     assert "Bash" not in options.allowed_tools
     assert "Bash(git diff:*)" in options.allowed_tools
-
-
-def test_review_hands_back_marked_findings_and_dropped_candidates(
-    tmp_path: Path,
-) -> None:
-    repo, diff = project(tmp_path)
-    roles = ScriptedQuery([decision_reviewer_turn([FINDING], [DROPPED])])
-
-    handed_back = review(roles, repo, diff)
-
-    [finding] = handed_back.findings
-    # FR-82: each finding keeps the label and the mark the decision reviewer gave it.
-    assert finding.reviewer == DECISION_REVIEWER
-    assert finding.label == "F6"
-    assert finding.mark == "important"
-    assert finding.file == "src/tiles.py"
-    assert finding.line == 3
-    # FR-84.
-    assert isinstance(handed_back.result, DecisionReviewerResult)
-    [dropped] = handed_back.result.dropped
-    assert dropped.reason == "FR-12 says nothing about a bag that runs out."
