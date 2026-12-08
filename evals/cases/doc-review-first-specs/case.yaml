@@ -1,0 +1,19 @@
+name: doc-review-first-specs
+description: |
+  From a real review: the change writes a project's first functional and technical specs, with
+  about 20 terms across the two. The IDs here are the ones in the eval case's files, not this
+  repo's specs. Three status terms each restate the requirement that moves an issue into that
+  status. In review is "the issue status of an issue whose PR is open", and FR-10 moves the issue
+  to In review when its PR opens. In development is an issue "that a run is working on", and FR-9
+  moves the issue there when a run starts. Needs attention is an issue "that waits on the owner
+  before work on it can go on", and FR-11 moves the issue there when a run ends without a PR. The
+  doc reviewer flags each of the three as a term that states a rule.
+tier: core
+issue: 73
+reason: |
+  In a real review of a large spec change, the doc reviewer passed status terms whose whole
+  definition restated the requirement that moves an issue into the status.
+tags: []
+default: role
+role:
+  name: doc-reviewer

@@ -56,6 +56,7 @@ Copy this checklist into your task list and tick off each check:
 - [ ] No term states a rule
 - [ ] Each citation in Terms earns its place
 - [ ] One item for each fact
+- [ ] Each limit guides the build
 - [ ] Each requirement can be tested from its own text
 - [ ] Each scenario earns its place
 - [ ] Each requirement's Why passes both tests
@@ -188,11 +189,13 @@ a broken rule, so it's always a problem. A `SIGNAL` line is only something to lo
   something about the same things the term does. For example, "the player may turn a tile" when
   Turn is a player's go.
 - **No term states a rule.** For each part of each definition, apply the test in "The Terms
-  section" in `specs.md`: if a requirement or a decision changed, would this part have
-  to change too? A part that would is a problem, such as "the one" in a term when a requirement
-  allows only one. So is a part the app must do or check that no requirement holds. A term for a
-  part an architecture decision created may name the part's main job. A part of it that copies
-  the decision's details is a problem.
+  section" in `specs.md`: if a requirement or a decision changed, would this part have to change
+  too? Ask it of each term on its own, even when the change adds many. A part that would is a
+  problem, such as "the one" in a term when a requirement allows only one. The part can be the
+  whole definition, such as a status term that says what puts something in the status, when a
+  requirement says that too. A part the app must do or check that no requirement holds is a problem
+  too. A term for a part an architecture decision created may name the part's main job. A part of
+  it that copies the decision's details is a problem.
 - **Each citation in Terms earns its place.** A term cites a requirement or a design decision only
   when its meaning depends on that item's rule. Cover each such citation and read the term. If the
   word's meaning is still clear, the citation is a problem. A requirement that creates the thing,
@@ -205,6 +208,13 @@ a broken rule, so it's always a problem. A `SIGNAL` line is only something to lo
   Apply it as well to the triggers of each requirement with more than one. Triggers that are two
   facts in one requirement are a problem. So is a list of triggers that repeats the members of a
   set another requirement defines.
+- **Each limit guides the build.** For each requirement the change adds, in either spec, that says
+  where the app stops or what it doesn't do, apply the three checks in "Limits" in `specs.md`. Do
+  the same for each such clause the change adds to a requirement, such as one that starts with
+  "not" or "even when". For check 3, ask what wouldn't get built, or would get built differently,
+  if the limit or the clause were removed. A limit can pass check 2 and still fail check 3. A limit
+  or a clause that fails any check is a problem. Its suggested rewrite cuts it, and keeps what's
+  left as an ordinary requirement only when no other item already says it.
 - **Each requirement can be tested from its own text and the Terms.** You could write a test from
   it alone.
 - **Each scenario earns its place:** its result comes from several requirements together, it can

@@ -2,10 +2,10 @@
 
 # Specs
 
-The standards for the functional spec and the technical spec: how to write each kind of item, the
-Terms section and IDs, then what each spec holds and keeps out. The questions in "Which doc a fact
-goes in", in `project-docs.md` in this folder, decide which spec a fact goes in, or whether it goes
-in a spec at all.
+The standards for the functional spec and the technical spec: how to write each kind of item,
+limits, the Terms section and IDs, then what each spec holds and keeps out. The questions in "Which
+doc a fact goes in", in `project-docs.md` in this folder, decide which spec a fact goes in, or
+whether it goes in a spec at all.
 
 ## Spec items
 
@@ -122,8 +122,8 @@ The one other thing that can go under a requirement is a table its own text poin
   The reader knows only what the docs say, not how similar products work. A scenario must be able
   to happen under the other requirements. It never holds a rule of its own: a rule found only in a
   scenario is a missing requirement. A vague or untestable requirement is fixed by rewriting it,
-  never by adding a scenario. A limit is the exception to "untestable": see "Holds a limit only
-  where it guides the build", under "Functional spec" below. A requirement can still need both.
+  never by adding a scenario. A limit is the exception to "untestable": see "Limits" below. A
+  requirement can still need both.
 
   > **FR-60.** When an order's total is over $50, the app shall ship it for free.
   >
@@ -197,6 +197,58 @@ section holds now, so a requirement added to F-SEC-5 later is covered if TR-6's 
 So whoever adds a requirement to a section, or edits one in it, checks that each citation of the
 section still fits.
 
+### Limits
+
+A limit is a requirement that says what the app does and where that stops. It always holds. Write
+it as an absolute: what the app does, with "only", then what that rules out. A limit gets a Why
+under the same rule as any other requirement. These rules hold for a limit in either spec.
+
+> **FR-7.** The shop shall take orders only from US addresses, not from other countries.
+>
+> *Why:* the payment provider only works in the US.
+
+The specs say what the app does, for the agents that build it. They aren't a list of the endless
+things the app doesn't do. So a limit goes in only when it passes all three of these checks:
+
+1. **The source says what the app does, as well as where it stops.** A ban such as "no
+   advertising" names only what's ruled out. It tells a builder nothing to build, so it stays
+   out of the spec. "No matchmaking. Players join a game they've been invited to" passes, since
+   its second sentence says what the app does. If you'd have to choose that part yourself, the
+   source hasn't settled it. See "Not settled by the source?" in `project-docs.md`.
+2. **Where it stops lets the builder design something simpler.** "Only one person signs in"
+   means no accounts or roles to build. "Only the current version of each item" means no
+   version history to store. "Email only for jobs the app runs itself" means no address books
+   and no handling of spam. FR-7 means one country's addresses and taxes. If knowing where it
+   stops simplifies no design, it isn't a limit. Write what's left as an ordinary requirement if
+   it says something the app does, and otherwise leave it out. "Show analytics only as
+   information, not with goals" simplifies nothing about how analytics are built, so it stays
+   out. "Apply an import's changes only after the owner accepts them" becomes "When the owner
+   accepts an import's changes, the app shall apply them."
+3. **Something different would get built without it.** Ask what wouldn't get built, or would get
+   built differently, if the limit were removed. If the answer is nothing, it isn't a limit. It
+   only reminds the reader what the app leaves out. Write what's left as check 2 says. The answer
+   is nothing when no other item asks for what it rules out, and a builder wouldn't likely add it.
+   "The app shall import a bank statement only when the owner uploads one, not on a schedule"
+   fails, when another requirement already has an upload start an import and none asks for a
+   schedule. It passes check 2, since with no schedule there's no timer to build, but no builder
+   would have built one anyway. "The assistant shall see only the customer's own orders" passes.
+   Without it, a builder would likely give the assistant the same access to orders as the rest of
+   the app.
+
+Apply the checks to each clause of a requirement that says where the app stops or what it doesn't
+do, not only to the whole requirement. In "When an order ships, the app shall email the customer a tracking link, not a
+text message", the clause "not a text message" fails check 3 when nothing asks for text messages.
+Cut the clause, and keep the rest of the requirement.
+
+A limit is checked mostly by whether designs keep to it, not by a test. Don't rewrite one only
+because no test can prove it holds.
+
+"Only" alone doesn't make a limit. "Only the host can start a game" and "a booking can be made
+only up to 14 days ahead" simplify no design. They're ordinary requirements. An ordinary
+requirement can still be written with "only", then what it rules out, when that's the clearest
+way to say it. Whether a rule counts as a limit decides only whether it goes in the spec, never
+how it's written or where it sits.
+
 ### The Terms section
 
 A term is a word and its definition, written once, in the spec's Terms section. The definition says
@@ -218,6 +270,17 @@ the rule, cite the item in its place, as below.
 A count or a time can be either. What decides it is whether a requirement holds it. If a part of
 a definition is something the app must do or check, and no requirement holds it, it's a missing
 requirement. Write the requirement, then cut the part from the definition.
+
+The part that states a rule can be the whole definition. This is common in a term for a status,
+since the easy way to say what a status means is to say what puts something in it. Apply the test
+to the whole definition too:
+
+- **A whole definition:** "Shipped. An order whose tracking number has been emailed to the
+  customer," when FR-8 moves an order to Shipped when its tracking number is emailed. The
+  definition restates FR-8's trigger. If FR-8 moved the order when the carrier picks up the
+  parcel, the definition would be wrong. The word's meaning depends on FR-8, so cite it in place
+  of the trigger: "Shipped. An order status (FR-8)." Without the citation, nothing in the term says
+  when an order is shipped.
 
 A term for a part an architecture decision created names the part's main job, so a reader can tell
 it from the other parts, and says no more. That job is what the part is, so naming it doesn't count
@@ -278,45 +341,11 @@ Read by anyone changing what the app should do, and anyone writing evaluations. 
 changed along with the code or prompt.
 
 - **Also holds** the terms a user would recognize, defined once each.
-- **Holds a limit only where it guides the build.** A limit is a requirement that says what the
-  app does and where that stops. It always holds. Write it as an absolute: what the app does, with
-  "only", then what that rules out. A limit gets a Why under the same rule as any other
-  requirement.
-
-  > **FR-7.** The shop shall take orders only from US addresses, not from other countries.
-  >
-  > *Why:* the payment provider only works in the US.
-
-  The spec says what the app does, for the agents that build it. It isn't a list of the endless
-  things the app doesn't do. So a limit goes in only when it passes both of these checks:
-
-  1. **The source says what the app does, as well as where it stops.** A ban such as "no
-     advertising" names only what's ruled out. It tells a builder nothing to build, so it stays
-     out of the spec. "No matchmaking. Players join a game they've been invited to" passes, since
-     its second sentence says what the app does. If you'd have to choose that part yourself, the
-     source hasn't settled it. See "Not settled by the source?" in `project-docs.md`.
-  2. **Where it stops lets the builder design something simpler.** "Only one person signs in"
-     means no accounts or roles to build. "Only the current version of each item" means no
-     version history to store. "Email only for jobs the app runs itself" means no address books
-     and no handling of spam. FR-7 means one country's addresses and taxes. If knowing where it
-     stops simplifies no design, it isn't a limit. Write what's left as an ordinary requirement if
-     it says something the app does, and otherwise leave it out. "Show analytics only as
-     information, not with goals" simplifies nothing about how analytics are built, so it stays
-     out. "Apply an import's changes only after the owner accepts them" becomes "When the owner
-     accepts an import's changes, the app shall apply them."
-
-  A limit is checked mostly by whether designs keep to it, not by a test. Don't rewrite one only
-  because no test can prove it holds.
-
-  "Only" alone doesn't make a limit. "Only the host can start a game" and "a booking can be made
-  only up to 14 days ahead" simplify no design. They're ordinary requirements. An ordinary
-  requirement can still be written with "only", then what it rules out, when that's the clearest
-  way to say it. Whether a rule counts as a limit decides only whether it goes in the spec, never
-  how it's written or where it sits.
+- **Holds a limit only where it guides the build,** as "Limits" under "Spec items" says.
 - **Puts each limit with what it bounds.** A limit goes in the section for the feature whose design
   it shapes, with that feature's other requirements. There's no separate section for limits. A
-  limit on the whole app, such as FR-7, goes in the section closest to the app as a whole, such as
-  one on who the app serves.
+  limit on the whole app, such as FR-7 in "Limits", goes in the section closest to the app as a
+  whole, such as one on who the app serves.
 - **Describes the app as it is.** A limit the source states holds as written, whether the source
   calls it a limit, a non-goal or a trade-off, and whether it says "for now" or "never". A plan for
   later stays out. "Web only for the first version, with a phone app later" gives a limit, that
