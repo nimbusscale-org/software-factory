@@ -41,7 +41,7 @@ def test_failed_pr_comment_still_moves_the_issue(
     with pytest.raises(OpenedPullRequestError):
         start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # FR-104, FR-29.
+    # FR-603-2, FR-29.
     assert board_status(github) == status
 
 

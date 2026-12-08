@@ -28,6 +28,7 @@ DONE: dict[str, JsonValue] = {
     "decisions": [],
     "missing_reasons": [],
     "wrong_acceptance_tests": [],
+    "unmet_criteria": [],
     "commit_message": "Add the tiles",
 }
 
