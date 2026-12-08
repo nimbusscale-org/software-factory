@@ -72,9 +72,9 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Review command.** The factory's command that reviews an existing PR, one made outside the
   factory.
 - **Reviewer.** The quality reviewer, the doc reviewer or the decision reviewer.
-- **Round.** The quality reviewer's and the doc reviewer's reviews of a run's work, any check the
-  fact checker makes of their findings, any answer the implementer gives to their findings, and any
-  check the fix validator makes of those answers.
+- **Round.** The reviews of a run's work that FR-600-1 has the factory make, any check the fact
+  checker makes of their findings, any answer the implementer gives to their findings, and any check
+  the fix validator makes of those answers.
 - **Run.** The factory's work on one issue, from its start to its last end. Its phases, in order, are
   the admission phase and the implementation phase.
 - **Run branch.** The git branch that holds a run's work.
@@ -316,7 +316,7 @@ implementer's choice.
 work doesn't do as a problem only when the issue asks for that work, or when the run's work makes a
 doc false without it.
 
-*Why:* a reviewer of a sub-issue sees only that issue, so it can't tell work that's missing from
+*Why:* the doc reviewer of a sub-issue sees only that issue, so it can't tell work that's missing from
 work another sub-issue of the same parent issue does. Checking that the sub-issues add up to the
 whole change is the parent issue's work. A doc the sub-issue's own work makes false is still the
 sub-issue's to fix, since no other sub-issue is set to fix it.
@@ -355,9 +355,9 @@ owner to read on each PR.
 possible problem that turns on a fact outside the project's repo, the factory shall have the fact
 checker check the finding before the factory acts on any of the round's findings.
 
-*Why:* a finding to check stops the work until the owner settles it (FR-29). An agent with tools a
-reviewer doesn't have can find out many such facts, such as by reading an issue on GitHub or a
-service's docs, or by running the project's code.
+*Why:* a finding to check stops the work until the owner settles it (FR-29). An agent with tools
+the quality reviewer and the doc reviewer don't have can find out many such facts, such as by
+reading an issue on GitHub or a service's docs, or by running the project's code.
 
 **FR-111.** When the fact checker finds out the fact a finding to check turns on, the fact checker
 shall mark the finding, or make it a dropped candidate, as FR-82 and FR-71 have a reviewer do with

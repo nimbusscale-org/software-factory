@@ -317,7 +317,7 @@ what they found. This meets TR-36.
 
 *Why:* the implementer starts in a repo it hasn't read, and in people's own Claude Code sessions,
 Claude Code's built-in Explore agents are how a session in a new repo finds where a change goes. A reviewer starts from
-the review diff, which tells it what changed and what to look at. An explore agent hands back a
+the changes it reviews, which tell it what changed and what to look at. An explore agent hands back a
 summary, not the files it read, so a wrong summary could cost a reviewer a finding.
 
 **TR-3.** The review diff of a run's round shall be the work the implementer did before the round.
