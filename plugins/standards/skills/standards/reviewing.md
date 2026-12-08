@@ -157,15 +157,19 @@ a broken rule, so it's always a problem. A `SIGNAL` line is only something to lo
   skip this check, and say in your report that you skipped it and why.
 
   Some work's author settles each open point itself and lists each call it made, as "Not settled
-  by the source?" in `project-docs.md` says. In such work, the author's list settles each call on it. You may not see
-  that list, so you can't tell a listed call from one that isn't. So in such work, don't list a
-  rule, or a part of one, as a problem only because the source leaves the point open. Nor the Why
-  on such a rule, since the author's own reason for its call is its Why. A Why for a decision the
-  author didn't make, such as one the task settled, still needs something that gives it. Still
-  list vague wording as a problem, whether the change carries it over from the source or writes it
-  in place of a word the source never defines, since a builder can't tell what it means. In any
-  other work, the author's account of the change settles nothing, even when it lists the point as
-  open.
+  by the source?" in `project-docs.md` says. In such work, the author's list settles each call on
+  it. When you check your own such work, a rule, or a part of one, that settles an open point is a
+  problem only when your list doesn't hold its call. Fix it by adding the call to the list. When
+  you review someone else's such work, you may not see that list, so you can't tell a listed call
+  from one that isn't. Then don't list a rule, or a part of one, as a problem only because the
+  source leaves the point open. Nor the Why on such a rule, since the author's own reason for its
+  call is its Why. Either way, a Why for a decision the author didn't make, such as one the task
+  settled, still needs something that gives it. Still list vague wording as a problem, whether the
+  change carries it over from the source or writes it in place of a word the source never defines,
+  since a builder can't tell what it means. In such work, its suggested rewrite replaces the vague
+  word with a meaning the author chooses and lists as a call, in place of cutting it and asking. In
+  any other work, the author's account of the change settles nothing, even when it lists the point
+  as open.
 - **The rewrite stayed in scope.** It touches only the paragraphs the task needed. A rewrite that
   spreads further belongs in a separate change.
 - **No history got in.** The script catches fixed patterns. Look for what it can't, such as "the
