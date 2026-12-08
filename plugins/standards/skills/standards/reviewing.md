@@ -210,16 +210,17 @@ a broken rule, so it's always a problem. A `SIGNAL` line is only something to lo
   set another requirement defines.
 - **Each limit guides the build.** For each requirement the change adds, in either spec, that says
   where the app stops or what it doesn't do, apply the three checks in "Limits" in `specs.md` to the
-  whole requirement. For check 3, ask what wouldn't get built, or would get built differently, if
-  the requirement were removed. The answer is nothing unless building what the other items ask for
-  forces a choice, and the limit makes it. Don't keep a limit because a builder might add what it
-  rules out on a whim. A limit can pass check 2 and still fail check 3. Decide each limit: it
-  passes, or it's a problem. A limit that fails any check is a problem even though nothing
-  different would get built with it gone. Report it, since every reader spends time on it, and it
-  looks like a rule someone needs. Its suggested rewrite cuts it, and keeps what's left as an
-  ordinary requirement only when no other item already says it. A clause that clarifies a
-  requirement is fine, as "Limits" says. A clause that only says again what its requirement
-  already says is a problem.
+  whole requirement. For check 3, cut the part that rules things out, and read what's left. If it
+  says something the app does that you could build or test from it alone, and no other item says it,
+  the limit passes. If it can't be built or tested alone, or only says again what other items say,
+  the limit passes only when building what the other items ask for forces a choice, and the limit
+  makes it. Don't keep a limit because a builder might add what it rules out on a whim. A limit can
+  pass check 2 and still fail check 3. Decide each limit: it passes, or it's a problem. A limit that
+  fails any check is a problem even though nothing different would get built with it gone. Report
+  it, since every reader spends time on it, and it looks like a rule someone needs. Its suggested
+  rewrite cuts it, and keeps what's left as an ordinary requirement only when no other item already
+  says it. A clause that clarifies a requirement is fine, as "Limits" says. A clause that only says
+  again what its requirement already says is a problem.
 - **Each requirement can be tested from its own text and the Terms.** You could write a test from
   it alone.
 - **Each scenario earns its place:** its result comes from several requirements together, it can
