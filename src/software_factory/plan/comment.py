@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING
 
 from software_factory.github.finding_lists import NONE, indent
-from software_factory.github.pull_request import quote
+from software_factory.github.listed_calls import quote
 
 if TYPE_CHECKING:
     from software_factory.loop.plan_answers import DeclinedFinding, NotGivenFinding

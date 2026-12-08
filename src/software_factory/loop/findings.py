@@ -3,10 +3,12 @@
 from typing import TYPE_CHECKING
 
 from software_factory.github.review_findings import ReviewerFinding
+from software_factory.roles.decision_reviewer import DECISION_REVIEWER
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 
 if TYPE_CHECKING:
+    from software_factory.roles.decision_reviewer import DecisionReviewerResult
     from software_factory.roles.doc_reviewer import DocReviewerResult
     from software_factory.roles.quality_reviewer import QualityReviewerResult
 
@@ -15,6 +17,27 @@ def quality_reviewer_findings(result: QualityReviewerResult) -> list[ReviewerFin
     return [
         ReviewerFinding(
             reviewer=QUALITY_REVIEWER,
+            file=finding.file,
+            line=finding.line,
+            label=finding.label,
+            mark=finding.mark,
+            problem=finding.problem,
+            details=(
+                ("Where it goes wrong", finding.failure_case),
+                ("Why this label", finding.label_reason),
+            ),
+            in_result=f"/findings/{place}",
+        )
+        for place, finding in enumerate(result.findings)
+    ]
+
+
+def decision_reviewer_findings(
+    result: DecisionReviewerResult,
+) -> list[ReviewerFinding]:
+    return [
+        ReviewerFinding(
+            reviewer=DECISION_REVIEWER,
             file=finding.file,
             line=finding.line,
             label=finding.label,

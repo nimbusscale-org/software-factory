@@ -194,6 +194,17 @@ def fact_checker_message(
     )
 
 
+def decision_reviewer_message(work: ReviewedWork, listed: str) -> str:
+    """The message that starts the decision reviewer on the disagreements and
+    decisions in `listed` (TR-590-1)."""
+    return (
+        f"{work_text(work)}\n\n"
+        "The disagreements between a doc and the code, and the decisions on open"
+        " points, listed with the work:\n\n"
+        f"<listed>\n{listed.strip()}\n</listed>\n"
+    )
+
+
 @dataclass(frozen=True)
 class FindingAnswers:
     """The implementer's answers to the findings the fix validator checks, and the
