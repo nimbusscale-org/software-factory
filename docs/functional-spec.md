@@ -45,6 +45,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Issue type.** The GitHub issue type an issue has, such as Task or Bug.
 - **Job.** One piece of the factory's work, with a set input and output, done by an agent or by
   code, such as the implementer's work on the issue, a reviewer's review or the project setup.
+- **Merge queue.** GitHub's queue that tests each PR in it with the latest commits of the branch
+  the PR merges into, and merges the PR once its required checks pass.
 - **Nit.** A finding marked as a nit (FR-82, FR-406-30).
 - **Operations plugin.** The Claude Code plugin that holds what a person's session uses to operate
   the factory in a repo, such as agents, hooks and MCP servers.
@@ -500,6 +502,13 @@ step, the factory shall open a PR for the run's work.
 **FR-16.** The description of a run's PR shall hold `Closes #<number>`, with the number of the
 run's issue.
 
+**FR-590-1.** While none of FR-29, FR-119 and FR-120 applies to a run, when the run opens its PR,
+the factory shall add the PR to the merge queue.
+
+*Why:* a PR with nothing left for anyone to settle needs no second look before it merges. The merge
+queue tests it with the latest commits of the branch it merges into, so two PRs that each pass their
+checks can't break that branch once both merge.
+
 **FR-17.** The description of a run's PR shall say in a few plain sentences what the run changed.
 
 **FR-18.** The description of a run's PR shall list each declined finding, with the reason it was
@@ -519,6 +528,12 @@ the PR.
 **FR-21.** The description of a run's PR shall list each decision from the issue or the docs that
 the implementer wrote into a spec with no reason, as a question for the owner that quotes the
 decision and suggests a reason where the implementer has one.
+
+**FR-590-2.** The description of a run's PR shall list each acceptance criterion in the run's issue
+that the implementer couldn't meet, or couldn't show it met, with why.
+
+*Why:* no reviewer checks the work against each acceptance criterion, so the implementer, which
+knows where its work fell short, says so.
 
 **FR-74.** The description of a run's PR shall list each acceptance test the implementer thinks is
 wrong, with the implementer's reason.
