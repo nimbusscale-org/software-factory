@@ -267,7 +267,7 @@ if the role had done its task. Ending a run shows on the board that the issue ne
 what's wrong.
 
 **TR-35.** When the implementer hands back its result for the work the issue asks for as done
-without changing any file other than the acceptance test files that FR-68 puts back, the
+without changing any file other than the acceptance test files that FR-597-1 puts back, the
 implementer's job shall abort.
 
 *Why:* the implementer's whole job is to change files, so a result that says it's done with no
@@ -821,7 +821,7 @@ read the GitHub token from the workflow's process.
 
 **TD-30.** The board's settings that GitHub's API can set, the organization's issue types and each
 linked repo's issue labels are set by the factory's own code, not by Terraform or Pulumi. This
-meets FR-11, FR-13, FR-29, FR-603-2, FR-119, FR-120, FR-603-3 and FR-157, which need the statuses
+meets FR-11, FR-13, FR-29, FR-603-2, FR-597-2, FR-120, FR-603-3 and FR-157, which need the statuses
 on the board, and FR-52.
 
 *Why:* neither the Terraform GitHub provider nor the Pulumi one built from it has resources for
@@ -830,7 +830,7 @@ its own state to keep.
 
 **TD-31.** The code TD-30 names sets them from a board file and the statuses, issue types and issue
 labels in the factory's config. It's safe to run again, and has a check mode that lists how GitHub
-differs without changing anything. This meets FR-11, FR-13, FR-29, FR-52, FR-603-2, FR-119, FR-120,
+differs without changing anything. This meets FR-11, FR-13, FR-29, FR-52, FR-603-2, FR-597-2, FR-120,
 FR-603-3 and FR-157.
 
 *Why:* the file is what's intended and committed, and the board is what's set up, so the check can

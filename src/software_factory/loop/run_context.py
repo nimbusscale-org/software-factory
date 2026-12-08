@@ -242,8 +242,8 @@ async def keep_result(
     changes, and adds the implementer's job's finish to the job list. Hands back the
     commit the job's changes end at, or None when it changed no file.
 
-    Puts back any change to the acceptance test files first, so the commit leaves
-    them as the run's first commit has them.
+    Puts back the acceptance test files that FR-597-1 puts back first, so the commit
+    leaves them as the run's first commit has them.
     """
     copy, taken, result = context.working_copy, context.taken, outcome.result
     for declined in result.declined:
@@ -264,7 +264,7 @@ async def keep_result(
             "started_from": started_from,
             # None when the job changed no file.
             "commit": made,
-            # Each acceptance test file the run put back after the job (FR-68).
+            # Each acceptance test file the run put back after the job (FR-597-1).
             "put_back": list(put_back_files),
         },
     )

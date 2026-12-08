@@ -200,7 +200,8 @@ def edit_lines[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> lis
     files = code_list(definition.acceptance_test_files)
     line = (
         "- Edits: when the run has acceptance test files, a PreToolUse hook refuses"
-        f" each {tools} call on them: {files}."
+        f" each {tools} call on them that changes a line that isn't a comment line:"
+        f" {files}."
     )
     return [line]
 

@@ -12,8 +12,8 @@ ignore = [
     # citations of this repo's specs.
     "docs/blueprints/factory-spec-notes.md",
     # This acceptance test quotes a sample project's criteria, whose IDs aren't this repo's.
-    # The implementer can't change an acceptance test file (FR-68), so its IDs can't be changed
-    # to fit.
+    # The implementer can change only the comment lines of an acceptance test file (FR-597-1), and
+    # these IDs aren't in comment lines, so they can't be changed to fit.
     "src/software_factory/github/test_pull_request_left_for_owner.py",
     # A role's view file is made from the code, and copies the role's prompt. The prompt's own file
     # is checked.

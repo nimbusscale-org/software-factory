@@ -289,6 +289,7 @@ class FakeGitHub:
             "number": pull_request.number,
             "url": f"https://github.com/{REPO}/pull/{pull_request.number}",
             "baseRefName": pull_request.base,
+            "body": pull_request.body,
             "closingIssuesReferences": {"totalCount": len(closing), "nodes": nodes},
         }
         return {"repository": {"pullRequest": node}}

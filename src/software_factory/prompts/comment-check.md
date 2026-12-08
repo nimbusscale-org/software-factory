@@ -27,7 +27,7 @@ These don't break it:
 - A fact about the thing this code's module defines, such as, in the module that defines an agent's
   tools and permission rules, what part of the agent's task needs each one.
 - A reason that rests on an outside tool or service, such as git or the operating system.
-- The ID of the spec item this code carries out, on its own, such as "Meets FR-68."
+- The ID of the spec item this code carries out, on its own, such as "Meets FR-597-1."
 - What a spec item the comment cites requires, given as the reason this code exists.
 - In a test, the rule its asserts check.
 
