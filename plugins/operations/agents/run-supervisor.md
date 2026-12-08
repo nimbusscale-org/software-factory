@@ -388,11 +388,6 @@ try before it ends.
 Put no `cd` before any of these commands, and join no other command to one with `&&`, `;` or `|`.
 Run any other command, such as one to check the merge, as a command of its own after it.
 
-*Why:* the Claude Code settings in the factory's checkout allow `gh pr merge` and the waiting
-script's command without asking. Claude Code applies an allow rule to a chained command only when
-every part of it is allowed, and commands such as `cd` or `tail` aren't. So a chained merge goes to
-the auto mode classifier, which blocks merging a PR no human has approved.
-
 ## Each later issue your merged work changes has a comment that says what changes
 
 Once your issue's PR has merged, post a comment on each issue on the list that hasn't run yet and

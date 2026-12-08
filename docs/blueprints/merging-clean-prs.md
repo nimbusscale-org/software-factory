@@ -428,8 +428,9 @@ When the run opened its PR, the run supervisor does these, in order:
 `gh pr merge <number> --repo <owner/name>`, with no merge method, since the merge queue's own
 setting decides it. There `gh pr merge` adds the PR to the merge queue at once when its required
 checks have passed, and otherwise turns on auto-merge. On any other branch, it's the command the
-prompt gives today, with `--merge`. The Claude Code settings in the factory's checkout allow the
-waiting script's command too, for the reason "Merging the PR" gives for `gh pr merge`.
+prompt gives today, with `--merge`. The waiting script's command gets no allow rule in the Claude
+Code settings, since the auto mode classifier blocks a merge no human approved, but not a command
+that only watches the PR.
 
 The issue orchestrator, on a `needs the owner` summary, also moves the issue to Needs attention on
 the board when it isn't there already. A summary of `merged` for a PR that's part of its issue
@@ -531,8 +532,8 @@ PRs merge through the merge queue too.
 ### Phase 8. The run supervisor after a run
 
 - Add the waiting script, as "The waiting script" says.
-- Change the run supervisor's prompt, the issue orchestrator's skill and the Claude Code settings in
-  the factory's checkout, as "The run supervisor after a run" says.
+- Change the run supervisor's prompt and the issue orchestrator's skill, as "The run supervisor
+  after a run" says.
 
 Done when a run supervisor whose run opens a clean PR makes no model call between the end of the
 run and the merge, other than for pre-existing findings.
