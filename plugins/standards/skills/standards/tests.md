@@ -1,4 +1,4 @@
-<!-- Restates TR-62 and TR-63 for projects, which can't read the factory's specs. -->
+<!-- Restates TR-62, TR-63, FR-597-1 and FR-598-1 for projects, which can't read the factory's specs. -->
 
 # Tests
 
@@ -91,7 +91,16 @@ tests from the outside, through the project's commands, its API or its files, ne
 It names the `FR` or `TR` it checks, as above. It fails before the work is done.
 
 Once the issue's PR merges, an acceptance test is one of the project's tests like any other. While
-a run works on the issue, the implementer can read and run it, but can't change it.
+a run works on the issue, the implementer can read and run it, and can change only its file's
+comment lines. A comment line here is a line that holds a comment and nothing else, in a language
+the factory reads: in a `.py` file, a line that starts with `#` after any spaces, and in a `.ts`,
+`.tsx` or `.go` file, one that starts with `//`. A line inside a string or a `/* */` comment, each
+line of a `.tsx` file that holds JSX or of a file in any other language, a comment at the end of a
+line of code, a docstring, and a line that changes how the file is built or run, such as
+`// @ts-ignore` or `//go:build ignore`, aren't comment lines. So a reviewer's finding about a
+comment line, such as a rule comment that names the wrong spec item, goes to the implementer like
+any other. Only the owner can fix a problem in any other line of the file. Write each comment in
+an acceptance test as comment lines, so the implementer can fix it.
 
 ### What it calls is settled first
 
@@ -102,7 +111,7 @@ only what the issue or the specs say. When they don't say the exact output, it c
 looser, such as that the command fails and names the bad flag.
 
 *Why:* otherwise whoever writes the test picks the interface. The implementer then has to build
-what the test picked, since it can't change the test.
+what the test picked, since it can change only the test's comment lines.
 
 ### Which items get one
 
@@ -117,9 +126,9 @@ any other test file. Nothing in the name marks it as an acceptance test. It goes
 never in a change to a file the repo already has. Anything the test needs, such as the data it
 expects, goes in the test file itself, not in a file of its own.
 
-*Why:* the implementer can't change any file that holds an acceptance test. A test added to an
-existing file would lock the whole file, so the implementer couldn't fix or add the file's other
-tests. A run treats each file the issue's acceptance branch adds as a test file, and runs it, so
+*Why:* the implementer can change only the comment lines of any file that holds an acceptance
+test. A test added to an existing file would lock every line of the file but its comment lines, so the implementer
+couldn't fix or add the file's other tests. A run treats each file the issue's acceptance branch adds as a test file, and runs it, so
 a data file there would fail as a test.
 
 ### It fails before the work

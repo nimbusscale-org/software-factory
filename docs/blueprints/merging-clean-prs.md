@@ -84,9 +84,9 @@ another item's Why or in a code comment. Each of those places cites the new item
   only the owner can make". With V2 gone, no finding label names such a choice.
 - **Phase 2**'s changes to which acceptance test files the factory puts back, and to what it lists
   and shows on the board for them, are in the specs: FR-597-1, FR-597-2, FR-597-3 and FR-597-4,
-  the term Comment line, and TR-35 citing FR-597-1. Phase 2 also replaces FR-71, so only a problem
-  in an acceptance test's code is a finding to check, and a problem in one of its comments is
-  marked like any other problem.
+  the term Comment line, and TR-35 citing FR-597-1. Phase 2 also writes FR-598-1 in place of the
+  item it replaces, so only a problem in an acceptance test's code is a finding to check, and a
+  problem in one of its comments is marked like any other problem.
 - **Phase 3** adds the decision reviewer to the term Reviewer, and takes it out of the term Finding,
   which then names it through Reviewer. So the rules for every reviewer, such as FR-596-1, FR-84,
   FR-90, TD-23 and TD-27, cover it too. Then each item that has every reviewer do what the decision
@@ -186,7 +186,7 @@ after each result stays.
 
 The implementer's prompt says it may fix a comment in an acceptance test, and change nothing else
 in it. Each other prompt that says the implementer can't change an acceptance test, or that only the
-owner can fix one, says the same. Each one lists FR-597-1 or FR-71 in the comment at its top, or
+owner can fix one, says the same. Each one lists FR-597-1 or FR-598-1 in the comment at its top, or
 names the rule in a comment, such as the acceptance test writer's.
 
 ### The decision reviewer

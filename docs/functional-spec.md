@@ -330,7 +330,7 @@ writes its docs without the pointer. Nothing adds the pointer back once that sub
 is accepted because the reviewer can check only what's false when the work lands. When a sub-issue
 needs another sub-issue's doc change, a blocked-by link on the sub-issue avoids the gap.
 
-**FR-596-1.** Where FR-71 doesn't apply, the reviewers shall each mark each problem they find, or
+**FR-596-1.** Where FR-598-1 doesn't apply, the reviewers shall each mark each problem they find, or
 make it a dropped candidate, as this table shows, from the kind of problem its finding label names
 and whether the reviewed work caused it.
 
@@ -343,12 +343,15 @@ and whether the reviewed work caused it.
 *Why:* a choice that nothing written settles stands as the implementer made it, listed with the
 work (FR-20), so no finding asks the owner to make it.
 
-**FR-71.** Where a problem a reviewer finds is about an acceptance test, and isn't a minor problem
-that was there before the work, the reviewers shall each mark it as a finding to check.
+**FR-598-1.** Where a problem a reviewer finds is in a line of an acceptance test file that isn't
+a comment line the factory can tell is one (FR-597-1), and isn't a minor problem that was there
+before the work, the reviewers shall each mark it as a finding to check.
 
-*Why:* the implementer can't change an acceptance test, so only the owner can fix one. A minor
-problem that was there before the work is still dropped, since it isn't worth stopping the issue
-for.
+*Why:* the implementer can change only the lines of an acceptance test file that the factory can
+tell are comment lines (FR-597-1), so only the owner can fix a problem in its other lines. A comment can't weaken a test, so a problem in
+a comment line, such as a rule comment that names the wrong spec item, is marked like any other
+problem (FR-596-1), and the implementer fixes it. A minor problem that was there before the work is
+still dropped, since it isn't worth stopping the issue for.
 
 **FR-84.** The reviewers shall each hand back each of their dropped candidates, with the reason it
 was dropped.
@@ -368,7 +371,7 @@ running the project's code. The fact checker also reads the project's issues, wh
 reviewer and the doc reviewer can't.
 
 **FR-111.** When the fact checker finds out the fact a finding to check turns on, the fact checker
-shall mark the finding, or make it a dropped candidate, as FR-596-1 and FR-71 have a reviewer do
+shall mark the finding, or make it a dropped candidate, as FR-596-1 and FR-598-1 have a reviewer do
 with that fact known.
 
 **FR-112.** When the fact checker can't find out the fact a finding to check turns on, the fact
@@ -500,8 +503,9 @@ make such a change stand. The owner doesn't read every PR, so the list in the PR
 run opens its PR, the factory shall show on the board that the issue needs the owner before work on
 it can go on.
 
-*Why:* only the owner can fix an acceptance test (FR-71). The owner doesn't read every PR, so the
-list in the PR's description (FR-74) alone is easy to miss.
+*Why:* the implementer can change only the comment lines of an acceptance test file (FR-597-1), so
+only the owner can fix a test that's wrong. The owner doesn't read every PR, so the list in the PR's
+description (FR-74) alone is easy to miss.
 
 **FR-76.** While a run has a finding to check, when the run opens its PR, the factory shall post a
 comment on the issue that says the run's PR waits on the owner because of the findings to check,

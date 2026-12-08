@@ -112,10 +112,9 @@ def test_prompt_names_the_acceptance_test_files_and_how_to_run_them() -> None:
     prompt = implementer(ACCEPTANCE_TEST_FILES).prompt
 
     # FR-69: the prompt says which files are the acceptance tests, how to run one,
-    # that it can't change them, and where to say one is wrong.
+    # and where to say one is wrong.
     assert prompt.startswith(IMPLEMENTER.prompt)
     assert "- `tests/test_deal.py`\n- `tests/test_[ab].py`\n" in prompt
     assert "`make test FILE=<path>`" in prompt
-    assert "You can't change them." in prompt
     assert "`wrong_acceptance_tests`" in prompt
     assert "{{" not in prompt

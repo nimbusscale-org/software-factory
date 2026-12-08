@@ -28,7 +28,8 @@ class DecisionFinding(ResultModel):
     line: int
     label: str
     label_reason: str
-    # Meets FR-596-1 and FR-71. It has no nit, since none of its labels is a note label.
+    # Meets FR-596-1 and FR-598-1. It has no nit, since none of its labels is a note
+    # label.
     mark: Literal["important", "pre_existing", "to_check"]
     problem: str
     failure_case: str
