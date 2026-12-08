@@ -128,7 +128,7 @@ def test_reviews_the_prs_changes_since_it_branched_off(
     start_review(open_pull_request(author), roles, remote)
 
     [copy] = seen.copies
-    # FR-47.
+    # FR-600-2.
     assert not roles.turns
     # TR-25.
     assert changed_files(copy) == ["TILES.md"]

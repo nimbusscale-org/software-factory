@@ -91,7 +91,7 @@ def test_run_gets_one_round_when_the_fix_changes_a_file(
     # implementer's work.
     assert order[0] == IMPLEMENTER.name
     assert sorted(order[1:3]) == sorted([QUALITY_REVIEWER, DOC_REVIEWER])
-    # FR-458-1, FR-61: each reviewer reviews the run's work once, in its one round.
+    # FR-458-1, FR-600-1.
     assert len(roles.prompts_of(QUALITY_REVIEWER)) == 1
     assert len(roles.prompts_of(DOC_REVIEWER)) == 1
     # FR-458-1: the implementer's fix gets no round of its own.

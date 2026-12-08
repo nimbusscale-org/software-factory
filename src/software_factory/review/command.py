@@ -1,4 +1,4 @@
-"""The review command (FR-47, FR-170).
+"""The review command (FR-600-2, FR-170).
 
 It runs only in an SFE, which `tools/run-sfe.sh --review` starts with the command's
 arguments.

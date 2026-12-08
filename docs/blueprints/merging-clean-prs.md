@@ -93,10 +93,11 @@ another item's Why or in a code comment. Each of those places cites the new item
   which then names it through Reviewer. So the rules for every reviewer, such as FR-82, FR-84,
   FR-90, TD-23 and TD-27, cover it too. Then each item that has every reviewer do what the decision
   reviewer does only sometimes, or gives other access, names the quality reviewer and the doc
-  reviewer in place of the reviewers. FR-61 and FR-47 are replaced, since without the change their
+  reviewer in place of the reviewers. FR-600-1 and FR-600-2 replace the items that had every
+  reviewer review in the run's round and in the review command, since without the change their
   meaning would grow to the decision reviewer, whose review FR-590-3 and FR-590-6 cover. TR-21 and
   TR-26 change in place, which keeps their meaning, since TR-590-1 and TR-590-2 cover the decision
-  reviewer's access. TD-22 cites FR-61's new item, and TD-26 and TD-32 cite TR-590-1.
+  reviewer's access. TD-22 cites FR-600-1, and TD-26 and TD-32 cite TR-590-1.
 - **Phase 4** replaces FR-16, so a run's PR holds `Part of #<number>` in place of
   `Closes #<number>` when it lists a decision under FR-21 or a criterion under FR-590-2. It
   replaces FR-104 with an item that doesn't apply in that case either. It adds the requirement

@@ -30,7 +30,8 @@ in the how-to doc for that setting.
   part of one.
 - **Result schema.** The shape of a role's result.
 - **Review copy.** The copy of the reviewed work that a reviewer works in.
-- **Review diff.** The part of the reviewed work that the reviewers review (TR-3, TR-25, TR-406-3).
+- **Review diff.** The part of the reviewed work that the quality reviewer and the doc reviewer
+  review (TR-3, TR-25, TR-406-3).
 - **Role.** An agent that the workflow starts to do one task in a run, in the review command or in
   the plan command, or that an eval starts in a role run to do that task.
 - **Role run.** One time an eval has a role do an eval case's task.
@@ -292,8 +293,8 @@ role no less effective or the owner accepts the loss.
 for more runs. The factory puts results ahead of cost (AD-8), so a cheaper choice is taken only once
 its effect on results is known and acceptable.
 
-**TD-26.** Every role gets all of the factory standards. This meets TR-21, TR-22, TR-50 and
-TR-439-1.
+**TD-26.** Every role gets all of the factory standards. This meets TR-21, TR-22, TR-50,
+TR-439-1 and TR-590-1.
 
 *Why:* reading the standards and comparing its work against them helps a role's consistency and
 quality, and nothing so far shows that having all of them hurts. Each role's prompt says which ones
@@ -321,10 +322,10 @@ summary, not the files it read, so a wrong summary could cost a reviewer a findi
 
 **TR-3.** The review diff of a run's round shall be the work the implementer did before the round.
 
-**TR-21.** The reviewers shall each have access only to the number and body of the run's issue,
-the docs and code as they stand when the round starts, the round's review diff, the names of the
-run's acceptance test files, which checks of the check step passed on the reviewed work, and the
-factory standards.
+**TR-21.** The quality reviewer and the doc reviewer shall each have access only to the number and
+body of the run's issue, the docs and code as they stand when the round starts, the round's review
+diff, the names of the run's acceptance test files, which checks of the check step passed on the
+reviewed work, and the factory standards.
 
 *Why:* the author's reasons sway a review, such as in commit messages, the PR's description or the
 implementer's account of its work. A reviewer that reads them may accept a choice because it's
@@ -354,23 +355,23 @@ TR-590-1 and AD-7.
 **TR-34.** When the project setup fails in the quality reviewer's review copy, the quality
 reviewer's job shall abort.
 
-**TD-28.** Each review copy is a git repo with one commit, the factory's own, with a fixed
-message, which holds the docs and code as they stood before the round's review diff. So it has
-none of the run's history. This meets TR-21.
+**TD-28.** The quality reviewer's and the doc reviewer's review copies are each a git repo with one
+commit, the factory's own, with a fixed message, which holds the docs and code as they stood
+before the round's review diff. So each has none of the run's history. This meets TR-21.
 
 *Why:* the implementer's commit messages stay out of the review copy.
 
-**TD-29.** Each review copy holds the round's review diff as changes not yet committed. This meets
-TR-21.
+**TD-29.** The quality reviewer's and the doc reviewer's review copies each hold the round's review
+diff as changes not yet committed. This meets TR-21.
 
 *Why:* both reviewers' prompts review the changes not yet committed, the same case as a person
 checking their own work before a commit, so one prompt covers both.
 
-**TD-22.** The reviewers in a round run at the same time. This meets FR-61.
+**TD-22.** The reviewers in a round run at the same time. This meets FR-600-1.
 
 *Why:* a round then takes only as long as its slowest reviewer.
 
-**TD-23.** Each reviewer works in a review copy of its own. This meets TR-21.
+**TD-23.** Each reviewer works in a review copy of its own. This meets TR-21 and TR-590-1.
 
 *Why:* what one reviewer's commands leave in its review copy, such as files the quality reviewer's
 tests write, then can't reach another reviewer's review copy. There, `git diff` and the doc check
@@ -405,9 +406,9 @@ so it can't go in them.
 **TD-58.** The fact checker is a role of its own, not a step in a reviewer's task. This meets
 FR-110.
 
-*Why:* what a reviewer reads sways what it looks for, so a reviewer has access to little beyond
-the work (TR-21). The fact checker answers a question a reviewer already raised, from sources
-outside the repo, so it can read what a reviewer can't.
+*Why:* what a reviewer reads sways what it looks for, so the quality reviewer and the doc reviewer
+have access to little beyond the work (TR-21). The fact checker answers a question a reviewer
+already raised, from sources outside the repo, so it can read what a reviewer can't.
 
 **TR-50.** The fact checker shall have access only to the number and body of the run's issue, the
 docs and code as they stand when the round starts, the round's review diff, the findings it checks,
@@ -434,8 +435,8 @@ shall abort.
 checker. This meets FR-440-1.
 
 *Why:* it reads the implementer's reason for each decline, to judge whether the reason holds. The
-author's reasons sway a review, so TR-21 and TR-50 keep them from the reviewers and the fact
-checker.
+author's reasons sway a review, so TR-21 and TR-50 keep them from the quality reviewer, the doc
+reviewer and the fact checker.
 
 **TR-439-1.** The fix validator shall have access only to the number and body of the run's issue,
 the docs and code as they stand after the answer it checks, that answer's changes, the findings it
@@ -802,7 +803,7 @@ version ends in `-local`. This meets FR-92.
 code it ran. FR-45 keeps those changes.
 
 **TD-32.** Each role runs as a Linux user of its own in the SFE, and the workflow as another. This
-meets AD-7, TR-21, TR-22, TR-50 and TR-439-1.
+meets AD-7, TR-21, TR-22, TR-50, TR-439-1 and TR-590-1.
 
 *Why:* a role's shell can run any command its tool permissions allow. The operating system's file
 and process permissions are what stop it reading or changing what isn't its own, such as the
@@ -853,10 +854,10 @@ branch branched off its base branch.
 
 *Why:* that's the diff GitHub shows for the PR, so the review covers the work the PR would merge.
 
-**TR-26.** While the review command runs, each reviewer and the fact checker shall have access only
-to what TR-21 and TR-50 let it have in a run's round, with the number and body of the issue
-the PR closes in place of those of the run's issue, or no issue's number or body when the PR closes
-no issue or more than one.
+**TR-26.** While the review command runs, the quality reviewer, the doc reviewer and the fact
+checker shall each have access only to what TR-21 and TR-50 let it have in a run's round, with the
+number and body of the issue the PR closes in place of those of the run's issue, or no issue's
+number or body when the PR closes no issue or more than one.
 
 **TR-590-2.** While the review command runs, the decision reviewer shall have access only to what
 TR-590-1 lets it have in a run, with the issue TR-26 gives in place of the run's issue, and
