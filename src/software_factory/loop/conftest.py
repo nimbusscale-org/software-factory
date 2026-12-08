@@ -135,18 +135,6 @@ def doc_finding(mark: str, problem: str) -> JsonValue:
     }
 
 
-def doc_question(unclear: str) -> JsonValue:
-    return {
-        "file": "docs/functional-spec.md",
-        "line": 5,
-        "label": "V2",
-        "mark": "to_check",
-        "source_text": "Each player gets some tiles.",
-        "unclear": unclear,
-        "suggested_answer": "7 tiles.",
-    }
-
-
 def doc_mismatch(mark: str, comment_says: str) -> JsonValue:
     return {
         "file": "src/tiles.py",
@@ -229,7 +217,6 @@ class DocReview:
     findings: Sequence[JsonValue] = ()
     mismatches: Sequence[JsonValue] = ()
     to_check: Sequence[JsonValue] = ()
-    questions: Sequence[JsonValue] = ()
     status: str = "done"
     reason: str = "Nothing to report."
 
@@ -250,7 +237,6 @@ def doc_reviewer_turn(
             "findings": list(review.findings),
             "mismatches": list(review.mismatches),
             "to_check": list(review.to_check),
-            "questions": list(review.questions),
             "dropped": [],
         }
         return [result_message(structured_output=result, session_id=str(cwd))]

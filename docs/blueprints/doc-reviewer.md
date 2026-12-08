@@ -18,7 +18,7 @@ spec disagree, the spec wins.
 Today the implementer checks its own doc changes with `reviewing.md`, and no separate agent checks
 them. The quality reviewer checks only whether the code works. The specs now name two reviewers,
 the quality reviewer and the doc reviewer, and give the rules they share: FR-61, FR-62, FR-63,
-FR-82, TD-27, CS-8, TR-36, TR-21, TD-12, TD-22 and TD-23.
+FR-596-1, TD-27, CS-8, TR-36, TR-21, TD-12, TD-22 and TD-23.
 
 The decisions whose home is the code or the standards are in
 `docs/blueprints/factory-spec-notes.md`, under three headings: "Reviewers in a round", "The review

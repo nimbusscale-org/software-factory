@@ -36,7 +36,7 @@ def test_f9_names_a_comment_that_misleads_or_only_repeats_the_code() -> None:
     f9 = entry(rubric, "F9", "**F10: ")
     heading = f9[: f9.index(".**") + 3]
 
-    # FR-82, TD-27: F9, a problem that isn't minor, is a comment that misleads a
+    # FR-596-1, TD-27: F9, a problem that isn't minor, is a comment that misleads a
     # reader, or only repeats the code. A true fact about other code isn't F9.
     assert label_rows(rubric, "F9") == [F9_ROW]
     assert "misleads a reader who believes it" in heading
@@ -48,7 +48,7 @@ def test_a_rule_comment_that_names_the_wrong_spec_item_stays_f9() -> None:
     rubric = RUBRIC_FILE.read_text(encoding="utf-8")
     f9 = entry(rubric, "F9", "**F10: ")
 
-    # FR-82, TD-27: a test's rule comment that names the wrong spec item misleads,
+    # FR-596-1, TD-27: a test's rule comment that names the wrong spec item misleads,
     # so it's F9.
     assert "rule comment" in f9
 
@@ -57,7 +57,7 @@ def test_n7_stays_and_no_longer_makes_every_comment_on_other_code_f9() -> None:
     rubric = RUBRIC_FILE.read_text(encoding="utf-8")
     n7 = entry(rubric, "N7", "\n## ")
 
-    # FR-82, TD-27: N7, a minor problem, covers a true fact about other code that
+    # FR-596-1, TD-27: N7, a minor problem, covers a true fact about other code that
     # misleads no one.
     assert label_rows(rubric, "N7") == [N7_ROW]
     assert not re.search(r"states a fact about other code,\s+which is F9\.", n7)

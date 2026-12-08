@@ -118,14 +118,20 @@ yourself too, with the Read tool, before you change it.
 Don't commit, push or use `gh`. The workflow does that, using the commit message in your result.
 
 When the issue and the docs leave a point open, choose an answer yourself, build it in the code,
-and list it in `decisions`. That's how the owner sees it and settles it. Don't write the answer you
-chose into a spec as a requirement or a decision. Leave the spec silent on that point, since a
-choice written in a spec looks settled to every later reader.
+and list it in `decisions`. A choice you list there stands as you made it, and the owner sees it in
+the PR. When other parts of the system rely on your choice, also write it into a spec as a
+requirement or a decision, with your own reason as its Why. Still list it in `decisions`. When the
+point is a vague word, your choice says what the word means, and that meaning goes in the spec in
+place of the word.
 
-When you write a decision into a spec and neither the issue nor the docs give its reason, leave
-out its Why. Never make up a reason. The doc check then flags the decision for having no Why.
-Leave that flag in place, and list the decision in `missing_reasons`, so the owner can give the
-reason.
+When you check your own work, a rule, or a part of one, that settles a point the issue and the docs
+left open is a problem only when `decisions` doesn't list your choice. Fix it by adding the choice to
+`decisions`.
+
+When you write into a spec a decision that you didn't make, such as one the issue makes, and
+neither the issue nor the docs give its reason, leave out its Why. Never make up a reason for it.
+The doc check then flags the decision for having no Why. Leave that flag in place, and list the
+decision in `missing_reasons`, so the owner can give the reason.
 
 ## Answering the comment check
 
