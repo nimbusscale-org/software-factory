@@ -54,7 +54,8 @@ async def run_decision_reviewer(
     review copy of its own of the review diff (TD-23), and hands back its review."""
     user = review_context.role_users.decision_reviewer
     session = review_context.resumed.sessions.get(DECISION_REVIEWER)
-    # No project setup in its review copy, since it runs none of the project's code.
+    # No project setup, which TR-526-1 asks for only when a role's shell isn't limited
+    # to set commands.
     async with job_copy(review_context, user, session) as path:
         definition = replace(
             decision_reviewer(UNCOMMITTED_CHANGES, issue_tool),
