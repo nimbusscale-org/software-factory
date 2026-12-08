@@ -1,4 +1,4 @@
-"""The review command's review of one PR (FR-47, FR-170)."""
+"""The review command's review of one PR (FR-600-2, FR-170)."""
 
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
@@ -90,7 +90,7 @@ class ReviewRequest:
     repo: Repo
     pull_request_number: int
     # The one reviewer to run, by its name in REVIEWERS (FR-170), or None to run each
-    # reviewer (FR-47).
+    # one in REVIEWERS (FR-600-2).
     reviewer: str | None = None
 
     def __post_init__(self) -> None:
