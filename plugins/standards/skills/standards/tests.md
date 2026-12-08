@@ -75,6 +75,15 @@ written.
 *Why:* each test costs something to read, write and keep up to date. A test with no rule to name
 checks only that the code does what it does today, so it pays back none of that cost.
 
+## A test checks behavior, not a comment's or a doc's wording
+
+A test checks what the code does, not the wording of a comment or a doc, such as which spec IDs a
+comment cites. Text the code outputs, such as a command's last line, is what it does, so a test can
+check it.
+
+*Why:* a test of a comment's or a doc's wording has to change each time the wording does. When the
+wording changes and the test doesn't, the test asserts something that's no longer true.
+
 ## A rule for every member of a set
 
 When a rule covers every member of a set, such as "every role sets its cache life", the test checks
