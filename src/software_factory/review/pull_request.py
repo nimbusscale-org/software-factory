@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from software_factory.github.api import GraphQL, Reply, Repo, ask
+from software_factory.github.listed_calls import DECISIONS
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -11,7 +12,7 @@ READ_PULL_REQUEST = """
 query ReadPullRequest($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
-      id number url baseRefName
+      id number url baseRefName body
       closingIssuesReferences(first: 1) {
         totalCount nodes { number body parent { number } }
       }
@@ -42,7 +43,30 @@ class PullRequestToReview(Reply):
     number: int
     url: str
     base_ref_name: str
+    # The PR's description.
+    body: str
     closing_issues_references: ClosingIssues
+
+    def listed_decisions(self) -> str:
+        """The description's section under the heading `Decisions on open points`, as
+        it is, or "" when the description has no such section (TR-590-2)."""
+        lines = self.body.splitlines()
+        heading = f"## {DECISIONS}"
+        try:
+            start = next(i for i, line in enumerate(lines) if line.strip() == heading)
+        except StopIteration:
+            return ""
+        section: list[str] = []
+        for line in lines[start + 1 :]:
+            if line.startswith("## "):
+                break
+            section.append(line)
+        return "\n".join(section)
+
+    def lists_decision(self) -> bool:
+        """Whether the description's `Decisions on open points` section holds anything
+        but blank lines (FR-590-6)."""
+        return bool(self.listed_decisions().strip())
 
     def closing_issue(self) -> ClosingIssue | None:
         """The issue the PR closes, or None (TR-26)."""

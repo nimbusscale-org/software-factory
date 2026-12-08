@@ -14,9 +14,9 @@ from software_factory.loop.command import (
     RUN_FOLDER,
     workflow_github_token,
 )
-from software_factory.loop.reviewers import REVIEWERS
 from software_factory.loop.run import github_remote
 from software_factory.review.review import (
+    REVIEWER_NAMES,
     ReviewEndedError,
     ReviewRequest,
     ReviewServices,
@@ -31,7 +31,7 @@ def parse_request(argv: list[str] | None = None) -> ReviewRequest:
     )
     parser.add_argument("repo", help="the project's repo, owner/name")
     parser.add_argument("pull_request", type=int, help="the PR's number")
-    reviewers = {r.name.replace(" ", "-"): r.name for r in REVIEWERS}
+    reviewers = {name.replace(" ", "-"): name for name in REVIEWER_NAMES}
     parser.add_argument(
         "--reviewer",
         choices=reviewers,

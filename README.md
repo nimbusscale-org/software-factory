@@ -58,13 +58,15 @@ thrown away when the run ends.
   an image.
   A change to the Python packages still needs a new image. `--image <image>` before the repo runs
   another image, such as `software-factory-sfe:<version>`.
-- `bash tools/run-sfe.sh --review <owner/name> <PR number>` runs every reviewer on a PR made
-  outside a run, in a new SFE, and the fact checker on the reviews' findings to check. It prints
-  the findings for the PR's author to fix or decline, and each finding to check the fact checker
-  couldn't settle. It posts the rest of the review as a comment on the PR. Its run folder is named
-  like `20261127T143000Z-review-nimbusscale-dust-law-5`. `--reviewer <name>` after the PR's
-  number runs only that reviewer, `quality-reviewer` or `doc-reviewer`, to check one reviewer on a
-  real PR. It still posts its comment, which names only that reviewer.
+- `bash tools/run-sfe.sh --review <owner/name> <PR number>` runs the quality reviewer and the doc
+  reviewer on a PR made outside a run, in a new SFE. When the PR's description lists a decision
+  under `Decisions on open points`, it runs the decision reviewer on that section too. It runs the
+  fact checker on the reviews' findings to check. It prints the findings for the PR's author to
+  fix or decline, and each finding to check the fact checker couldn't settle. It posts the rest of
+  the review as a comment on the PR. Its run folder is named like
+  `20261127T143000Z-review-nimbusscale-dust-law-5`. `--reviewer <name>` after the PR's number runs
+  only that reviewer, `quality-reviewer`, `doc-reviewer` or `decision-reviewer`, to check one
+  reviewer on a real PR. It still posts its comment, which names only that reviewer.
 - `bash tools/run-sfe.sh --plan <owner/name> <PR number>` has the planner finish the draft
   blueprint a PR changes, in a new SFE (FR-406-1). It ends without planning in the cases FR-406-2
   and FR-406-31 give, and says how it ended (FR-406-25). Once the planner has handed back a
