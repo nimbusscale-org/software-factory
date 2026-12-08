@@ -74,7 +74,7 @@ def test_run_that_changes_a_spec_gets_both_reviews(
     start_run(replace(run_services, review_list=review_list))
 
     assert not roles.turns
-    # FR-61, FR-458-1.
+    # FR-600-1, FR-458-1.
     assert len(roles.prompts_of(QUALITY_REVIEWER)) == 1
     assert len(roles.prompts_of(DOC_REVIEWER)) == 1
     # TD-23.

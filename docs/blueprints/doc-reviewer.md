@@ -17,7 +17,7 @@ spec disagree, the spec wins.
 
 Today the implementer checks its own doc changes with `reviewing.md`, and no separate agent checks
 them. The quality reviewer checks only whether the code works. The specs now name two reviewers,
-the quality reviewer and the doc reviewer, and give the rules they share: FR-61, FR-62, FR-63,
+the quality reviewer and the doc reviewer, and give the rules they share: FR-600-1, FR-62, FR-63,
 FR-82, TD-27, CS-8, TR-36, TR-21, TD-12, TD-22 and TD-23.
 
 The decisions whose home is the code or the standards are in
@@ -201,7 +201,7 @@ folder's file holds each review with its IDs, and `bash tools/check-code.sh` pas
 
 ## Phase 5. Both reviewers in a round
 
-Have the workflow run every reviewer in each round (FR-61) and in the review command (FR-47).
+Have the workflow run every reviewer in each round (FR-600-1) and in the review command (FR-600-2).
 Write into the code the notes' two entries under "The doc reviewer" on the numbering and on
 running the reviewers at the same time.
 
@@ -272,7 +272,7 @@ The phase that lands last retires this blueprint, as `blueprints.md` says.
 ## Outside this blueprint
 
 - **The quality reviewer's skip of a round that changes only docs.** The notes have it run only
-  when the round changes code, but FR-61 has every reviewer review in every round, and the spec
+  when the round changes code, but FR-600-1 has the quality reviewer and the doc reviewer each review in every round, and the spec
   wins. Whether a prompt or a skill file counts as code for the skip is also open. Both wait on the
   purpose reviewer (#141), which settles which reviewer runs when.
 - **Checking the doc reviewer before trusting it** waits on #175, which settles how the factory
