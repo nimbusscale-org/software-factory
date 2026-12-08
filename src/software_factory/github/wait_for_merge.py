@@ -2,13 +2,16 @@
 
 It asks GitHub about the PR every so often, with no model call, until the PR ends one of
 the ways TR-607-1 gives, and prints the line for it last. Its exit status is as TR-607-5
-says. It has no time limit of its own, since the merge queue's own
-timeout removes a PR whose checks don't report.
+says. It has no time limit of its own. In the merge queue, GitHub's own timeout removes
+a PR whose checks don't report. Before the PR joins the merge queue, or on a branch that
+doesn't require it, nothing ends a wait on checks that never start, so the PR's checks
+must have started before the script starts.
 
 A check can fail by chance, such as a test that calls a model. So the script gives a
 failed check one more try, with no model call, before it ends (TR-607-2). It doesn't
-bring the PR's branch up to date with the branch it merges into, since the merge queue
-already tests each PR with that branch's latest commits.
+bring the PR's branch up to date with the branch it merges into. On a branch that
+requires the merge queue, that wouldn't help, since the merge queue already tests each
+PR with that branch's latest commits.
 
 GitHub doesn't document its reasons for a removal from the merge queue as a fixed list,
 so the reason text alone doesn't show that a check failed by chance. A PR that conflicts
@@ -25,6 +28,9 @@ from typing import TYPE_CHECKING
 from software_factory.github.api import GitHubError, GraphQL, Repo, gh_graphql
 from software_factory.github.merge_queue import join_merge_queue
 from software_factory.github.merge_wait_requests import (
+    ADDED,
+    MERGE_QUEUE_EVENTS,
+    PUSHES,
     REMOVAL,
     Check,
     TimelineItem,
@@ -105,7 +111,7 @@ class Waiter:
         # GitHub gives UNKNOWN while it works out whether the PR conflicts.
         if pull_request.mergeable != "MERGEABLE":
             return None
-        if pull_request.head_ref_oid != self.last_head or not for_failed_check(removal):
+        if self.has_new_head(pull_request) or not for_failed_check(removal):
             return removed_line(removal)
         if self.tried:
             tested = removal.before_commit
@@ -118,6 +124,14 @@ class Waiter:
         await join_merge_queue(self.graphql, self.repo, self.number, pull_request.id)
         self.tried = True
         return None
+
+    def has_new_head(self, pull_request: WaitedPullRequest) -> bool:
+        """Whether the PR's head commit isn't the one it was queued with (TR-607-3)."""
+        if pushed_since_joining(pull_request):
+            return True
+        return (
+            self.last_head is not None and pull_request.head_ref_oid != self.last_head
+        )
 
     async def after_failure(
         self, repository_id: str, failed: list[Check]
@@ -133,10 +147,20 @@ class Waiter:
 def current_removal(pull_request: WaitedPullRequest) -> TimelineItem | None:
     """The PR's removal from the merge queue, when no later event put the PR back in the
     queue or set it to join."""
-    events = pull_request.timeline_items.nodes
+    nodes = pull_request.timeline_items.nodes
+    events = [node for node in nodes if node.typename in MERGE_QUEUE_EVENTS]
     if pull_request.is_in_merge_queue or not events or events[-1].typename != REMOVAL:
         return None
     return events[-1]
+
+
+def pushed_since_joining(pull_request: WaitedPullRequest) -> bool:
+    """Whether the PR's timeline shows a push since the PR last joined the merge queue,
+    or any push when it shows no join."""
+    nodes = pull_request.timeline_items.nodes
+    joins = [index for index, node in enumerate(nodes) if node.typename == ADDED]
+    since = nodes[joins[-1] + 1 :] if joins else nodes
+    return any(node.typename in PUSHES for node in since)
 
 
 def for_failed_check(removal: TimelineItem) -> bool:

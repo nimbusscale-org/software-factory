@@ -1,5 +1,5 @@
-"""Requests to GitHub that read a PR, its merge queue events and the checks on a commit,
-and that run a check suite again."""
+"""Requests to GitHub that read a PR, its merge queue events and pushes, and the checks
+on a commit, and that run a check suite again."""
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -38,6 +38,8 @@ query ReadPullRequestToWaitFor($owner: String!, $name: String!, $number: Int!) {
           ADDED_TO_MERGE_QUEUE_EVENT
           REMOVED_FROM_MERGE_QUEUE_EVENT
           AUTO_MERGE_ENABLED_EVENT
+          PULL_REQUEST_COMMIT
+          HEAD_REF_FORCE_PUSHED_EVENT
         ]
       ) {
         nodes {
@@ -75,7 +77,10 @@ mutation RerequestCheckSuite($repositoryId: ID!, $checkSuiteId: ID!) {
 }
 """
 
+ADDED = "AddedToMergeQueueEvent"
 REMOVAL = "RemovedFromMergeQueueEvent"
+MERGE_QUEUE_EVENTS = frozenset({ADDED, REMOVAL, "AutoMergeEnabledEvent"})
+PUSHES = frozenset({"PullRequestCommit", "HeadRefForcePushedEvent"})
 
 
 class CheckSuite(Reply):

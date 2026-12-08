@@ -105,17 +105,70 @@ def test_a_removal_for_a_timed_out_check_queues_the_pr_once_more() -> None:
     assert line.startswith("check failed")
 
 
-def test_a_removal_before_the_first_look_isnt_counted_as_for_a_failed_check() -> None:
+def test_a_removal_before_the_first_look_queues_the_pr_once_more() -> None:
     pull_request = queued_pull_request()
     pull_request.in_merge_queue = False
     pull_request.timeline.append(removal("failed_checks"))
     github = FakeGitHub(requires_merge_queue=True, pull_requests=[pull_request])
 
-    line = wait(github, lambda _: None)
+    line = wait(github, remove_for("failed_checks"))
 
-    # TR-607-3: the script never saw the head commit the PR was queued with.
+    # TR-607-2, TR-607-3: with no look before the removal, the timeline shows the PR
+    # had no push since it joined the merge queue.
+    assert github.mutations.count("EnablePullRequestAutoMerge") == 1
+    assert line.startswith("check failed")
+
+
+def test_a_push_while_in_the_merge_queue_isnt_counted_as_the_queued_head() -> None:
+    github = FakeGitHub(
+        requires_merge_queue=True, pull_requests=[queued_pull_request()]
+    )
+    push: JsonValue = {"__typename": "PullRequestCommit"}
+
+    def push_then_remove(pull_request: FakePullRequest) -> None:
+        if pull_request.head_oid == HEAD:
+            pull_request.head_oid = "2fccf75d022211498bb7406fd4ff94b9319f9f0b"
+            pull_request.timeline.append(push)
+        elif pull_request.in_merge_queue:
+            pull_request.in_merge_queue = False
+            pull_request.timeline.append(removal("failed_checks"))
+
+    line = wait(github, push_then_remove)
+
+    # TR-607-3: the timeline shows a push since the PR joined the merge queue.
     assert "EnablePullRequestAutoMerge" not in github.mutations
     assert line == "removed: failed_checks"
+
+
+def test_skipped_and_neutral_checks_count_as_passed() -> None:
+    pull_request = queued_pull_request()
+    pull_request.in_merge_queue = False
+    pull_request.checks = [
+        FakeCheck(name="make-check", conclusion="SKIPPED"),
+        FakeCheck(name="docs", conclusion="NEUTRAL"),
+    ]
+    pull_request.timeline = []
+    github = FakeGitHub(requires_merge_queue=False, pull_requests=[pull_request])
+
+    # TR-607-6, TR-607-1.
+    assert wait(github, lambda _: None) == "checks passed"
+
+
+def test_a_cancelled_check_counts_as_failed_and_runs_once_more() -> None:
+    pull_request = queued_pull_request()
+    pull_request.in_merge_queue = False
+    pull_request.checks = [FakeCheck(name="make-check", conclusion="CANCELLED")]
+    pull_request.timeline = []
+    github = FakeGitHub(requires_merge_queue=False, pull_requests=[pull_request])
+
+    def cancel_the_rerun(pull_request: FakePullRequest) -> None:
+        pull_request.checks[0].conclusion = "CANCELLED"
+
+    line = wait(github, cancel_the_rerun)
+
+    # TR-607-6, TR-607-2.
+    assert pull_request.checks[0].reruns == 1
+    assert line == "check failed: make-check"
 
 
 def test_a_pr_with_no_checks_doesnt_end_with_checks_passed() -> None:
@@ -165,13 +218,15 @@ def test_a_failed_request_after_the_first_look_is_sent_again() -> None:
     assert not failures
 
 
-def run_main(github: FakeGitHub, monkeypatch: pytest.MonkeyPatch, number: int) -> None:
+def run_main(
+    github: FakeGitHub, monkeypatch: pytest.MonkeyPatch, *arguments: str
+) -> None:
     async def no_pause() -> None:
         github.pull_requests[0].state = "MERGED"
 
     monkeypatch.setattr(command, "gh_graphql", github)
     monkeypatch.setattr(command, "sleep", no_pause)
-    monkeypatch.setattr(sys, "argv", ["wait-for-merge", str(REPO), str(number)])
+    monkeypatch.setattr(sys, "argv", ["wait-for-merge", *arguments])
     command.main()
 
 
@@ -181,11 +236,24 @@ def test_the_command_fails_on_a_pr_that_isnt_there(
     github = FakeGitHub(pull_requests=[queued_pull_request()])
 
     with pytest.raises(SystemExit) as error:
-        run_main(github, monkeypatch, NUMBER + 1)
+        run_main(github, monkeypatch, str(REPO), str(NUMBER + 1))
 
     # TR-607-5.
     assert error.value.code != 0
     assert f"number of {NUMBER + 1}" in str(error.value.code)
+
+
+def test_the_command_fails_on_arguments_that_dont_name_a_repo(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    github = FakeGitHub(pull_requests=[queued_pull_request()])
+
+    with pytest.raises(SystemExit) as error:
+        run_main(github, monkeypatch, "not-a-repo", str(NUMBER))
+
+    # TR-607-5.
+    assert error.value.code != 0
+    assert github.operations == []
 
 
 def test_the_command_exits_with_0_when_it_ends(
@@ -195,7 +263,7 @@ def test_the_command_exits_with_0_when_it_ends(
         requires_merge_queue=True, pull_requests=[queued_pull_request()]
     )
 
-    run_main(github, monkeypatch, NUMBER)
+    run_main(github, monkeypatch, str(REPO), str(NUMBER))
 
     # TR-607-1, TR-607-5.
     assert capsys.readouterr().out.splitlines()[-1] == "merged"

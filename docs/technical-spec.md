@@ -1185,13 +1185,17 @@ of whose each file is. An agent with no list of the files from the acceptance te
 a run supervisor that resumes a run after a machine stop, can then still tell the acceptance test
 writer's tests from someone else's, such as the owner's.
 
-**TR-607-1.** When the waiting script ends, the last line it prints shall say how it ended, as one
-of the lines this table gives.
+**TR-607-6.** The waiting script shall count as the PR's checks the check runs on its head commit,
+as passed each one whose conclusion is SUCCESS, NEUTRAL or SKIPPED, and as failed each one with any
+other conclusion.
+
+**TR-607-1.** When the waiting script ends with exit status 0, the last line it prints shall say how
+it ended, as one of the lines this table gives.
 
 | Line | How it ended |
 |---|---|
 | `merged` | The PR merged. |
-| `checks passed` | The PR has at least one check, and each passed, on a branch that doesn't require the merge queue. |
+| `checks passed` | The PR has at least one check, and each passed (TR-607-6), on a branch that doesn't require the merge queue. |
 | `closed` | The PR closed without merging. |
 | `conflict` | The PR conflicts with the branch it merges into. |
 | `check failed: <the check's name>` | A check failed again after TR-607-2's one more try. When several failed, their names are joined with `, `. When GitHub names no failed check, the name is `GitHub named no failed check`. |
@@ -1201,17 +1205,20 @@ of the lines this table gives.
 *Why:* `checks passed` needs at least one check, since a PR whose checks haven't started yet has
 none, and hasn't passed them.
 
-**TR-607-2.** When the merge queue removes the PR for a failed check, or a check on the PR fails
-before the PR joins the merge queue or on a branch that doesn't require the merge queue, the waiting
-script shall give the check one more try, at most once in each start: it adds the PR to the merge
-queue again, or runs the failed check again.
+**TR-607-2.** When the merge queue removes the PR in a removal TR-607-3 counts as one for a failed
+check, or a check on the PR fails before the PR joins the merge queue or on a branch that doesn't
+require the merge queue, the waiting script shall give the check one more try, at most once in each
+start: it adds the PR to the merge queue again, or runs the failed check again.
 
 **TR-607-3.** The waiting script shall count a removal of the PR from the merge queue as one for a
 failed check only when the PR doesn't conflict, its head commit is the one it was queued with, and
-GitHub's reason for the removal is a failed or timed-out check.
+GitHub's reason for the removal is a failed or timed-out check. The head commit is the one the PR
+was queued with when the PR's timeline shows no push since the PR last joined the merge queue, or
+none at all when it shows no join, and the head commit hasn't changed since the script's last look
+before the removal, if it had one.
 
 **TR-607-4.** When a request to GitHub fails after the waiting script's first look at the PR, the
 waiting script shall send it again at its next look.
 
-**TR-607-5.** The waiting script shall exit with a status other than 0 only when its first look at
-the PR fails.
+**TR-607-5.** The waiting script shall exit with a status other than 0 only when its arguments don't
+name a repo and a PR number, or its first look at the PR fails.

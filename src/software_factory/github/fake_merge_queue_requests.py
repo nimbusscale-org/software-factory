@@ -62,7 +62,7 @@ def read_pull_request_to_wait_for(
 ) -> JsonValue:
     pull_request = github.pull_request_or_error(integer(variables, "number"))
     commit: dict[str, JsonValue] = {
-        "statusCheckRollup": check_rollup(pull_request.head_oid, pull_request.checks)
+        "statusCheckRollup": check_rollup(pull_request.id, pull_request.checks)
     }
     node: dict[str, JsonValue] = {
         "id": pull_request.id,
@@ -102,8 +102,10 @@ def rerequest_check_suite(
     return {"rerequestCheckSuite": {"clientMutationId": None}}
 
 
-def check_rollup(oid: str, checks: list[FakeCheck]) -> JsonValue:
-    """GitHub gives null for a commit with no checks."""
+def check_rollup(holder: str, checks: list[FakeCheck]) -> JsonValue:
+    """`holder` is the PR's node ID for the checks on its head, or the commit's oid for
+    the checks in `FakeGitHub.commit_checks`. GitHub gives null for a commit with no
+    checks."""
     if not checks:
         return None
     nodes: list[JsonValue] = [
@@ -111,7 +113,7 @@ def check_rollup(oid: str, checks: list[FakeCheck]) -> JsonValue:
             "__typename": "CheckRun",
             "name": check.name,
             "conclusion": check.conclusion,
-            "checkSuite": {"id": suite_id(oid, index)},
+            "checkSuite": {"id": suite_id(holder, index)},
         }
         for index, check in enumerate(checks)
     ]
@@ -120,14 +122,14 @@ def check_rollup(oid: str, checks: list[FakeCheck]) -> JsonValue:
 
 def all_check_suites(github: FakeGitHub) -> dict[str, FakeCheck]:
     """Each check, by the node ID of its check suite, which holds only that check."""
-    checks_by_commit = {p.head_oid: p.checks for p in github.pull_requests}
-    checks_by_commit.update(github.commit_checks)
+    checks_by_holder = {p.id: p.checks for p in github.pull_requests}
+    checks_by_holder.update(github.commit_checks)
     return {
-        suite_id(oid, index): check
-        for oid, checks in checks_by_commit.items()
+        suite_id(holder, index): check
+        for holder, checks in checks_by_holder.items()
         for index, check in enumerate(checks)
     }
 
 
-def suite_id(oid: str, index: int) -> str:
-    return f"CS_{oid}_{index}"
+def suite_id(holder: str, index: int) -> str:
+    return f"CS_{holder}_{index}"
