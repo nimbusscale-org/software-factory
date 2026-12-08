@@ -132,11 +132,8 @@ async def merge_queue_changes(
 
 
 async def default_branch_checks_workflow(found: RepoToSetUp, clone: Path) -> str | None:
-    """The checks workflow on the default branch, or None when it has none.
-
-    The default branch's, not the clone's (FR-590-8), since the clone can be on the
-    branch of the init script's PR.
-    """
+    """The checks workflow on the default branch (FR-590-8), or None when it has
+    none."""
     ref = f"origin/{base_branch(found)}"
     listed = await git(
         "ls-tree", "--name-only", ref, "--", CHECKS_WORKFLOW_FILE, cwd=clone

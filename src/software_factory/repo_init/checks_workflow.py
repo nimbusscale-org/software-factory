@@ -9,7 +9,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CHECKS_WORKFLOW_FILE = ".github/workflows/checks.yml"
-# The name of the check the default branch requires is the job's name.
+# GitHub names a GitHub Actions job's check by the job's key, when the job sets no
+# name, so this is the required check's name too.
 CHECKS_JOB = "make-check"
 CHECKS_EVENTS = ("pull_request", "merge_group")
 
