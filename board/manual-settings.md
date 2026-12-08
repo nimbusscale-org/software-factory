@@ -1,8 +1,10 @@
 # The factory's GitHub settings set by hand
 
-A how-to doc: the settings of the factory's board that GitHub's API can't set, and the GitHub App
-that adds issues to the board, and how to set them on GitHub. `uv run set-up-board` sets every other
-setting of the board, from `board.toml` next to this file and the factory's config.
+A how-to doc: the GitHub settings of the factory that are set by hand, and how to set them on
+GitHub. They're the settings of the factory's board that GitHub's API can't set, the GitHub App that
+adds issues to the board, and the merge queue that the factory's own repo requires on `main`.
+`uv run set-up-board` sets every other setting of the board, from `board.toml` next to this file
+and the factory's config.
 
 The API sets a view's name, layout, filter and visible fields, but not what its columns are, or how
 it's grouped, sorted or sliced. It can delete a built-in workflow, but can't turn one on or off,
@@ -75,3 +77,34 @@ organization nimbusscale-org.
   `SFE_BOARD_APP_PRIVATE_KEY`, both open to all of the organization's repos. On GitHub Free
   (AD-17), a public repo can read the organization's secrets and variables, so the init script
   saves nothing in each repo.
+
+## The merge queue on the factory's own repo
+
+The factory's own repo has `main` require GitHub's merge queue, so each PR merges only once its
+checks pass with the latest commits of `main`, and a run's clean PR merges with nobody acting on it
+(FR-590-1). On GitHub Free (AD-17), an organization's public repo can have a merge queue.
+
+Set it in a ruleset on the repo. Open the repo's Settings, then Rules, then Rulesets, and choose New
+ruleset, then New branch ruleset. Name it `main`, and set its Enforcement status to Active. Under
+Target branches, choose Add target, then Include default branch. Under Branch rules, set the rules
+the table gives, and leave every other setting as GitHub gives it. Then choose Create.
+
+| Rule | Setting |
+|---|---|
+| Require merge queue | On. Merge method: Merge commit. Only merge non-failing pull requests: on. Status check timeout: 30 minutes. |
+| Require status checks to pass | On. Add the checks `make-check`, `doc-check` and `claude-tests`, each from GitHub Actions. |
+
+- **Merge commit.** The merge queue merges as the run supervisor's `gh pr merge --merge` does. The
+  first parent of the commit the CI's jobs check
+  in the merge queue is then `main`, with the PRs ahead in the queue. The `doc-check` job, and the
+  `claude-tests` job's check of whether the change can affect a run, diff against that parent.
+- **Only merge non-failing pull requests.** A PR whose check fails is removed from the queue,
+  rather than merged with the PRs after it whose checks pass.
+- **The required checks.** They're the jobs of the CI workflow, `.github/workflows/checks.yml`,
+  which runs each of them on the PR and on the merge queue's `merge_group` event. GitHub adds a PR
+  to the merge queue only once its required checks have passed on the PR. In the merge queue,
+  `claude-tests` passes without running the tests that call Claude or the container tests, which
+  ran on the PR, and the other jobs run in full.
+- **30 minutes.** GitHub removes a PR whose checks don't report within the timeout, so a timeout
+  shorter than a job would remove every PR. The CI's slowest job, `claude-tests` with its tests,
+  takes well under a third of it in the CI's recent runs, which leaves room to spare.
