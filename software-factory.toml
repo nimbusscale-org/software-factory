@@ -16,6 +16,8 @@ ignore = [
     "src/**/*.view.md",
     # The standards are full of example IDs that this repo doesn't define.
     "plugins/standards/",
+    # Its data is a made-up project's, whose doc-and-code disagreement cites that project's IDs.
+    "src/software_factory/loop/test_run_decision_reviewer.py",
 ]
 
 [check_tests]
