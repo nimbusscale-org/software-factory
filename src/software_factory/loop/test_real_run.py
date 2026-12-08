@@ -143,7 +143,7 @@ def run_on_project(remote: Path, shared: Path) -> ReadingQuery:
     [opened] = github.pull_requests
     # FR-15.
     assert opened.number == pull_request.number
-    # FR-603-1: the model's result decides which of the two lines it gets.
+    # FR-603-1.
     assert opened.body.startswith(("Closes #7\n", "Part of #7\n"))
     # FR-2.
     readme = run_git("show", f"{opened.head}:README.md", cwd=remote)
