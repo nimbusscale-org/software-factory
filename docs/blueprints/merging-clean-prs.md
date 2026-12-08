@@ -294,11 +294,20 @@ Phases 5, 6 and 7 build it.
     show, with room to spare. GitHub removes a PR whose checks don't report within the timeout, so a
     timeout shorter than a job would remove every PR.
 
-  The CI's jobs run on both events, the claude-tests job included. GitHub adds a PR to the merge
-  queue only once its required checks have passed on the PR, so each required job runs there. A
-  run's check step doesn't run the tests that call Claude or the container tests (FR-162,
-  CS-540-1), so the PR's own run is the first to show a failure in them, before the PR waits in the
-  queue. The run in the queue then tests the PR with the latest commits.
+  The CI's jobs run on both events. GitHub adds a PR to the merge queue only once its required
+  checks have passed on the PR, so each required job runs there. In the merge queue, the
+  claude-tests job passes without running the tests that call Claude or the container tests, as it
+  does today for a change that can't affect a run. It still reports there, since the merge queue
+  removes a PR whose required check never reports. The other jobs run in full, so the merge queue
+  tests the PR with the latest commits through the unit tests and the doc check.
+
+  The tests that call Claude run once for each PR, on the PR. Each run takes 3 to 4 minutes and can
+  fail by chance, when Haiku doesn't call the structured output tool, so a second run in the merge
+  queue would slow each merge and add a chance to fail. A run's check step doesn't run these tests
+  (FR-162, CS-540-1), so the PR is where they must run. What this leaves out is two PRs that each
+  pass these tests alone and fail them together on the default branch. Both would have to change how
+  roles start, at about the same time. The next PR's run of these tests then fails, and the run
+  supervisor sees it.
 
   GitHub's free plan for an organization allows a merge queue on a public repo (AD-17). A person
   sets this by hand, from the how-to doc of the factory's GitHub settings, which gains a section for
@@ -482,7 +491,8 @@ attention.
 
 ### Phase 5. The checks run in the merge queue
 
-- Run the CI workflow's checks on the `merge_group` event as well.
+- Run the CI workflow's checks on the `merge_group` event as well, with the claude-tests job
+  passing there without running its tests, as "The merge queue" says.
 - Add the merge queue's settings to the how-to doc of the factory's GitHub settings, as "The merge
   queue" says.
 
@@ -525,7 +535,8 @@ run and the merge, other than for pre-existing findings.
   lines that count as code, with a comment that says why those lines count as code.
 - The workflow's request to GitHub has a comment that says why it turns on auto-merge rather than
   adding the PR to the merge queue at once.
-- The CI workflow has a comment that says why it runs on `merge_group`.
+- The CI workflow has a comment that says why it runs on `merge_group`, and why the claude-tests
+  job doesn't run its tests there.
 - The waiting script's top comment says what it waits for, why it gives a failed check one more
   try, and why it doesn't sort removals by GitHub's reason text alone.
 - The how-to doc of the factory's GitHub settings holds the merge queue's settings, with their
