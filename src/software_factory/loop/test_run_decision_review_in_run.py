@@ -177,8 +177,8 @@ def test_decision_reviewer_reviews_the_list_once_the_answer_to_the_round_passes(
     # FR-590-3: it reviews the decision the implementer's last result lists.
     assert DECISION_TEXT in prompt
     assert DECISION_MADE in prompt
-    # FR-603-2, FR-29: no finding to check, so the board shows the PR is ready for the
-    # owner.
+    # FR-603-2, FR-29: no finding to check, so the board shows the PR has nothing for
+    # the owner to settle.
     assert board_status(github) == "In review"
 
 
@@ -236,8 +236,8 @@ def test_decision_reviewer_reviews_the_work_when_the_round_gives_nothing_to_answ
     assert DECISION_TEXT in prompt
     assert DECISION_UNCLEAR in prompt
     assert DECISION_MADE in prompt
-    # FR-603-2, FR-29: no finding to check, so the board shows the PR is ready for the
-    # owner.
+    # FR-603-2, FR-29: no finding to check, so the board shows the PR has nothing for
+    # the owner to settle.
     assert board_status(github) == "In review"
 
 
