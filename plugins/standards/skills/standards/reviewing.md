@@ -212,11 +212,13 @@ a broken rule, so it's always a problem. A `SIGNAL` line is only something to lo
   where the app stops or what it doesn't do, apply the three checks in "Limits" in `specs.md`. Do
   the same for each such clause the change adds to a requirement, such as one that starts with
   "not" or "even when". For check 3, ask what wouldn't get built, or would get built differently,
-  if the limit or the clause were removed. A limit can pass check 2 and still fail check 3. A limit
-  or a clause that fails any check is a problem, even though nothing different would get built
-  with it gone. Report it, since every reader spends time on it, and it looks like a rule someone
-  needs. Its suggested rewrite cuts it, and keeps what's left as an ordinary requirement only when
-  no other item already says it.
+  if the limit or the clause were removed. The answer is nothing unless building what the other
+  items ask for forces a choice, and the limit makes it. Don't keep a limit because a builder might
+  add what it rules out on a whim. A limit can pass check 2 and still fail check 3. Decide each
+  limit and each clause: it passes, or it's a problem. A limit or a clause that fails any check is
+  a problem even though nothing different would get built with it gone. Report it, since every
+  reader spends time on it, and it looks like a rule someone needs. Its suggested rewrite cuts it,
+  and keeps what's left as an ordinary requirement only when no other item already says it.
 - **Each requirement can be tested from its own text and the Terms.** You could write a test from
   it alone.
 - **Each scenario earns its place:** its result comes from several requirements together, it can

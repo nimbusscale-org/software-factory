@@ -224,16 +224,21 @@ things the app doesn't do. So a limit goes in only when it passes all three of t
    information, not with goals" simplifies nothing about how analytics are built, so it stays
    out. "Apply an import's changes only after the owner accepts them" becomes "When the owner
    accepts an import's changes, the app shall apply them."
-3. **Something different would get built without it.** Ask what wouldn't get built, or would get
-   built differently, if the limit were removed. If the answer is nothing, it isn't a limit. It
-   only reminds the reader what the app leaves out. Write what's left as check 2 says. The answer
-   is nothing when no other item asks for what it rules out, and a builder wouldn't likely add it.
-   "The app shall import a bank statement only when the owner uploads one, not on a schedule"
-   fails, when another requirement already has an upload start an import and none asks for a
-   schedule. It passes check 2, since with no schedule there's no timer to build, but no builder
-   would have built one anyway. "The assistant shall see only the customer's own orders" passes.
-   Without it, a builder would likely give the assistant the same access to orders as the rest of
-   the app.
+3. **It settles a choice the builder has to make anyway.** Ask what wouldn't get built, or would
+   get built differently, if the limit were removed. A builder builds what the specs ask for, and
+   doesn't add what nothing asks for. So the answer is nothing unless building what the other items
+   ask for forces a choice, and the limit makes it. A builder who might add what the limit rules out
+   on a whim doesn't count, since anything at all could be added that way. If the answer is
+   nothing, it isn't a limit. It only reminds the reader what the app leaves out. Write what's left
+   as check 2 says.
+   - "The app shall import a bank statement only when the owner uploads one, not on a schedule"
+     fails, when another requirement already has an upload start an import. How an import starts
+     is settled, and nothing asks for a schedule. It passes check 2, since with no schedule there's
+     no timer to build, but no builder would have built one.
+   - "The app shall take a return only as far as a refund, not to a replacement" fails, when the
+     requirement for returns already ends with the refund, and nothing asks for replacements.
+   - "The assistant shall see only the customer's own orders" passes. Building the assistant means
+     choosing what data it can reach, and the limit makes that choice.
 
 Apply the checks to each clause of a requirement that says where the app stops or what it doesn't
 do, not only to the whole requirement. In "When an order ships, the app shall email the customer a
