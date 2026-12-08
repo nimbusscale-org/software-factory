@@ -43,8 +43,7 @@ async def run_decision_reviewer(
     session = review_context.resumed.sessions.get(DECISION_REVIEWER)
     message = decision_reviewer_message(work, disagreements, decisions)
     async with job_copy(review_context, user, session) as path:
-        # No project setup in its review copy, since its shell is limited to set
-        # commands (TR-526-1).
+        # No project setup in its review copy (TR-526-1).
         definition = replace(
             decision_reviewer(UNCOMMITTED_CHANGES, issue_tool),
             turn_budget=review_context.turn_budgets.decision_reviewer,

@@ -83,7 +83,7 @@ def test_uses_opus_at_high_effort_with_the_five_minute_prompt_cache() -> None:
     assert options.model == OPUS
     # AD-518-1.
     assert options.effort == "high"
-    # TD-410-1: the workflow doesn't resume it.
+    # TD-410-1.
     assert options.env["CLAUDE_CODE_PROMPT_CACHE_TTL"] == "5m"
 
 
