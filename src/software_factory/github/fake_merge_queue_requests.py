@@ -1,16 +1,26 @@
-"""The fake GitHub's handlers of the requests about the merge queue, each named after
-the request's operation, such as `EnablePullRequestAutoMerge`."""
+"""The fake GitHub's handlers of the requests about the merge queue and the waiting
+script's requests, each named after the request's operation, such as
+`EnablePullRequestAutoMerge`."""
 
 from typing import TYPE_CHECKING
 
-from software_factory.github.fake_requests import BadRequestError, integer, text
+from software_factory.github.fake_requests import (
+    BadRequestError,
+    expect,
+    integer,
+    text,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from pydantic import JsonValue
 
-    from software_factory.github.fake_github import FakeGitHub, FakePullRequest
+    from software_factory.github.fake_github import (
+        FakeCheck,
+        FakeGitHub,
+        FakePullRequest,
+    )
 
 
 def read_pull_request_merge_queue(
@@ -32,8 +42,12 @@ def enable_pull_request_auto_merge(
         raise BadRequestError(message)
     if base_requires_merge_queue(github, pull_request) and pull_request.checks_passed:
         pull_request.in_merge_queue = True
+        event = "AddedToMergeQueueEvent"
     else:
         pull_request.auto_merge = True
+        event = "AutoMergeEnabledEvent"
+    node_id = f"{event}_{len(pull_request.timeline)}"
+    pull_request.timeline.append({"__typename": event, "id": node_id})
     return {"enablePullRequestAutoMerge": {"clientMutationId": None}}
 
 
@@ -41,3 +55,79 @@ def base_requires_merge_queue(
     github: FakeGitHub, pull_request: FakePullRequest
 ) -> bool:
     return github.requires_merge_queue and pull_request.base == github.default_branch
+
+
+def read_pull_request_to_wait_for(
+    github: FakeGitHub, variables: Mapping[str, JsonValue]
+) -> JsonValue:
+    pull_request = github.pull_request_or_error(integer(variables, "number"))
+    commit: dict[str, JsonValue] = {
+        "statusCheckRollup": check_rollup(pull_request.head_oid, pull_request.checks)
+    }
+    node: dict[str, JsonValue] = {
+        "id": pull_request.id,
+        "state": pull_request.state,
+        "headRefOid": pull_request.head_oid,
+        "mergeable": pull_request.mergeable,
+        "isInMergeQueue": pull_request.in_merge_queue,
+        "isMergeQueueEnabled": base_requires_merge_queue(github, pull_request),
+        "commits": {"nodes": [{"commit": commit}]},
+        "timelineItems": {"nodes": list(pull_request.timeline)},
+    }
+    return {"repository": {"id": "R_repo", "pullRequest": node}}
+
+
+def read_commit_checks(
+    github: FakeGitHub, variables: Mapping[str, JsonValue]
+) -> JsonValue:
+    oid = text(variables, "oid")
+    checks = github.commit_checks.get(oid)
+    commit: JsonValue = (
+        None if checks is None else {"statusCheckRollup": check_rollup(oid, checks)}
+    )
+    return {"repository": {"object": commit}}
+
+
+def rerequest_check_suite(
+    github: FakeGitHub, variables: Mapping[str, JsonValue]
+) -> JsonValue:
+    expect("the repo's ID", holds=text(variables, "repositoryId") == "R_repo")
+    suite_id = text(variables, "checkSuiteId")
+    check = all_check_suites(github).get(suite_id)
+    if check is None:
+        message = f"checkSuiteId isn't a check suite's node ID: {suite_id!r}"
+        raise BadRequestError(message)
+    check.reruns += 1
+    check.conclusion = None
+    return {"rerequestCheckSuite": {"clientMutationId": None}}
+
+
+def check_rollup(oid: str, checks: list[FakeCheck]) -> JsonValue:
+    """GitHub gives null for a commit with no checks."""
+    if not checks:
+        return None
+    nodes: list[JsonValue] = [
+        {
+            "__typename": "CheckRun",
+            "name": check.name,
+            "conclusion": check.conclusion,
+            "checkSuite": {"id": suite_id(oid, index)},
+        }
+        for index, check in enumerate(checks)
+    ]
+    return {"contexts": {"nodes": nodes}}
+
+
+def all_check_suites(github: FakeGitHub) -> dict[str, FakeCheck]:
+    """Each check, by the node ID of its check suite, which holds only that check."""
+    checks_by_commit = {p.head_oid: p.checks for p in github.pull_requests}
+    checks_by_commit.update(github.commit_checks)
+    return {
+        suite_id(oid, index): check
+        for oid, checks in checks_by_commit.items()
+        for index, check in enumerate(checks)
+    }
+
+
+def suite_id(oid: str, index: int) -> str:
+    return f"CS_{oid}_{index}"

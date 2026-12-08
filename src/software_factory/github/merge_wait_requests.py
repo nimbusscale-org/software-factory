@@ -1,0 +1,222 @@
+"""The requests to GitHub that the waiting script sends, besides adding the PR to the
+merge queue."""
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from pydantic import Field
+
+from software_factory.github.api import GraphQL, Reply, Repo, ask
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+CHECKS_FRAGMENT = """
+fragment Checks on StatusCheckRollup {
+  contexts(first: 100) {
+    nodes { __typename ... on CheckRun { name conclusion checkSuite { id } } }
+  }
+}
+"""
+
+READ_PULL_REQUEST = (
+    """
+query ReadPullRequestToWaitFor($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    id
+    pullRequest(number: $number) {
+      id
+      state
+      headRefOid
+      mergeable
+      isInMergeQueue
+      isMergeQueueEnabled
+      commits(last: 1) { nodes { commit { statusCheckRollup { ...Checks } } } }
+      timelineItems(
+        last: 100
+        itemTypes: [
+          ADDED_TO_MERGE_QUEUE_EVENT
+          REMOVED_FROM_MERGE_QUEUE_EVENT
+          AUTO_MERGE_ENABLED_EVENT
+        ]
+      ) {
+        nodes {
+          __typename
+          ... on RemovedFromMergeQueueEvent { reason beforeCommit { oid } }
+        }
+      }
+    }
+  }
+}
+"""
+    + CHECKS_FRAGMENT
+)
+
+READ_COMMIT_CHECKS = (
+    """
+query ReadCommitChecks($owner: String!, $name: String!, $oid: GitObjectID!) {
+  repository(owner: $owner, name: $name) {
+    object(oid: $oid) { ... on Commit { statusCheckRollup { ...Checks } } }
+  }
+}
+"""
+    + CHECKS_FRAGMENT
+)
+
+# GitHub Actions runs a workflow again when its check suite is requested again. The
+# suite is the whole workflow run, so its jobs that passed run again too.
+RERUN_CHECK_SUITE = """
+mutation RerequestCheckSuite($repositoryId: ID!, $checkSuiteId: ID!) {
+  rerequestCheckSuite(
+    input: {repositoryId: $repositoryId, checkSuiteId: $checkSuiteId}
+  ) {
+    clientMutationId
+  }
+}
+"""
+
+REMOVAL = "RemovedFromMergeQueueEvent"
+
+
+class CheckSuite(Reply):
+    id: str
+
+
+class CheckContext(Reply):
+    """A check run, or a commit status, which has only its `typename` here."""
+
+    typename: str = Field(alias="__typename")
+    name: str | None = None
+    # None while the check runs.
+    conclusion: str | None = None
+    check_suite: CheckSuite | None = None
+
+
+class CheckContexts(Reply):
+    nodes: list[CheckContext]
+
+
+class CheckRollup(Reply):
+    contexts: CheckContexts
+
+
+class Commit(Reply):
+    # None on a commit with no checks, and on an object that isn't a commit.
+    status_check_rollup: CheckRollup | None = None
+
+
+class CommitNode(Reply):
+    commit: Commit
+
+
+class Commits(Reply):
+    nodes: list[CommitNode]
+
+
+class CommitOid(Reply):
+    oid: str
+
+
+class TimelineItem(Reply):
+    typename: str = Field(alias="__typename")
+    reason: str | None = None
+    # The merge queue's own merge commit, which its checks tested.
+    before_commit: CommitOid | None = None
+
+
+class Timeline(Reply):
+    nodes: list[TimelineItem]
+
+
+class WaitedPullRequest(Reply):
+    id: str
+    state: str
+    head_ref_oid: str
+    mergeable: str
+    is_in_merge_queue: bool
+    is_merge_queue_enabled: bool
+    # The PR's head commit.
+    commits: Commits
+    timeline_items: Timeline
+
+
+class WaitedRepository(Reply):
+    id: str
+    pull_request: WaitedPullRequest
+
+
+class ReadPullRequestReply(Reply):
+    repository: WaitedRepository
+
+
+class CommitRepository(Reply):
+    object: Commit | None
+
+
+class ReadCommitChecksReply(Reply):
+    repository: CommitRepository
+
+
+class RerunCheckSuite(Reply):
+    client_mutation_id: str | None
+
+
+class RerunCheckSuiteReply(Reply):
+    rerequest_check_suite: RerunCheckSuite
+
+
+@dataclass(frozen=True)
+class Check:
+    name: str
+    conclusion: str | None
+    suite_id: str
+
+
+async def read_pull_request(
+    graphql: GraphQL, repo: Repo, number: int
+) -> WaitedRepository:
+    variables: dict[str, JsonValue] = {
+        "owner": repo.owner,
+        "name": repo.name,
+        "number": number,
+    }
+    reply = await ask(graphql, READ_PULL_REQUEST, variables, ReadPullRequestReply)
+    return reply.repository
+
+
+def head_checks(pull_request: WaitedPullRequest) -> list[Check]:
+    commits = pull_request.commits.nodes
+    return checks_of(commits[-1].commit) if commits else []
+
+
+async def commit_checks(graphql: GraphQL, repo: Repo, oid: str) -> list[Check]:
+    variables: dict[str, JsonValue] = {
+        "owner": repo.owner,
+        "name": repo.name,
+        "oid": oid,
+    }
+    reply = await ask(graphql, READ_COMMIT_CHECKS, variables, ReadCommitChecksReply)
+    commit = reply.repository.object
+    return [] if commit is None else checks_of(commit)
+
+
+def checks_of(commit: Commit) -> list[Check]:
+    """The commit's check runs. Its commit statuses are left out, since GitHub Actions
+    reports each job as a check run, and GitHub can't run a commit status again."""
+    if commit.status_check_rollup is None:
+        return []
+    return [
+        Check(name=node.name, conclusion=node.conclusion, suite_id=node.check_suite.id)
+        for node in commit.status_check_rollup.contexts.nodes
+        if node.name is not None and node.check_suite is not None
+    ]
+
+
+async def rerun_check_suite(
+    graphql: GraphQL, repository_id: str, suite_id: str
+) -> None:
+    variables: dict[str, JsonValue] = {
+        "repositoryId": repository_id,
+        "checkSuiteId": suite_id,
+    }
+    await ask(graphql, RERUN_CHECK_SUITE, variables, RerunCheckSuiteReply)

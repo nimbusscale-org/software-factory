@@ -4,13 +4,8 @@ import pytest
 
 from software_factory.config import factory_config
 from software_factory.github.board import move_parent_issue
-from software_factory.github.fake_github import (
-    REPO,
-    FakeBoard,
-    FakeGitHub,
-    FakeIssue,
-    FakeOption,
-)
+from software_factory.github.fake_board import FakeBoard, FakeOption
+from software_factory.github.fake_github import REPO, FakeGitHub, FakeIssue
 from software_factory.github.issue import read_issue
 
 PARENT = FakeIssue(number=3, title="Build the game", body="## Goal\n")
