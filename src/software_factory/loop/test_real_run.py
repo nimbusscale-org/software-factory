@@ -21,6 +21,7 @@ from claude_agent_sdk import AssistantMessage, ResultMessage, ToolUseBlock, quer
 from software_factory.conftest import run_git
 from software_factory.git.working_copy import Remote
 from software_factory.github.fake_github import REPO, FakeGitHub, FakeIssue
+from software_factory.github.pull_request import MISSING_REASONS, UNMET_CRITERIA
 from software_factory.loop.command import RUN_FOLDER as RUN_FOLDER_PATH
 from software_factory.loop.conftest import FACTORY_VERSION, RUN_FOLDER, STARTED
 from software_factory.loop.run import RunRequest, Services, run
@@ -141,13 +142,18 @@ def run_on_project(remote: Path, shared: Path) -> ReadingQuery:
     pull_request = asyncio.run(run(request, services))
 
     [opened] = github.pull_requests
-    # FR-15, FR-16.
+    # FR-15.
     assert opened.number == pull_request.number
-    assert opened.body.startswith("Closes #7\n")
+    leaves_for_owner = any(
+        f"\n## {heading}\n" in opened.body
+        for heading in (MISSING_REASONS, UNMET_CRITERIA)
+    )
+    # FR-603-1.
+    assert opened.body.startswith("Part of #7\n" if leaves_for_owner else "Closes #7\n")
     # FR-2.
     readme = run_git("show", f"{opened.head}:README.md", cwd=remote)
     assert "2 to 4 players" in readme
-    # FR-29, FR-104.
+    # FR-29, FR-603-2, FR-603-3.
     assert github.board.status_of(issue) in {"In review", "Needs attention"}
     # FR-40: each role's transcript is there before the role ends.
     assert len(reading.transcript_in_run_folder) >= 2

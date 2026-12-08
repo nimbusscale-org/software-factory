@@ -1384,8 +1384,8 @@ against the docs only for the decisions the implementer lists, as
 - Likely home: `FR`, with the decision reviewer.
 
 **The quality reviewer runs when the round changes code, so a round that changes only docs skips
-it. The doc reviewer runs in every round. FR-61 has every reviewer run in every round, so the
-quality reviewer's skip changes it.**
+it. The doc reviewer runs in every round. FR-600-1 has the quality reviewer and the doc reviewer
+each run in every round, so the quality reviewer's skip changes it.**
 - Why: a reviewer with nothing in its scope to check costs a run and finds nothing.
 - Decided in: the same session. The doc reviewer's part changed in #173, when it took the code
   comments.

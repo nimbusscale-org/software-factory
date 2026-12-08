@@ -14,7 +14,7 @@ def test_review_command_reads_the_reviewer_to_run() -> None:
 
 
 def test_review_command_without_a_reviewer_runs_each_one() -> None:
-    # FR-47.
+    # FR-600-2.
     assert parse_request(REPO_AND_PR).reviewer is None
 
 

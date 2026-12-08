@@ -78,7 +78,7 @@ flowchart TD
    6. **Commit.** As in step 5.
 7. **The PR.** When the last round ends, the workflow pushes the run branch and opens the PR
    (FR-15). The PR's title is the issue's title. Its description holds `Closes #<number>`, which the
-   workflow writes (FR-16, TD-6), the text from the implementer's last result (TD-4), and the
+   workflow writes (FR-603-1, TD-6), the text from the implementer's last result (TD-4), and the
    declined findings the workflow kept from every round (TD-5). The workflow posts one comment on
    the PR, with a part for each of these lists from every round: the nits and pre-existing
    findings the implementer didn't get (FR-25), the findings to check (FR-30), and the dropped
@@ -150,13 +150,13 @@ Each role is its own agent, so the workflow sets its tools and permissions when 
 
 ## The board
 
-The workflow shows what FR-11, FR-104, FR-29 and FR-13 call for by moving the issue to a status on
+The workflow shows what FR-11, FR-603-2, FR-29 and FR-13 call for by moving the issue to a status on
 the project's board:
 
 | When | Status | Meets |
 |---|---|---|
 | A run starts | In development | FR-11 |
-| A run opens its PR, and no review reported a finding to check | In review | FR-104 |
+| A run opens its PR, and no review reported a finding to check | In review | FR-603-2 |
 | A run opens its PR, and a review reported a finding to check | Needs attention | FR-29 |
 | A run ends without a PR | Needs attention | FR-13 |
 

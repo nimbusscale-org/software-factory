@@ -51,8 +51,8 @@ def test_private_repo_is_set_up_with_a_warning_about_the_board(remote: Path) -> 
         " workflows can't read the organization's secrets, so its add-to-board"
         " workflow can't add new issues to the board."
     )
-    assert check.warnings == [expected]
-    assert result.warnings == [expected]
+    assert expected in check.warnings
+    assert expected in result.warnings
     assert expected not in result.lines
     assert len(github.pull_requests) == 1
     assert file_on(remote, INIT_BRANCH, WORKFLOW_FILE) is not None

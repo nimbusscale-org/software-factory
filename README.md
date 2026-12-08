@@ -27,13 +27,17 @@ code or the check's config.
 - `uv run init-repo <owner/name>` sets up a project's repo for the factory. It links the repo to the
   board and sets its labels. It opens a PR, from a new branch named `factory/init-` and the time it
   started, that adds the standards plugin to `.claude/settings.json`, the workflow
-  `.github/workflows/add-to-board.yml` that adds each new issue to the board, and the specs and
-  `Makefile` the project contract needs, when the repo lacks them. It leaves a part that's already
-  set up as it is. While its PR is open, a second run adds to that PR's branch. It never force
-  pushes. It refuses a repo with no commits, since its PR needs a branch to go into. It warns when
-  the repo is private, since the workflow can't read the organization's secrets there. `--check`
-  lists what it would set up and changes nothing. Run it from this repo's root. It uses the GitHub
-  CLI's login, which needs the `project` scope. The workflow reads the board App's client ID from
+  `.github/workflows/add-to-board.yml` that adds each new issue to the board, the checks workflow
+  `.github/workflows/checks.yml` (FR-590-7), and the specs and `Makefile` the project contract
+  needs, when the repo lacks them. It leaves a part that's already set up as it is (FR-56), and
+  tells the owner what a checks workflow that's already there lacks (FR-590-9). It has a public
+  repo's default branch require the merge queue only once the checks workflow is on the default
+  branch (FR-590-8), so on a new repo, run it again once its PR merges. While its PR is open, a
+  second run adds to that PR's branch. It never force pushes. It refuses a repo with no commits,
+  since its PR needs a branch to go into. It warns when the repo is private (FR-60, FR-590-10).
+  `--check` lists what it would set up and changes nothing. Run it from this repo's root. It uses
+  the GitHub CLI's login, which needs the `project` scope. The add-to-board workflow reads the
+  board App's client ID from
   the organization variable `SFE_BOARD_APP_CLIENT_ID`, and its private key from the organization
   secret `SFE_BOARD_APP_PRIVATE_KEY`. Don't run it on this repo, since it would turn on the
   standards plugin here, and sessions in this repo read the standards from the repo's own files. The
@@ -171,6 +175,10 @@ image or a run uses, such as in `src/`, `plugins/standards/` or `tools/`, it als
 and runs `tools/test-in-sfe.sh` on Haiku, once for the tests that call Claude and once for the
 container tests. The Claude Code token comes from the repo secret `FACTORY_CLAUDE_CODE_OAUTH_TOKEN`.
 The workflow is `.github/workflows/checks.yml`.
+
+In the merge queue, it runs `make check` and the doc check again, with the latest commits of `main`,
+and doesn't build the image or run the tests on Haiku. `board/manual-settings.md` says how `main`
+requires the merge queue.
 
 ## A project's settings
 

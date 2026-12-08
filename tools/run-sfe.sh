@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts a run in a new SFE (AD-12), a review of one PR with --review (FR-47), or the planning of
+# Starts a run in a new SFE (AD-12), a review of one PR with --review (FR-600-2), or the planning of
 # one PR's draft blueprint with --plan (FR-406-1).
 #
 #   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] <owner/name> <issue number>

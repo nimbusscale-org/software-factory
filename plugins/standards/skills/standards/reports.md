@@ -1,3 +1,5 @@
+<!-- Restates FR-20 for projects, which can't read the factory's specs. -->
+
 # What goes in your report
 
 The questions in "Which doc a fact goes in" in `project-docs.md` sort some facts out of the docs.
@@ -15,7 +17,10 @@ next:
   Raise it as a question: quote the source text, say what's unclear, and suggest an answer. When a
   sentence only makes sense under one option, ask about the two together. For example, when notes
   say an app "may keep a copy of the orders on the phone" and that the order list "syncs to the
-  phone", ask whether the app keeps a copy, and say the sync depends on the answer.
+  phone", ask whether the app keeps a copy, and say the sync depends on the answer. Where the task
+  has you settle each open point yourself, list the call you made in place of asking: quote the
+  source text, say what's unclear, and say what you chose. "Not settled by the source?" in
+  `project-docs.md` says how the call then goes in the docs.
 - **A decision with no reason in the source,** whether its home is a spec, a code comment, or a
   blueprint until the code exists. Ask for the reason: quote the decision, and suggest a reason if
   you have one. If you can't tell whether anyone had another option, ask that too: was another way
