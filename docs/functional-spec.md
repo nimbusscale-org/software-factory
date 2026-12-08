@@ -572,8 +572,9 @@ step, the factory shall open a PR for the run's work.
 when the description lists a decision under FR-21 or a criterion under FR-590-2, and with
 `Closes #<number>` otherwise.
 
-*Why:* the PR can merge before the owner settles what it lists, and a merge that closed the issue
-would leave what it lists unseen.
+*Why:* an issue is done only when nothing it asks for is left open, not when a PR for it merges. The
+PR can merge before the owner settles what it lists, and a merge that closed the issue would leave
+what it lists unseen.
 
 **FR-590-1.** Where the default branch of the run's project requires the merge queue, while none
 of FR-29, FR-597-2 and FR-120 applies to a run, when the run opens its PR, the factory shall have
