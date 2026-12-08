@@ -42,6 +42,8 @@ in the how-to doc for that setting.
   eval case's repo.
 - **Validation copy.** The copy of the implementer's answered work that the fix validator works
   in.
+- **Waiting script.** The command the run supervisor starts to wait, with no model call, until a
+  run's PR merges or needs the run supervisor.
 - **Workflow.** The code that carries out runs, the review command and the plan command.
 - **Working copy.** The checkout of the project's repo that a run works in.
 
@@ -1182,3 +1184,49 @@ commit's message shall end with the line `Written-by: acceptance-test-writer`.
 of whose each file is. An agent with no list of the files from the acceptance test writer, such as
 a run supervisor that resumes a run after a machine stop, can then still tell the acceptance test
 writer's tests from someone else's, such as the owner's.
+
+**TR-607-6.** The waiting script shall count as the PR's checks the check runs on its head commit,
+as passed each one whose conclusion is SUCCESS, NEUTRAL or SKIPPED, and as failed each one with any
+other conclusion.
+
+**TR-607-1.** When the waiting script ends with exit status 0, the last line it prints shall say how
+it ended, as one of the lines this table gives.
+
+| Line | How it ended |
+|---|---|
+| `merged` | The PR merged. |
+| `checks passed` | The PR has at least one check, and each passed (TR-607-6), on a branch that doesn't require the merge queue. |
+| `closed` | The PR closed without merging. |
+| `conflict` | The PR conflicts with the branch it merges into. |
+| `check failed: <the check's name>` | A check failed again after TR-607-2's one more try. When several failed, their names are joined with `, `. When GitHub names no failed check, the name is `GitHub named no failed check`. |
+| `removed: <GitHub's reason>` | The merge queue removed the PR, in a removal TR-607-3 doesn't count as one for a failed check. |
+| `removed: GitHub gave no reason` | The same, when GitHub gave no reason for the removal. |
+
+*Why:* `checks passed` needs at least one check, since a PR whose checks haven't started yet has
+none, and hasn't passed them.
+
+**TR-607-2.** When the merge queue removes the PR in a removal TR-607-3 counts as one for a failed
+check, or a check on the PR fails before the PR joins the merge queue or on a branch that doesn't
+require the merge queue, the waiting script shall give the check one more try, at most once in each
+start: it adds the PR to the merge queue again, or runs the failed check again.
+
+**TR-607-3.** The waiting script shall count a removal of the PR from the merge queue as one for a
+failed check only when the PR doesn't conflict, its head commit is the one it was queued with, and
+GitHub's reason for the removal is a failed or timed-out check. The head commit is the one the PR
+was queued with when it's a parent of the merge queue's merge commit that GitHub names for the
+removal. When GitHub gives no such commit, the head commit is the one the PR was queued with when
+the PR's timeline shows no push since the PR last joined the merge queue, or none at all when it
+shows no join, and the head commit hasn't changed since the script's last look before the removal,
+if it had one.
+
+*Accepted gap:* when GitHub gives no merge commit for the removal, a push of a commit made before
+the PR joined the merge queue, with no look of the script's between the join and the push, counts
+as the head the PR was queued with. GitHub places a pushed commit in the PR's timeline by the
+commit's own date, so the push shows before the join, and nothing else GitHub gives names the head
+the PR was queued with.
+
+**TR-607-4.** When a request to GitHub fails after the waiting script's first look at the PR, the
+waiting script shall send it again at its next look.
+
+**TR-607-5.** The waiting script shall exit with a status other than 0 only when its arguments don't
+name a repo and a PR number, or its first look at the PR fails.

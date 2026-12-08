@@ -123,6 +123,12 @@ async def gh_rest_patch(path: str, fields: Mapping[str, JsonValue]) -> JsonValue
     return await gh_api(("--method", "PATCH", path), json.dumps(dict(fields)))
 
 
+async def gh_rest_post(path: str) -> JsonValue:
+    """Sends the request, with no body, with the GitHub CLI, logged in as the machine's
+    user."""
+    return await gh_api(("--method", "POST", path), "{}")
+
+
 async def gh_api(arguments: tuple[str, ...], request: str) -> JsonValue:
     """Runs `gh api` with `arguments`, and `request` as the request's body."""
     executable = shutil.which("gh")

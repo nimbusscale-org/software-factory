@@ -2,7 +2,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from software_factory.github.fake_github import FakeGitHub, FakeIssue, FakeOption
+from software_factory.github.fake_board import FakeOption
+from software_factory.github.fake_github import FakeGitHub, FakeIssue
 from software_factory.loop.conftest import (
     ISSUE_BODY,
     ISSUE_NUMBER,

@@ -11,7 +11,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from software_factory.github.fake_github import FakeBoard, FakeIssue
+    from software_factory.github.fake_board import FakeBoard
+    from software_factory.github.fake_github import FakeIssue
 
 
 def read_board(

@@ -10,13 +10,8 @@ from software_factory.github.board import (
     end_without_pr,
     move_issue,
 )
-from software_factory.github.fake_github import (
-    REPO,
-    FakeBoard,
-    FakeGitHub,
-    FakeIssue,
-    FakeOption,
-)
+from software_factory.github.fake_board import FakeBoard, FakeOption
+from software_factory.github.fake_github import REPO, FakeGitHub, FakeIssue
 from software_factory.github.issue import Issue, read_issue
 
 TILES = FakeIssue(number=7, title="Add the tiles", body="## Why\n\nTiles.\n")

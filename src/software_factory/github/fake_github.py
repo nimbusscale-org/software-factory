@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from software_factory.config import factory_config
 from software_factory.github.api import Repo
+from software_factory.github.fake_board import FakeBoard
 from software_factory.github.fake_board_requests import (
     add_item,
     read_board,
@@ -18,7 +19,10 @@ from software_factory.github.fake_board_requests import (
 )
 from software_factory.github.fake_merge_queue_requests import (
     enable_pull_request_auto_merge,
+    read_commit,
+    read_pr_to_wait_for,
     read_pull_request_merge_queue,
+    rerun_failed_jobs,
 )
 from software_factory.github.fake_requests import (
     BadRequestError,
@@ -62,6 +66,21 @@ class FakeIssue:
 
 
 @dataclass
+class FakeCheck:
+    name: str
+    # GitHub's conclusion, such as SUCCESS, FAILURE or TIMED_OUT, or None while it runs.
+    conclusion: str | None = None
+    # How many times it was asked to run again.
+    reruns: int = 0
+
+
+@dataclass
+class FakeCommit:
+    parents: list[str] = field(default_factory=list)
+    checks: list[FakeCheck] = field(default_factory=list)
+
+
+@dataclass
 class FakePullRequest:
     number: int
     base: str
@@ -70,45 +89,25 @@ class FakePullRequest:
     body: str
     # The numbers of the issues the PR closes.
     closes: list[int] = field(default_factory=list)
+    # OPEN, MERGED or CLOSED.
     state: str = "OPEN"
     # Whether its required checks have passed, so GitHub can add it to the merge queue
     # at once.
     checks_passed: bool = False
     in_merge_queue: bool = False
     auto_merge: bool = False
+    # MERGEABLE, CONFLICTING or UNKNOWN.
+    mergeable: str = "MERGEABLE"
+    # The PR's head commit.
+    head_oid: str = "0000000000000000000000000000000000000000"
+    # The checks on its head commit.
+    checks: list[FakeCheck] = field(default_factory=list)
+    # Its timeline items, as GitHub's GraphQL API gives them, handed back as they are.
+    timeline: list[JsonValue] = field(default_factory=list)
 
     @property
     def id(self) -> str:
         return f"PR_{self.number}"
-
-
-@dataclass(frozen=True)
-class FakeOption:
-    id: str
-    name: str
-    color: str = "GRAY"
-    description: str = ""
-
-
-def starting_options() -> list[FakeOption]:
-    names = ["Todo", "In development", "In review", "Needs attention", "Done"]
-    return [FakeOption(id=f"opt-{i}", name=name) for i, name in enumerate(names)]
-
-
-@dataclass
-class FakeBoard:
-    number: int = field(default_factory=lambda: factory_config().board.number)
-    id: str = "PVT_board"
-    title: str = "example-board"
-    field_id: str = "PVTSSF_status"
-    options: list[FakeOption] = field(default_factory=starting_options)
-    has_status_field: bool = True
-    # Each issue's node ID, and the ID of the status option its item is in, or None.
-    items: dict[str, str | None] = field(default_factory=dict)
-
-    def status_of(self, issue: FakeIssue) -> str | None:
-        option_id = self.items.get(issue.id)
-        return next((o.name for o in self.options if o.id == option_id), None)
 
 
 @dataclass
@@ -119,6 +118,9 @@ class FakeGitHub:
     # Whether the default branch requires the merge queue.
     requires_merge_queue: bool = False
     pull_requests: list[FakePullRequest] = field(default_factory=list)
+    # Each commit that isn't a PR's head, such as a merge queue's merge commit, by its
+    # oid.
+    commits: dict[str, FakeCommit] = field(default_factory=dict)
     # The comments on each issue or PR, by its node ID.
     comments: dict[str, list[str]] = field(default_factory=dict)
     # The operations whose replies don't fit their schemas, such as `ReadIssue`.
@@ -166,8 +168,13 @@ class FakeGitHub:
             "EnablePullRequestAutoMerge": lambda v: enable_pull_request_auto_merge(
                 self, v
             ),
+            "ReadPullRequestToWaitFor": lambda v: read_pr_to_wait_for(self, v),
+            "ReadCommit": lambda v: read_commit(self, v),
         }
         return {"data": handlers[operation](variables)}
+
+    async def post(self, path: str) -> JsonValue:
+        return rerun_failed_jobs(self, str(REPO), path)
 
     @property
     def board(self) -> FakeBoard:
