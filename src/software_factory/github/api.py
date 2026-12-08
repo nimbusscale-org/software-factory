@@ -34,6 +34,16 @@ class GraphQL(Protocol):
     ) -> JsonValue: ...
 
 
+class RestPatch(Protocol):
+    """Sends one PATCH request to GitHub's REST API, to a path such as
+    `repos/<owner>/<name>`, with `fields` as its JSON body, and hands back the reply's
+    JSON."""
+
+    async def __call__(
+        self, path: str, fields: Mapping[str, JsonValue], /
+    ) -> JsonValue: ...
+
+
 class Reply(BaseModel):
     """The schema for the data in a reply from GitHub (TR-14, TD-10).
 
@@ -77,8 +87,44 @@ async def ask[ReplyT: Reply](
         raise GitHubError(message) from error
 
 
+class RestReply(BaseModel):
+    """The schema for a reply from GitHub's REST API (TR-14, TD-10).
+
+    Strict, so a field of the wrong type doesn't fit, such as a boolean given as text.
+    Its fields keep the REST API's own snake_case names.
+    """
+
+    model_config = ConfigDict(strict=True, frozen=True)
+
+
+async def patch[ReplyT: RestReply](
+    rest: RestPatch,
+    path: str,
+    fields: Mapping[str, JsonValue],
+    reply_model: type[ReplyT],
+) -> ReplyT:
+    """Sends the request, and checks the reply against `reply_model`."""
+    reply = await rest(path, fields)
+    try:
+        return reply_model.model_validate(reply)
+    except ValidationError as error:
+        message = f"A reply from GitHub doesn't fit its schema: {error}"
+        raise GitHubError(message) from error
+
+
 async def gh_graphql(query: str, variables: Mapping[str, JsonValue]) -> JsonValue:
     """Sends the request with the GitHub CLI, logged in as the machine's user."""
+    request = json.dumps({"query": query, "variables": dict(variables)})
+    return await gh_api(("graphql",), request)
+
+
+async def gh_rest_patch(path: str, fields: Mapping[str, JsonValue]) -> JsonValue:
+    """Sends the request with the GitHub CLI, logged in as the machine's user."""
+    return await gh_api(("--method", "PATCH", path), json.dumps(dict(fields)))
+
+
+async def gh_api(arguments: tuple[str, ...], request: str) -> JsonValue:
+    """Runs `gh api` with `arguments`, and `request` as the request's body."""
     executable = shutil.which("gh")
     if executable is None:
         message = "The GitHub CLI, gh, isn't installed, or isn't on the PATH."
@@ -86,13 +132,12 @@ async def gh_graphql(query: str, variables: Mapping[str, JsonValue]) -> JsonValu
     # A run has no one at the terminal, so gh fails rather than ask a question.
     env = {**os.environ, "GH_PROMPT_DISABLED": "1"}
     process = await asyncio.create_subprocess_exec(
-        *(executable, "api", "graphql", "--input", "-"),
+        *(executable, "api", *arguments, "--input", "-"),
         env=env,
         stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
-    request = json.dumps({"query": query, "variables": dict(variables)})
     stdout, stderr = await process.communicate(request.encode())
     if process.returncode != 0:
         message = f"A request to GitHub failed: {stderr.decode().strip()}"

@@ -28,7 +28,7 @@ INIT_BRANCH_PREFIX = "factory/init-"
 READ_REPO_TO_SET_UP = """
 query ReadRepoToSetUp($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
-    id nameWithOwner isPrivate
+    id nameWithOwner isPrivate autoMergeAllowed
     defaultBranchRef { name }
     labels(first: 100) { nodes { id name color description } }
     projectsV2(first: 100) { nodes { id } }
@@ -72,6 +72,7 @@ class OpenPullRequests(Reply):
 
 class RepoToSetUp(LinkedRepo):
     is_private: bool
+    auto_merge_allowed: bool
     # None for a repo with no commits.
     default_branch_ref: BranchRef | None
     # The boards the repo is linked to.

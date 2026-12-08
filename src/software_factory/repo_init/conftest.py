@@ -16,7 +16,11 @@ from software_factory.repo_init.command import (
     InitResult,
     init_repo,
 )
-from software_factory.repo_init.fake_init_github import REPO_NAME, FakeInitGitHub
+from software_factory.repo_init.fake_init_github import (
+    REPO_NAME,
+    UPDATE_REPO,
+    FakeInitGitHub,
+)
 
 if TYPE_CHECKING:
     import pytest
@@ -32,6 +36,7 @@ REPO_WRITES = {
     "UpdateLabel",
     "DeleteLabel",
     "CreateRepositoryRuleset",
+    UPDATE_REPO,
 }
 
 
@@ -49,7 +54,7 @@ def init(
         check=check,
         started_at=started_at,
     )
-    return asyncio.run(init_repo(github, request))
+    return asyncio.run(init_repo(github, request, github.rest_patch))
 
 
 def file_on(remote: Path, ref: str, path: str) -> str | None:
@@ -106,6 +111,7 @@ def use_github_for_the_check_command(
         return Remote(str(remote))
 
     monkeypatch.setattr(command, "gh_graphql", github)
+    monkeypatch.setattr(command, "gh_rest_patch", github.rest_patch)
     monkeypatch.setattr(command, "github_remote", local_remote)
     monkeypatch.setattr("sys.argv", ["init-repo", REPO_NAME, "--check"])
     monkeypatch.chdir(REPO_ROOT)

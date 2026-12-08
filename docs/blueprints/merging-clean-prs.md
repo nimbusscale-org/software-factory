@@ -1,7 +1,7 @@
 ---
 status: active
 retired:
-issues: [594, 595, 596, 597, 598, 599, 600, 601, 602, 603, 604, 605, 606, 607, 608]
+issues: [594, 595, 596, 597, 598, 599, 600, 601, 602, 603, 604, 605, 606, 607, 608, 623]
 ---
 
 # Merging a run's PR on its own
@@ -324,13 +324,14 @@ Phases 5, 6 and 7 build it.
   queue only once its required checks have passed, and a run's PR has just opened. So the workflow
   asks the way `gh pr merge` does on a branch that requires the merge queue. It adds the PR at once
   when GitHub can queue it, and otherwise turns on auto-merge, so GitHub adds the PR once its
-  required checks pass. GitHub's docs say auto-merge works so on such a branch, whatever the repo's
-  own auto-merge setting. A community report says GitHub has refused auto-merge while a PR's checks
-  were pending, so phase 6's check on a real run is what shows which holds. When GitHub refuses the
+  required checks pass. GitHub refuses auto-merge on a repo whose "Allow auto-merge" setting is off,
+  even on a branch that requires the merge queue, with "Auto merge is not allowed for this
+  repository". So the init script turns the setting on (FR-623-1). When GitHub refuses the
   request, it's handled as any request after the PR opens that fails: the run ends with the reason
   (FR-160), and the run supervisor handles it.
 - **The init script** (phase 7). It adds the checks workflow (FR-590-7) and has the default branch
-  require the merge queue (FR-590-8). It does that only once the checks workflow is on the default
+  require the merge queue (FR-590-8), and turns on the repo's "Allow auto-merge" setting (FR-623-1).
+  It requires the merge queue only once the checks workflow is on the default
 branch, so on a repo where it adds the checks workflow through a PR (FR-58), its next run after that
 PR merges sets the rule. The init script owns the checks workflow's path and the checks
   job's name, and the ruleset requires the checks job. The project contract
@@ -518,13 +519,13 @@ repo whose default branch doesn't require the merge queue makes no request.
 
 ### Phase 7. The init script requires the merge queue
 
-- Have the init script add the checks workflow, require the merge queue, tell the owner what an
-  existing checks workflow lacks, and warn on a private repo, as FR-590-7, FR-590-8, FR-590-9 and
-  FR-590-10 and "The merge queue" say.
+- Have the init script add the checks workflow, require the merge queue, turn on "Allow
+  auto-merge", tell the owner what an existing checks workflow lacks, and warn on a private repo, as
+  FR-590-7, FR-590-8, FR-623-1, FR-590-9 and FR-590-10 and "The merge queue" say.
 
 Done when the init script, run on a project's public repo, leaves its default branch requiring the
-merge queue and the checks workflow's job. Once phase 7 merges, the session that sent it through
-the factory runs the init script again on each public project repo it set up before, so their runs'
+merge queue and the checks workflow's job, and the repo allowing auto-merge. Once phase 7 merges,
+the session that sent it through the factory runs the init script again on each public project repo it set up before, so their runs'
 PRs merge through the merge queue too.
 
 ### Phase 8. The run supervisor after a run

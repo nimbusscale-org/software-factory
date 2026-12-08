@@ -1089,6 +1089,15 @@ as a required check.
 workflow has to be on the default branch first, since an open PR whose branch doesn't have it can't
 report the required check.
 
+**FR-623-1.** Where a project's repo is public, and its default branch requires the merge queue or
+the init script has it require the merge queue (FR-590-8), when the init script runs on the repo,
+the init script shall turn on the repo's setting that allows auto-merge.
+
+*Why:* a PR joins the merge queue through auto-merge, and GitHub refuses auto-merge while the
+setting is off, even on a branch that requires the merge queue. With the setting off, a request to
+merge a PR whose checks had all passed failed with "Auto merge is not allowed for this repository",
+and the same request worked once the setting was on.
+
 **FR-590-9.** When the init script runs on a project's repo whose checks workflow doesn't run the
 checks job on each PR and in the merge queue, the init script shall tell the owner what the checks
 workflow lacks.

@@ -2,7 +2,8 @@
 
 A how-to doc: the GitHub settings of the factory that are set by hand, and how to set them on
 GitHub. They're the settings of the factory's board that GitHub's API can't set, the GitHub App that
-adds issues to the board, and the merge queue that the factory's own repo requires on `main`.
+adds issues to the board, and the merge queue that the factory's own repo requires on `main`, with
+the setting that lets a PR join it.
 `uv run set-up-board` sets every other setting of the board, from `board.toml` next to this file
 and the factory's config.
 
@@ -108,3 +109,16 @@ the table gives, and leave every other setting as GitHub gives it. Then choose C
 - **30 minutes.** GitHub removes a PR whose checks don't report within the timeout, so a timeout
   shorter than a job would remove every PR. The CI's slowest job, `claude-tests` with its tests,
   takes well under a third of it in the CI's recent runs, which leaves room to spare.
+
+Then turn on the repo's own setting that allows auto-merge. Open the repo's Settings, then General,
+then Pull Requests, and set the setting the table gives.
+
+| Setting | Value |
+|---|---|
+| Allow auto-merge | On. |
+
+- **Allow auto-merge.** A PR joins the merge queue through auto-merge, both through `gh pr merge` and
+  through a run's request for its clean PR (FR-590-1). GitHub refuses auto-merge while this setting
+  is off, even on a branch that requires the merge queue, with "Auto merge is not allowed for this
+  repository", so no PR could join the queue. On a project's repo, the init script turns it
+  on (FR-623-1).
