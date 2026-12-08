@@ -111,8 +111,8 @@ implementer can change only their comment lines. The tests come from the plannin
 the owner agrees on the issue. An issue without them runs as it does now.
 
 An acceptance test is a test like any other. It differs only in being written before the work, and
-in being locked while a run works on its issue. Once the issue's PR merges, nothing treats it
-differently from the project's other tests.
+in having every line but its comment lines locked while a run works on its issue. Once the issue's
+PR merges, nothing treats it differently from the project's other tests.
 
 ```mermaid
 flowchart TD
@@ -208,8 +208,10 @@ each project's `Makefile` would still need a change, so `check` knows what to do
    last try, the run ends, as step 8 says.
 6. **The reviewers.** The message that starts each reviewer names the acceptance test files. Its
    prompt says so, and says the implementer can change only their comment lines (FR-597-1). A
-   problem it finds in one is a finding to check, which sends the issue to Needs attention under
-   FR-29. As an important finding, it would go to the implementer, which could only decline it.
+   problem it finds in a line of one that isn't a comment line is a finding to check (FR-598-1),
+   which sends the issue to Needs attention under FR-29. As an important finding, it would go to
+   the implementer, which could only decline it. A problem in a comment line is marked like any
+   other, so the implementer fixes it.
 7. **The check step.** After each implementer result, the workflow runs the acceptance tests in the
    check step (FR-162). The failing files and their output go back to the implementer before any
    review, with no findings (FR-163).
@@ -219,7 +221,7 @@ each project's `Makefile` would still need a change, so `check` knows what to do
 
 ### The spec changes
 
-The functional spec holds the new items: FR-65, FR-66, FR-67, FR-597-1, FR-69, FR-71, FR-597-3,
+The functional spec holds the new items: FR-65, FR-66, FR-67, FR-597-1, FR-69, FR-598-1, FR-597-3,
 FR-74, FR-597-4, FR-603-2, FR-108 and FR-109. The tasks that build them also make these changes:
 
 - FR-102 has the init script say the new `Makefile`'s `test` target does nothing too.
@@ -236,7 +238,8 @@ FR-74, FR-597-4, FR-603-2, FR-108 and FR-109. The tasks that build them also mak
   a test fails before the work, which is step 3 of phase 4.
 - **The ideation doc,** `docs/research/agentic-development-loop-ideation.html`. Its "Acceptance
   checks" kept the checks hidden from the implementer, in a private repo. This blueprint keeps
-  them in the project's repo and locked, so the implementer can run them but can't change them.
+  them in the project's repo and locked, so the implementer can run them but can change only their
+  comment lines.
   When it was written, nothing could keep a role from reading a file on the machine, so there was
   nowhere to hide the tests. Locking them was the practical middle ground.
 - **The quality reviewer check,** `docs/research/quality-reviewer-check/README.md`. Its finding 8

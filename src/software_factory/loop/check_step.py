@@ -292,12 +292,15 @@ def failures_text(failures: Sequence[CheckFailure]) -> str:
 
 
 def retry_message(failures: Sequence[CheckFailure]) -> str:
-    """The message that gives the implementer the check step's failures (FR-163)."""
+    """The message that gives the implementer the check step's failures (FR-163).
+
+    Its sentence on acceptance test files restates FR-597-1.
+    """
     return (
         "The workflow ran its checks on your result, and these failed, so no review of"
         " it has started. Fix each one, then hand back your result. This message has no"
-        " findings, so your result declines none. You can't change an acceptance test"
-        " file. Run one with `make test FILE=<path>`.\n\n"
+        " findings, so your result declines none. You can change only the comment lines"
+        " of an acceptance test file. Run one with `make test FILE=<path>`.\n\n"
         f"{failures_text(failures)}\n"
     )
 

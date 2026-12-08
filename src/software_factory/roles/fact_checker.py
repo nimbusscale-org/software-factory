@@ -82,7 +82,7 @@ class SettledFinding(ResultModel):
     label: str
     # Why the label fits, and whether the change caused the problem.
     label_reason: str
-    # Meets FR-111 and FR-71.
+    # Meets FR-111 and FR-598-1.
     mark: Literal["important", "pre_existing", "nit", "to_check", "dropped"]
     # What the fact checker ran or read, and what that showed, quoted.
     evidence: str

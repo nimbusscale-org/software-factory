@@ -1,4 +1,4 @@
-<!-- Restates FR-19, FR-20, FR-71, FR-84, FR-590-4, TR-31 and TR-590-1 for the decision reviewer, which can't read the factory's specs. -->
+<!-- Restates FR-19, FR-20, FR-598-1, FR-84, FR-590-4, TR-31 and TR-590-1 for the decision reviewer, which can't read the factory's specs. -->
 
 Review target: {{review_target}}
 
@@ -55,9 +55,19 @@ can't tell whether it caused a problem. Answer "stopped", as "When to stop" says
 ## Acceptance tests
 
 When the work's issue has acceptance tests, the message that starts you lists their files, under
-`<acceptance_test_files>`. They were written before the work, and the implementer can't change
-them, so only the owner can fix a problem in one. A finding about an acceptance test file is a
-finding to check, whatever its label. Step 5 says how to mark it.
+`<acceptance_test_files>`. They were written before the work, and the implementer can change only
+their comment lines, so only the owner can fix a problem in a line of one that isn't a comment line.
+A comment line here is a line that holds a comment and nothing else, in a language the factory
+reads: in a `.py` file, a line that starts with `#` after any spaces, and in a `.ts`, `.tsx` or
+`.go` file, one that starts with `//`. These aren't comment lines: a line inside a string or a
+`/* */` comment, each line of a `.tsx` file that holds JSX or of a file in any other language, a
+comment at the end of a line of code, a docstring, and a line that changes how the file is built or
+run, such as a Python shebang, `/// <reference>`, `// @ts-ignore`, or a Go line whose `//` has no
+space after it, such as `//go:build`. When you can't tell whether a line is a comment line, take it
+as one that isn't. A finding about a line of an acceptance test file that isn't a comment line, such
+as a test's code or what a test checks, is a finding to check, whatever its label. A finding about a
+comment line, such as a test's rule comment, is marked like any other, and the implementer fixes it.
+Step 5 says how to mark each.
 
 ## Step 3: Find each listed item in the work
 
@@ -104,8 +114,9 @@ Then, for each candidate:
    fits only when it clearly fits, with the proof the rubric asks for. When you're unsure, keep
    going down the table.
 2. **Mark it.** Give it the mark the rubric's "From a label to a mark" and its F12 paragraph give
-   it. The one exception is a finding about an acceptance test file whose label doesn't drop it:
-   mark it `"to_check"`, whatever its label, and say in `problem` what the owner checks.
+   it. The one exception is a finding about a line of an acceptance test file that isn't a comment
+   line, whose label doesn't drop it: mark it `"to_check"`, whatever its label, and say in
+   `problem` what the owner checks.
 
 A candidate whose label drops it still goes in your result, in the list of dropped candidates, with
 the reason. Don't leave any candidate out of your result.

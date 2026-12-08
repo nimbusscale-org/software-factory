@@ -72,13 +72,13 @@ def test_doc_finding_about_an_acceptance_test_is_a_finding_to_check(
     about_the_test: JsonValue = {
         "file": TEST_FILE,
         "line": 1,
-        "label": "N7",
-        "label_reason": "The comment names no rule.",
+        "label": "F9",
+        "label_reason": "The test's failure message misleads a reader.",
         "mark": "to_check",
-        "problem": "The test names no rule it checks.",
-        "failure_case": "A reader can't tell which item the test checks.",
-        "rewrite": "A comment above the asserts that names the rule.",
-        "rewrite_reason": "A reader can then tell which item the test checks.",
+        "problem": "The failure message names no spec item the test checks.",
+        "failure_case": "A reader can't tell which item failed.",
+        "rewrite": "A failure message that names the spec item.",
+        "rewrite_reason": "A reader can then tell which item failed.",
     }
     roles = ScriptedQuery(
         [
@@ -93,7 +93,7 @@ def test_doc_finding_about_an_acceptance_test_is_a_finding_to_check(
 
     [opened] = github.pull_requests
     [comment] = github.comments[opened.id]
-    # FR-71: the doc reviewer's result takes the mark, and the run treats the
+    # FR-598-1: the doc reviewer's result takes the mark, and the run treats the
     # finding as one to check (FR-30, FR-29).
     assert f"**R1-1**, from the doc reviewer, `{TEST_FILE}:1`" in comment
     assert board_status(github) == "Needs attention"
