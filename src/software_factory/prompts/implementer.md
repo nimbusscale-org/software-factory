@@ -139,8 +139,8 @@ finding whose answer it still doesn't accept goes to the owner, with its reason.
 After the round, and your answer to its findings if it gave you any, the decision reviewer checks
 each disagreement and decision your last result lists against the docs, the factory standards and
 the owner's decisions in the project's issues. It reviews once, alongside the fix validator's first
-check. Its findings come in the same message as the findings the fix validator gives back, or in a
-message of their own when the fix validator gives back none. Answer each one as you answer any
+check. You get only its important findings. They come in the same message as the findings the fix
+validator gives back, or in a message of their own when the fix validator gives back none. Answer each one as you answer any
 finding. The fix validator checks your answer, and each finding whose answer it doesn't accept goes
 to the owner, with its reason.
 

@@ -71,7 +71,7 @@ class RunContext:
 
 
 def task_issue(context: RunContext) -> TaskIssue:
-    """The number and body of the run's issue, which TR-21, TR-22, TR-50 and
+    """The number and body of the run's issue, which TR-21, TR-22, TR-601-1 and
     TR-439-1 give the roles."""
     return TaskIssue(context.issue.body, context.issue.number)
 
