@@ -214,7 +214,9 @@ a broken rule, so it's always a problem. A `SIGNAL` line is only something to lo
   "not" or "even when". For check 3, ask what wouldn't get built, or would get built differently,
   if the limit or the clause were removed. The answer is nothing unless building what the other
   items ask for forces a choice, and the limit makes it. Don't keep a limit because a builder might
-  add what it rules out on a whim. A limit can pass check 2 and still fail check 3. Decide each
+  add what it rules out on a whim. For a clause such as "even when" something happens, ask whether
+  the specs already cover that case without it. If they do, and nothing treats the case
+  differently, it fails check 3. A limit can pass check 2 and still fail check 3. Decide each
   limit and each clause: it passes, or it's a problem. A limit or a clause that fails any check is
   a problem even though nothing different would get built with it gone. Report it, since every
   reader spends time on it, and it looks like a rule someone needs. Its suggested rewrite cuts it,

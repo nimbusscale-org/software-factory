@@ -243,7 +243,12 @@ things the app doesn't do. So a limit goes in only when it passes all three of t
 Apply the checks to each clause of a requirement that says where the app stops or what it doesn't
 do, not only to the whole requirement. In "When an order ships, the app shall email the customer a
 tracking link, not a text message", the clause "not a text message" fails check 3 when nothing asks
-for text messages. Cut the clause, and keep the rest of the requirement.
+for text messages. A clause that says the rule holds "even when" something happens fails check 3
+when the specs already cover that case, and nothing treats it differently. Without the clause, the
+rule still applies to that case, so nothing is left to choose. In "When an order ships, the app
+shall email the customer a tracking link, even when the order was paid with a gift card", the
+clause fails when nothing treats gift card orders differently. Cut the clause, and keep the rest of
+the requirement.
 
 A limit is checked mostly by whether designs keep to it, not by a test. Don't rewrite one only
 because no test can prove it holds.
