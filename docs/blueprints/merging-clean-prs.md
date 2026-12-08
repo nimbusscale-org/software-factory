@@ -96,7 +96,7 @@ another item's Why or in a code comment. Each of those places cites the new item
   reviewer in place of the reviewers. FR-61 and FR-47 are replaced, since without the change their
   meaning would grow to the decision reviewer, whose review FR-590-3 and FR-590-6 cover. TR-21 and
   TR-26 change in place, which keeps their meaning, since TR-590-1 and TR-590-2 cover the decision
-  reviewer's access. TD-22 cites FR-61's new item and FR-590-3, and TD-26 and TD-32 cite TR-590-1.
+  reviewer's access. TD-22 cites FR-61's new item, and TD-26 and TD-32 cite TR-590-1.
 - **Phase 4** replaces FR-16, so a run's PR holds `Part of #<number>` in place of
   `Closes #<number>` when it lists a decision under FR-21 or a criterion under FR-590-2. It
   replaces FR-104 with an item that doesn't apply in that case either. It adds the requirement
@@ -330,7 +330,9 @@ Phases 5, 6 and 7 build it.
   request, it's handled as any request after the PR opens that fails: the run ends with the reason
   (FR-160), and the run supervisor handles it.
 - **The init script** (phase 7). It adds the checks workflow (FR-590-7) and has the default branch
-  require the merge queue (FR-590-8). The init script owns the checks workflow's path and the checks
+  require the merge queue (FR-590-8). It does that only once the checks workflow is on the default
+branch, so on a repo where it adds the checks workflow through a PR (FR-58), its next run after that
+PR merges sets the rule. The init script owns the checks workflow's path and the checks
   job's name, and the ruleset requires the checks job. The project contract
   gives `make check` as the project's checks, so every project has a check to require. On a new
   repo, the `Makefile` the init script adds has targets that do nothing (FR-102), so the checks

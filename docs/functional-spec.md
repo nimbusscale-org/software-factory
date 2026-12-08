@@ -1045,12 +1045,14 @@ and in the merge queue.
 *Why:* the merge queue tests a PR with the latest commits of the default branch only through the
 checks it requires.
 
-**FR-590-8.** Where a project's repo is public, and its checks workflow, as the init script leaves
-it, runs the checks job on each PR and in the merge queue, when the init script runs on the repo,
+**FR-590-8.** Where a project's repo is public, and its checks workflow on the default branch
+runs the checks job on each PR and in the merge queue, when the init script runs on the repo,
 the init script shall have the repo's default branch require the merge queue, with the checks job
 as a required check.
 
-*Why:* a run's PR on the repo then merges through the merge queue (FR-590-1).
+*Why:* a run's PR on the repo then merges through the merge queue (FR-590-1). The checks
+workflow has to be on the default branch first, since an open PR whose branch doesn't have it can't
+report the required check.
 
 **FR-590-9.** When the init script runs on a project's repo whose checks workflow doesn't run the
 checks job on each PR and in the merge queue, the init script shall tell the owner what the checks
