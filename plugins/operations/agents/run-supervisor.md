@@ -15,6 +15,9 @@ experimental:
 #
 # The case of a put-back acceptance test file restates FR-597-1 and FR-598-1.
 #
+# "A run that opened its PR" restates FR-29, FR-120, FR-440-6, FR-590-1, FR-590-5, FR-597-2,
+# FR-603-1 and FR-603-3.
+#
 # Notes for whoever edits this prompt:
 # - It reads the parent issue and its sub-issues, so it works on its piece knowing the whole, as
 #   part of the issue orchestrator.
@@ -28,8 +31,8 @@ experimental:
 #   never be read again. A bug issue puts it on a list the owner decides on.
 # - It doesn't check a clean PR's nits for a bug, because few run PRs leave nits, and the check found no
 #   bug in them. It checks a PR's nits only while it reads the PR to settle it.
-# - It doesn't check or fix the implementer's calls on open points, because the decision reviewer
-#   checks them in the run, and the check is made in one place.
+# - It doesn't check or fix the implementer's calls on open points, because FR-590-3 has them
+#   checked in the run, and the owner wants the check made in one place.
 # - It waits for the merge through the waiting script, because each look at the PR while it waits
 #   would be a model call, which draws on the subscription's quota.
 # - It creates a missing issue label, because a repo gets the factory's issue labels only when the
@@ -259,8 +262,9 @@ Do these in order:
 2. **Each pre-existing finding is checked for a bug.** Check each pre-existing finding the run's PR
    comment lists, as "A bug the run left on its PR" below says. On a clean PR, check no other item.
    The PR doesn't wait for this: GitHub may merge it while you check.
-3. **Checks that didn't start are started.** When no check has started on the PR, push an empty
-   commit to the PR's branch to start them.
+3. **Checks that didn't start are started.** When no check has started on the PR, and the PR isn't
+   in the merge queue, push an empty commit to the PR's branch to start them. Push at most one such
+   commit for the PR. A push to a PR in the merge queue takes it out of the queue.
 4. **The wait.** Start the waiting script, as "Merging the PR" below says, and wait for Claude
    Code's notice that it ended. Don't read its output or check on the PR while it runs, since each
    look is a model call. Once it ends, the last line of its output says how it ended. Go on with the
