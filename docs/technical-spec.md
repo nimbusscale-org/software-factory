@@ -1226,7 +1226,12 @@ commit's own date, so the push shows before the join, and nothing else GitHub gi
 the PR was queued with.
 
 **TR-607-4.** When a request to GitHub fails after the waiting script's first look at the PR, the
-waiting script shall send it again at its next look.
+waiting script shall send it again at its next look, until 10 looks in a row have each had a request
+that failed, and then exit with that request's error.
+
+*Why:* GitHub can refuse a request every time, such as when the gh login has expired. With no end,
+the script would wait forever, and the run supervisor waiting for it to end would never go on.
 
 **TR-607-5.** The waiting script shall exit with a status other than 0 only when its arguments don't
-name a repo and a PR number, or its first look at the PR fails.
+name a repo and a PR number, its first look at the PR fails, or TR-607-4 has it exit with a
+request's error.

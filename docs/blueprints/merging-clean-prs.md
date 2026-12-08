@@ -387,6 +387,10 @@ The script has no time limit of its own. In the merge queue, the queue's own tim
 whose checks don't report. Before it, the run supervisor's empty commit is what starts checks that
 didn't start.
 
+A request to GitHub that fails is sent again, up to the limit TR-607-4 sets. At the limit, the
+script ends with the error, so a request GitHub refuses every time doesn't keep the run supervisor
+waiting forever.
+
 ### The run supervisor after a run
 
 Phase 8 builds it.
@@ -423,6 +427,10 @@ When the run opened its PR, the run supervisor does these, in order:
    prompt already sets, such as at most one rerun in all. Once it has resolved it, it adds the PR to
    the merge queue as step 1 says, where the branch requires one, and goes on with step 3. When it
    can't resolve it, it hands back `needs the owner`, with what it found.
+8. **The script ended with an error.** It finds out why the script failed, such as a gh login that
+   has expired. When it can resolve the cause, within the limits its prompt already sets, it starts
+   the wait again, as step 4 says. When it can't, it hands back `needs the owner`, with what it
+   found.
 
 "Merging the PR" says which command fits the branch. On a branch that requires the merge queue, it's
 `gh pr merge <number> --repo <owner/name>`, with no merge method, since the merge queue's own

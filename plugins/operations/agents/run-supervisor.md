@@ -282,6 +282,11 @@ Do these in order:
    it's resolved, add the PR to the merge queue where its base branch requires it, as step 1 says,
    and go back to step 3. When you can't resolve it, hand back `needs the owner`, with what you
    found.
+8. **The waiting script ended with an error.** Its exit status isn't 0, and its output ends with
+   the error in place of one of the lines above. Find out why it failed, from the error and from
+   GitHub, such as with `gh auth status`. Resolve the cause when you can, within the rules this
+   prompt already sets, and go back to step 4. When you can't, such as when gh's login has expired,
+   hand back `needs the owner`, with the error and what you found.
 
 ### Feedback on an acceptance test
 
