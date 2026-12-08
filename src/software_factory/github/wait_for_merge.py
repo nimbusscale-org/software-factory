@@ -58,6 +58,8 @@ if TYPE_CHECKING:
 
 PAUSE_SECONDS = 60
 
+FAILED_LOOKS_TO_END = 10
+
 CLOSED_STATE_LINES = {"MERGED": "merged", "CLOSED": "closed"}
 
 PASSED = frozenset({"SUCCESS", "NEUTRAL", "SKIPPED"})
@@ -80,13 +82,10 @@ class Waiter:
 
     async def settle(self, repository: WaitedRepository) -> str | None:
         """Acts on one look at the PR, and hands back the line the script ends with,
-        or None when it waits on. A request that fails gives None, so it's sent again at
-        the next look (TR-607-4)."""
+        or None when it waits on."""
         pull_request = repository.pull_request
         try:
             return await self.act(pull_request)
-        except GitHubError:
-            return None
         finally:
             self.last_head = pull_request.head_ref_oid
 
@@ -212,21 +211,27 @@ async def wait_for_merge(
     """Waits until the PR merges or needs the run supervisor, and hands back the line
     that says which (TR-607-1). `pause` is awaited between one look and the next.
 
-    It raises GitHubError when it can't read the PR at its first look (TR-607-5). A
-    later request that fails is sent again at the next look (TR-607-4).
+    It raises GitHubError when it can't read the PR at its first look (TR-607-5), and
+    when a request fails at each of FAILED_LOOKS_TO_END looks in a row (TR-607-4).
     """
     waiter = Waiter(api, repo, number)
     repository: WaitedRepository | None = await read_pull_request(api, repo, number)
+    failed_looks = 0
     while True:
-        if repository is not None:
-            line = await waiter.settle(repository)
-            if line is not None:
-                return line
-        await pause()
         try:
-            repository = await read_pull_request(api, repo, number)
+            if repository is None:
+                repository = await read_pull_request(api, repo, number)
+            line = await waiter.settle(repository)
+            failed_looks = 0
         except GitHubError:
-            repository = None
+            failed_looks += 1
+            if failed_looks == FAILED_LOOKS_TO_END:
+                raise
+            line = None
+        if line is not None:
+            return line
+        repository = None
+        await pause()
 
 
 class GhApi:
