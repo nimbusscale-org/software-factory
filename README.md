@@ -27,11 +27,17 @@ code or the check's config.
 - `uv run init-repo <owner/name>` sets up a project's repo for the factory. It links the repo to the
   board and sets its labels. It opens a PR, from a new branch named `factory/init-` and the time it
   started, that adds the standards plugin to `.claude/settings.json`, the workflow
-  `.github/workflows/add-to-board.yml` that adds each new issue to the board, and the specs and
-  `Makefile` the project contract needs, when the repo lacks them. It leaves a part that's already
-  set up as it is. While its PR is open, a second run adds to that PR's branch. It never force
-  pushes. It refuses a repo with no commits, since its PR needs a branch to go into. It warns when
-  the repo is private, since the workflow can't read the organization's secrets there. `--check`
+  `.github/workflows/add-to-board.yml` that adds each new issue to the board, the checks workflow
+  `.github/workflows/checks.yml` that runs `make setup` and `make check` on each PR and in the merge
+  queue, and the specs and `Makefile` the project contract needs, when the repo lacks them. It
+  leaves a part that's already set up as it is, and warns when a checks workflow that's already
+  there lacks its `make-check` job, or doesn't run on `pull_request` or `merge_group`. On a public
+  repo whose default branch has a checks workflow that runs on both, it adds a ruleset that has the
+  default branch require the merge queue, with `make-check` as a required check. So on a new repo,
+  run it again once its PR merges. While its PR is open, a second run adds to that PR's branch. It
+  never force pushes. It refuses a repo with no commits, since its PR needs a branch to go into. It
+  warns when the repo is private, since the add-to-board workflow can't read the organization's
+  secrets there, and the repo can have no merge queue on GitHub Free. `--check`
   lists what it would set up and changes nothing. Run it from this repo's root. It uses the GitHub
   CLI's login, which needs the `project` scope. The workflow reads the board App's client ID from
   the organization variable `SFE_BOARD_APP_CLIENT_ID`, and its private key from the organization

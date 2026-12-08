@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 from software_factory.git.command import GitError, git
 from software_factory.git.working_copy import Remote
 from software_factory.github.api import GitHubError, GraphQL, Repo, gh_graphql
+from software_factory.repo_init.checks_workflow import checks_workflow_warnings
 from software_factory.repo_init.files import InitError, file_changes, write
 from software_factory.repo_init.github import (
     RepoToSetUp,
@@ -26,6 +27,10 @@ from software_factory.repo_init.github import (
     init_branch_name,
     open_pull_request,
     read_repo,
+)
+from software_factory.repo_init.merge_queue import (
+    merge_queue_changes,
+    private_repo_warnings,
 )
 
 if TYPE_CHECKING:
@@ -64,7 +69,7 @@ async def init_repo(graphql: GraphQL, request: InitRequest) -> InitResult:
     """
     found = await read_repo(graphql, request.repo)
     changes = await github_changes(graphql, found)
-    warnings = repo_warnings(found)
+    warnings = [*repo_warnings(found), *private_repo_warnings(found)]
     open_one = find_open_init_pull_request(found)
     pull_request: PullRequest | None = open_one
     # A new branch for each of the init script's PRs, so nothing is ever overwritten and
@@ -80,6 +85,8 @@ async def init_repo(graphql: GraphQL, request: InitRequest) -> InitResult:
             request.remote, clone, branch, pr_is_open=bool(open_one)
         )
         files = file_changes(clone, request.templates)
+        warnings.extend(checks_workflow_warnings(clone))
+        changes.extend(await merge_queue_changes(graphql, request.repo, found, clone))
         lines = [line for change in changes for line in change.lines]
         lines.extend(change.line for change in files)
         if request.check:

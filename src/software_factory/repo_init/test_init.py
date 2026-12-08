@@ -101,6 +101,8 @@ def test_running_again_after_the_pr_merges_changes_nothing(
     github = FakeInitGitHub()
     init(github, remote)
     merge_the_pr(github, author)
+    # The run that requires the merge queue, once the checks workflow is on main.
+    init(github, remote)
     github.operations.clear()
     before = refs(remote)
 
