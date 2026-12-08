@@ -527,9 +527,9 @@ meets FR-468-1.
 session can add a spec item with no issue whose number its ID could carry.
 
 **TR-12.** When the implementer finishes the work the issue asks for, its answer to the comment
-check, its changes in answer to a round's findings or to the findings that FR-440-4 gives it, or a
-try that FR-163 gives it, the implementer shall run the project's checks, and the checks the factory
-standards give for its change.
+check, its changes in answer to a round's findings or to the findings that FR-440-4 or FR-590-11
+gives it, or a try that FR-163 gives it, the implementer shall run the project's checks, and the
+checks the factory standards give for its change.
 
 **TR-13.** When the checks TR-12 calls for find a problem the implementer's change caused, the
 implementer shall fix it before it hands back its result, unless the factory standards say the problem isn't the

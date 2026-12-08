@@ -24,7 +24,7 @@ description = "The issue is ready to start."
 [statuses.needs_attention]
 name = "Needs attention"
 color = "RED"
-description = "The issue waits on the owner before work on it can go on."
+description = "The issue waits on the owner, or on a session acting for the owner, before work on it can go on."
 
 [statuses.in_development]
 name = "In development"
@@ -34,7 +34,7 @@ description = "The owner or the factory is working on the issue."
 [statuses.in_review]
 name = "In review"
 color = "BLUE"
-description = "The issue's PR is open and ready for the owner."
+description = "The issue's PR is open, with nothing in it for the owner to settle."
 
 [statuses.done]
 name = "Done"

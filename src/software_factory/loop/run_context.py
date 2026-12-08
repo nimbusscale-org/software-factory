@@ -85,7 +85,7 @@ class Kept:
     # starts from. The implementer's next job starts from it.
     work_end: CommitId
     # As `FactChecked.findings` holds them, with the fix validator's last verdict on
-    # each one it checked, and the mark FR-440-6 gives.
+    # each one it checked, and the mark FR-440-6 or FR-590-12 gives.
     findings: list[NumberedFinding] = field(default_factory=list)
     # Each finding whose last answer from the implementer is a decline, by its ID
     # (TD-5).
