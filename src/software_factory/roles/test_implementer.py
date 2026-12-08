@@ -56,8 +56,8 @@ def test_edit_guard_refuses_edits_to_an_acceptance_test_file(
     (tmp_path / "link_to_deal.py").symlink_to(tmp_path / "tests" / "test_deal.py")
     options = role_options(implementer(ACCEPTANCE_TEST_FILES), tmp_path, None)
 
-    # FR-597-1: the edit guard refuses an Edit or a Write of an acceptance test file
-    # that it can't show changes only comment lines.
+    # FR-597-1: the edit guard refuses an edit the factory would put back, such as one
+    # it can't tell changes only comment lines.
     assert refused(options, tool, file_path.format(cwd=tmp_path))
 
 
@@ -69,7 +69,8 @@ def test_edit_guard_lets_the_implementer_edit_other_files(
 ) -> None:
     options = role_options(implementer(ACCEPTANCE_TEST_FILES), tmp_path, None)
 
-    # FR-597-1: the edit guard refuses only the acceptance test files.
+    # FR-597-1: the edit guard lets through an edit of a file the factory never puts
+    # back.
     assert not refused(options, "Edit", file_path)
     assert not refused(options, "Write", file_path)
 

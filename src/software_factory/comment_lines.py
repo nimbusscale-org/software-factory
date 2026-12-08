@@ -2,7 +2,7 @@
 (FR-597-1).
 
 A comment line holds a comment and nothing else. When the check can't tell, it counts
-a line as code, so the change doesn't stand.
+a line as code.
 """
 
 import difflib
@@ -17,8 +17,8 @@ from software_factory.slash_comments import GO, TSX, TYPESCRIPT
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-# Python and TypeScript end a line at a carriage return on its own, and `lines_of`
-# doesn't, so the check can't tell which line holds the text after one.
+# Python and TypeScript end a line at a carriage return on its own, and this check ends
+# a line only at `\n`, so it can't tell which line holds the text after one.
 LONE_CARRIAGE_RETURN = re.compile(r"\r(?!\n)")
 
 

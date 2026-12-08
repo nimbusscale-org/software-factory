@@ -1,6 +1,5 @@
-"""Refuses a role's edit to one of the run's acceptance test files when FR-597-1 would
-have the file put back for it, so the role learns at once, instead of finding its edit
-gone.
+"""Refuses a role's edit to one of the run's acceptance test files unless the edit
+changes only comment lines, as FR-597-1 allows.
 
 It doesn't look at the shell, which can still write to the files.
 """
