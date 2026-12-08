@@ -13,11 +13,12 @@ query ReadPullRequestMergeQueue($owner: String!, $name: String!, $number: Int!) 
 }
 """
 
-# GitHub adds a PR to the merge queue only once its required checks have passed, and
-# a PR that has just opened hasn't run its checks. On a branch that requires the
-# merge queue, GitHub answers this request by adding the PR to the merge queue at once
-# when it can queue it, and otherwise by turning on auto-merge, which adds the PR once
-# its required checks pass. `gh pr merge` sends this request on such a branch too.
+# GitHub adds a PR to the merge queue only once its required checks have passed. On
+# a branch that requires the merge queue, GitHub answers this request by adding the
+# PR to the merge queue at once when it can queue it, and otherwise by turning on
+# auto-merge, which adds the PR once its required checks pass. So this one request
+# works whether or not the PR's checks have passed. `gh pr merge` sends this request
+# on such a branch too.
 # The merge queue's own setting decides the merge method, so the request gives none.
 ENABLE_AUTO_MERGE = """
 mutation EnablePullRequestAutoMerge($pullRequestId: ID!) {
@@ -52,7 +53,8 @@ async def join_merge_queue(
     graphql: GraphQL, repo: Repo, number: int, node_id: str
 ) -> None:
     """Has GitHub add the PR to the merge queue once its required checks pass, when
-    the PR's base branch requires the merge queue. Otherwise makes no request.
+    the PR's base branch requires the merge queue. Otherwise it only asks GitHub
+    whether the branch requires the merge queue.
 
     `number` is the PR's number, and `node_id` its GraphQL node ID.
     """

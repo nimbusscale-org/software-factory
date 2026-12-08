@@ -3,7 +3,7 @@ the request's operation, such as `EnablePullRequestAutoMerge`."""
 
 from typing import TYPE_CHECKING
 
-from software_factory.github.fake_requests import integer, text
+from software_factory.github.fake_requests import BadRequestError, integer, text
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -26,7 +26,10 @@ def enable_pull_request_auto_merge(
     github: FakeGitHub, variables: Mapping[str, JsonValue]
 ) -> JsonValue:
     node_id = text(variables, "pullRequestId")
-    pull_request = next(p for p in github.pull_requests if p.id == node_id)
+    pull_request = next((p for p in github.pull_requests if p.id == node_id), None)
+    if pull_request is None:
+        message = f"pullRequestId isn't a PR's node ID: {node_id!r}"
+        raise BadRequestError(message)
     if base_requires_merge_queue(github, pull_request) and pull_request.checks_passed:
         pull_request.in_merge_queue = True
     else:
