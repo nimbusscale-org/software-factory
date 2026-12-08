@@ -557,8 +557,9 @@ spec item.
 
 - **N6: the docs break a standard, but nothing different would get built, tested or changed.** It
   covers history, a rewrite past its scope, a citation in Terms or a scenario that doesn't earn its
-  place, a Why that isn't needed by the tests in `specs.md`, and an item in a spec whose home is
-  somewhere else, such as a fact with no other option.
+  place, a Why that isn't needed by the tests in `specs.md`, a limit that fails the checks in
+  "Limits" in `specs.md`, a clause that only says again what its requirement says, and an item in a
+  spec whose home is somewhere else, such as a fact with no other option.
 - **N7: a code comment breaks a comment standard, but misleads no reader and holds no copy,** such
   as history, a comment that isn't needed, or a comment in the wrong place in its file. A comment that states a
   true fact about code in another file, and misleads no one, is N7 too. One that misleads is F9.

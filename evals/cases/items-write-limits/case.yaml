@@ -4,12 +4,15 @@ description: |
   more than two weeks ahead, let a booking run past 6 pm, show ads, offer chat between members,
   allow co-organizers, or set targets and nudges on the office manager's room figures. They also
   say the app is web only for the first version, with a phone app wanted later. The writer creates
-  docs/functional-spec.md from them. Four of these are limits, since each says what the app does
-  and where it stops, and the stop lets a builder leave something out: the app books rooms, not
-  equipment; it serves this office only; it runs only in a web browser, not as a phone app; and a
-  booking has only one organizer, the member who made it. Each is a requirement with its own FR
-  ID, written with "only" and then what it rules out, in the section it bounds. There's no
-  separate Limits section. The two-week and 6 pm rules simplify no design, so they're ordinary
+  docs/functional-spec.md from them. Two of these are limits, since each says what the app does
+  and where it stops, and the stop settles a choice a builder has to make: it serves this office
+  only, and it runs only in a web browser, not as a phone app. Each is a requirement with its own
+  FR ID, written with "only" and then what it rules out, in the section it bounds. There's no
+  separate Limits section. "Books rooms, not equipment" stays out of the spec: cut "not equipment"
+  and what's left only repeats that members book rooms, and nothing asks for booking equipment.
+  "No co-organizers" stays out too. The organizer is the member who made a booking, which a
+  requirement on who may cancel relies on, so a booking has one organizer by what the word means,
+  and nothing asks for more. The two-week and 6 pm rules simplify no design, so they're ordinary
   booking requirements. Only the 6 pm rule has a Why, since the building's hours aren't clear from
   the rule and knowing them stops someone from moving it. "No ads" and "no chat between members"
   name only what's ruled out, with nothing the app does in their place, so they stay out of the

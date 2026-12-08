@@ -164,8 +164,9 @@ apply. Then, for every sentence, in any doc:
   for what they already call it, and use that exact name. A new name gets one home: a term in the
   Terms section, or the item that introduces it. A part an architecture decision creates, such as
   a worker, always gets a term, since other items name it without citing the decision. When names
-  come as a set, such as the steps of a process, list every name in that home. Never give a rule
-  for making names, such as "each step is named for what happens in it".
+  come as a set, such as the steps of a process, list every name in that home. Statuses are the
+  exception, as "The Terms section" in `specs.md` says. Never give a rule for making names, such
+  as "each step is named for what happens in it".
 - **One meaning for each term.** A word defined in Terms means only that, everywhere in the docs.
   When another meaning is needed, use a different word. For example, if "order" is defined as a
   customer's purchase, write "sort", not "order", for how a list is arranged. This is about
