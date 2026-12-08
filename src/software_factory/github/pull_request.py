@@ -6,8 +6,6 @@ from software_factory.github.api import GitHubError, GraphQL, Reply, Repo, ask
 from software_factory.github.board import STATUS_AT, Moment, move_issue
 from software_factory.github.changes import GitHubChange, make_change
 from software_factory.github.finding_lists import (
-    NONE,
-    findings_comment,
     indent,
     to_check_lines,
 )
@@ -19,6 +17,8 @@ from software_factory.github.listed_calls import (
     disagreement_lines,
     quote,
 )
+from software_factory.github.merge_queue import join_merge_queue
+from software_factory.github.pull_request_comment import review_comment
 from software_factory.github.review_findings import to_check, where
 
 if TYPE_CHECKING:
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from software_factory.github.review_findings import FixVerdict, NumberedFinding
+    from software_factory.github.review_findings import NumberedFinding
     from software_factory.roles.agent_list import AgentListEntry
     from software_factory.roles.implementer import DeclinedFinding, ImplementerResult
 
@@ -139,7 +139,8 @@ async def open_pull_request(
 ) -> OpenedPullRequest:
     """Opens the run's PR, posts its comment on the PR, and moves the issue on the
     board. When the run has a finding to check, or the PR leaves something for the
-    owner, it also posts a comment on the issue for each.
+    owner, it also posts a comment on the issue for each. When the PR is clean, it
+    also has GitHub add it to the merge queue, where its base branch requires one.
 
     The run branch has to be pushed first.
     """
@@ -186,6 +187,19 @@ async def open_pull_request(
                 ),
             )
         )
+    if is_clean(record):
+        # Meets FR-590-1.
+        steps.append(
+            (
+                (
+                    "Have GitHub add the PR to the merge queue where its base branch"
+                    " requires the merge queue"
+                ),
+                lambda: join_merge_queue(
+                    graphql, repo, pull_request.number, pull_request.id
+                ),
+            )
+        )
     # Each step runs even when another one fails, so one failed request doesn't lose
     # the others. Otherwise the board could show the issue as being worked on after
     # the run has ended.
@@ -195,6 +209,15 @@ async def open_pull_request(
         failed = GitHubError("\n\n".join(str(error) for error in errors))
         raise OpenedPullRequestError(pull_request, failed, changes) from errors[0]
     return OpenedPullRequest(pull_request, changes)
+
+
+def is_clean(record: RunRecord) -> bool:
+    """Whether none of FR-29, FR-597-2 and FR-120 applies to the run."""
+    return not (
+        record.to_check()
+        or record.put_back_acceptance_files
+        or record.last_result.wrong_acceptance_tests
+    )
 
 
 def board_moment(record: RunRecord) -> Moment:
@@ -292,58 +315,6 @@ def suggestion(suggested_reason: str | None) -> str:
     if suggested_reason is None:
         return "The implementer has no reason to suggest."
     return f"The implementer suggests: {suggested_reason}"
-
-
-def review_comment(record: RunRecord) -> str:
-    """The comment on the run's PR (FR-89). It opens with the reviewers (FR-90)."""
-    return (
-        f"The factory's reviewers, {record.reviewers}, reviewed the run's work.\n\n"
-        + findings_comment(record.findings, record.given)
-        + fix_verdicts_comment(record.findings)
-        + acceptance_comment(record)
-        + turn_budget_comment(record.starts)
-    )
-
-
-def fix_verdicts_comment(findings: Sequence[NumberedFinding]) -> str:
-    """Meets FR-448-1 and FR-62."""
-    lines = [
-        f"- **{n.finding_id}**, from the {n.finding.reviewer}, {where(n.finding)}:"
-        f" {indent(n.finding.problem)}\n\n"
-        f"  {verdict_text(n.finding.fix_verdict)}"
-        for n in findings
-        if n.finding.mark == "important" and n.finding.fix_verdict is not None
-    ]
-    heading = "The fix validator's verdicts"
-    return f"\n## {heading}\n\n" + ("\n".join(lines) if lines else NONE) + "\n"
-
-
-def verdict_text(verdict: FixVerdict) -> str:
-    said = "Accepted" if verdict.accepted else "Not accepted"
-    return f"{said}: {indent(verdict.reason)}"
-
-
-def acceptance_comment(record: RunRecord) -> str:
-    """Meets FR-597-3. Empty when the run has no acceptance test files."""
-    if record.put_back_acceptance_files is None:
-        return ""
-    heading = (
-        "Acceptance test files the implementer changed, which the workflow put back"
-    )
-    lines = [f"- `{file}`" for file in record.put_back_acceptance_files]
-    return f"\n## {heading}\n\n" + ("\n".join(lines) if lines else NONE) + "\n"
-
-
-def turn_budget_comment(starts: Sequence[AgentListEntry]) -> str:
-    """Meets FR-528-3."""
-    lines = [
-        f"- The {start.agent}, {'resumed' if start.resumed else 'started'}:"
-        f" {start.replies} turns, past its turn budget of {start.turn_budget}."
-        for start in starts
-        if start.past_turn_budget()
-    ]
-    heading = "Agents that took more turns than their turn budget"
-    return f"\n## {heading}\n\n" + ("\n".join(lines) if lines else NONE) + "\n"
 
 
 def waits_on_owner(record: RunRecord, pull_request: PullRequest) -> str:

@@ -1,0 +1,69 @@
+from typing import TYPE_CHECKING
+
+from software_factory.github.api import GraphQL, Reply, Repo, ask
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+READ_MERGE_QUEUE = """
+query ReadPullRequestMergeQueue($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) { isMergeQueueEnabled }
+  }
+}
+"""
+
+# GitHub adds a PR to the merge queue only once its required checks have passed, and
+# a PR that has just opened hasn't run its checks. On a branch that requires the
+# merge queue, GitHub answers this request by adding the PR to the merge queue at once
+# when it can queue it, and otherwise by turning on auto-merge, which adds the PR once
+# its required checks pass. `gh pr merge` sends this request on such a branch too.
+# The merge queue's own setting decides the merge method, so the request gives none.
+ENABLE_AUTO_MERGE = """
+mutation EnablePullRequestAutoMerge($pullRequestId: ID!) {
+  enablePullRequestAutoMerge(input: {pullRequestId: $pullRequestId}) {
+    clientMutationId
+  }
+}
+"""
+
+
+class MergeQueuePullRequest(Reply):
+    is_merge_queue_enabled: bool
+
+
+class MergeQueueRepository(Reply):
+    pull_request: MergeQueuePullRequest
+
+
+class ReadMergeQueueReply(Reply):
+    repository: MergeQueueRepository
+
+
+class EnabledAutoMerge(Reply):
+    client_mutation_id: str | None
+
+
+class EnableAutoMergeReply(Reply):
+    enable_pull_request_auto_merge: EnabledAutoMerge
+
+
+async def join_merge_queue(
+    graphql: GraphQL, repo: Repo, number: int, node_id: str
+) -> None:
+    """Has GitHub add the PR to the merge queue once its required checks pass, when
+    the PR's base branch requires the merge queue. Otherwise makes no request.
+
+    `number` is the PR's number, and `node_id` its GraphQL node ID.
+    """
+    variables: dict[str, JsonValue] = {
+        "owner": repo.owner,
+        "name": repo.name,
+        "number": number,
+    }
+    reply = await ask(graphql, READ_MERGE_QUEUE, variables, ReadMergeQueueReply)
+    # GitHub turns on a branch's merge queue only by having the branch require it.
+    if not reply.repository.pull_request.is_merge_queue_enabled:
+        return
+    variables = {"pullRequestId": node_id}
+    await ask(graphql, ENABLE_AUTO_MERGE, variables, EnableAutoMergeReply)
