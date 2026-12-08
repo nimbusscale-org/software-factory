@@ -90,7 +90,8 @@ async def ask[ReplyT: Reply](
 class RestReply(BaseModel):
     """The schema for a reply from GitHub's REST API (TR-14, TD-10).
 
-    Strict, as `Reply` is. Its fields keep the REST API's own snake_case names.
+    Strict, so a field of the wrong type doesn't fit, such as a boolean given as text.
+    Its fields keep the REST API's own snake_case names.
     """
 
     model_config = ConfigDict(strict=True, frozen=True)
