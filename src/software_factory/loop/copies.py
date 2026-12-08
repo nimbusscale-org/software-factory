@@ -25,9 +25,15 @@ def round_copies(copies: Path, round_number: int) -> Path:
     return copies / f"round-{round_number}"
 
 
+def decision_review_copies(copies: Path) -> Path:
+    """The folder of the decision reviewer's review copy, and of the fact checker's
+    check copy for its findings, each at its role's user's name."""
+    return copies / "decision-review"
+
+
 def fix_check_copies(copies: Path, round_number: int, check_number: int) -> Path:
     """The folder of the fix validator's validation copy for one of its checks of the
-    answers to the round's findings, at its user's name."""
+    implementer's answers after the round, at its user's name."""
     return copies / f"round-{round_number}-fix-check-{check_number}"
 
 

@@ -146,7 +146,7 @@ def test_fact_checker_gets_its_findings_the_issue_and_the_acceptance_files(
 
     assert [s.finding_id for s in result.settled] == ["R1-1"]
     [prompt] = roles.prompts_of(FACT_CHECKER)
-    # TR-50.
+    # TR-601-1.
     assert "R1-1" in prompt
     assert "docs/blueprints/tiles.md:4" in prompt
     assert "issue #12 may be open" in prompt
@@ -169,8 +169,8 @@ def test_check_copy_holds_the_code_before_the_diff_with_the_diff_added(
 
     [kept] = seen.copies
     [options] = roles.options_of(FACT_CHECKER)
-    # TR-50, TD-63: a copy of its own, with one commit, which holds the code before
-    # the review diff, and the review diff added.
+    # TR-601-1, TD-601-2: a copy of its own, with one commit, which holds the code
+    # before the review diff, and the review diff added.
     assert options.cwd is not None
     assert Path(options.cwd) != repo
     assert len(run_git("log", "--format=%H", cwd=kept).split()) == 1
@@ -226,7 +226,7 @@ def test_result_that_leaves_out_a_finding_aborts_the_job(tmp_path: Path) -> None
         check(roles, repo, diff, ["R1-1", "R1-2"])
 
 
-def test_fact_checker_has_only_the_tools_and_access_tr_50_gives_it(
+def test_fact_checker_has_only_the_tools_and_access_tr_601_1_gives_it(
     tmp_path: Path,
 ) -> None:
     repo, diff = project(tmp_path, PASSING_MAKEFILE)
@@ -236,15 +236,15 @@ def test_fact_checker_has_only_the_tools_and_access_tr_50_gives_it(
 
     [options] = roles.options_of(FACT_CHECKER)
     tools = set(options.tools or [])
-    # TR-50: the web, its check copy's shell, and the project's issues.
+    # TR-601-1: the web, its check copy's shell, and the project's issues.
     assert {"Read", "Glob", "Grep", "Bash", "WebSearch", "WebFetch"} <= tools
     assert "mcp__workflow__read_issue" in options.allowed_tools
-    # TR-50: no tool that edits.
+    # TR-601-1: no tool that edits.
     assert not {"Edit", "Write", "NotebookEdit"} & tools
-    # TR-50: not the project's PRs and commits on GitHub.
+    # TR-601-1: not the project's PRs and commits on GitHub.
     assert "WebFetch(domain:github.com)" in options.disallowed_tools
     assert "Bash(gh:*)" in options.disallowed_tools
-    # TR-50: no call to Claude.
+    # TR-601-1: no call to Claude.
     assert "Bash(claude:*)" in options.disallowed_tools
     # AD-8.
     assert options.model == OPUS

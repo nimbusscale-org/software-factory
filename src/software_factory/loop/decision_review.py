@@ -53,13 +53,22 @@ async def run_decision_reviewer(
     issue_tool: WorkflowTool,
 ) -> Review:
     """Runs the decision reviewer on the disagreements and decisions in `listed`, in a
-    review copy of its own of the review diff (TD-23), and hands back its review."""
+    review copy of its own of the review diff (TD-23), and hands back its review.
+
+    A review whose finish a resumed run's job list holds is handed back in place of
+    running the decision reviewer again (TD-381-6).
+    """
+    finished = review_context.resumed.finished.get(DECISION_REVIEWER)
+    if finished is not None:
+        return finished
     user = review_context.role_users.decision_reviewer
     session = review_context.resumed.sessions.get(DECISION_REVIEWER)
     async with job_copy(review_context, user, session) as path:
         start = ReviewerStart(
             review_context.runner,
-            decision_reviewer_message(work, listed),
+            # Meets TR-590-1, which gives it which checks passed, as TR-21 does the doc
+            # reviewer.
+            decision_reviewer_message(work, listed, checks_passed=True),
             path,
             user,
             review_context.turn_budgets,

@@ -297,8 +297,7 @@ def suggestion(suggested_reason: str | None) -> str:
 def review_comment(record: RunRecord) -> str:
     """The comment on the run's PR (FR-89). It opens with the reviewers (FR-90)."""
     return (
-        f"The factory's reviewers, {record.reviewers}, reviewed the run's work in each"
-        " round.\n\n"
+        f"The factory's reviewers, {record.reviewers}, reviewed the run's work.\n\n"
         + findings_comment(record.findings, record.given)
         + fix_verdicts_comment(record.findings)
         + acceptance_comment(record)

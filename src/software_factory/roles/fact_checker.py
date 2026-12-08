@@ -31,7 +31,7 @@ FACT_CHECKER_TOOLS = (
     "WebFetch",
 )
 
-# Meets TR-50.
+# Meets TR-601-1.
 FACT_CHECKER_DENIED_RULES = (
     # The project's PRs and commits on GitHub, on each host that serves them, since a
     # `domain:` rule matches only the host it names. www.github.com is one, since web
@@ -43,7 +43,7 @@ FACT_CHECKER_DENIED_RULES = (
     "WebFetch(domain:api.github.com)",
     "WebFetch(domain:patch-diff.githubusercontent.com)",
     # No call to Claude. The rule refuses only a command that starts with `claude`, and
-    # not one such as `bash -c 'claude -p ...'`, so it doesn't meet TR-50 alone.
+    # not one such as `bash -c 'claude -p ...'`, so it doesn't meet TR-601-1 alone.
     "Bash(claude:*)",
 )
 
@@ -70,8 +70,8 @@ def fact_checker(
         prompt_cache_ttl="5m",
         aborts_job=aborts_job_for(given_ids),
         # Reads the project's issues, such as the one whose comments hold a decision a
-        # finding turns on (TD-60). Not the PR tool, since TR-50 keeps the project's PRs
-        # from the fact checker.
+        # finding turns on (TD-60). Not the PR tool, since TR-601-1 keeps the project's
+        # PRs from the fact checker.
         workflow_tools=(issue_tool,),
         denied_rules=FACT_CHECKER_DENIED_RULES,
     )

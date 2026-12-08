@@ -106,7 +106,7 @@ def test_each_role_in_a_run_gets_the_issues_number(
     assert NAMED in quality_prompt
     assert NAMED in doc_prompt
     [fact_checker_prompt] = roles.prompts_of(FACT_CHECKER)
-    # TR-50.
+    # TR-601-1.
     assert NAMED in fact_checker_prompt
     [fix_validator_prompt] = roles.prompts_of(FIX_VALIDATOR)
     # TR-439-1.

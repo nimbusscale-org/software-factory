@@ -222,7 +222,7 @@ async def run_reviewers[KeptT](
 
 def in_order(reviewers: Sequence[Reviewer], ended: dict[str, Review]) -> list[Review]:
     # In the order of `reviewers`, not the order the reviewers end in, so a round's
-    # finding IDs (TD-12) don't depend on which reviewer finished first.
+    # finding IDs (TD-601-1) don't depend on which reviewer finished first.
     return [ended[r.name] for r in reviewers if r.name in ended]
 
 

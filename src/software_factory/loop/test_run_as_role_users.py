@@ -27,6 +27,7 @@ from software_factory.loop.conftest import (
     push_files,
 )
 from software_factory.loop.run import RunRequest, Services, run
+from software_factory.roles.decision_reviewer import DECISION_REVIEWER
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fact_checker import FACT_CHECKER
 from software_factory.roles.fake_agent_sdk import role_name
@@ -48,17 +49,22 @@ QUALITY_REVIEWER_USER = "quality-reviewer"
 DOC_REVIEWER_USER = "doc-reviewer"
 FACT_CHECKER_USER = "fact-checker"
 FIX_VALIDATOR_USER = "fix-validator"
+DECISION_REVIEWER_USER = "decision-reviewer"
 REVIEWER_USERS = {QUALITY_REVIEWER_USER, DOC_REVIEWER_USER}
 ROLE_USERS = {
     IMPLEMENTER.name: IMPLEMENTER_USER,
     QUALITY_REVIEWER: QUALITY_REVIEWER_USER,
     DOC_REVIEWER: DOC_REVIEWER_USER,
     # The fact checker starts only when a reviewer reports a finding to check
-    # (FR-110), which a reviewer on real Claude does in some runs and not others.
+    # (FR-601-1), which a reviewer on real Claude does in some runs and not others.
     FACT_CHECKER: FACT_CHECKER_USER,
     # The fix validator starts only when the round has an important finding
     # (FR-440-1), which a reviewer on real Claude reports in some runs and not others.
     FIX_VALIDATOR: FIX_VALIDATOR_USER,
+    # The decision reviewer starts only when the implementer lists a decision or a
+    # disagreement (FR-590-3), which an implementer on real Claude does in some runs
+    # and not others.
+    DECISION_REVIEWER: DECISION_REVIEWER_USER,
 }
 # The project setup writes the name of the user it ran as into this file.
 SETUP_USER = ".setup-user"

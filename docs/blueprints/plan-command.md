@@ -50,7 +50,7 @@ What both roles need before either can run.
 - **The PR tool.** Bring back `src/software_factory/roles/pull_request_tool.py`, its fake,
   `src/software_factory/github/pull_request_details.py`, the PR handlers in the fake GitHub, and
   their tests. It meets the PR half of TD-406-2. The fact checker still doesn't get it, since
-  TR-50 keeps it from the project's PRs.
+  TR-601-1 keeps it from the project's PRs.
 - **Linux users.** The `planner` and `plan-reviewer` users go back in the `Dockerfile` and in
   `src/software_factory/role_users.py` (TD-32).
 - **Turn caps.** `planner` and `plan_reviewer` go back in `[settings.turn_caps]` in

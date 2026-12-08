@@ -18,7 +18,7 @@ spec disagree, the spec wins.
 Today the implementer checks its own doc changes with `reviewing.md`, and no separate agent checks
 them. The quality reviewer checks only whether the code works. The specs now name two reviewers,
 the quality reviewer and the doc reviewer, and give the rules they share: FR-600-1, FR-62, FR-63,
-FR-596-1, TD-27, CS-8, TR-36, TR-21, TD-12, TD-22 and TD-23.
+FR-596-1, TD-27, CS-8, TR-36, TR-21, TD-601-1, TD-22 and TD-23.
 
 The decisions whose home is the code or the standards are in
 `docs/blueprints/factory-spec-notes.md`, under three headings: "Reviewers in a round", "The review
@@ -219,7 +219,7 @@ In each round, in `src/software_factory/loop/rounds.py`:
    workflow starts them says why, from the notes' entry. The agent list holds an entry for each
    reviewer it stopped, which says the workflow stopped it (FR-46).
 5. **Number the findings** across the round, the quality reviewer's first, then the doc reviewer's
-   (TD-12). Within the doc reviewer's, its `findings` come first, then its `to_check`, then its
+   (TD-601-1). Within the doc reviewer's, its `findings` come first, then its `to_check`, then its
    `questions`. A comment on
    `numbered()` gives the order and its reason, from the notes' entry.
 6. **Decide whether the round is the last,** with every reviewer's findings taken together.

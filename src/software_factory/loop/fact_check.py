@@ -1,5 +1,5 @@
-"""How the workflow runs the fact checker on a round's findings to check, and what it
-does with the fact checker's result."""
+"""How the workflow runs the fact checker on findings to check, and what it does with
+the fact checker's result."""
 
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 def findings_to_fact_check(
     findings: Sequence[NumberedFinding],
 ) -> list[NumberedFinding]:
-    """Meets FR-110. V1 is the review rubric's label for a finding that turns on a
+    """Meets FR-601-1. V1 is the review rubric's label for a finding that turns on a
     fact outside the repo."""
     return [
         n for n in findings if n.finding.mark == "to_check" and n.finding.label == "V1"
@@ -37,10 +37,10 @@ async def run_fact_checker(
     issue_tool: WorkflowTool,
 ) -> FactCheckerResult:
     """Runs the fact checker on `findings`, in a check copy of its own of the review
-    diff (TD-59, TD-63), and hands back its result."""
+    diff (TD-59, TD-601-2), and hands back its result."""
     user = review_context.role_users.fact_checker
     session = review_context.resumed.sessions.get(FACT_CHECKER)
-    # A check copy is made the way a review copy is, since TD-63 asks the same of it.
+    # A check copy is made the way a review copy is, since TD-601-2 asks the same of it.
     async with job_copy(review_context, user, session) as path:
         # Meets TR-526-1 and TR-52.
         await make("setup", TargetFolder(path, "the fact checker's check copy", user))

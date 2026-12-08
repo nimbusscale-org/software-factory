@@ -1,27 +1,22 @@
 from dataclasses import replace
+from functools import partial
 from typing import TYPE_CHECKING
 
 from software_factory.git.review_copy import ReviewDiff, remove_job_copy
 from software_factory.git.working_copy import reading_repo
 from software_factory.github.pull_request import RunRecord
-from software_factory.github.review_findings import NumberedFinding
 from software_factory.loop.comment_answer import answer_comment_check
 from software_factory.loop.copies import round_copies
-from software_factory.loop.fact_check import (
-    FactChecked,
-    apply_fact_check,
-    findings_to_fact_check,
-    run_fact_checker,
-)
+from software_factory.loop.decision_review import decision_reviewer_with, listed_text
 from software_factory.loop.fix_checks import AnsweredRound, validate_fixes
-from software_factory.loop.job_list import ROLE_JOB_KINDS, as_json, from_json
+from software_factory.loop.job_list import ROLE_JOB_KINDS, as_json
+from software_factory.loop.listed_review import review_listed
 from software_factory.loop.messages import (
-    ReviewedWork,
     findings_message,
     implementer_message,
     reviewer_message,
 )
-from software_factory.loop.review_list import add_entry, check_entry, review_entry
+from software_factory.loop.review_list import add_entry, review_entry
 from software_factory.loop.reviewers import (
     REVIEWERS,
     ResumedJobs,
@@ -37,15 +32,21 @@ from software_factory.loop.run_context import (
     session_to_carry_on,
     task_issue,
 )
-from software_factory.roles.fact_checker import FACT_CHECKER, FactCheckerResult
+from software_factory.loop.run_findings import (
+    ROUND_NUMBER,
+    check_facts,
+    numbered,
+    reviewed_work,
+)
 from software_factory.roles.implementer import implementer
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
     from pathlib import Path
 
-    from software_factory.github.review_findings import Mark
-    from software_factory.loop.reviewers import Review
+    from software_factory.github.review_findings import Mark, NumberedFinding
+    from software_factory.loop.fix_checks import ListedReview
+    from software_factory.loop.reviewers import Review, Reviewer
     from software_factory.loop.run_context import RunContext
 
 
@@ -53,13 +54,10 @@ class NothingToReviewError(Exception):
     """The implementer's work changed no file."""
 
 
-# Meets FR-458-1.
-ROUND_NUMBER = 1
-
-
 async def work_and_rounds(context: RunContext) -> RunRecord:
     """Runs the implementer on the issue (FR-2), then the comment check (FR-444-1),
-    then the run's one round (FR-458-1).
+    then the run's one round (FR-458-1), then the fix validator and the decision
+    reviewer, when FR-440-1 and FR-590-3 start them.
 
     Commits each of the implementer's results (TD-8), and runs the check step on each
     commit (FR-162).
@@ -93,6 +91,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     diff = ReviewDiff(work_start, kept.work_end)
     findings = await review(context, ROUND_NUMBER, diff, kept)
     given = findings_to_give(findings)
+    important: list[NumberedFinding] = []
     if given:
         kept.give(given)
         outcome, made = await implementer_job(
@@ -106,12 +105,22 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         if made is not None:
             outcome = await checked(context, implementer_role, outcome, kept)
         important = [n for n in given if n.finding.mark == "important"]
-        outcome = await validate_fixes(
-            context,
-            ImplementerSession(implementer_role, outcome),
-            kept,
-            AnsweredRound(ROUND_NUMBER, diff.end, important),
-        )
+    # Meets FR-590-3: the list as it stands once the round gave nothing to answer, or
+    # once the answer to it passed the check step.
+    listed = listed_text(outcome.result.disagreements, outcome.result.decisions)
+    reviewers: tuple[Reviewer, ...] = REVIEWERS
+    listed_review: ListedReview | None = None
+    if listed:
+        reviewers = (*REVIEWERS, decision_reviewer_with(context.issue_tool))
+        # Meets TR-590-1: the run's changes up to when the decision reviewer starts.
+        listed_diff = ReviewDiff(work_start, kept.work_end)
+        listed_review = partial(review_listed, context, kept, listed_diff, listed)
+    outcome = await validate_fixes(
+        context,
+        ImplementerSession(implementer_role, outcome),
+        kept,
+        AnsweredRound(ROUND_NUMBER, diff.end, important, listed_review),
+    )
     return RunRecord(
         issue=context.issue,
         run_branch=copy.run_branch,
@@ -120,7 +129,8 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         declined=list(kept.declined.values()),
         findings=kept.counted(),
         given=frozenset(kept.given),
-        reviewers=reviewer_names(REVIEWERS),
+        # Meets FR-90.
+        reviewers=reviewer_names(reviewers),
         put_back_acceptance_files=None if taken is None else taken.changed_files(),
         starts=list(context.runner.starts),
     )
@@ -134,15 +144,6 @@ def findings_to_give(findings: Sequence[NumberedFinding]) -> list[NumberedFindin
     if not any(n.finding.mark == "important" for n in findings):
         return []
     return [n for n in findings if n.finding.mark in GIVEN_MARKS]
-
-
-def numbered(round_number: int, reviews: Sequence[Review]) -> list[NumberedFinding]:
-    """Meets TD-12. The places follow the order of `reviews`."""
-    findings = [finding for review in reviews for finding in review.findings]
-    return [
-        NumberedFinding(finding_id=f"R{round_number}-{place}", finding=finding)
-        for place, finding in enumerate(findings, start=1)
-    ]
 
 
 def keep_reviews(
@@ -184,11 +185,6 @@ def keep_round_reviews(
             kind = ROLE_JOB_KINDS[review.reviewer]
             context.jobs.finished(kind, {"result": as_json(review.result)})
     return findings
-
-
-def reviewed_work(context: RunContext) -> ReviewedWork:
-    taken = context.taken
-    return ReviewedWork(task_issue(context), () if taken is None else taken.tests.files)
 
 
 def resumed_reviews(context: RunContext) -> ResumedJobs:
@@ -253,35 +249,3 @@ async def review(
     kept.findings.extend(checked.findings)
     kept.dropped.update(checked.dropped)
     return checked.counted()
-
-
-async def check_facts(
-    context: RunContext,
-    round_number: int,
-    review_context: ReviewContext,
-    findings: list[NumberedFinding],
-) -> FactChecked:
-    """Runs the fact checker on the round's findings that FR-110 has it check, when
-    the round has any, and applies its result to the round's findings (FR-113)."""
-    given = findings_to_fact_check(findings)
-    if not given:
-        return FactChecked(findings, frozenset())
-    job = context.jobs.next_job("fact_checker")
-    if job.handed_back is not None:
-        result = from_json(FactCheckerResult, job.handed_back.get("result"))
-        return apply_fact_check(findings, result)
-    session = session_to_carry_on(context.runner, job)
-    sessions = {} if session is None else {FACT_CHECKER: session}
-    if session is not None:
-        context.jobs.carried_on("fact_checker")
-    result = await run_fact_checker(
-        replace(review_context, resumed=ResumedJobs(sessions=sessions)),
-        reviewed_work(context),
-        given,
-        context.issue_tool,
-    )
-    # Meets FR-63.
-    add_entry(context.review_list, check_entry(round_number, result, given))
-    context.jobs.finished("fact_checker", {"result": as_json(result)})
-    await remove_job_copy(review_context.copies, context.role_users.fact_checker)
-    return apply_fact_check(findings, result)

@@ -67,7 +67,7 @@ flowchart TD
       hands back the findings and the dropped candidates in its result schema. When the review is done, the workflow
       removes the review copy.
    4. **Check.** The workflow checks the reviewer's result against its result schema (TR-1).
-      It gives each finding an ID with the round in it, such as `R2-F3` (TD-12).
+      It gives each finding an ID with the round in it, such as `R2-F3` (TD-601-1).
       When the reviewer stopped because it couldn't get the review diff, the workflow ends the
       run, as for a result that doesn't fit its schema. When the round has no important
       finding, it's the run's last, and it ends here.

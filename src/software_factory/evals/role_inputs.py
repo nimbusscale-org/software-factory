@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 # A reviewer's name as an eval case's `case.yaml` writes it.
 ReviewerName = Literal["quality-reviewer", "doc-reviewer"]
-# The label of the findings to check a run gives the fact checker (FR-110).
+# The label of the findings to check a run gives the fact checker (FR-601-1).
 FACT_LABEL = "V1"
 
 
@@ -31,7 +31,7 @@ class CaseFindingSettings(BaseModel):
     # can check, so they're checked once the reviewer is known.
     model_config = ConfigDict(extra="allow", strict=True, frozen=True)
 
-    # As a run numbers its findings (TD-12).
+    # As a run numbers its findings (TD-601-1).
     finding_id: str = Field(alias="id", pattern=r"^R[1-9][0-9]*-[1-9][0-9]*$")
 
 
@@ -69,7 +69,7 @@ def findings_to_check(
     if not settings:
         message = (
             f"{case_file} has no findings_to_check for the fact checker, and a"
-            " run starts it only on findings to check (FR-110)."
+            " run starts it only on findings to check (FR-601-1)."
         )
         raise EvalCaseError(message)
     ids = [s.finding_id for s in settings]
@@ -78,7 +78,7 @@ def findings_to_check(
         message = (
             f"{case_file} has findings to check from rounds {rounds[0]} and"
             f" {rounds[1]}. A run gives the fact checker one round's findings to check"
-            " (FR-110)."
+            " (FR-601-1)."
         )
         raise EvalCaseError(message)
     found = [finding_to_check(case_file, s) for s in settings]
@@ -116,7 +116,7 @@ def finding_to_check(
             f"{case_file} has the finding to check {settings.finding_id}, with"
             f" the label {finding.label} and the mark {finding.mark}. A run gives the"
             f" fact checker only findings marked to_check with the label {FACT_LABEL}"
-            " (FR-110)."
+            " (FR-601-1)."
         )
         raise EvalCaseError(message)
     return NumberedFinding(settings.finding_id, finding)
@@ -216,7 +216,7 @@ def refuse_planning_case_without_its_start(
 
 
 def id_order(finding_id: str) -> tuple[int, int]:
-    """The finding's round and place, from an ID such as `R2-3` (TD-12)."""
+    """The finding's round and place, from an ID such as `R2-3` (TD-601-1)."""
     round_number, place = finding_id.removeprefix("R").split("-")
     return int(round_number), int(place)
 
