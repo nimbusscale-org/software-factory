@@ -33,11 +33,14 @@ from software_factory.github.merge_wait_requests import (
     PUSHES,
     REMOVAL,
     Check,
+    Commit,
     TimelineItem,
     WaitedPullRequest,
     WaitedRepository,
-    commit_checks,
+    checks_of,
     head_checks,
+    parent_oids,
+    read_commit,
     read_pull_request,
     rerun_check_suite,
 )
@@ -111,22 +114,34 @@ class Waiter:
         # GitHub gives UNKNOWN while it works out whether the PR conflicts.
         if pull_request.mergeable != "MERGEABLE":
             return None
-        if self.has_new_head(pull_request) or not for_failed_check(removal):
+        if not for_failed_check(removal):
+            return removed_line(removal)
+        tested = removal.before_commit
+        merge_commit = (
+            None
+            if tested is None
+            else await read_commit(self.graphql, self.repo, tested.oid)
+        )
+        if self.has_new_head(pull_request, merge_commit):
             return removed_line(removal)
         if self.tried:
-            tested = removal.before_commit
-            checks = (
-                []
-                if tested is None
-                else await commit_checks(self.graphql, self.repo, tested.oid)
-            )
+            checks = [] if merge_commit is None else checks_of(merge_commit)
             return check_failed_line([c for c in checks if has_failed(c)])
         await join_merge_queue(self.graphql, self.repo, self.number, pull_request.id)
         self.tried = True
         return None
 
-    def has_new_head(self, pull_request: WaitedPullRequest) -> bool:
-        """Whether the PR's head commit isn't the one it was queued with (TR-607-3)."""
+    def has_new_head(
+        self, pull_request: WaitedPullRequest, merge_commit: Commit | None
+    ) -> bool:
+        """Whether the PR's head commit isn't the one it was queued with (TR-607-3).
+
+        A merge queue that merges with a merge commit tests a commit whose parents
+        include the PR's head as it was queued. Under another merge method the head
+        isn't a parent, so the removal isn't counted as one for a failed check.
+        """
+        if merge_commit is not None:
+            return pull_request.head_ref_oid not in parent_oids(merge_commit)
         if pushed_since_joining(pull_request):
             return True
         return (

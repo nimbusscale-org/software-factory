@@ -19,9 +19,9 @@ from software_factory.github.fake_board_requests import (
 )
 from software_factory.github.fake_merge_queue_requests import (
     enable_pull_request_auto_merge,
-    read_commit_checks,
+    read_commit,
+    read_pr_to_wait_for,
     read_pull_request_merge_queue,
-    read_pull_request_to_wait_for,
     rerequest_check_suite,
 )
 from software_factory.github.fake_requests import (
@@ -75,6 +75,12 @@ class FakeCheck:
 
 
 @dataclass
+class FakeCommit:
+    parents: list[str] = field(default_factory=list)
+    checks: list[FakeCheck] = field(default_factory=list)
+
+
+@dataclass
 class FakePullRequest:
     number: int
     base: str
@@ -112,9 +118,9 @@ class FakeGitHub:
     # Whether the default branch requires the merge queue.
     requires_merge_queue: bool = False
     pull_requests: list[FakePullRequest] = field(default_factory=list)
-    # The checks on each commit that isn't a PR's head, such as a merge queue's merge
-    # commit, by the commit's oid.
-    commit_checks: dict[str, list[FakeCheck]] = field(default_factory=dict)
+    # Each commit that isn't a PR's head, such as a merge queue's merge commit, by its
+    # oid.
+    commits: dict[str, FakeCommit] = field(default_factory=dict)
     # The comments on each issue or PR, by its node ID.
     comments: dict[str, list[str]] = field(default_factory=dict)
     # The operations whose replies don't fit their schemas, such as `ReadIssue`.
@@ -162,10 +168,8 @@ class FakeGitHub:
             "EnablePullRequestAutoMerge": lambda v: enable_pull_request_auto_merge(
                 self, v
             ),
-            "ReadPullRequestToWaitFor": lambda v: read_pull_request_to_wait_for(
-                self, v
-            ),
-            "ReadCommitChecks": lambda v: read_commit_checks(self, v),
+            "ReadPullRequestToWaitFor": lambda v: read_pr_to_wait_for(self, v),
+            "ReadCommit": lambda v: read_commit(self, v),
             "RerequestCheckSuite": lambda v: rerequest_check_suite(self, v),
         }
         return {"data": handlers[operation](variables)}

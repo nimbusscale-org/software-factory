@@ -9,6 +9,7 @@ from software_factory.github.api import GitHubError
 from software_factory.github.fake_github import (
     REPO,
     FakeCheck,
+    FakeCommit,
     FakeGitHub,
     FakePullRequest,
 )
@@ -24,6 +25,10 @@ NUMBER = 39
 HEAD = "1ebbe64c911100387aa6395ce3fed40ab8205e9e"
 
 MERGE_COMMIT = "0c48c651d6eb930849aa830ca3a8f83207d8699a"
+
+BASE = "9d1c2b7a4e6f8a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+
+NEW_HEAD = "2fccf75d022211498bb7406fd4ff94b9319f9f0b"
 
 MOST_PAUSES = 20
 
@@ -84,13 +89,35 @@ def test_check_failed_names_the_check_that_failed_in_the_merge_queue() -> None:
     github = FakeGitHub(
         requires_merge_queue=True,
         pull_requests=[queued_pull_request()],
-        commit_checks={
-            MERGE_COMMIT: [FakeCheck(name="make-check", conclusion="FAILURE")]
+        commits={
+            MERGE_COMMIT: FakeCommit(
+                parents=[BASE, HEAD],
+                checks=[FakeCheck(name="make-check", conclusion="FAILURE")],
+            )
         },
     )
 
     # TR-607-1.
     assert wait(github, remove_for("failed_checks")) == "check failed: make-check"
+
+
+def test_a_head_that_isnt_a_parent_of_the_merge_commit_isnt_counted() -> None:
+    pull_request = queued_pull_request()
+    pull_request.in_merge_queue = False
+    pull_request.head_oid = NEW_HEAD
+    push: JsonValue = {"__typename": "PullRequestCommit"}
+    pull_request.timeline = [push, ADDED, removal("failed_checks")]
+    github = FakeGitHub(
+        requires_merge_queue=True,
+        pull_requests=[pull_request],
+        commits={MERGE_COMMIT: FakeCommit(parents=[BASE, HEAD])},
+    )
+
+    line = wait(github, lambda _: None)
+
+    # TR-607-3.
+    assert "EnablePullRequestAutoMerge" not in github.mutations
+    assert line == "removed: failed_checks"
 
 
 def test_a_removal_for_a_timed_out_check_queues_the_pr_once_more() -> None:
@@ -127,7 +154,7 @@ def test_a_push_while_in_the_merge_queue_isnt_counted_as_the_queued_head() -> No
 
     def push_then_remove(pull_request: FakePullRequest) -> None:
         if pull_request.head_oid == HEAD:
-            pull_request.head_oid = "2fccf75d022211498bb7406fd4ff94b9319f9f0b"
+            pull_request.head_oid = NEW_HEAD
             pull_request.timeline.append(push)
         elif pull_request.in_merge_queue:
             pull_request.in_merge_queue = False

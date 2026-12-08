@@ -1213,9 +1213,17 @@ start: it adds the PR to the merge queue again, or runs the failed check again.
 **TR-607-3.** The waiting script shall count a removal of the PR from the merge queue as one for a
 failed check only when the PR doesn't conflict, its head commit is the one it was queued with, and
 GitHub's reason for the removal is a failed or timed-out check. The head commit is the one the PR
-was queued with when the PR's timeline shows no push since the PR last joined the merge queue, or
-none at all when it shows no join, and the head commit hasn't changed since the script's last look
-before the removal, if it had one.
+was queued with when it's a parent of the merge queue's merge commit that GitHub names for the
+removal. When GitHub gives no such commit, the head commit is the one the PR was queued with when
+the PR's timeline shows no push since the PR last joined the merge queue, or none at all when it
+shows no join, and the head commit hasn't changed since the script's last look before the removal,
+if it had one.
+
+*Accepted gap:* when GitHub gives no merge commit for the removal, a push of a commit made before
+the PR joined the merge queue, with no look of the script's between the join and the push, counts
+as the head the PR was queued with. GitHub places a pushed commit in the PR's timeline by the
+commit's own date, so the push shows before the join, and nothing else GitHub gives names the head
+the PR was queued with.
 
 **TR-607-4.** When a request to GitHub fails after the waiting script's first look at the PR, the
 waiting script shall send it again at its next look.

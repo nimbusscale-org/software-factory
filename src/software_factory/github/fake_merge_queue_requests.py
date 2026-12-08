@@ -57,7 +57,7 @@ def base_requires_merge_queue(
     return github.requires_merge_queue and pull_request.base == github.default_branch
 
 
-def read_pull_request_to_wait_for(
+def read_pr_to_wait_for(
     github: FakeGitHub, variables: Mapping[str, JsonValue]
 ) -> JsonValue:
     pull_request = github.pull_request_or_error(integer(variables, "number"))
@@ -77,15 +77,17 @@ def read_pull_request_to_wait_for(
     return {"repository": {"id": "R_repo", "pullRequest": node}}
 
 
-def read_commit_checks(
-    github: FakeGitHub, variables: Mapping[str, JsonValue]
-) -> JsonValue:
+def read_commit(github: FakeGitHub, variables: Mapping[str, JsonValue]) -> JsonValue:
     oid = text(variables, "oid")
-    checks = github.commit_checks.get(oid)
-    commit: JsonValue = (
-        None if checks is None else {"statusCheckRollup": check_rollup(oid, checks)}
-    )
-    return {"repository": {"object": commit}}
+    commit = github.commits.get(oid)
+    if commit is None:
+        return {"repository": {"object": None}}
+    parents: list[JsonValue] = [{"oid": parent} for parent in commit.parents]
+    node: dict[str, JsonValue] = {
+        "parents": {"nodes": parents},
+        "statusCheckRollup": check_rollup(oid, commit.checks),
+    }
+    return {"repository": {"object": node}}
 
 
 def rerequest_check_suite(
@@ -104,8 +106,8 @@ def rerequest_check_suite(
 
 def check_rollup(holder: str, checks: list[FakeCheck]) -> JsonValue:
     """`holder` is the PR's node ID for the checks on its head, or the commit's oid for
-    the checks in `FakeGitHub.commit_checks`. GitHub gives null for a commit with no
-    checks."""
+    the checks of a commit in `FakeGitHub.commits`. GitHub gives null for a commit with
+    no checks."""
     if not checks:
         return None
     nodes: list[JsonValue] = [
@@ -123,7 +125,7 @@ def check_rollup(holder: str, checks: list[FakeCheck]) -> JsonValue:
 def all_check_suites(github: FakeGitHub) -> dict[str, FakeCheck]:
     """Each check, by the node ID of its check suite, which holds only that check."""
     checks_by_holder = {p.id: p.checks for p in github.pull_requests}
-    checks_by_holder.update(github.commit_checks)
+    checks_by_holder.update({oid: c.checks for oid, c in github.commits.items()})
     return {
         suite_id(holder, index): check
         for holder, checks in checks_by_holder.items()

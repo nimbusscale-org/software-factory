@@ -1,5 +1,5 @@
-"""Requests to GitHub that read a PR, its merge queue events and pushes, and the checks
-on a commit, and that run a check suite again."""
+"""Requests to GitHub that read a PR, its merge queue events and pushes, and a commit's
+parents and checks, and that run a check suite again."""
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -54,11 +54,16 @@ query ReadPullRequestToWaitFor($owner: String!, $name: String!, $number: Int!) {
     + CHECKS_FRAGMENT
 )
 
-READ_COMMIT_CHECKS = (
+READ_COMMIT = (
     """
-query ReadCommitChecks($owner: String!, $name: String!, $oid: GitObjectID!) {
+query ReadCommit($owner: String!, $name: String!, $oid: GitObjectID!) {
   repository(owner: $owner, name: $name) {
-    object(oid: $oid) { ... on Commit { statusCheckRollup { ...Checks } } }
+    object(oid: $oid) {
+      ... on Commit {
+        parents(first: 10) { nodes { oid } }
+        statusCheckRollup { ...Checks }
+      }
+    }
   }
 }
 """
@@ -105,7 +110,17 @@ class CheckRollup(Reply):
     contexts: CheckContexts
 
 
+class CommitOid(Reply):
+    oid: str
+
+
+class CommitParents(Reply):
+    nodes: list[CommitOid]
+
+
 class Commit(Reply):
+    # None when the request doesn't ask for them.
+    parents: CommitParents | None = None
     # None on a commit with no checks, and on an object that isn't a commit.
     status_check_rollup: CheckRollup | None = None
 
@@ -116,10 +131,6 @@ class CommitNode(Reply):
 
 class Commits(Reply):
     nodes: list[CommitNode]
-
-
-class CommitOid(Reply):
-    oid: str
 
 
 class TimelineItem(Reply):
@@ -158,7 +169,7 @@ class CommitRepository(Reply):
     object: Commit | None
 
 
-class ReadCommitChecksReply(Reply):
+class ReadCommitReply(Reply):
     repository: CommitRepository
 
 
@@ -194,15 +205,19 @@ def head_checks(pull_request: WaitedPullRequest) -> list[Check]:
     return checks_of(commits[-1].commit) if commits else []
 
 
-async def commit_checks(graphql: GraphQL, repo: Repo, oid: str) -> list[Check]:
+async def read_commit(graphql: GraphQL, repo: Repo, oid: str) -> Commit | None:
+    """The commit's parents and checks, or None when GitHub has no commit `oid`."""
     variables: dict[str, JsonValue] = {
         "owner": repo.owner,
         "name": repo.name,
         "oid": oid,
     }
-    reply = await ask(graphql, READ_COMMIT_CHECKS, variables, ReadCommitChecksReply)
-    commit = reply.repository.object
-    return [] if commit is None else checks_of(commit)
+    reply = await ask(graphql, READ_COMMIT, variables, ReadCommitReply)
+    return reply.repository.object
+
+
+def parent_oids(commit: Commit) -> list[str]:
+    return [] if commit.parents is None else [p.oid for p in commit.parents.nodes]
 
 
 def checks_of(commit: Commit) -> list[Check]:
