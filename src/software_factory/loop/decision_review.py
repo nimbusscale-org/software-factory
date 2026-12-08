@@ -11,10 +11,12 @@ from software_factory.github.listed_calls import (
     disagreement_lines,
 )
 from software_factory.loop.findings import decision_reviewer_findings
+from software_factory.loop.job_list import from_json
 from software_factory.loop.messages import decision_reviewer_message
-from software_factory.loop.reviewers import Review, job_copy
+from software_factory.loop.reviewers import Review, Reviewer, ReviewerStart, job_copy
 from software_factory.roles.decision_reviewer import (
     DECISION_REVIEWER,
+    DecisionReviewerResult,
     decision_reviewer,
 )
 from software_factory.roles.quality_reviewer import UNCOMMITTED_CHANGES
@@ -54,18 +56,39 @@ async def run_decision_reviewer(
     review copy of its own of the review diff (TD-23), and hands back its review."""
     user = review_context.role_users.decision_reviewer
     session = review_context.resumed.sessions.get(DECISION_REVIEWER)
+    async with job_copy(review_context, user, session) as path:
+        start = ReviewerStart(
+            review_context.runner,
+            decision_reviewer_message(work, listed),
+            path,
+            user,
+            review_context.turn_budgets,
+            review_context.has_parent_issue,
+            session,
+        )
+        return await decision_review(start, issue_tool)
+
+
+async def decision_review(start: ReviewerStart, issue_tool: WorkflowTool) -> Review:
     # No project setup, which TR-526-1 asks for only when a role's shell isn't limited
     # to set commands.
-    async with job_copy(review_context, user, session) as path:
-        definition = replace(
-            decision_reviewer(UNCOMMITTED_CHANGES, issue_tool),
-            turn_budget=review_context.turn_budgets.decision_reviewer,
-        )
-        message = decision_reviewer_message(work, listed)
-        runner = review_context.runner
-        if session is None:
-            outcome = await runner.start(definition, message, path, user)
-        else:
-            outcome = await runner.carry_on(definition, message, path, user, session)
-    result = outcome.result
+    definition = replace(
+        decision_reviewer(UNCOMMITTED_CHANGES, issue_tool),
+        turn_budget=start.turn_budgets.decision_reviewer,
+    )
+    return decision_review_of((await start.run(definition)).result)
+
+
+def decision_review_of(result: DecisionReviewerResult) -> Review:
     return Review(DECISION_REVIEWER, result, decision_reviewer_findings(result))
+
+
+def decision_reviewer_with(issue_tool: WorkflowTool) -> Reviewer:
+    """The decision reviewer, reading the project's issues through `issue_tool`
+    (TD-590-1). The message that starts it is to be `decision_reviewer_message`'s."""
+    return Reviewer(
+        DECISION_REVIEWER,
+        lambda start: decision_review(start, issue_tool),
+        lambda users: users.decision_reviewer,
+        lambda result: decision_review_of(from_json(DecisionReviewerResult, result)),
+    )

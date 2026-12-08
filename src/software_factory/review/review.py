@@ -1,4 +1,4 @@
-"""The review command's review of one PR (FR-600-2, FR-170)."""
+"""The review command's review of one PR (FR-600-2, FR-590-6, FR-170)."""
 
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
@@ -10,6 +10,7 @@ from software_factory.github.finding_lists import findings_comment
 from software_factory.github.issue import post_comment
 from software_factory.github.pull_request import transcripts_line
 from software_factory.loop.contract import ContractError
+from software_factory.loop.decision_review import decision_reviewer_with
 from software_factory.loop.fact_check import (
     apply_fact_check,
     findings_to_fact_check,
@@ -20,6 +21,7 @@ from software_factory.loop.messages import (
     ReviewedWork,
     TaskIssue,
     block_quote,
+    decision_reviewer_message,
     finding_text,
     findings_message,
     reviewer_message,
@@ -39,6 +41,7 @@ from software_factory.loop.settings import (
 )
 from software_factory.review.pull_request import read_pull_request
 from software_factory.role_users import SFE_ROLE_USERS, RoleCommandError, RoleUsers
+from software_factory.roles.decision_reviewer import DECISION_REVIEWER
 from software_factory.roles.issue_tool import github_issue_tool
 from software_factory.roles.role_result import RoleFailedError
 from software_factory.roles.transcripts import TranscriptError
@@ -55,6 +58,7 @@ if TYPE_CHECKING:
     from software_factory.review.pull_request import PullRequestToReview
     from software_factory.roles.fact_checker import OpenFinding
     from software_factory.roles.run import RoleRunner
+    from software_factory.roles.workflow_tool import WorkflowTool
 
 # Meets FR-64, FR-94 and FR-95.
 REVIEW_ENDING_ERRORS = (
@@ -85,23 +89,35 @@ class ReviewEndedError(Exception):
     """The review command ended without a review. The message says why."""
 
 
+# The name of each reviewer the review command can run (FR-170).
+REVIEWER_NAMES = (*(r.name for r in REVIEWERS), DECISION_REVIEWER)
+
+
 @dataclass(frozen=True)
 class ReviewRequest:
     repo: Repo
     pull_request_number: int
-    # The one reviewer to run, by its name in REVIEWERS (FR-170), or None to run each
-    # one in REVIEWERS (FR-600-2).
+    # The one reviewer to run, by its name in REVIEWER_NAMES (FR-170), or None to run
+    # each one in REVIEWERS (FR-600-2), and the decision reviewer when the PR's
+    # description lists a decision (FR-590-6).
     reviewer: str | None = None
 
     def __post_init__(self) -> None:
-        if self.reviewer is not None and not self.reviewers():
+        if self.reviewer is not None and self.reviewer not in REVIEWER_NAMES:
             message = f"No reviewer is named {self.reviewer!r}."
             raise ValueError(message)
 
-    def reviewers(self) -> tuple[Reviewer, ...]:
+    def reviewers(
+        self, pull_request: PullRequestToReview, issue_tool: WorkflowTool
+    ) -> tuple[Reviewer, ...]:
+        """The reviewers to run on the PR, with the decision reviewer reading the
+        project's issues through `issue_tool`."""
+        decision = decision_reviewer_with(issue_tool)
         if self.reviewer is None:
+            if pull_request.lists_decision():
+                return (*REVIEWERS, decision)
             return REVIEWERS
-        return tuple(r for r in REVIEWERS if r.name == self.reviewer)
+        return tuple(r for r in (*REVIEWERS, decision) if r.name == self.reviewer)
 
 
 @dataclass(frozen=True)
@@ -136,6 +152,8 @@ class ReviewedFindings:
     """The findings of the review command's reviews, once the fact checker checked
     them."""
 
+    # The reviewers that reviewed the PR.
+    reviewers: tuple[Reviewer, ...]
     checked: list[NumberedFinding]
     still_open: list[OpenToCheck]
 
@@ -206,7 +224,6 @@ async def review_pull_request(
 
     Raises ReviewEndedError when the review command ends without a review.
     """
-    reviewers = request.reviewers()
     try:
         pull_request = await read_pull_request(
             services.graphql, request.repo, request.pull_request_number
@@ -227,6 +244,7 @@ async def review_pull_request(
             head = clone.diff.end
     except REVIEW_ENDING_ERRORS as error:
         raise ReviewEndedError(str(error)) from error
+    reviewers = reviewed.reviewers
     checked = reviewed.checked
     given = findings_to_give(checked)
     # Meets FR-90.
@@ -274,6 +292,8 @@ async def review_clone(
     checker check the reviews' findings to check (FR-116), keeps each review and check
     in the review list, and hands back the findings.
     """
+    issue_tool = github_issue_tool(services.graphql, request.repo)
+    reviewers = request.reviewers(pull_request, issue_tool)
     # Meets FR-99.
     settings = project_settings(await settings_file_at(clone.path, clone.diff.start))
     closing = pull_request.closing_issue()
@@ -282,6 +302,8 @@ async def review_clone(
     )
     # Meets TR-26: no check step passed, since the review command runs none.
     message = reviewer_message(work, checks_passed=False)
+    # Meets TR-590-2.
+    decisions_message = decision_reviewer_message(work, pull_request.listed_decisions())
     review_context = ReviewContext(
         services.runner,
         clone.path,
@@ -292,8 +314,8 @@ async def review_clone(
     )
     findings = await run_reviewers(
         review_context,
-        request.reviewers(),
-        lambda _: message,
+        reviewers,
+        lambda name: decisions_message if name == DECISION_REVIEWER else message,
         # The IDs of a run's first round, so the comment and the printed findings
         # name each finding the way a run's would (TD-12).
         lambda reviews: keep_reviews(
@@ -302,13 +324,13 @@ async def review_clone(
     )
     to_fact_check = findings_to_fact_check(findings)
     if not to_fact_check:
-        return ReviewedFindings(findings, [])
-    issue_tool = github_issue_tool(services.graphql, request.repo)
+        return ReviewedFindings(reviewers, findings, [])
     result = await run_fact_checker(review_context, work, to_fact_check, issue_tool)
     # Meets FR-63.
     add_entry(services.review_list, check_entry(1, result, to_fact_check))
     open_checks = {o.finding_id: o for o in result.still_open}
     return ReviewedFindings(
+        reviewers,
         apply_fact_check(findings, result).counted(),
         [
             OpenToCheck(n, open_checks[n.finding_id])

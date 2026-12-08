@@ -160,6 +160,7 @@ def test_review_command_prints_the_evidence_with_a_marked_finding() -> None:
             "number": 5,
             "url": "https://github.com/example-org/example-repo/pull/5",
             "baseRefName": "main",
+            "body": "I added the tiles.",
             "closingIssuesReferences": {"totalCount": 0, "nodes": []},
         }
     )
