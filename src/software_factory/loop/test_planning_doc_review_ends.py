@@ -253,24 +253,14 @@ def test_doc_reviewers_findings_dont_go_to_the_planner_when_the_plan_isnt_passed
     assert DOC_IMPORTANT in not_given.text
 
 
-@pytest.mark.parametrize(
-    ("doc_result", "problem"),
-    [
-        pytest.param(doc_review(to_check=[doc_to_check(DOC_TO_CHECK)]), DOC_TO_CHECK),
-    ],
-    ids=["a finding to check"],
-)
 def test_planner_declines_a_doc_reviewers_finding_to_check_with_a_reason(
-    pull_request_remote: Path,
-    tmp_path: Path,
-    doc_result: dict[str, JsonValue],
-    problem: str,
+    pull_request_remote: Path, tmp_path: Path
 ) -> None:
     roles = ScriptedQuery(
         [
             planner_turn(finished(), blueprint=FINISHED),
             reviewer_turn(review()),
-            doc_turn(doc_result),
+            doc_turn(doc_review(to_check=[doc_to_check(DOC_TO_CHECK)])),
             planner_turn(
                 finished([answer("D1-1", taken=False, reason=DECLINE_REASON)])
             ),
@@ -283,14 +273,14 @@ def test_planner_declines_a_doc_reviewers_finding_to_check_with_a_reason(
 
     # FR-406-11.
     given = roles.prompts_of(PLANNER)[1]
-    assert problem in given
+    assert DOC_TO_CHECK in given
     assert "D1-1" in given
     # FR-406-12, FR-406-22.
     assert isinstance(outcome, BlueprintReady)
     [declined] = outcome.declined
     assert declined.reviewer == DOC_REVIEWER
     assert declined.finding_id == "D1-1"
-    assert problem in declined.text
+    assert DOC_TO_CHECK in declined.text
     assert declined.reason == DECLINE_REASON
 
 

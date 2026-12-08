@@ -442,9 +442,10 @@ builder can miss a rule that isn't in a requirement's text.
 
 F7 also covers vague wording, whether the change carries it over from the source or writes it in
 place of a word the source never defines, such as "every public item that fits it" for "eligible
-public content". In a run's work, the suggested rewrite replaces the vague word with a meaning the
-implementer chooses and lists among its decisions, in place of cutting the word and asking the
-owner.
+public content". In a run's work, the suggested rewrite replaces the vague word with a meaning you
+propose, written as concrete wording, in place of cutting the word and asking the owner. The
+implementer then chooses the meaning, whether yours or another, and lists its choice among its
+decisions.
 
 **F8: facts and items don't match one to one: one fact in two items, or two facts in one item.** It
 covers "One item for each fact" in `reviewing.md`, a term that states a rule, and a copy of a fact

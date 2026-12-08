@@ -9,7 +9,7 @@ Notes for whoever edits the rubric:
   each reviewer.
 - No label covers a choice the change makes on a point nothing written settles, because the
   choice stands as the implementer made it, listed with its work (FR-596-1). F10 covers it only
-  when the choice is a rule written outside the specs.
+  when the choice is a rule other parts rely on, written only in the code or a docstring.
 - A wrong test is a fix and a missing one isn't, because a wrong test gives false confidence,
   which is worse than having no test.
 - One fact in two items is a fix while duplicate code is a note, because duplicate code is often
@@ -240,9 +240,10 @@ builder can miss a rule that isn't in a requirement's text.
 
 F7 also covers vague wording, whether the change carries it over from the source or writes it in
 place of a word the source never defines, such as "every public item that fits it" for "eligible
-public content". In a run's work, the suggested rewrite replaces the vague word with a meaning the
-implementer chooses and lists among its decisions, in place of cutting the word and asking the
-owner.
+public content". In a run's work, the suggested rewrite replaces the vague word with a meaning you
+propose, written as concrete wording, in place of cutting the word and asking the owner. The
+implementer then chooses the meaning, whether yours or another, and lists its choice among its
+decisions.
 
 **F8: facts and items don't match one to one: one fact in two items, or two facts in one item.** It
 covers "One item for each fact" in `reviewing.md`, a term that states a rule, and a copy of a fact

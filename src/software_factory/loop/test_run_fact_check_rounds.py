@@ -40,6 +40,7 @@ if TYPE_CHECKING:
 
 SPEC = "docs/functional-spec.md"
 TO_CHECK = "The item says 7 tiles, and the issue's comments may settle another count."
+ACCEPTANCE_TEST = "tests/test_deal.py"
 ACCEPTANCE_TEST_PROBLEM = "The acceptance test counts 6 tiles."
 EVIDENCE = "The issue tool read #7. Its last comment says: 'Each player gets 9 tiles.'"
 
@@ -80,7 +81,11 @@ def test_finding_to_check_the_fact_checker_marks_important_goes_to_the_implement
             quality_reviewer_turn([]),
             doc_reviewer_turn(
                 DocReview(
-                    findings=[doc_finding("to_check", ACCEPTANCE_TEST_PROBLEM)],
+                    findings=[
+                        doc_finding(
+                            "to_check", ACCEPTANCE_TEST_PROBLEM, ACCEPTANCE_TEST
+                        )
+                    ],
                     to_check=[doc_to_check(TO_CHECK)],
                 )
             ),

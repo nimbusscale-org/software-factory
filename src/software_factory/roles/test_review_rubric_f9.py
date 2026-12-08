@@ -48,8 +48,8 @@ def test_a_rule_comment_that_names_the_wrong_spec_item_stays_f9() -> None:
     rubric = RUBRIC_FILE.read_text(encoding="utf-8")
     f9 = entry(rubric, "F9", "**F10: ")
 
-    # TD-27: the one definition of F9 covers a test's rule comment that names the
-    # wrong spec item.
+    # FR-596-1, TD-27: F9, a problem that isn't minor, covers a test's rule comment
+    # that names the wrong spec item, so it's marked as important, not as a nit.
     assert "rule comment" in f9
 
 

@@ -121,9 +121,11 @@ def finding(mark: str, problem: str) -> JsonValue:
     }
 
 
-def doc_finding(mark: str, problem: str) -> JsonValue:
+def doc_finding(
+    mark: str, problem: str, file: str = "docs/functional-spec.md"
+) -> JsonValue:
     return {
-        "file": "docs/functional-spec.md",
+        "file": file,
         "line": 3,
         "label": "F6",
         "label_reason": "A builder would build the wrong thing.",
