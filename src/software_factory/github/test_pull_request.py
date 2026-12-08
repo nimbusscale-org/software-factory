@@ -111,7 +111,7 @@ def record(*findings: NumberedFinding) -> RunRecord:
         findings=findings,
         given=frozenset({"R1-1", "R1-2"}),
         reviewers="the quality reviewer and the doc reviewer",
-        changed_acceptance_files=None,
+        put_back_acceptance_files=None,
         starts=[],
     )
 

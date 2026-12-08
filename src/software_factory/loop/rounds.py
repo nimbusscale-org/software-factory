@@ -121,7 +121,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         findings=kept.counted(),
         given=frozenset(kept.given),
         reviewers=reviewer_names(REVIEWERS),
-        changed_acceptance_files=None if taken is None else taken.changed_files(),
+        put_back_acceptance_files=None if taken is None else taken.changed_files(),
         starts=list(context.runner.starts),
     )
 

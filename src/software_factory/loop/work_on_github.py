@@ -20,7 +20,7 @@ async def with_work_on_github(
     the work is or why it isn't on GitHub.
     """
     try:
-        # Meets FR-68 for changes no result holds.
+        # Meets FR-597-1 for changes no result holds.
         if taken is not None:
             await put_back(copy, taken)
         # A role that stops partway, such as at its turn cap, leaves its changes

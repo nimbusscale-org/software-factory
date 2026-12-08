@@ -65,9 +65,9 @@ class RunRecord:
     # Every reviewer that reviewed the work, named in a sentence, such as "the quality
     # reviewer and the doc reviewer".
     reviewers: str
-    # The acceptance test files that FR-73 lists, or None when the run has no
+    # The acceptance test files that FR-597-3 lists, or None when the run has no
     # acceptance test files.
-    changed_acceptance_files: Sequence[str] | None
+    put_back_acceptance_files: Sequence[str] | None
     # Each time the run started or resumed a role.
     starts: Sequence[AgentListEntry]
 
@@ -202,9 +202,9 @@ def board_moment(record: RunRecord) -> Moment:
     # Meets FR-29.
     if record.to_check():
         return Moment.PR_OPENED_WITH_FINDING_TO_CHECK
-    # Meets FR-119.
-    if record.changed_acceptance_files:
-        return Moment.PR_OPENED_WITH_CHANGED_ACCEPTANCE_TEST
+    # Meets FR-597-2.
+    if record.put_back_acceptance_files:
+        return Moment.PR_OPENED_WITH_PUT_BACK_ACCEPTANCE_TEST
     # Meets FR-120.
     if record.last_result.wrong_acceptance_tests:
         return Moment.PR_OPENED_WITH_WRONG_ACCEPTANCE_TEST
@@ -325,13 +325,13 @@ def verdict_text(verdict: FixVerdict) -> str:
 
 
 def acceptance_comment(record: RunRecord) -> str:
-    """Meets FR-73. Empty when the run has no acceptance test files."""
-    if record.changed_acceptance_files is None:
+    """Meets FR-597-3. Empty when the run has no acceptance test files."""
+    if record.put_back_acceptance_files is None:
         return ""
     heading = (
         "Acceptance test files the implementer changed, which the workflow put back"
     )
-    lines = [f"- `{file}`" for file in record.changed_acceptance_files]
+    lines = [f"- `{file}`" for file in record.put_back_acceptance_files]
     return f"\n## {heading}\n\n" + ("\n".join(lines) if lines else NONE) + "\n"
 
 

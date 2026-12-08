@@ -23,7 +23,13 @@ def refused(options: ClaudeAgentOptions, tool: str, file_path: str) -> bool:
         cwd=str(options.cwd),
         hook_event_name="PreToolUse",
         tool_name=tool,
-        tool_input={"file_path": file_path, "content": "Changed\n"},
+        # As an Edit and as a Write, it changes a code line of `def test_deal(): ...`.
+        tool_input={
+            "file_path": file_path,
+            "old_string": "def test_deal(): ...",
+            "new_string": "def test_deal(): pass",
+            "content": "Changed\n",
+        },
         tool_use_id="tool-use",
     )
     for matcher in (options.hooks or {}).get("PreToolUse", []):
@@ -52,11 +58,12 @@ def test_edit_guard_refuses_edits_to_an_acceptance_test_file(
     tmp_path: Path, tool: str, file_path: str
 ) -> None:
     (tmp_path / "tests").mkdir()
-    (tmp_path / "tests" / "test_deal.py").write_text("def test_deal(): ...\n")
+    for name in ("test_deal.py", "test_[ab].py"):
+        (tmp_path / "tests" / name).write_text("def test_deal(): ...\n")
     (tmp_path / "link_to_deal.py").symlink_to(tmp_path / "tests" / "test_deal.py")
     options = role_options(implementer(ACCEPTANCE_TEST_FILES), tmp_path, None)
 
-    # FR-68: the edit guard refuses Edit and Write on an acceptance test file.
+    # FR-597-1: the edit guard refuses an Edit or a Write the factory would put back.
     assert refused(options, tool, file_path.format(cwd=tmp_path))
 
 
@@ -68,7 +75,7 @@ def test_edit_guard_lets_the_implementer_edit_other_files(
 ) -> None:
     options = role_options(implementer(ACCEPTANCE_TEST_FILES), tmp_path, None)
 
-    # FR-68: the edit guard refuses only the acceptance test files.
+    # FR-597-1: the edit guard refuses only edits of files the factory would put back.
     assert not refused(options, "Edit", file_path)
     assert not refused(options, "Write", file_path)
 
@@ -78,7 +85,8 @@ def test_implementer_of_a_run_with_no_acceptance_tests_has_no_edit_guard(
 ) -> None:
     options = role_options(implementer(()), tmp_path, None)
 
-    # FR-68: a run with no acceptance tests has no edit guard.
+    # FR-597-1: a run with no acceptance test files has none the factory would put
+    # back, so it has no edit guard.
     assert options.hooks is None
     assert implementer(()) == IMPLEMENTER
 

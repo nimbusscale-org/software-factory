@@ -20,7 +20,7 @@ None.
 - Allowed: `Read`, `Glob`, `Grep`, `Edit`, `Write`, `Bash`, `WebSearch`, `WebFetch`, `Agent(explore)`, `Skill(software-factory-standards:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`.
 - Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`.
 - Shell: no limit beyond the rules above.
-- Edits: when the run has acceptance test files, a PreToolUse hook refuses each `Edit` and `Write` call on them: `<each acceptance test file>`.
+- Edits: when the run has acceptance test files, a PreToolUse hook refuses each `Edit` and `Write` call on them that changes a line that isn't a comment line: `<each acceptance test file>`.
 
 ## Settings
 

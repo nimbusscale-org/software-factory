@@ -13,8 +13,8 @@ tools: Bash, Read, Write, Edit
 # The rule that ends each commit's message with the `Written-by: acceptance-test-writer` line
 # meets TR-576-1. Finding whose each test file on the acceptance branch is relies on it.
 # The test files on the branch have to pass the project's code checks, because a run checks the
-# acceptance tests with the rest of the work, and its implementer can't change them (FR-68). A test
-# file that fails the project's checks can then stop the run.
+# acceptance tests with the rest of the work, and its implementer can change only their comment
+# lines (FR-597-1). A test file that fails the project's checks can then stop the run.
 ---
 
 # The acceptance test writer
