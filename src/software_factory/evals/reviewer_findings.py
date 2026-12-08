@@ -12,7 +12,6 @@ from software_factory.loop.findings import (
 from software_factory.roles.doc_reviewer import (
     DocFinding,
     DocMismatch,
-    DocQuestion,
     DocReviewerResult,
     DocToCheck,
 )
@@ -44,7 +43,6 @@ DOC_REVIEWER_KINDS: dict[str, type[ResultModel]] = {
     "findings": DocFinding,
     "mismatches": DocMismatch,
     "to_check": DocToCheck,
-    "questions": DocQuestion,
 }
 
 

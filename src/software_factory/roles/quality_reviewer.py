@@ -22,7 +22,7 @@ class Finding(ResultModel):
     file: str
     line: int
     label: str
-    # Meets FR-82.
+    # Meets FR-596-1.
     mark: Literal["important", "pre_existing", "nit", "to_check"]
     problem: str
     failure_case: str

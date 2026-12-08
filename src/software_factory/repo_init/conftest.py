@@ -25,8 +25,14 @@ REPO_ROOT = Path(__file__).parents[3]
 STARTED_AT = datetime(2026, 11, 28, 17, 46, 13, tzinfo=UTC)
 INIT_BRANCH = "factory/init-20261128-174613"
 SPECS = ["docs/functional-spec.md", "docs/technical-spec.md"]
-READS = {"ReadRepoToSetUp", "ReadBoard"}
-REPO_WRITES = {"LinkRepo", "CreateLabel", "UpdateLabel", "DeleteLabel"}
+READS = {"ReadRepoToSetUp", "ReadBoard", "ReadDefaultBranchRules"}
+REPO_WRITES = {
+    "LinkRepo",
+    "CreateLabel",
+    "UpdateLabel",
+    "DeleteLabel",
+    "CreateRepositoryRuleset",
+}
 
 
 def init(

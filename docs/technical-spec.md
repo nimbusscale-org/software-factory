@@ -378,7 +378,7 @@ tests write, then can't reach another reviewer's review copy. There, `git diff` 
 script would take them for part of the review diff.
 
 **TD-27.** Every reviewer labels its findings with one set of finding labels, each defined once, by
-the kind of problem it names. This meets FR-82.
+the kind of problem it names. This meets FR-596-1.
 
 *Why:* a reviewer with a rule for each finding label marks findings more consistently than one that
 only picks among the marks. A kind of finding then has one definition, and one way to say why it
@@ -388,7 +388,7 @@ reviewer, without changing what its finding label means.
 
 **TD-34.** The review rubric, which defines the finding labels and how a reviewer or the fact
 checker picks one, is part of each reviewer's prompt and of the fact checker's, not of the factory
-standards. This meets FR-82 and FR-111.
+standards. This meets FR-596-1 and FR-111.
 
 *Why:* the factory standards are in the standards plugin for the agents in people's sessions too,
 and those agents never label or mark findings. A role can also skip a file its prompt tells it to

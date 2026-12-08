@@ -37,6 +37,8 @@ class FakeInitGitHub(FakeBoardOwner):
     # None for a repo with no commits.
     default_branch: str | None = "main"
     private: bool = False
+    # The input of each createRepositoryRuleset mutation, in GitHub's GraphQL shape.
+    rulesets: list[dict[str, JsonValue]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if not self.boards:
@@ -52,6 +54,8 @@ class FakeInitGitHub(FakeBoardOwner):
             "ReadRepoToSetUp": self.read_repo_to_set_up,
             "LinkRepo": self.link_repo,
             "CreatePullRequest": self.create_pull_request,
+            "ReadDefaultBranchRules": self.read_default_branch_rules,
+            "CreateRepositoryRuleset": self.create_repository_ruleset,
         }
         operation = match.group(1)
         if operation not in handlers:
@@ -119,6 +123,39 @@ class FakeInitGitHub(FakeBoardOwner):
         self.pull_requests.append(pull_request)
         return {"createPullRequest": {"pullRequest": pull_request_json(pull_request)}}
 
+    def read_default_branch_rules(
+        self, variables: Mapping[str, JsonValue]
+    ) -> JsonValue:
+        name = f"{text(variables, 'owner')}/{text(variables, 'name')}"
+        expect("the repo's name", holds=name == REPO_NAME)
+        if self.default_branch is None:
+            return {"repository": {"defaultBranchRef": None}}
+        # As GitHub does, only the rules of each active ruleset for the branch.
+        targets = {"~DEFAULT_BRANCH", f"refs/heads/{self.default_branch}"}
+        rules: list[JsonValue] = []
+        for ruleset in self.rulesets:
+            conditions = json_object(ruleset["conditions"])
+            include = json_object(conditions["refName"])["include"]
+            if ruleset["enforcement"] != "ACTIVE" or not isinstance(include, list):
+                continue
+            if not targets & {x for x in include if isinstance(x, str)}:
+                continue
+            rule_inputs = ruleset["rules"]
+            if not isinstance(rule_inputs, list):
+                raise BadRequestError(str(rule_inputs))
+            rules.extend(rule_json(json_object(x)) for x in rule_inputs)
+        branch: JsonValue = {"rules": {"nodes": rules}}
+        return {"repository": {"defaultBranchRef": branch}}
+
+    def create_repository_ruleset(
+        self, variables: Mapping[str, JsonValue]
+    ) -> JsonValue:
+        ruleset = json_object(variables["input"])
+        self.repo(text(ruleset, "sourceId"))
+        self.rulesets.append(ruleset)
+        ruleset_id = f"RRS_{len(self.rulesets)}"
+        return {"createRepositoryRuleset": {"ruleset": {"id": ruleset_id}}}
+
     def repo(self, repo_id: str) -> FakeRepo:
         expect("the repo's ID", holds=repo_id == self.repo_to_set_up.id)
         return self.repo_to_set_up
@@ -129,6 +166,25 @@ class FakeInitGitHub(FakeBoardOwner):
         if found is None:
             raise BadRequestError(label_id)
         return repo, found
+
+
+def json_object(value: JsonValue) -> dict[str, JsonValue]:
+    if not isinstance(value, dict):
+        raise BadRequestError(str(value))
+    return value
+
+
+def rule_json(rule: dict[str, JsonValue]) -> JsonValue:
+    """A rule as a read gives it, from the rule as a mutation's input gives it.
+
+    The input holds the parameters under the rule type's key, such as `mergeQueue`, and
+    a read gives them with no such key.
+    """
+    parameters = json_object(rule.get("parameters", {}))
+    flat: dict[str, JsonValue] = {}
+    for value in parameters.values():
+        flat.update(json_object(value))
+    return {"type": rule["type"], "parameters": flat}
 
 
 def pull_request_json(pull_request: FakePullRequest) -> dict[str, JsonValue]:

@@ -1,4 +1,4 @@
-<!-- Restates TD-27, FR-19, FR-20, FR-23, FR-25, FR-82, FR-84, FR-110, FR-111, FR-112, FR-113, FR-590-2 and FR-590-4 for the reviewers, which can't read the factory's specs.
+<!-- Restates TD-27, FR-19, FR-20, FR-23, FR-25, FR-596-1, FR-84, FR-110, FR-111, FR-112, FR-113, FR-590-2 and FR-590-4 for the reviewers, which can't read the factory's specs.
 
 Notes for whoever edits the rubric:
 - It describes kinds of findings, not real cases, so a finding can be labeled with it without
@@ -7,10 +7,9 @@ Notes for whoever edits the rubric:
 - Every reviewer's labels are in this one rubric. When reviewers get confused by labels that
   aren't theirs, such as the doc reviewer raising a label about tests, split it into one rubric for
   each reviewer.
-- V2 isn't sent to the implementer, because the implementer can't settle a rule or a reason that
-  nothing in the issue or the docs settles. If it cut the guess from the spec, the code would still
-  hold it, and the two would disagree. A new choice that nothing settles goes to the owner, not
-  back and forth between agents.
+- No label covers a choice the change makes on a point nothing written settles, because the
+  choice stands as the implementer made it, listed with its work (FR-596-1). F10 covers it only
+  when the choice is a rule other parts rely on, written only in the code or a docstring.
 - A wrong test is a fix and a missing one isn't, because a wrong test gives false confidence,
   which is worse than having no test.
 - One fact in two items is a fix while duplicate code is a note, because duplicate code is often
@@ -67,7 +66,6 @@ it clearly fits. When you're unsure, treat it as not fitting, and keep going dow
 | Label | Kind | Rule |
 |---|---|---|
 | V1 | Check | The label depends on a fact the reviewer can't check from the repo, and that fact decides whether it's a fix |
-| V2 | Check | The change writes a rule or a reason that nothing in the issue or the docs settles, or leaves part of a reason out that nothing in the issue, the docs or the code gives |
 | D1 | Dropped | The claim is false |
 | F11 | Fix | A code comment and the code it explains disagree |
 | F1 | Fix | The app does the wrong thing, crashes, or hangs, in normal use |
@@ -108,17 +106,6 @@ only when all of these hold:
 - Settling it takes a real call or run that the reviewer can't make. If running code in the review
   copy would settle it, the reviewer runs it.
 - The answer decides whether it's a fix. A finding that's a note either way gets its note label.
-
-**V2: the change writes a rule or a reason that nothing in the issue or the docs settles, or leaves
-part of a reason out that nothing in the issue, the docs or the code gives, so only the owner can
-decide it.** For example, a made-up number, such as 30 minutes for "shortly before the slot
-starts". Or a vague word in place of one the source never defines, such as "every public item that
-fits it" for "eligible public content". Or a Why the implementer made up. Or a change that makes a
-rule cover refunds as well as orders, while its Why still gives the reason for orders only, and
-nothing gives the reason for refunds. It's a finding to check: the implementer doesn't get it, and
-the owner decides it once the run's PR is open. For a reason
-with a part left out, the suggested answer narrows the Why or the comment to the part it covers.
-The implementer isn't asked to find the rest, so it isn't pushed to guess one.
 
 ## Dropped
 
@@ -260,14 +247,28 @@ or break a standard's shape. Doc labels have no NF labels, since normal use is a
 ### Doc fix labels
 
 **F6: something the source settled is missing from the docs, or changed.** This is "Nothing was
-dropped" in `reviewing.md`. F6 covers only what the source settled. A rule or a reason that nothing
-settles is V2.
+dropped" in `reviewing.md`. The source here is the issue, the owner's decisions in it, the docs
+as they stood before the change, and the factory standards. F6 covers a change that goes against
+what they settle, or past it. For example, the owner gives each case one rerun, and the change
+writes "at most once in all".
+
+F6 covers only what the source settled. A point the source leaves open, which the change fills with
+a choice of its own, such as a number the source never gives, isn't a finding only for being open,
+as "Nothing was added that the source didn't settle" in `reviewing.md` says. F10 says when such a
+choice is one.
 
 **F7: a builder can't tell from the docs what to build or test.** It covers a requirement that
 can't be tested from its own text, two names for one thing, a word with two meanings, a requirement
 with no ID, a rule in a plain line under a requirement, and an ID or a link that doesn't resolve. A
 requirement with no ID is here since a test can't name it. A rule in a plain line is here since a
 builder can miss a rule that isn't in a requirement's text.
+
+F7 also covers vague wording, whether the change carries it over from the source or writes it in
+place of a word the source never defines, such as "every public item that fits it" for "eligible
+public content". In a run's work, the suggested rewrite replaces the vague word with a meaning you
+propose, written as concrete wording, in place of cutting the word and asking the owner. The
+implementer then chooses the meaning, whether yours or another, and lists its choice among its
+decisions.
 
 **F8: facts and items don't match one to one: one fact in two items, or two facts in one item.** It
 covers "One item for each fact" in `reviewing.md`, a term that states a rule, and a copy of a fact
@@ -285,7 +286,7 @@ like a code comment, as "Lines under an item" in `specs.md` says.
 
 The test for misleading is whether a reader who believes the comment or the Why would make a wrong
 change. The reader is a caller or a maintainer of the code, or whoever changes the item. A comment
-or a Why misleads in one of two ways:
+or a Why misleads in one of three ways:
 
 - **It says something false.** A comment that disagrees with the code it explains is F11, not
   F9, since the code may be the one that's wrong. A test's rule comment that names a spec item
@@ -298,17 +299,23 @@ or a Why misleads in one of two ways:
   still gives the reason for setup only. A maintainer who raises the limit for a slow setup also
   lengthens it for every test, without knowing. The same holds for a Why whose item the change
   makes cover more than the Why explains.
+- **It gives a reason nobody gave,** or a part of one, for a decision someone else made, such as
+  the owner in the issue. A reader who believes it weighs a later change against a reason that
+  isn't the real one. The rewrite cuts the part nobody gave. When nothing is left, the decision has
+  no Why, and its reason is a question for the owner. The reason the change's author gives for a
+  choice it made itself isn't this, since it's that choice's real reason.
 
-When the case left out is a reason, F9 fits only when the issue, the docs or the code give the
-reason. The rewrite adds it, and the rewrite's reason says where it came from. When nothing gives
-it, the finding is V2.
+When the case left out is a reason that the issue, the docs or the code give, the rewrite adds it,
+and the rewrite's reason says where it came from. When nothing gives it, the rewrite narrows the
+Why or the comment to the part it covers, and the rest of the reason is a question for the owner.
+The implementer isn't asked to find the rest, so it isn't pushed to guess one.
 
 A comment that repeats the code is one fact in two places, as in F8, and it turns false once the
 code changes. `code-comments.md` keeps it out of comments, and calls it a problem in the change,
 not a matter of taste.
 
 A comment that states a fact about other code, such as how another module builds the data this
-code reads, is F9 only when it misleads a reader who believes it, in one of the two ways above. For
+code reads, is F9 only when it misleads a reader who believes it, in one of the ways above. For
 example, it says another module drops empty names, and that module keeps them. That's F9, not F11,
 since the other code isn't the code the comment explains. When the fact is true and misleads no
 one, the comment is N7.
@@ -318,6 +325,10 @@ written only in a blueprint, or a fact new code could break left in a retired bl
 reads the spec never sees a fact written only somewhere else, so it builds without it. The other
 way round is N6: a fact in a spec whose home is the code reads worse, but nothing different gets
 built.
+
+F10 covers a choice the change makes on a point the source leaves open, when the choice is a rule
+other parts rely on, and it's written only in the code or a docstring. The rewrite writes it as a
+spec item.
 
 ### Doc notes
 
@@ -340,7 +351,7 @@ change only fails to fix was there before the change.
 |---|---|---|
 | A fix label | Important finding | Pre-existing finding |
 | A note label | Nit | Dropped |
-| V1 or V2 | Finding to check | Finding to check |
+| V1 | Finding to check | Finding to check |
 
 A note about a problem that was there before is dropped, with "a note about an older problem" as
 its reason. A note about a problem the change caused is always a nit, however small or unlikely it
