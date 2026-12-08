@@ -243,7 +243,7 @@ count.
 the implementer what failed, with its output and none of a round's findings, as a try outside the
 run's rounds, up to 2 tries after its result for the work the issue asks for, after its answer to
 the comment check, after each answer to a round's findings, and after its answer to the findings
-that FR-440-4 gives it.
+that FR-440-4 or FR-590-11 gives it.
 
 **FR-164.** When the check step still fails after the last try that FR-163 gives the implementer,
 the factory shall end the run, with what failed and its output as the reason.
@@ -625,8 +625,8 @@ implementer didn't get.
 what to check.
 
 **FR-448-1.** The comment on a run's PR (FR-89) shall list each important finding the fix validator
-checked, apart from one that FR-440-6 makes a finding to check, with whether its last check
-accepted the implementer's answer, and its reason.
+checked, apart from one that FR-440-6 or FR-590-12 makes a finding to check, with whether its last
+check accepted the implementer's answer, and its reason.
 
 **FR-597-3.** Where a run has acceptance test files, the comment on the run's PR (FR-89) shall list
 each acceptance test file the factory put back (FR-597-1).
