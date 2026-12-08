@@ -194,15 +194,30 @@ def fact_checker_message(
     )
 
 
-def decision_reviewer_message(work: ReviewedWork, listed: str) -> str:
+@dataclass(frozen=True)
+class ListedWork:
+    """What the decision reviewer is told about the work it reviews (TR-590-1)."""
+
+    work: ReviewedWork
+    # The disagreements and decisions listed with the work, as Markdown.
+    listed: str
+    # Whether the check step passed on the work. The message says which checks passed
+    # only when it's True.
+    checks_passed: bool
+
+
+def decision_reviewer_message(listed_work: ListedWork) -> str:
     """The message that starts the decision reviewer on the disagreements and
-    decisions in `listed` (TR-590-1)."""
-    return (
-        f"{work_text(work)}\n\n"
+    decisions listed with the work."""
+    parts = [work_text(listed_work.work)]
+    if listed_work.checks_passed:
+        parts.append(checks_text(listed_work.work))
+    parts.append(
         "The disagreements between a doc and the code, and the decisions on open"
         " points, listed with the work:\n\n"
-        f"<listed>\n{listed.strip()}\n</listed>\n"
+        f"<listed>\n{listed_work.listed.strip()}\n</listed>"
     )
+    return "\n\n".join(parts) + "\n"
 
 
 @dataclass(frozen=True)
@@ -268,15 +283,30 @@ GIVEN_BACK_INTRO = (
 )
 
 
+DECISION_FINDINGS_INTRO = (
+    "The decision reviewer checked the disagreements and decisions your last result"
+    " lists, and reported these findings. Fix each one, or decline it with a reason."
+)
+
+
 def given_back_message(
-    findings: Sequence[NumberedFinding], answers: FindingAnswers
+    findings: Sequence[NumberedFinding],
+    answers: FindingAnswers,
+    decision_findings: Sequence[NumberedFinding] = (),
 ) -> str:
-    """Meets FR-440-4."""
-    parts = [GIVEN_BACK_INTRO]
-    parts.extend(
-        finding_text(n) + fact_check_text(n) + given_back_text(n, answers)
-        for n in findings
-    )
+    """Meets FR-440-4 and FR-590-11. `decision_findings` holds the decision reviewer's
+    important findings. The message has no part for `findings` or for
+    `decision_findings` when it's empty."""
+    parts: list[str] = []
+    if findings:
+        parts.append(GIVEN_BACK_INTRO)
+        parts.extend(
+            finding_text(n) + fact_check_text(n) + given_back_text(n, answers)
+            for n in findings
+        )
+    if decision_findings:
+        parts.append(DECISION_FINDINGS_INTRO)
+        parts.extend(finding_text(n) + fact_check_text(n) for n in decision_findings)
     return "\n\n".join(parts) + "\n"
 
 

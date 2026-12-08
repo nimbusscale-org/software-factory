@@ -68,7 +68,7 @@ def test_fact_checker_checks_only_the_findings_to_check_labeled_v1(
     start_review(open_pull_request(author), roles, remote)
 
     [prompt] = roles.prompts_of(FACT_CHECKER)
-    # FR-116, FR-110: only R1-2, the V1 finding, not the F1 one.
+    # FR-116, FR-601-1: only R1-2, the V1 finding, not the F1 one.
     assert "### R1-2," in prompt
     assert "### R1-1," not in prompt
 

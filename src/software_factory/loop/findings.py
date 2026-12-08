@@ -2,12 +2,15 @@
 
 from typing import TYPE_CHECKING
 
-from software_factory.github.review_findings import ReviewerFinding
+from software_factory.github.review_findings import NumberedFinding, ReviewerFinding
 from software_factory.roles.decision_reviewer import DECISION_REVIEWER
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from software_factory.loop.reviewers import Review
     from software_factory.roles.decision_reviewer import DecisionReviewerResult
     from software_factory.roles.doc_reviewer import DocReviewerResult
     from software_factory.roles.quality_reviewer import QualityReviewerResult
@@ -106,3 +109,14 @@ def doc_reviewer_findings(result: DocReviewerResult) -> list[ReviewerFinding]:
         for place, item in enumerate(result.to_check)
     )
     return findings
+
+
+def numbered(
+    round_number: int, reviews: Sequence[Review], first_place: int = 1
+) -> list[NumberedFinding]:
+    """Meets TD-601-1. The places follow the order of `reviews`, from `first_place`."""
+    findings = [finding for review in reviews for finding in review.findings]
+    return [
+        NumberedFinding(finding_id=f"R{round_number}-{place}", finding=finding)
+        for place, finding in enumerate(findings, start=first_place)
+    ]

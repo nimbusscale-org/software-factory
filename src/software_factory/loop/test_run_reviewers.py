@@ -79,7 +79,7 @@ def test_run_that_changes_a_spec_gets_both_reviews(
     quality_copies = [o.cwd for o in roles.options_of(QUALITY_REVIEWER)]
     doc_copies = [o.cwd for o in roles.options_of(DOC_REVIEWER)]
     assert all(q != d for q, d in zip(quality_copies, doc_copies, strict=True))
-    # TD-12.
+    # TD-601-1.
     [_, answer_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert "### R1-1, an important finding" in answer_prompt
     assert "### R1-2, a nit" in answer_prompt

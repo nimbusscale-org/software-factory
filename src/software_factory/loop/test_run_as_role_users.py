@@ -54,7 +54,7 @@ ROLE_USERS = {
     QUALITY_REVIEWER: QUALITY_REVIEWER_USER,
     DOC_REVIEWER: DOC_REVIEWER_USER,
     # The fact checker starts only when a reviewer reports a finding to check
-    # (FR-110), which a reviewer on real Claude does in some runs and not others.
+    # (FR-601-1), which a reviewer on real Claude does in some runs and not others.
     FACT_CHECKER: FACT_CHECKER_USER,
     # The fix validator starts only when the round has an important finding
     # (FR-440-1), which a reviewer on real Claude reports in some runs and not others.

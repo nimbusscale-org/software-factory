@@ -70,7 +70,7 @@ An eval case is a folder `cases/<case>/`. It holds:
       gets them in ID order, whatever order the list has. Each has `id`, `reviewer`, which is
       `quality-reviewer` or `doc-reviewer`, and the fields of a finding to check in that
       reviewer's result schema. A run starts the fact checker only on findings to check labeled
-      V1, from one round (FR-110). So an eval case for the fact checker fails to load when it has
+      V1, from one round (FR-601-1). So an eval case for the fact checker fails to load when it has
       no finding to check, or when one has another label or mark, isn't a finding in its
       reviewer's result schema, or has an `id` that isn't a run's finding ID, that another finding
       to check has, or that's from another round.

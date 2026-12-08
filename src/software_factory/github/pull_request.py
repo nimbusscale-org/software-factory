@@ -59,7 +59,7 @@ class RunRecord:
     run_folder_name: str
     last_result: ImplementerResult
     declined: Sequence[DeclinedFinding]
-    # From every round.
+    # From every review of the run's work.
     findings: Sequence[NumberedFinding]
     given: frozenset[str]
     # Every reviewer that reviewed the work, named in a sentence, such as "the quality
@@ -297,8 +297,7 @@ def suggestion(suggested_reason: str | None) -> str:
 def review_comment(record: RunRecord) -> str:
     """The comment on the run's PR (FR-89). It opens with the reviewers (FR-90)."""
     return (
-        f"The factory's reviewers, {record.reviewers}, reviewed the run's work in each"
-        " round.\n\n"
+        f"The factory's reviewers, {record.reviewers}, reviewed the run's work.\n\n"
         + findings_comment(record.findings, record.given)
         + fix_verdicts_comment(record.findings)
         + acceptance_comment(record)

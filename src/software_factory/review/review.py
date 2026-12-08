@@ -295,7 +295,7 @@ async def review_clone(
         request.reviewers(),
         lambda _: message,
         # The IDs of a run's first round, so the comment and the printed findings
-        # name each finding the way a run's would (TD-12).
+        # name each finding the way a run's would (TD-601-1).
         lambda reviews: keep_reviews(
             services.review_list, round_number=1, reviews=reviews
         ),

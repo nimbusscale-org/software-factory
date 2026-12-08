@@ -128,7 +128,7 @@ V2 findings. Each kind of problem it covered is labeled this way:
   isn't a finding. When the choice is a rule other parts rely on, and it's written only in code or
   a docstring, it's F10: a fact whose home is a spec is written only somewhere else.
 
-V1 stays, and so does the fact checker's check of it (FR-110).
+V1 stays, and so does the fact checker's check of it (FR-601-1).
 
 The implementer's own reason for its own choice isn't a reason nobody gave. When it writes a spec
 item for a choice it made, the item's Why gives the implementer's reason. The implementer's prompt
@@ -216,7 +216,7 @@ Phase 3 builds it.
   a rule the docs, the factory standards or the owner's decisions settle. The decision reviewer also
   looks for F10, for a listed decision that makes a rule other parts rely on and is written only
   outside the specs. It looks for V1 when the answer turns on a fact outside the repo, which the
-  fact checker then checks (FR-110), and D1 drops a false claim. It marks each finding from FR-596-1's
+  fact checker then checks (FR-601-1), and D1 drops a false claim. It marks each finding from FR-596-1's
   table, as every reviewer does. A decision under FR-20 is the work's own, so a fix label marks its
   finding important. A disagreement under FR-19 is important when the work added it, made it worse
   or changed either side of it. It's pre-existing when it was there before and the work left both

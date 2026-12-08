@@ -15,7 +15,7 @@ from software_factory.loop.check_step import (
     retry_message,
 )
 from software_factory.loop.job_list import as_json, from_json
-from software_factory.loop.messages import TaskIssue
+from software_factory.loop.messages import ReviewedWork, TaskIssue
 from software_factory.roles.implementer import ImplementerResult
 from software_factory.roles.run import RoleOutcome
 
@@ -76,16 +76,21 @@ def task_issue(context: RunContext) -> TaskIssue:
     return TaskIssue(context.issue.body, context.issue.number)
 
 
+def reviewed_work(context: RunContext) -> ReviewedWork:
+    taken = context.taken
+    return ReviewedWork(task_issue(context), () if taken is None else taken.tests.files)
+
+
 @dataclass
 class Kept:
-    """What a run keeps from the implementer's results, its round and the
-    implementer's answers to it."""
+    """What a run keeps from the implementer's results, its round, the decision
+    reviewer's review and the implementer's answers to them."""
 
     # The commit the implementer's last job's changes end at, or the one its first job
     # starts from. The implementer's next job starts from it.
     work_end: CommitId
     # As `FactChecked.findings` holds them, with the fix validator's last verdict on
-    # each one it checked, and the mark FR-440-6 gives.
+    # each one it checked, and the mark FR-440-6 and FR-590-12 give.
     findings: list[NumberedFinding] = field(default_factory=list)
     # Each finding whose last answer from the implementer is a decline, by its ID
     # (TD-5).

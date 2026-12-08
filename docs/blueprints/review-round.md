@@ -500,9 +500,10 @@ TR-50's Why loses its sentence about the implementer's earlier changes.
 >
 > *Why:* the implementer's commit messages stay out of the review copy.
 
-In T-SEC-4, change TD-12 in place. The ID's form stays, and its example fits one round:
+In T-SEC-4, change the item on finding IDs in place. The ID's form stays, and its example fits one
+round:
 
-> **TD-12.** The workflow gives each finding an ID made of its round and its place among the
+> The workflow gives each finding an ID made of its round and its place among the
 > round's findings from every reviewer, such as `R1-3` for the third finding of the run's round.
 > This meets FR-18, FR-63 and FR-76.
 >

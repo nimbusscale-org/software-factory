@@ -1,6 +1,8 @@
 """How a run has the fix validator check the implementer's answers to its last
-round's important findings, and gives the implementer back what it didn't accept."""
+round's important findings, and to the decision reviewer's, and gives the implementer
+back what it didn't accept."""
 
+import asyncio
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
@@ -25,6 +27,8 @@ from software_factory.loop.run_context import (
 from software_factory.roles.fix_validator import FIX_VALIDATOR, FixValidatorResult
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Coroutine
+
     from software_factory.git.command import CommitId
     from software_factory.github.review_findings import NumberedFinding
     from software_factory.loop.fix_validation import FixValidated
@@ -37,74 +41,128 @@ if TYPE_CHECKING:
 class AnsweredRound:
     """A round whose findings the implementer answered."""
 
-    round_number: int
     # The work the round reviewed, which the answer starts from.
     reviewed: CommitId
     important: list[NumberedFinding]
 
 
+# Runs the decision reviewer's review, and hands back its findings, as the run counts
+# them (FR-113).
+type DecisionReview = Callable[[], Coroutine[object, None, list[NumberedFinding]]]
+
+
+@dataclass(frozen=True)
+class AfterRound:
+    """What follows the run's round."""
+
+    round_number: int
+    # None when the round gave the implementer no finding to answer.
+    answered: AnsweredRound | None
+    # None when the decision reviewer doesn't start.
+    decision_review: DecisionReview | None
+
+
 async def validate_fixes(
-    context: RunContext,
-    session: ImplementerSession,
-    kept: Kept,
-    answered: AnsweredRound,
+    context: RunContext, session: ImplementerSession, kept: Kept, after: AfterRound
 ) -> RoleOutcome[ImplementerResult]:
-    """Meets FR-440-1, FR-440-4 and FR-440-5. Hands back the implementer's last
-    outcome."""
-    important = answered.important
-    first = await fix_check(
-        context,
-        kept,
-        FixCheck(
-            answered.round_number,
-            1,
-            important,
-            answered.reviewed,
-            FindingAnswers(declined=kept.decline_reasons(important)),
-        ),
+    """Meets FR-440-1, FR-440-4, FR-440-5, FR-590-11 and FR-590-12. Hands back the
+    implementer's last outcome."""
+    round_number = after.round_number
+    first, decision_findings = await first_checks(context, kept, after)
+    rejected = {} if first is None else first.rejected
+    given_back = (
+        [] if first is None else [n for n in first.findings if n.finding_id in rejected]
     )
+    decision_important = [n for n in decision_findings if n.finding.mark == "important"]
+    to_answer = given_back + decision_important
     outcome = session.outcome
-    if not first.rejected:
+    if not to_answer:
         return outcome
-    given_back = [n for n in first.findings if n.finding_id in first.rejected]
     earlier = FindingAnswers(
-        declined=kept.decline_reasons(given_back), earlier_reasons=first.rejected
+        declined=kept.decline_reasons(given_back), earlier_reasons=rejected
     )
-    kept.give(given_back)
+    kept.give(to_answer)
     answer_start = kept.work_end
     outcome, made = await implementer_job(
         context,
         kept,
         ImplementerSession(session.role, outcome),
-        given_back_message(given_back, earlier),
+        given_back_message(given_back, earlier, decision_important),
     )
     # An answer that changes no file, such as one that declines each finding, passed
     # the check step already.
     if made is not None:
         outcome = await checked(context, session.role, outcome, kept)
-    second = await fix_check(
+    last = await fix_check(
         context,
         kept,
         FixCheck(
-            answered.round_number,
-            2,
-            given_back,
+            round_number,
+            1 if first is None else 2,
+            to_answer,
             answer_start,
             FindingAnswers(
-                declined=kept.decline_reasons(given_back),
-                earlier_reasons=first.rejected,
+                declined=kept.decline_reasons(to_answer), earlier_reasons=rejected
             ),
         ),
     )
     kept.update(
         [
-            to_check_after_fix_check(n, second.rejected[n.finding_id])
-            if n.finding_id in second.rejected
+            to_check_after_fix_check(
+                n, last.rejected[n.finding_id], given_back=n.finding_id in rejected
+            )
+            if n.finding_id in last.rejected
             else n
-            for n in second.findings
+            for n in last.findings
         ]
     )
     return outcome
+
+
+async def first_checks(
+    context: RunContext, kept: Kept, after: AfterRound
+) -> tuple[FixValidated | None, list[NumberedFinding]]:
+    """Runs the fix validator's first check of the round's answer, and the decision
+    reviewer's review, each one that `after` holds. Hands back the check, or None, and
+    the decision reviewer's findings."""
+    answered, decision_review = after.answered, after.decision_review
+    # They run at the same time, since FR-590-3 starts the decision reviewer when the
+    # answer passes the check step, as FR-440-1 starts the first check. When one
+    # aborts, which ends the run, the task group stops the other, since its work can't
+    # be used.
+    try:
+        async with asyncio.TaskGroup() as group:
+            first: asyncio.Task[FixValidated] | None = None
+            if answered is not None:
+                first = group.create_task(
+                    fix_check(
+                        context,
+                        kept,
+                        FixCheck(
+                            after.round_number,
+                            1,
+                            answered.important,
+                            answered.reviewed,
+                            FindingAnswers(
+                                declined=kept.decline_reasons(answered.important)
+                            ),
+                        ),
+                    )
+                )
+            reviewed: asyncio.Task[list[NumberedFinding]] | None = None
+            if decision_review is not None:
+                reviewed = group.create_task(decision_review())
+    except ExceptionGroup as group_error:
+        # When both end the run together, the first one's reason is enough to end it.
+        error = group_error.exceptions[0]
+    else:
+        return (
+            None if first is None else first.result(),
+            [] if reviewed is None else reviewed.result(),
+        )
+    # Raised outside the except block, since a raise in it needs a `from`, which would
+    # replace the error's own cause.
+    raise error
 
 
 @dataclass(frozen=True)
@@ -112,7 +170,7 @@ class FixCheck:
     """One check of the fix validator on the implementer's `answers` to `findings`."""
 
     round_number: int
-    # Its place among the fix validator's checks of the round's answers, from 1.
+    # Its place among the fix validator's checks of the answers after the round, from 1.
     check_number: int
     findings: list[NumberedFinding]
     # The commit the answer starts from.
@@ -161,12 +219,19 @@ async def fix_check(context: RunContext, kept: Kept, check: FixCheck) -> FixVali
     return validated
 
 
-def to_check_after_fix_check(numbered: NumberedFinding, reason: str) -> NumberedFinding:
-    """Meets FR-440-6."""
+def to_check_after_fix_check(
+    numbered: NumberedFinding, reason: str, *, given_back: bool
+) -> NumberedFinding:
+    """Meets FR-440-6 and FR-590-12. `given_back` says whether the fix validator gave
+    the finding back to the implementer (FR-440-4)."""
     finding = numbered.finding
+    once = (
+        ", even after it gave the finding back to the implementer once"
+        if given_back
+        else ""
+    )
     problem = (
         f"{finding.problem}\n\nThe fix validator didn't accept the implementer's"
-        " answer to it, even after it gave the finding back to the implementer once."
-        f"\n\nWhat to check: {reason}"
+        f" answer to it{once}.\n\nWhat to check: {reason}"
     )
     return replace(numbered, finding=replace(finding, mark="to_check", problem=problem))

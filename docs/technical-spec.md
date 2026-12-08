@@ -404,7 +404,7 @@ rule depends on the run, and the factory standards are shared with the agents in
 so it can't go in them.
 
 **TD-58.** The fact checker is a role of its own, not a step in a reviewer's task. This meets
-FR-110.
+FR-601-1.
 
 *Why:* what a reviewer reads sways what it looks for, so the quality reviewer and the doc reviewer
 have access to little beyond the work (TR-21). The fact checker answers a question a reviewer
@@ -497,14 +497,17 @@ workflow's process. This meets TR-50 and AD-7.
 *Why:* the factory's GitHub token then never reaches the fact checker's Linux user (TD-32). Reading
 GitHub's web pages without a token would work only for a public repo.
 
-**TD-12.** The workflow gives each finding an ID made of its round and its place among the round's
-findings from every reviewer, such as `R1-3` for the third finding of the run's round. This meets
+**TD-601-1.** The workflow gives each finding an ID made of its round and its place in one list of
+the round's findings from every reviewer, followed by the findings of the decision reviewer's review
+after that round, in the order the decision reviewer hands them back. For example, after a round
+with the findings `R1-1` and `R1-2`, the decision reviewer's first finding is `R1-3`. This meets
 FR-18, FR-63 and FR-76.
 
 *Why:* the workflow numbers the findings from every reviewer in one list, so each ID names one
-finding wherever it appears: in the implementer's message, the fix validator's and the PR. The ID
-doesn't say which reviewer a finding came from, since the implementer has no need to know. It has
-no letter before the number, so it can't be taken for a finding label.
+finding wherever it appears: in the implementer's message, the fix validator's and the PR. The
+decision reviewer's review starts after the round's findings have their IDs, so its findings follow
+them. The ID doesn't say which reviewer a finding came from, since the implementer has no need to
+know. It has no letter before the number, so it can't be taken for a finding label.
 
 **TR-22.** The implementer shall have access only to the number and body of the run's issue, the
 working copy, the factory standards, the findings the workflow gives it, with the fix validator's

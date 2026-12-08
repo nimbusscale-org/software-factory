@@ -54,8 +54,8 @@ Your working directory is the repo root. Run each command from there, without `c
 Your first message gives the body of the task issue. It's the task. When the workflow knows the
 issue's number, the message names the issue by it, such as `issue #7`. Later messages give you the
 code comments the comment check flagged, the findings from a review of your change, one review at
-a time, findings the fix validator gives back to you, or the workflow's checks that failed on your
-result.
+a time, findings the fix validator gives back to you with the decision reviewer's findings, or the
+workflow's checks that failed on your result.
 
 You can't reach GitHub. Everything you need is in the issue's body, the repo, the factory's
 standards and the web.
@@ -171,6 +171,14 @@ a later message gives you that finding back, once. Each finding in it comes with
 answer, fixed or declined with your reason, and the fix validator's reason for not accepting it.
 Answer each one as you answer any finding. The fix validator checks your new answer too. Each
 finding whose answer it still doesn't accept goes to the owner, with its reason.
+
+After the round, and your answer to its findings if it gave you any, the decision reviewer checks
+each disagreement and decision your last result lists against the docs, the factory standards and
+the owner's decisions in the project's issues. It reviews once, alongside the fix validator's first
+check. Its findings come in the same message as the findings the fix validator gives back, or in a
+message of their own when the fix validator gives back none. Answer each one as you answer any
+finding. The fix validator checks your answer, and each finding whose answer it doesn't accept goes
+to the owner, with its reason.
 
 ## Before you hand back a result
 

@@ -11,7 +11,7 @@ from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.git.review_copy import ReviewDiff
 from software_factory.loop.conftest import SeenReviewCopies
 from software_factory.loop.decision_review import listed_text, run_decision_reviewer
-from software_factory.loop.messages import ReviewedWork, TaskIssue
+from software_factory.loop.messages import ListedWork, ReviewedWork, TaskIssue
 from software_factory.loop.reviewers import ReviewContext
 from software_factory.roles.decision_reviewer import DECISION_REVIEWER
 from software_factory.roles.fake_agent_sdk import (
@@ -90,8 +90,11 @@ def review(roles: ScriptedQuery, repo: Path, diff: ReviewDiff) -> None:
     asyncio.run(
         run_decision_reviewer(
             review_context,
-            ReviewedWork(TaskIssue(ISSUE_BODY, number=7), (ACCEPTANCE_FILE,)),
-            listed_text([DISAGREEMENT], [DECISION]),
+            ListedWork(
+                ReviewedWork(TaskIssue(ISSUE_BODY, number=7), (ACCEPTANCE_FILE,)),
+                listed_text([DISAGREEMENT], [DECISION]),
+                checks_passed=True,
+            ),
             fake_issue_tool([]),
         )
     )
