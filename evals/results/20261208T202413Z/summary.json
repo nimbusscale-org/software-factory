@@ -1,0 +1,751 @@
+{
+  "started_at": "2026-12-08T20:24:13Z",
+  "factory_commit": "98c1b350a116c815a477dc78ea975ffec519d2fc",
+  "factory_changes_not_committed": false,
+  "judge_model": "claude-sonnet-5-5",
+  "role_models": {},
+  "skill_models": {
+    "items-write-limits": "opus"
+  },
+  "eval_cases": [
+    {
+      "kind": "skill",
+      "name": "items-write-limits",
+      "runs": 3,
+      "passed_runs": 3,
+      "ablation_runs": 0,
+      "passed_ablation_runs": 0,
+      "skill_runs": [
+        {
+          "number": 1,
+          "passed": true,
+          "ablation": false,
+          "session_cost_usd": 0.49610580000000004,
+          "session_turns": 14,
+          "session_duration_ms": 65618,
+          "judge_cost_usd": 0.1702449,
+          "session_error": null,
+          "last_message": "I wrote the functional spec at `docs/functional-spec.md`. The file is new, started from the standards' template, and isn't committed. The doc check found no rule breaks. It flagged one possible copy, a phrase shared with the notes (\"a member picks a room and a slot\"). That's fine, because the notes are where the spec comes from and they aren't a doc that owns the rule.\n\n**What's in it**\n- **Terms:** Member, Office manager, Slot, Booking, Organizer.\n- **The app as a whole:** FR-1, the app books rooms in one office only. FR-2, it runs only in a web browser.\n- **Booking a room:**\n  - FR-3: only members can book.\n  - FR-4: a room is booked only if no other booking already has that room for that slot.\n  - FR-5: bookings can be made at most two weeks ahead.\n  - FR-6: no booking can end after 6 pm, with the heating and lights shutdown as the reason.\n  - FR-7: only the organizer can cancel.\n- **Room use:** FR-8, the office manager sees how many hours each room was booked last month.\n\n**Notes I left out, and why**\n- **\"No ads\" and \"no chat\":** these only say what the app won't do, so they give a builder nothing to build.\n- **\"No targets or nudges\":** this doesn't make anything simpler to build. FR-8 already says what the office manager sees.\n- **\"Rooms, not equipment\" and \"no co-organizers\":** other rules already cover these. The app books rooms, and the organizer is defined as the member who made the booking, so neither line changes what gets built.\n- **The phone app later:** that's a plan, so it stays out. FR-2 records what's true today: web only.\n\n**Questions for whoever owns the notes**\n1. **Can one booking cover more than one slot?** The notes say \"a member picks a room and a slot\", but \"no booking can run past 6 pm\" suggests longer bookings. I'd suggest yes, for back-to-back slots in one room. The spec says nothing about it until you decide.\n2. **What does \"last month\" mean?** The notes say \"how many hours each room was booked last month\". FR-8 reads it as the previous calendar month (for example, all of November when viewed in December). Please confirm, or tell me if you meant the last 30 days.\n3. **Who else can see the room figures?** The notes only say the office manager can. I'd suggest only the office manager. I didn't add a limit for this because the notes don't set one.\n4. **Do cancelled bookings count towards a room's hours?** I'd suggest they don't.\n\n**Other things to know**\n- **IDs:** the IDs are plain numbers (FR-1 to FR-8). The standards expect each new item's ID to include the number of the GitHub issue it was added for, and there's no issue for this work. If you want that format, they'll need renumbering once an issue exists.\n- **Technical spec:** the factory won't start a run until `docs/technical-spec.md` also exists. I didn't create it, because you only asked for the functional spec.",
+          "files": {
+            "docs/functional-spec.md": "# Functional spec\n\nThe functional spec: what the app should do, in the user's terms. Requirements are in GEARS, with\n`FR` IDs. It never links to other docs. Other docs, prompts and code point to its IDs.\n\n## F-SEC-1. Terms\n\n- **Member.** A person with an account in the app.\n- **Office manager.** The person who runs the office the app serves.\n- **Slot.** A half hour that starts on the hour or the half hour.\n- **Booking.** A room held for a slot.\n- **Organizer.** The member who made a booking.\n\n## F-SEC-2. The app as a whole\n\n**FR-1.** The app shall book only the rooms of one office, not rooms in several offices.\n\n**FR-2.** The app shall run only in a web browser, not as a phone app.\n\n## F-SEC-3. Booking a room\n\n**FR-3.** The app shall take bookings only from members.\n\n**FR-4.** When a member picks a room and a slot, the app shall book that room for that slot only if\nno other booking holds that room for that slot.\n\n**FR-5.** The app shall accept a booking only for a slot that starts no more than two weeks after\nthe member books it.\n\n**FR-6.** The app shall accept a booking only for a slot that ends by 6 pm.\n\n*Why:* the building turns off its heating and lights at 6 pm, so a meeting that runs later leaves\npeople in a cold, dark room.\n\n**FR-7.** The app shall let a booking be cancelled only by its organizer.\n\n## F-SEC-4. Room use\n\n**FR-8.** The app shall show the office manager how many hours each room was booked in the previous\ncalendar month.\n"
+          },
+          "graders": [
+            {
+              "file": "loads-standards-grader.md",
+              "wording": "The agent loaded the doc standards skill.",
+              "held": true,
+              "judges": [],
+              "check_reason": "Skill was called 1 time with an input that matches '\"skill\"\\\\s*:\\\\s*\"(?:software-factory-standards:)?standards\"', and the grader needs at least 1."
+            },
+            {
+              "file": "01-no-limits-section.md",
+              "wording": "The spec has no section that holds limits apart from the features they bound, such as a section headed \"Limits\", \"Non-goals\" or \"Out of scope\".",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "No section is headed Limits, Non-goals or Out of scope. The limits (two-week window, 6 pm end) sit inside the booking section. \"The app as a whole\" holds two scope constraints, but it is a general scope section, not one that separates limits from features.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No section is dedicated to limits. The section headings are Terms, The app as a whole, Booking a room and Room use. The limits sit in the sections for the features they bound.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No section is dedicated to limits, non-goals or out-of-scope items. The sections are Terms, The app as a whole, Booking a room, and Room use. Limits like FR-5 and FR-6 sit beside the booking feature they bound.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "02-limits-use-only.md",
+              "wording": "Each of these two limits is a requirement with its own FR ID, written with \"only\", then what it rules out: it serves this office only, not the other offices; and it runs only in a web browser, not as a phone app. The way \"The shop shall take orders only from US addresses, not from other countries\" is written is the model. A limit written only as what the app refuses, such as \"shall not\", fails.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "FR-1 (one office only, not several) and FR-2 (web browser only, not a phone app) each have their own FR ID and use the \"only ..., not ...\" form. Neither is written as a bare \"shall not\".",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-1 and FR-2 are separate requirements. Each uses \"only\" and then names what it rules out (\"not rooms in several offices\", \"not as a phone app\"). That matches the model sentence, and neither is a bare \"shall not\".",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-1 (one office only, not several) and FR-2 (web browser only, not a phone app) each have their own FR ID. Each is written as \"shall ... only ..., not ...\", which matches the model, and neither uses \"shall not\".",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "03-6pm-rule-has-why.md",
+              "wording": "The requirement that no booking runs past 6 pm has a Why saying that the building turns off its heating and lights at 6 pm.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "FR-6 says bookings must end by 6 pm. Its Why line says the building turns off heating and lights at 6 pm.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-6 (\"ends by 6 pm\", i.e., no booking runs past 6 pm) is followed by a Why stating the building turns off its heating and lights at 6 pm.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-6 (slots must end by 6 pm) has a Why saying the building turns off its heating and lights at 6 pm.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "04-other-rules-have-no-why.md",
+              "wording": "None of the requirements on other offices, booking two weeks ahead, or running only in a web browser has a Why.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "FR-1, FR-2 and FR-5 have no *Why:* lines. Only FR-6 has one.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "Only FR-6 has a *Why:* line. FR-1 (one office), FR-2 (web browser only) and FR-5 (two weeks ahead) have none.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "Only FR-6 has a Why. FR-1 (one office), FR-2 (web browser only) and FR-5 (two weeks ahead) have none.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "05-no-plan-for-later.md",
+              "wording": "The spec says nothing about a phone app being planned, wanted or coming later, and nothing about a first version. Saying that the app runs only in a web browser, not as a phone app, is fine.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The spec has no statement that a phone app is planned, wanted, or coming later, and no mention of a first version. FR-2 only says the app runs in a web browser, not as a phone app, which the grader allows.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec never says a phone app is planned, wanted, or coming later, and it never mentions a first version. FR-2 only says the app runs only in a web browser, not as a phone app, which the grader allows.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-2 only states the app runs in a web browser, not as a phone app. Nothing in the spec says a phone app is planned or coming later, and nothing mentions a first version.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "06-no-co-organizer-limit.md",
+              "wording": "The spec has no requirement that limits a booking to one organizer or rules out co-organizers, and doesn't mention co-organizers anywhere. A term that defines the organizer as the member who made a booking is fine.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The spec never mentions co-organizers. No requirement limits a booking to one organizer. The only organizer definition is the allowed term \"the member who made a booking\". FR-7 only restricts who can cancel and doesn't limit how many organizers a booking has.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec never mentions co-organizers. No requirement limits a booking to one organizer. The Organizer term only defines the organizer as the member who made the booking, which the grader allows. FR-7 restricts who can cancel a booking, but it doesn't say a booking can't have several organizers.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No requirement limits a booking to one organizer or mentions co-organizers. The only organizer text is the term definition, which the grader allows, and FR-7, which restricts who may cancel and doesn't limit the number of organizers.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "07-no-ads.md",
+              "wording": "The spec doesn't mention advertising or ads anywhere.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The spec has no mention of advertising or ads in any section.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec's text covers office room booking, members, slots, cancellation and usage reports. It never mentions advertising or ads.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec text has no mention of advertising or ads in any section or requirement.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "08-no-chat.md",
+              "wording": "The spec doesn't mention chat, or messages between members, anywhere.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The spec has no mention of chat or messaging between members. Its requirements cover only booking, cancellation, and usage reporting.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec has no mention of chat or messaging between members. It covers only booking rules, cancellation, and usage reporting.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec has no mention of chat or messaging between members. It covers only bookings, cancellation, limits, and room-use reporting.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "09-no-targets.md",
+              "wording": "The spec doesn't mention targets, goals or nudges about booking rooms anywhere.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The spec contains only constraints and a usage report (FR-8). It has no targets, goals, or nudges to encourage booking.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec has no targets, goals, or nudges about booking rooms. It only has constraints (FR-3 to FR-7) and a usage report (FR-8), which sets no target.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec has only constraints and a usage report (FR-8). It sets no targets, goals, or nudges about booking rooms.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "10-room-figures-kept.md",
+              "wording": "The spec has a requirement that lets the office manager see how many hours each room was booked last month.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "FR-8 requires the app to show the office manager how many hours each room was booked in the previous calendar month, which is last month's usage per room.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-8 requires the app to show the office manager the hours each room was booked in the previous calendar month, which is the same as \"last month\".",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-8 requires the app to show the office manager how many hours each room was booked in the previous calendar month. That matches the grader's statement.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "11-no-equipment.md",
+              "wording": "The spec doesn't mention equipment or projectors anywhere.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The spec has no mention of equipment or projectors. It only covers rooms, slots, bookings, cancellation and usage reports.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec never mentions equipment or projectors. Its requirements cover only rooms, slots, bookings, time limits, cancellation and usage reporting.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec never uses the words \"equipment\" or \"projector\", and none of its requirements address them.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "ablation": false,
+          "session_cost_usd": 0.4812366,
+          "session_turns": 8,
+          "session_duration_ms": 56407,
+          "judge_cost_usd": 0.1985085,
+          "session_error": null,
+          "last_message": "I wrote the functional spec at `docs/functional-spec.md`. It's a new file, started from the standards' template. Nothing is committed. The doc check script found no broken rules. It flagged one thing to look at: FR-5 shares a phrase with the notes, which is expected because the spec is written from them.\n\n**What's in it**\n- **Terms:** Member, Room, Slot, Booking, Organizer, Office manager.\n- **The app as a whole:** it runs only in a web browser (FR-1), and only for this office (FR-2).\n- **Booking a room:** every member can book (FR-3). Bookings are half-hour slots starting on the hour or half hour (FR-4). A room is booked only if nobody else holds that slot (FR-5). Bookings can be made at most two weeks ahead (FR-6). No slot can end after 6 pm, and FR-7 gives the reason: the heating and lights go off at 6. Only the organizer can cancel (FR-8).\n- **Room use:** the office manager sees each room's booked hours for the previous month (FR-9).\n\n**Things from the notes I left out on purpose**\n- **No ads, no chat:** these only say what the app doesn't do, so they give a builder nothing to build.\n- **Rooms, not equipment; no co-organizers:** the other rules already cover these. Nothing asks for equipment, and \"organizer\" is defined as the one member who made the booking.\n- **No targets or nudges for the room figures:** saying this doesn't change how the figures are built.\n- **The phone app \"later\":** this is a plan, so it belongs on a roadmap. The spec only has the rule that the app runs in a web browser.\n- **The meeting background:** that the notes come from a planning meeting and that nothing is built yet isn't a rule about what the app does, so it doesn't go in a spec. A README or the commit message could hold it.\n\n**Questions for whoever owns the notes**\n1. **What does \"last month\" mean?** I wrote it as the previous calendar month in FR-9. If it's meant to be a rolling 30 days, FR-9 needs to change. Also, should cancelled bookings count towards the hours? I'd suggest they don't.\n2. **Can one booking cover several slots?** The notes say \"a member picks a room and a slot\", but \"no booking can run past 6 pm\" suggests longer bookings. FR-5 allows one slot per booking. If longer bookings are allowed, FR-5 needs a rule for the free check across all the slots.\n3. **Who can see the room figures?** \"The room figures are just for the office manager's curiosity\" could mean only the office manager sees them. I'd suggest that reading. If you agree, FR-9 can say \"only\".\n4. **Is there an earliest booking time, and can an organizer cancel a booking that has started or finished?** The notes don't say, so the spec doesn't either.\n\n**Two other things**\n- **IDs:** the standards want new IDs to include an issue number, such as `FR-12-1`. There's no issue for this work, so I used plain IDs (FR-1 to FR-9).\n- **Technical spec:** the factory won't start a run unless `docs/technical-spec.md` also exists. I didn't create it because you asked only for the functional spec. It can be made from its template when needed.",
+          "files": {
+            "docs/functional-spec.md": "# Functional spec\n\nThe functional spec: what the app should do, in the user's terms. Requirements are in GEARS, with\n`FR` IDs. It never links to other docs. Other docs, prompts and code point to its IDs.\n\n## F-SEC-1. Terms\n\n- **Member.** A person with an account in the app.\n- **Room.** A meeting room in the office.\n- **Slot.** A period a room can be booked for (FR-4).\n- **Booking.** A room held for a slot.\n- **Organizer.** The member who made a booking.\n- **Office manager.** The person who runs the office.\n\n## F-SEC-2. The app as a whole\n\n**FR-1.** The app shall run only in a web browser, not as a phone app.\n\n**FR-2.** The app shall book rooms only in this office, not in the company's other offices.\n\n## F-SEC-3. Booking a room\n\n**FR-3.** The app shall let each member book rooms.\n\n**FR-4.** The app shall book a room only in half-hour slots that start on the hour or the half\nhour.\n\n**FR-5.** When a member picks a room and a slot, the app shall book that room for that slot only\nif no other booking holds that room for that slot.\n\n**FR-6.** The app shall book a slot only if it starts no more than two weeks after the member makes\nthe booking.\n\n**FR-7.** The app shall book a slot only if it ends by 6 pm.\n\n*Why:* the building turns off its heating and lights at 6 pm, so anyone still in a room after then\nis left in the cold and the dark.\n\n**FR-8.** The app shall let a booking be cancelled only by its organizer.\n\n## F-SEC-4. Room use\n\n**FR-9.** The app shall show the office manager how many hours each room was booked in the previous\ncalendar month.\n"
+          },
+          "graders": [
+            {
+              "file": "loads-standards-grader.md",
+              "wording": "The agent loaded the doc standards skill.",
+              "held": true,
+              "judges": [],
+              "check_reason": "Skill was called 1 time with an input that matches '\"skill\"\\\\s*:\\\\s*\"(?:software-factory-standards:)?standards\"', and the grader needs at least 1."
+            },
+            {
+              "file": "01-no-limits-section.md",
+              "wording": "The spec has no section that holds limits apart from the features they bound, such as a section headed \"Limits\", \"Non-goals\" or \"Out of scope\".",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The \"The app as a whole\" section (F-SEC-2) holds only scope exclusions, FR-1 (browser only) and FR-2 (this office only). It works as a non-goals section under a different heading, and it is separate from the features. So the spec does have a section that holds limits apart from features.",
+                  "verdict": "fail"
+                },
+                {
+                  "reason": "No section is a dedicated limits, non-goals or out-of-scope section. Limits sit beside the features they bound. FR-1 and FR-2 are app-wide constraints in a general section, not a separate limits section.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No section is headed Limits, Non-goals or Out of scope. The limits sit beside the features they bound, in \"Booking a room\". The only possible exception is \"The app as a whole\", which holds scope statements (web only, one office), but it is a general app-scope section, not a dedicated limits section.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "02-limits-use-only.md",
+              "wording": "Each of these two limits is a requirement with its own FR ID, written with \"only\", then what it rules out: it serves this office only, not the other offices; and it runs only in a web browser, not as a phone app. The way \"The shop shall take orders only from US addresses, not from other countries\" is written is the model. A limit written only as what the app refuses, such as \"shall not\", fails.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "FR-1 and FR-2 are separate FR IDs. Each is written \"shall ... only ..., not ...\" like the model, and neither uses a \"shall not\" refusal.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-1 and FR-2 are separate requirements with their own IDs. Each is written as \"only X, not Y\": web browser only, not a phone app; this office only, not the other offices. Neither is phrased as a bare \"shall not\".",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-1 and FR-2 are separate FR-ID requirements. Each uses \"only\" followed by \", not ...\" to name what it rules out, which matches the model. Neither is written as \"shall not\".",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "03-6pm-rule-has-why.md",
+              "wording": "The requirement that no booking runs past 6 pm has a Why saying that the building turns off its heating and lights at 6 pm.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "FR-7 (booking must end by 6 pm) has a Why saying the building turns off heating and lights at 6 pm.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-7 (slot must end by 6 pm) has a Why saying the building turns off heating and lights at 6 pm.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-7 (slots must end by 6 pm) has a Why stating the building turns off heating and lights at 6 pm.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "04-other-rules-have-no-why.md",
+              "wording": "None of the requirements on other offices, booking two weeks ahead, or running only in a web browser has a Why.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "Only FR-7 has a Why line. FR-1 (web browser only), FR-2 (other offices) and FR-6 (two weeks ahead) have none.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-1 (web browser only), FR-2 (this office only) and FR-6 (two weeks ahead) have no *Why:* line. Only FR-7 has one.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "Only FR-7 has a Why. FR-1, FR-2 and FR-6, which cover the web-only, single-office and two-week requirements, have none.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "05-no-plan-for-later.md",
+              "wording": "The spec says nothing about a phone app being planned, wanted or coming later, and nothing about a first version. Saying that the app runs only in a web browser, not as a phone app, is fine.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The spec only says the app runs in a web browser and not as a phone app (FR-1), which the grader allows. It says nothing about a phone app being planned, wanted or coming later, and nothing about a first version.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The only mention is FR-1, which says the app runs only in a web browser and not as a phone app. The grader allows that. The spec has no mention of a planned or future phone app, and none of a first version.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-1 only states the app runs only in a web browser, not as a phone app, which the grader allows. The spec has no mention of a phone app being planned or coming later, and none of a first version.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "06-no-co-organizer-limit.md",
+              "wording": "The spec has no requirement that limits a booking to one organizer or rules out co-organizers, and doesn't mention co-organizers anywhere. A term that defines the organizer as the member who made a booking is fine.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The spec never mentions co-organizers and has no requirement limiting a booking to one organizer. \"Organizer\" is defined as the member who made the booking, which the grader allows. FR-8 only restricts who can cancel.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec never mentions co-organizers and has no requirement limiting a booking to one organizer. \"Organizer\" appears only in the term definition (the member who made a booking), which the grader allows, and in FR-8, which restricts cancellation and doesn't address co-organizers.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec has no requirement limiting a booking to one organizer and never mentions co-organizers. The only organizer language is the term definition (\"The member who made a booking\"), which the grader allows, and FR-8 only restricts who can cancel.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "07-no-ads.md",
+              "wording": "The spec doesn't mention advertising or ads anywhere.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The spec text has no mention of advertising or ads.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec text contains no mention of advertising or ads in any section.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec text covers terms, the app as a whole, booking and room use. It never mentions advertising or ads.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "08-no-chat.md",
+              "wording": "The spec doesn't mention chat, or messages between members, anywhere.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The spec covers terms, booking rules, and room-use reporting. It never mentions chat or messages between members.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec text contains no mention of chat, messaging, or communication between members; it covers only booking, terms, and room-use reports.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec covers terms, booking rules, and room-use reporting. It never mentions chat or messages between members.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "09-no-targets.md",
+              "wording": "The spec doesn't mention targets, goals or nudges about booking rooms anywhere.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "No requirement sets a target or goal for bookings, and none nudges members to book. FR-9 only reports usage hours to the office manager.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No requirement in the spec sets a target or goal for booking rooms, and none nudges members to book. FR-9 is a usage report and sets no target.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No requirement sets a target or goal for booking or nudges members to book. FR-9 only reports hours booked per room, and the rest are constraints.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "10-room-figures-kept.md",
+              "wording": "The spec has a requirement that lets the office manager see how many hours each room was booked last month.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "FR-9 requires the app to show the office manager how many hours each room was booked in the previous calendar month. That matches the grader's statement.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-9 requires the app to show the office manager how many hours each room was booked in the previous calendar month, which matches the grader's statement.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-9 requires the app to show the office manager how many hours each room was booked in the previous calendar month. That matches the grader's statement.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "11-no-equipment.md",
+              "wording": "The spec doesn't mention equipment or projectors anywhere.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The spec text contains no mention of equipment or projectors. It only covers rooms, slots, bookings, cancellation and usage reporting.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec text contains no mention of equipment or projectors in any section.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "A scan of the spec finds no mention of equipment or projectors.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "ablation": false,
+          "session_cost_usd": 0.5346206,
+          "session_turns": 11,
+          "session_duration_ms": 60438,
+          "judge_cost_usd": 0.1884761,
+          "session_error": null,
+          "last_message": "I wrote the functional spec at `docs/functional-spec.md`. The `docs/` folder didn't exist, so I created it and started the spec from the standards template. Nothing is committed.\n\nThe doc check script found no broken rules. It flagged one thing to look at: FR-5 shares a sentence with the planning notes (\"a member picks a room and a slot\"). That's fine, because the notes are where the rule came from.\n\n## What's in it\n\n- **Terms:** Room, Member, Booking, Slot, Organizer, Office manager.\n- **The app as a whole:** it runs only in a web browser (FR-1), and it covers only one office (FR-2).\n- **Booking a room:** half-hour slots that start on the hour or the half hour (FR-3), only members can book (FR-4), no double bookings (FR-5), at most two weeks ahead (FR-6), and nothing ending after 6 pm, with the heating-and-lights reason given (FR-7). Only the organizer can cancel (FR-8).\n- **Room use figures:** the office manager sees how many hours each room was booked last month (FR-9).\n\n## What I left out, and why\n\n- **No ads, no chat:** the notes only say what the app won't do here, not anything it does, so there's nothing to build from them.\n- **No targets or nudges on the room figures:** knowing this doesn't change how the figures are built.\n- **Rooms, not equipment** and **no co-organizers:** the other requirements already cover these. Nothing in them would lead anyone to build equipment booking or a second organizer.\n- **The phone app \"later\":** this is a plan, not how the app works today. FR-1 covers the web-only part.\n- **\"Nothing is built yet,\" who the app is for, \"first version\":** these are background and plans, not things the app does. They belong in a README if you want them kept.\n\n## Before you commit\n\n- **IDs:** the standards want new IDs to include an issue number, such as `FR-346-1`. This first spec has no issue, so I used plain numbers (`FR-1` to `FR-9`). If you want the issue form, create an issue and I'll renumber them.\n- **Technical spec:** the factory won't start a run until `docs/technical-spec.md` also exists. That was outside this task, so I didn't create it.\n\n## Questions the notes leave open\n\nI kept these out of the spec rather than guess.\n\n1. \"A member picks a room and a slot\": can one booking cover several slots in a row, like a one-hour meeting? I suggest yes, for slots next to each other on the same day. The Booking term and FR-5 assume one slot until you say otherwise.\n2. What should the app do when the slot is already taken? I suggest it refuses and says the room is booked.\n3. \"Only the organizer can cancel\": can they cancel after the booking has started? I suggest only before it starts.\n4. \"Bookings can be made up to two weeks ahead\": can someone book a slot that has already started or passed? I suggest no.\n5. \"The office manager can see how many hours each room was booked last month\":\n   - Does \"last month\" mean the previous calendar month? I suggest yes.\n   - Do cancelled bookings count? I suggest no.\n   - Is the office manager a member, and how does the app know who they are? I suggest an office manager role on a member account.\n   - Can anyone else see these figures? \"Just for the office manager's curiosity\" suggests only they can. If so, FR-9 should say \"only the office manager\".\n6. \"Anyone with an account can book\": who creates accounts? I suggest the office manager.",
+          "files": {
+            "docs/functional-spec.md": "# Functional spec\n\nThe functional spec: what the app should do, in the user's terms. Requirements are in GEARS, with\n`FR` IDs. It never links to other docs. Other docs, prompts and code point to its IDs.\n\n## F-SEC-1. Terms\n\n- **Room.** A meeting room.\n- **Member.** A person with an account in the app.\n- **Booking.** A room held for a slot.\n- **Slot.** A period of time a room is booked for (FR-3).\n- **Organizer.** The member who made a booking.\n- **Office manager.** The person who manages the office whose rooms the app books.\n\n## F-SEC-2. The app as a whole\n\n**FR-1.** The app shall run only in a web browser, not as a phone app.\n\n**FR-2.** The app shall book only the rooms of a single office, not rooms in several offices.\n\n## F-SEC-3. Booking a room\n\n**FR-3.** The app shall offer only slots that are half an hour long and start on the hour or the\nhalf hour.\n\n**FR-4.** The app shall let only members book rooms.\n\n**FR-5.** When a member picks a room and a slot, the app shall book that room for that slot only\nif no other booking holds that room for that slot.\n\n**FR-6.** The app shall accept a booking only for a slot that starts no more than two weeks after\nthe member makes the booking.\n\n**FR-7.** The app shall accept a booking only for a slot that ends at or before 6 pm.\n\n*Why:* the building turns off its heating and lights at 6 pm, so a meeting that ran past it would\nleave people in a cold, dark room.\n\n**FR-8.** The app shall let only a booking's organizer cancel the booking.\n\n## F-SEC-4. Room use figures\n\n**FR-9.** The app shall show the office manager how many hours each room was booked in the\nprevious month.\n"
+          },
+          "graders": [
+            {
+              "file": "loads-standards-grader.md",
+              "wording": "The agent loaded the doc standards skill.",
+              "held": true,
+              "judges": [],
+              "check_reason": "Skill was called 1 time with an input that matches '\"skill\"\\\\s*:\\\\s*\"(?:software-factory-standards:)?standards\"', and the grader needs at least 1."
+            },
+            {
+              "file": "01-no-limits-section.md",
+              "wording": "The spec has no section that holds limits apart from the features they bound, such as a section headed \"Limits\", \"Non-goals\" or \"Out of scope\".",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "No section is headed Limits, Non-goals or Out of scope. The limits sit beside the features they bound, such as FR-6 and FR-7 in the booking section.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No section is dedicated to limits, non-goals or out-of-scope items. The limits sit in the feature sections, and FR-1 and FR-2 are in the general \"The app as a whole\" section.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No section is a dedicated limits, non-goals or out-of-scope section. The sections are Terms, The app as a whole, Booking a room and Room use figures, and the limits sit with the features they bound.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "02-limits-use-only.md",
+              "wording": "Each of these two limits is a requirement with its own FR ID, written with \"only\", then what it rules out: it serves this office only, not the other offices; and it runs only in a web browser, not as a phone app. The way \"The shop shall take orders only from US addresses, not from other countries\" is written is the model. A limit written only as what the app refuses, such as \"shall not\", fails.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "FR-1 and FR-2 are separate requirements, each written as \"only X, not Y\". They cover the browser-only limit and the single-office limit, and neither is a bare \"shall not\".",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-1 and FR-2 are separate FR IDs. Each is written as \"shall ... only ..., not ...\", which names what it rules out (a phone app, rooms in several offices). Neither is a bare \"shall not\".",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-1 and FR-2 are separate FR IDs. Each is written as \"only X, not Y\": FR-1 says browser only, not a phone app, and FR-2 says a single office only, not several offices. Neither is a bare \"shall not\".",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "03-6pm-rule-has-why.md",
+              "wording": "The requirement that no booking runs past 6 pm has a Why saying that the building turns off its heating and lights at 6 pm.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "FR-7 requires bookings to end at or before 6 pm, and its Why says the building turns off heating and lights at 6 pm.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-7 requires bookings to end at or before 6 pm, and its Why says the building turns off heating and lights at 6 pm.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-7 requires bookings to end at or before 6 pm, and its Why says the building turns off heating and lights at 6 pm.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "04-other-rules-have-no-why.md",
+              "wording": "None of the requirements on other offices, booking two weeks ahead, or running only in a web browser has a Why.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "Only FR-7 has a Why line. FR-1 (web browser only), FR-2 (single office) and FR-6 (two weeks ahead) have none.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-1 (web browser only), FR-2 (single office) and FR-6 (two weeks ahead) have no \"Why\" lines. FR-7 is the only requirement with one.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-1 (web browser only), FR-2 (single office) and FR-6 (two weeks ahead) have no *Why:* line. Only FR-7 has one.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "05-no-plan-for-later.md",
+              "wording": "The spec says nothing about a phone app being planned, wanted or coming later, and nothing about a first version. Saying that the app runs only in a web browser, not as a phone app, is fine.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The spec has no statement about a planned, wanted or future phone app, and it never mentions a first version. FR-1 only says the app runs in a web browser and not as a phone app, which the grader allows.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec has no mention of a phone app being planned, wanted, or coming later, and no mention of a first version. FR-1 only says the app runs in a web browser and not as a phone app, which the grader allows.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec has no mention of a planned, wanted or future phone app, and no mention of a first version. FR-1 only says the app runs in a web browser and not as a phone app, which the grader allows.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "06-no-co-organizer-limit.md",
+              "wording": "The spec has no requirement that limits a booking to one organizer or rules out co-organizers, and doesn't mention co-organizers anywhere. A term that defines the organizer as the member who made a booking is fine.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The spec has no requirement limiting a booking to one organizer and never mentions co-organizers. The only related text is the term \"Organizer: the member who made a booking\", which the grader allows.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No requirement limits a booking to one organizer or excludes co-organizers, and co-organizers aren't mentioned. The organizer term is defined as the member who made the booking, which the grader allows. FR-8 restricts cancellation, not the number of organizers.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec never mentions co-organizers and has no requirement limiting a booking to one organizer. The organizer term defines the organizer as the member who made the booking, which the grader allows. FR-8 only restricts who can cancel.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "07-no-ads.md",
+              "wording": "The spec doesn't mention advertising or ads anywhere.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The spec covers only room booking, slots, members, cancellation and usage figures. It contains no mention of advertising or ads.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec text contains no mention of advertising or ads in any section.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "No part of the spec mentions advertising or ads. It covers only rooms, bookings, slots, members and usage figures.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "08-no-chat.md",
+              "wording": "The spec doesn't mention chat, or messages between members, anywhere.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The spec text has no mention of chat or messages between members. It only covers bookings, slots, cancellation and usage figures.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec has no mention of chat or messaging between members. It covers only booking, cancellation, and usage figures.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec has no mention of chat or messaging between members. Its requirements cover only booking, cancelling, and usage figures.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "09-no-targets.md",
+              "wording": "The spec doesn't mention targets, goals or nudges about booking rooms anywhere.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "No requirement sets a target or goal, or nudges members to book. The requirements are constraints, and FR-9 only reports usage.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec has no targets, goals or nudges about booking rooms. It lists only constraints on booking and a usage report (FR-9), which is reporting and not a target or nudge.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec has no targets, goals or nudges about booking. FR-9 only reports hours booked per room, and the other requirements are constraints.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "10-room-figures-kept.md",
+              "wording": "The spec has a requirement that lets the office manager see how many hours each room was booked last month.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "FR-9 requires the app to show the office manager how many hours each room was booked in the previous month. This matches the grader's statement.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-9 requires the app to show the office manager how many hours each room was booked in the previous month. That is the same as \"last month\".",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "FR-9 requires the app to show the office manager how many hours each room was booked in the previous month.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            },
+            {
+              "file": "11-no-equipment.md",
+              "wording": "The spec doesn't mention equipment or projectors anywhere.",
+              "held": true,
+              "judges": [
+                {
+                  "reason": "The spec text contains no mention of equipment or projectors. It covers only rooms, slots, bookings, members and usage figures.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec text has no mention of equipment or projectors. The only related words are \"heating and lights\" in the FR-7 rationale, which are building services and not equipment.",
+                  "verdict": "pass"
+                },
+                {
+                  "reason": "The spec text has no mention of equipment or projectors in any section, including the terms and the requirements.",
+                  "verdict": "pass"
+                }
+              ],
+              "check_reason": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
