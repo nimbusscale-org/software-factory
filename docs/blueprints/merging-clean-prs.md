@@ -140,9 +140,13 @@ on its choice, it writes the spec item, and it still lists the choice under FR-2
 The doc standards change to match. Today they say that a part of a rule the source leaves open goes
 in no doc until someone settles it, and every reviewer checks that nothing was added that the source
 didn't settle. In a run, the implementer settles each open point itself, and lists its call under
-FR-20. So a call it lists is settled, and a spec item for it, with the implementer's reason, isn't a
-guess. A call it doesn't list is still a guess, which the standards keep out of the docs, and the
-eval case that checks the doc reviewer flags a guess stays as it is.
+FR-20, where the decision reviewer checks it. So the standards count a call made that way as
+settled, and a spec item for it, with the implementer's reason, isn't a guess. A reviewer of such
+work doesn't raise a rule only because the source leaves it open, as "Retiring V2" says, since the
+doc reviewer can't see the implementer's list (TR-21) to tell a listed call from one that isn't.
+Vague wording carried over from the source is still a problem, since a builder can't tell what it
+means (F7). So the eval case that checks the doc reviewer flags a vague "every public item that
+fits it" stays as it is.
 
 ### Acceptance test comments
 
