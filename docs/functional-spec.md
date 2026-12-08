@@ -482,7 +482,8 @@ branch, not on one an earlier run made.
 needed.
 
 **FR-603-2.** While none of FR-29, FR-597-2, FR-120 and FR-603-3 applies to a run, when the run
-opens its PR, the factory shall show on the board that the run's PR is ready for the owner.
+opens its PR, the factory shall show on the board that the run's PR is open with nothing in it for
+the owner to settle.
 
 **FR-603-3.** While the description of a run's PR lists a decision under FR-21 or a criterion
 under FR-590-2, when the run opens its PR, the factory shall show on the board that the issue

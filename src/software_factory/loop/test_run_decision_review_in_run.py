@@ -282,7 +282,7 @@ def test_important_decision_finding_goes_back_with_the_answers_not_accepted(
     assert BREAKS_RULE not in first_check
     assert roles_in_order(roles)[-2:] == [IMPLEMENTER.name, FIX_VALIDATOR]
     # FR-603-2, FR-29: the fix validator accepted the answer, so no finding to check
-    # holds the PR, and the board shows it is ready for the owner.
+    # holds the PR, and the board shows it has nothing for the owner to settle.
     assert board_status(github) == "In review"
 
 

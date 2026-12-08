@@ -138,7 +138,8 @@ def test_finding_to_check_the_fact_checker_drops_doesnt_hold_the_pr(
     # FR-113, FR-23: the round has no important finding, so the implementer gets
     # none of its findings.
     assert len(roles.prompts_of(IMPLEMENTER.name)) == 1
-    # FR-113, FR-603-2: no finding to check is left, so the PR is ready for the owner.
+    # FR-113, FR-603-2: no finding to check is left, so the PR has nothing for the owner
+    # to settle.
     assert board_status(github) == "In review"
 
 
