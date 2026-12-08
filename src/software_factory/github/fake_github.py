@@ -16,6 +16,10 @@ from software_factory.github.fake_board_requests import (
     read_parent_status,
     set_item_status,
 )
+from software_factory.github.fake_merge_queue_requests import (
+    enable_pull_request_auto_merge,
+    read_pull_request_merge_queue,
+)
 from software_factory.github.fake_requests import (
     BadRequestError,
     expect,
@@ -67,6 +71,11 @@ class FakePullRequest:
     # The numbers of the issues the PR closes.
     closes: list[int] = field(default_factory=list)
     state: str = "OPEN"
+    # Whether its required checks have passed, so GitHub can add it to the merge queue
+    # at once.
+    checks_passed: bool = False
+    in_merge_queue: bool = False
+    auto_merge: bool = False
 
     @property
     def id(self) -> str:
@@ -107,6 +116,8 @@ class FakeGitHub:
     issues: list[FakeIssue] = field(default_factory=list)
     boards: list[FakeBoard] = field(default_factory=lambda: [FakeBoard()])
     default_branch: str = "main"
+    # Whether the default branch requires the merge queue.
+    requires_merge_queue: bool = False
     pull_requests: list[FakePullRequest] = field(default_factory=list)
     # The comments on each issue or PR, by its node ID.
     comments: dict[str, list[str]] = field(default_factory=dict)
@@ -149,6 +160,12 @@ class FakeGitHub:
             "ReadPullRequestToPlan": self.read_pull_request_to_plan,
             "ReadPullRequestDetails": self.read_pull_request_details,
             "ReadPullRequestComments": self.read_pull_request_comments,
+            "ReadPullRequestMergeQueue": lambda v: read_pull_request_merge_queue(
+                self, v
+            ),
+            "EnablePullRequestAutoMerge": lambda v: enable_pull_request_auto_merge(
+                self, v
+            ),
         }
         return {"data": handlers[operation](variables)}
 

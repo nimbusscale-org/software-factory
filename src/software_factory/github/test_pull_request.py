@@ -12,11 +12,10 @@ from software_factory.github.pull_request import (
     RunRecord,
     description,
     open_pull_request,
-    review_comment,
 )
-from software_factory.github.review_findings import FixVerdict, NumberedFinding
+from software_factory.github.pull_request_comment import review_comment
+from software_factory.github.review_findings import NumberedFinding
 from software_factory.loop.findings import quality_reviewer_findings
-from software_factory.roles.agent_list import AgentListEntry
 from software_factory.roles.implementer import (
     Decision,
     DeclinedFinding,
@@ -113,24 +112,6 @@ def record(*findings: NumberedFinding) -> RunRecord:
         reviewers="the quality reviewer and the doc reviewer",
         put_back_acceptance_files=None,
         starts=[],
-    )
-
-
-def start(
-    agent: str, *, resumed: bool, replies: int, turn_budget: int
-) -> AgentListEntry:
-    return AgentListEntry(
-        agent=agent,
-        resumed=resumed,
-        session_id="session-1",
-        ended="success",
-        error=None,
-        turns=replies,
-        replies=replies,
-        turn_budget=turn_budget,
-        cost_usd=0.5,
-        duration_ms=1000,
-        result=None,
     )
 
 
@@ -253,71 +234,6 @@ def test_description_names_the_run_folder() -> None:
     assert "run folder `20261124T213000Z-example-org-example-repo-7`" in text
 
 
-def test_comment_lists_the_findings_the_implementer_didnt_get() -> None:
-    comment = review_comment(record(IMPORTANT, NIT_GIVEN, OLD_BUG, NIT_LAST_ROUND))
-
-    # FR-25.
-    assert "**R1-3**, a pre-existing finding" in comment
-    assert "`src/tiles.py:12`: A name could be clearer." in comment
-    assert "R1-1" not in comment
-    assert "R1-2" not in comment
-
-
-def test_comment_lists_findings_to_check() -> None:
-    comment = review_comment(record(IMPORTANT, TO_CHECK))
-
-    # FR-30.
-    assert "**R2-2**, from the quality reviewer, `src/tiles.py:12`: Check" in comment
-
-
-def test_comment_names_the_reviewer_of_each_finding() -> None:
-    comment = review_comment(record(IMPORTANT, OLD_BUG, NIT_LAST_ROUND, TO_CHECK))
-
-    # FR-62.
-    assert "**R1-3**, a pre-existing finding from the quality reviewer," in comment
-    assert "**R2-1**, a nit from the quality reviewer," in comment
-    assert "**R2-2**, from the quality reviewer," in comment
-
-
-def test_comment_says_none_for_an_empty_list() -> None:
-    comment = review_comment(record(IMPORTANT))
-
-    # FR-25, FR-30, FR-448-1, FR-528-3: each list says None. when it lists nothing.
-    assert comment.count("None.") == 4
-
-
-def test_comment_lists_each_start_and_resume_past_its_turn_budget() -> None:
-    starts = [
-        start("implementer", resumed=False, replies=40, turn_budget=40),
-        start("quality reviewer", resumed=False, replies=12, turn_budget=10),
-        start("implementer", resumed=True, replies=41, turn_budget=40),
-    ]
-
-    comment = review_comment(replace(record(IMPORTANT), starts=starts))
-
-    # FR-528-3: a start that took as many turns as its turn budget isn't listed.
-    assert (
-        "- The quality reviewer, started: 12 turns, past its turn budget of 10.\n"
-        "- The implementer, resumed: 41 turns, past its turn budget of 40.\n"
-    ) in comment
-    assert comment.count("past its turn budget") == 2
-
-
-def test_comment_lists_a_verdict_the_fix_validator_didnt_accept() -> None:
-    verdict = FixVerdict(accepted=False, reason="It still skips the last player.")
-    rejected = replace(
-        IMPORTANT, finding=replace(IMPORTANT.finding, fix_verdict=verdict)
-    )
-
-    comment = review_comment(record(rejected))
-
-    verdicts = comment.split("## The fix validator's verdicts\n", 1)[1]
-    # FR-62.
-    assert "- **R1-1**, from the quality reviewer," in verdicts
-    # FR-448-1.
-    assert "Not accepted: It still skips the last player." in verdicts
-
-
 def test_pr_gets_the_review_comment() -> None:
     run = record(IMPORTANT, TO_CHECK)
     github, pull_request = open_for(run)
@@ -411,3 +327,23 @@ def test_failure_after_the_pr_opens_says_the_pr_is_open() -> None:
         asyncio.run(open_pull_request(github, REPO, record(IMPORTANT), VERSION))
     [opened] = github.pull_requests
     assert error.value.pull_request.number == opened.number
+
+
+def test_refused_merge_queue_request_ends_the_run_with_githubs_reason() -> None:
+    github = FakeGitHub(issues=[TILES], requires_merge_queue=True)
+    refusal = "Auto merge is not allowed for this repository"
+
+    async def refusing_auto_merge(
+        query: str, variables: Mapping[str, JsonValue]
+    ) -> JsonValue:
+        if "EnablePullRequestAutoMerge" in query:
+            message = f"A request to GitHub failed: {refusal}"
+            raise GitHubError(message)
+        return await github(query, variables)
+
+    clean = LAST_RESULT.model_copy(update={"wrong_acceptance_tests": []})
+    run = replace(record(IMPORTANT), last_result=clean)
+    with pytest.raises(OpenedPullRequestError) as error:
+        asyncio.run(open_pull_request(refusing_auto_merge, REPO, run, VERSION))
+    # FR-160: the reason holds GitHub's refusal.
+    assert refusal in str(error.value)
