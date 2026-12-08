@@ -1,8 +1,8 @@
 """Requests to GitHub that read a PR, its merge queue events and pushes, and a commit's
-parents and checks, and that run a check suite again."""
+parents and checks, and that run a workflow run's failed jobs again."""
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 from pydantic import Field
 
@@ -14,7 +14,10 @@ if TYPE_CHECKING:
 CHECKS_FRAGMENT = """
 fragment Checks on StatusCheckRollup {
   contexts(first: 100) {
-    nodes { __typename ... on CheckRun { name conclusion checkSuite { id } } }
+    nodes {
+      __typename
+      ... on CheckRun { name conclusion checkSuite { workflowRun { databaseId } } }
+    }
   }
 }
 """
@@ -70,17 +73,15 @@ query ReadCommit($owner: String!, $name: String!, $oid: GitObjectID!) {
     + CHECKS_FRAGMENT
 )
 
-# GitHub Actions runs a workflow again when its check suite is requested again. The
-# suite is the whole workflow run, so its jobs that passed run again too.
-RERUN_CHECK_SUITE = """
-mutation RerequestCheckSuite($repositoryId: ID!, $checkSuiteId: ID!) {
-  rerequestCheckSuite(
-    input: {repositoryId: $repositoryId, checkSuiteId: $checkSuiteId}
-  ) {
-    clientMutationId
-  }
-}
-"""
+
+class WaitingApi(GraphQL, Protocol):
+    """GitHub's GraphQL API, and one POST request to its REST API."""
+
+    async def post(self, path: str, /) -> JsonValue:
+        """Sends a POST request with no body to a path such as `repos/<owner>/<name>`,
+        and hands back the reply's JSON."""
+        ...
+
 
 ADDED = "AddedToMergeQueueEvent"
 REMOVAL = "RemovedFromMergeQueueEvent"
@@ -88,8 +89,13 @@ MERGE_QUEUE_EVENTS = frozenset({ADDED, REMOVAL, "AutoMergeEnabledEvent"})
 PUSHES = frozenset({"PullRequestCommit", "HeadRefForcePushedEvent"})
 
 
+class WorkflowRun(Reply):
+    database_id: int
+
+
 class CheckSuite(Reply):
-    id: str
+    # None for a check suite that isn't a GitHub Actions workflow run.
+    workflow_run: WorkflowRun | None = None
 
 
 class CheckContext(Reply):
@@ -173,19 +179,13 @@ class ReadCommitReply(Reply):
     repository: CommitRepository
 
 
-class RerunCheckSuite(Reply):
-    client_mutation_id: str | None
-
-
-class RerunCheckSuiteReply(Reply):
-    rerequest_check_suite: RerunCheckSuite
-
-
 @dataclass(frozen=True)
 class Check:
     name: str
     conclusion: str | None
-    suite_id: str
+    # The GitHub Actions workflow run the check is a job of, or None for a check from
+    # elsewhere, which the script can't run again.
+    run_id: int | None
 
 
 async def read_pull_request(
@@ -226,17 +226,20 @@ def checks_of(commit: Commit) -> list[Check]:
     if commit.status_check_rollup is None:
         return []
     return [
-        Check(name=node.name, conclusion=node.conclusion, suite_id=node.check_suite.id)
+        Check(
+            name=node.name,
+            conclusion=node.conclusion,
+            run_id=None
+            if node.check_suite.workflow_run is None
+            else node.check_suite.workflow_run.database_id,
+        )
         for node in commit.status_check_rollup.contexts.nodes
         if node.name is not None and node.check_suite is not None
     ]
 
 
-async def rerun_check_suite(
-    graphql: GraphQL, repository_id: str, suite_id: str
-) -> None:
-    variables: dict[str, JsonValue] = {
-        "repositoryId": repository_id,
-        "checkSuiteId": suite_id,
-    }
-    await ask(graphql, RERUN_CHECK_SUITE, variables, RerunCheckSuiteReply)
+async def rerun_failed_jobs(api: WaitingApi, repo: Repo, run_id: int) -> None:
+    """Has GitHub Actions run the workflow run's failed jobs again. GitHub accepts a
+    request to run a check suite again only from a GitHub App, so the script asks GitHub
+    Actions instead."""
+    await api.post(f"repos/{repo}/actions/runs/{run_id}/rerun-failed-jobs")

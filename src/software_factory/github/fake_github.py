@@ -22,7 +22,7 @@ from software_factory.github.fake_merge_queue_requests import (
     read_commit,
     read_pr_to_wait_for,
     read_pull_request_merge_queue,
-    rerequest_check_suite,
+    rerun_failed_jobs,
 )
 from software_factory.github.fake_requests import (
     BadRequestError,
@@ -170,9 +170,11 @@ class FakeGitHub:
             ),
             "ReadPullRequestToWaitFor": lambda v: read_pr_to_wait_for(self, v),
             "ReadCommit": lambda v: read_commit(self, v),
-            "RerequestCheckSuite": lambda v: rerequest_check_suite(self, v),
         }
         return {"data": handlers[operation](variables)}
+
+    async def post(self, path: str) -> JsonValue:
+        return rerun_failed_jobs(self, str(REPO), path)
 
     @property
     def board(self) -> FakeBoard:

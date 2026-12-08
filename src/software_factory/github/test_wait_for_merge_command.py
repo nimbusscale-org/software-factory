@@ -224,12 +224,18 @@ def test_a_failed_request_after_the_first_look_is_sent_again() -> None:
     )
     failures = ["the first look after the pause"]
 
-    async def flaky(query: str, variables: Mapping[str, JsonValue]) -> JsonValue:
-        if github.operations and failures:
-            failures.pop()
-            message = "A request to GitHub failed: gh: HTTP 502"
-            raise GitHubError(message)
-        return await github(query, variables)
+    class Flaky:
+        async def __call__(
+            self, query: str, variables: Mapping[str, JsonValue], /
+        ) -> JsonValue:
+            if github.operations and failures:
+                failures.pop()
+                message = "A request to GitHub failed: gh: HTTP 502"
+                raise GitHubError(message)
+            return await github(query, variables)
+
+        async def post(self, path: str, /) -> JsonValue:
+            return await github.post(path)
 
     def merge(pull_request: FakePullRequest) -> None:
         pull_request.in_merge_queue = False
@@ -238,7 +244,7 @@ def test_a_failed_request_after_the_first_look_is_sent_again() -> None:
     async def pause() -> None:
         merge(github.pull_requests[0])
 
-    line = asyncio.run(wait_for_merge(flaky, REPO, NUMBER, pause))
+    line = asyncio.run(wait_for_merge(Flaky(), REPO, NUMBER, pause))
 
     # TR-607-4.
     assert line == "merged"

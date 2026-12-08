@@ -1,7 +1,9 @@
 """The fake GitHub's handlers of the requests about the merge queue and the waiting
 script's requests, each named after the request's operation, such as
-`EnablePullRequestAutoMerge`."""
+`EnablePullRequestAutoMerge`, or after the REST request it answers."""
 
+import re
+import zlib
 from typing import TYPE_CHECKING
 
 from software_factory.github.fake_requests import (
@@ -90,18 +92,20 @@ def read_commit(github: FakeGitHub, variables: Mapping[str, JsonValue]) -> JsonV
     return {"repository": {"object": node}}
 
 
-def rerequest_check_suite(
-    github: FakeGitHub, variables: Mapping[str, JsonValue]
-) -> JsonValue:
-    expect("the repo's ID", holds=text(variables, "repositoryId") == "R_repo")
-    suite_id = text(variables, "checkSuiteId")
-    check = all_check_suites(github).get(suite_id)
+def rerun_failed_jobs(github: FakeGitHub, repo: str, path: str) -> JsonValue:
+    match = re.fullmatch(r"repos/(\S+)/actions/runs/(\d+)/rerun-failed-jobs", path)
+    if match is None:
+        message = f"A POST request the fake GitHub doesn't answer: {path}"
+        raise BadRequestError(message)
+    expect("the repo", holds=match.group(1) == repo)
+    number = int(match.group(2))
+    check = all_workflow_runs(github).get(number)
     if check is None:
-        message = f"checkSuiteId isn't a check suite's node ID: {suite_id!r}"
+        message = f"No workflow run has the ID {number}"
         raise BadRequestError(message)
     check.reruns += 1
     check.conclusion = None
-    return {"rerequestCheckSuite": {"clientMutationId": None}}
+    return {}
 
 
 def check_rollup(holder: str, checks: list[FakeCheck]) -> JsonValue:
@@ -115,23 +119,24 @@ def check_rollup(holder: str, checks: list[FakeCheck]) -> JsonValue:
             "__typename": "CheckRun",
             "name": check.name,
             "conclusion": check.conclusion,
-            "checkSuite": {"id": suite_id(holder, index)},
+            "checkSuite": {"workflowRun": {"databaseId": run_id(holder, index)}},
         }
         for index, check in enumerate(checks)
     ]
     return {"contexts": {"nodes": nodes}}
 
 
-def all_check_suites(github: FakeGitHub) -> dict[str, FakeCheck]:
-    """Each check, by the node ID of its check suite, which holds only that check."""
+def all_workflow_runs(github: FakeGitHub) -> dict[int, FakeCheck]:
+    """Each check, by the ID of its workflow run, which holds only that check."""
     checks_by_holder = {p.id: p.checks for p in github.pull_requests}
     checks_by_holder.update({oid: c.checks for oid, c in github.commits.items()})
     return {
-        suite_id(holder, index): check
+        run_id(holder, index): check
         for holder, checks in checks_by_holder.items()
         for index, check in enumerate(checks)
     }
 
 
-def suite_id(holder: str, index: int) -> str:
-    return f"CS_{holder}_{index}"
+def run_id(holder: str, index: int) -> int:
+    """A number that stays the same for the check, from its holder and its place."""
+    return zlib.crc32(f"{holder}_{index}".encode())

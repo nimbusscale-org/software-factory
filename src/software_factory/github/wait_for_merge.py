@@ -25,7 +25,12 @@ import sys
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from software_factory.github.api import GitHubError, GraphQL, Repo, gh_graphql
+from software_factory.github.api import (
+    GitHubError,
+    Repo,
+    gh_graphql,
+    gh_rest_post,
+)
 from software_factory.github.merge_queue import join_merge_queue
 from software_factory.github.merge_wait_requests import (
     ADDED,
@@ -37,16 +42,19 @@ from software_factory.github.merge_wait_requests import (
     TimelineItem,
     WaitedPullRequest,
     WaitedRepository,
+    WaitingApi,
     checks_of,
     head_checks,
     parent_oids,
     read_commit,
     read_pull_request,
-    rerun_check_suite,
+    rerun_failed_jobs,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Awaitable, Callable, Mapping
+
+    from pydantic import JsonValue
 
 PAUSE_SECONDS = 60
 
@@ -62,7 +70,7 @@ TIMEOUT_WORDS = ("timeout", "timed_out")
 
 @dataclass
 class Waiter:
-    graphql: GraphQL
+    api: WaitingApi
     repo: Repo
     number: int
     # Whether this start has given a failed check its one more try (TR-607-2).
@@ -76,15 +84,13 @@ class Waiter:
         the next look (TR-607-4)."""
         pull_request = repository.pull_request
         try:
-            return await self.act(repository.id, pull_request)
+            return await self.act(pull_request)
         except GitHubError:
             return None
         finally:
             self.last_head = pull_request.head_ref_oid
 
-    async def act(
-        self, repository_id: str, pull_request: WaitedPullRequest
-    ) -> str | None:
+    async def act(self, pull_request: WaitedPullRequest) -> str | None:
         if pull_request.state in CLOSED_STATE_LINES:
             return CLOSED_STATE_LINES[pull_request.state]
         if pull_request.mergeable == "CONFLICTING":
@@ -94,15 +100,13 @@ class Waiter:
             return await self.after_removal(pull_request, removal)
         if pull_request.is_in_merge_queue:
             return None
-        return await self.after_checks(repository_id, pull_request)
+        return await self.after_checks(pull_request)
 
-    async def after_checks(
-        self, repository_id: str, pull_request: WaitedPullRequest
-    ) -> str | None:
+    async def after_checks(self, pull_request: WaitedPullRequest) -> str | None:
         checks = head_checks(pull_request)
         failed = [check for check in checks if has_failed(check)]
         if failed:
-            return await self.after_failure(repository_id, failed)
+            return await self.after_failure(failed)
         passed = bool(checks) and all(check.conclusion in PASSED for check in checks)
         if passed and not pull_request.is_merge_queue_enabled:
             return "checks passed"
@@ -120,14 +124,14 @@ class Waiter:
         merge_commit = (
             None
             if tested is None
-            else await read_commit(self.graphql, self.repo, tested.oid)
+            else await read_commit(self.api, self.repo, tested.oid)
         )
         if self.has_new_head(pull_request, merge_commit):
             return removed_line(removal)
         if self.tried:
             checks = [] if merge_commit is None else checks_of(merge_commit)
             return check_failed_line([c for c in checks if has_failed(c)])
-        await join_merge_queue(self.graphql, self.repo, self.number, pull_request.id)
+        await join_merge_queue(self.api, self.repo, self.number, pull_request.id)
         self.tried = True
         return None
 
@@ -148,13 +152,12 @@ class Waiter:
             self.last_head is not None and pull_request.head_ref_oid != self.last_head
         )
 
-    async def after_failure(
-        self, repository_id: str, failed: list[Check]
-    ) -> str | None:
+    async def after_failure(self, failed: list[Check]) -> str | None:
         if self.tried:
             return check_failed_line(failed)
-        for suite_id in dict.fromkeys(check.suite_id for check in failed):
-            await rerun_check_suite(self.graphql, repository_id, suite_id)
+        for run_id in dict.fromkeys(check.run_id for check in failed):
+            if run_id is not None:
+                await rerun_failed_jobs(self.api, self.repo, run_id)
         self.tried = True
         return None
 
@@ -201,7 +204,7 @@ def check_failed_line(failed: list[Check]) -> str:
 
 
 async def wait_for_merge(
-    graphql: GraphQL,
+    api: WaitingApi,
     repo: Repo,
     number: int,
     pause: Callable[[], Awaitable[None]],
@@ -212,8 +215,8 @@ async def wait_for_merge(
     It raises GitHubError when it can't read the PR at its first look (TR-607-5). A
     later request that fails is sent again at the next look (TR-607-4).
     """
-    waiter = Waiter(graphql, repo, number)
-    repository: WaitedRepository | None = await read_pull_request(graphql, repo, number)
+    waiter = Waiter(api, repo, number)
+    repository: WaitedRepository | None = await read_pull_request(api, repo, number)
     while True:
         if repository is not None:
             line = await waiter.settle(repository)
@@ -221,9 +224,21 @@ async def wait_for_merge(
                 return line
         await pause()
         try:
-            repository = await read_pull_request(graphql, repo, number)
+            repository = await read_pull_request(api, repo, number)
         except GitHubError:
             repository = None
+
+
+class GhApi:
+    """Sends each request with the GitHub CLI, logged in as the machine's user."""
+
+    async def __call__(
+        self, query: str, variables: Mapping[str, JsonValue], /
+    ) -> JsonValue:
+        return await gh_graphql(query, variables)
+
+    async def post(self, path: str, /) -> JsonValue:
+        return await gh_rest_post(path)
 
 
 async def sleep() -> None:
@@ -239,7 +254,7 @@ def main() -> None:
     arguments = parser.parse_args()
     try:
         repo = Repo.parse(arguments.repo)
-        line = asyncio.run(wait_for_merge(gh_graphql, repo, arguments.number, sleep))
+        line = asyncio.run(wait_for_merge(GhApi(), repo, arguments.number, sleep))
     except (ValueError, GitHubError) as error:
         sys.exit(str(error))
     sys.stdout.write(f"{line}\n")
