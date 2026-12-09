@@ -30,6 +30,7 @@ CLEAN_RESULT = ImplementerResult(
     decisions=[],
     missing_reasons=[],
     wrong_acceptance_tests=[],
+    protected_files=[],
     unmet_criteria=[],
     commit_message="Deal the tiles",
 )
@@ -52,6 +53,7 @@ def run_record(
         reviewers="the quality reviewer and the doc reviewer",
         put_back_acceptance_files=put_back,
         starts=[],
+        protected_files=[],
     )
 
 

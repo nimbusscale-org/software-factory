@@ -186,8 +186,8 @@ requires the merge queue.
 
 ## A project's settings
 
-A project can set each role's turn budget, and the paths the doc check and the test check leave out,
-in `software-factory.toml`, at the root of its repo. The `[settings]` table in
+A project can set each role's turn budget, the paths the doc check and the test check leave out,
+and its protected files (FR-647-1), in `software-factory.toml`, at the root of its repo. The `[settings]` table in
 `src/software_factory/factory.toml` lists each setting and the factory's default for it. A run reads the file from the project's default branch,
 and uses the default for each setting the file leaves out. For example:
 
@@ -200,6 +200,9 @@ ignore = ["tests/fixtures/"]
 
 [check_tests]
 ignore = ["tests/fixtures/"]
+
+[protected_files]
+paths = ["ruff.toml", "lint/"]
 ```
 
 ## The standards plugin

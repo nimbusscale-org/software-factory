@@ -9,14 +9,18 @@ from software_factory.loop.comment_check import FlaggedComment, check_comments
 from software_factory.loop.job_list import as_json, from_json
 from software_factory.loop.messages import flagged_comments_message
 from software_factory.loop.model_call_list import ModelCalls, add_model_calls
-from software_factory.loop.run_context import checked, implementer_job
+from software_factory.loop.run_context import (
+    ImplementerSession,
+    checked,
+    implementer_job,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
     from software_factory.git.command import CommitId
-    from software_factory.loop.run_context import ImplementerSession, Kept, RunContext
+    from software_factory.loop.run_context import Kept, RunContext
     from software_factory.roles.implementer import ImplementerResult
     from software_factory.roles.run import RoleOutcome
 
@@ -36,10 +40,12 @@ async def answer_comment_check(
     outcome, made = await implementer_job(
         context, kept, session, flagged_comments_message(flagged)
     )
-    # An answer that changes no file leaves the work that passed the check step.
-    if made is None:
-        return outcome
-    return await checked(context, session.role, outcome, kept)
+    return await checked(
+        context,
+        ImplementerSession(session.role, outcome),
+        kept,
+        changed_files=made is not None,
+    )
 
 
 async def comment_check(

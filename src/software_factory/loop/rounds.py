@@ -16,6 +16,7 @@ from software_factory.loop.messages import (
     implementer_message,
     reviewer_message,
 )
+from software_factory.loop.protected_files import changed_protected_files
 from software_factory.loop.review_list import add_entry, review_entry
 from software_factory.loop.reviewers import (
     REVIEWERS,
@@ -29,6 +30,7 @@ from software_factory.loop.run_context import (
     Kept,
     checked,
     implementer_job,
+    implementer_work_start,
     session_to_carry_on,
     task_issue,
 )
@@ -68,9 +70,9 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         turn_budget=context.settings.turn_budgets.implementer,
     )
     copy = context.working_copy
-    # The review diff and the comment check start after the acceptance test files,
-    # since they aren't the implementer's work (TR-3, FR-444-1).
-    work_start = copy.start if taken is None else taken.first_commit
+    # The review diff and the comment check start where the implementer's work does
+    # (TR-3, FR-444-1).
+    work_start = implementer_work_start(context)
     kept = Kept(work_end=work_start)
     outcome, made = await implementer_job(
         context, kept, implementer_role, implementer_message(task_issue(context))
@@ -83,7 +85,9 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
             f"{changed}."
         )
         raise NothingToReviewError(message)
-    outcome = await checked(context, implementer_role, outcome, kept)
+    outcome = await checked(
+        context, ImplementerSession(implementer_role, outcome), kept
+    )
     outcome = await answer_comment_check(
         context, ImplementerSession(implementer_role, outcome), kept, work_start
     )
@@ -100,10 +104,12 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
             ImplementerSession(implementer_role, outcome),
             findings_message(given),
         )
-        # An answer that changes no file, such as one that declines each finding,
-        # passed the check step already.
-        if made is not None:
-            outcome = await checked(context, implementer_role, outcome, kept)
+        outcome = await checked(
+            context,
+            ImplementerSession(implementer_role, outcome),
+            kept,
+            changed_files=made is not None,
+        )
         important = [n for n in given if n.finding.mark == "important"]
     # Meets FR-590-3: the list as it stands once the round gave nothing to answer, or
     # once the answer to it passed the check step.
@@ -133,6 +139,12 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         reviewers=reviewer_names(reviewers),
         put_back_acceptance_files=None if taken is None else taken.changed_files(),
         starts=list(context.runner.starts),
+        protected_files=await changed_protected_files(
+            copy,
+            work_start,
+            context.settings.protected_files.paths,
+            outcome.result,
+        ),
     )
 
 

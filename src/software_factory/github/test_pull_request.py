@@ -68,6 +68,7 @@ LAST_RESULT = ImplementerResult(
         )
     ],
     unmet_criteria=[],
+    protected_files=[],
     commit_message="Deal the tiles",
 )
 # Lists nothing under FR-21 or FR-590-2.
@@ -112,6 +113,7 @@ def record(*findings: NumberedFinding) -> RunRecord:
         reviewers="the quality reviewer and the doc reviewer",
         put_back_acceptance_files=None,
         starts=[],
+        protected_files=[],
     )
 
 

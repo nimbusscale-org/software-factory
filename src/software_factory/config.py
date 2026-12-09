@@ -65,6 +65,24 @@ class CheckTests(ConfigModel):
     ignore: list[str]
 
 
+class ProtectedFiles(ConfigModel):
+    paths: list[str]
+
+    @field_validator("paths")
+    @classmethod
+    def paths_from_the_root(cls, paths: list[str]) -> list[str]:
+        """Meets TD-647-1. An entry that's empty or starts with `/` would match no
+        file, so the project would think a file is protected when it isn't."""
+        for entry in paths:
+            if not entry or entry.startswith("/"):
+                message = (
+                    "Each entry is a path from the repo's root, so it can't be empty or"
+                    f" start with `/`: {entry!r}"
+                )
+                raise ValueError(message)
+        return paths
+
+
 class Settings(ConfigModel):
     """The settings a run and the review command use. A project can set each one in its
     settings file."""
@@ -75,6 +93,8 @@ class Settings(ConfigModel):
     # settings that aren't valid (TR-14, FR-26, FR-94).
     check_docs: CheckDocs
     check_tests: CheckTests
+    # Meets FR-647-1.
+    protected_files: ProtectedFiles
 
 
 class FactoryConfig(ConfigModel):

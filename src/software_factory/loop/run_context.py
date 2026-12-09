@@ -8,11 +8,13 @@ from software_factory.git.command import CommitId
 from software_factory.git.working_copy import commit, head, in_copy
 from software_factory.loop.acceptance import put_back
 from software_factory.loop.check_step import (
+    CheckedResult,
     CheckFailure,
     CheckStepError,
     check_step,
     ending_reason,
     retry_message,
+    with_protected_files_checked_again,
 )
 from software_factory.loop.job_list import as_json, from_json
 from software_factory.loop.messages import TaskIssue
@@ -68,6 +70,13 @@ class RunContext:
     jobs: JobList
     # The run's copies folder (TD-381-1).
     copies: Path
+
+
+def implementer_work_start(context: RunContext) -> CommitId:
+    """The commit the implementer's work starts from. It comes after the acceptance
+    test files, since they aren't the implementer's work."""
+    taken = context.taken
+    return context.working_copy.start if taken is None else taken.first_commit
 
 
 def task_issue(context: RunContext) -> TaskIssue:
@@ -194,30 +203,51 @@ def replayed_implementer_job(
 
 async def checked(
     context: RunContext,
-    implementer_role: RoleDefinition[ImplementerResult],
-    outcome: RoleOutcome[ImplementerResult],
+    session: ImplementerSession,
     kept: Kept,
+    *,
+    changed_files: bool = True,
 ) -> RoleOutcome[ImplementerResult]:
-    """Runs the check step on the implementer's committed result, and hands back the
-    outcome whose result passes it. Meets FR-163 and FR-164.
+    """Runs the check step on the implementer's committed result, the last one of
+    `session`, and hands back the outcome whose result passes it. Meets FR-163 and
+    FR-164.
+
+    `changed_files` is False for a result whose job changed no file. Its work already
+    passed the check step, so only the parts that read the result run on it.
 
     Raises CheckStepError when the result still fails after the last try.
     """
     copy = context.working_copy
+    implementer_role, outcome = session.role, session.outcome
+
+    def checked_result(
+        outcome: RoleOutcome[ImplementerResult],
+    ) -> CheckedResult:
+        return CheckedResult(
+            outcome.result,
+            context.issue.number,
+            implementer_work_start(context),
+            context.settings.protected_files.paths,
+        )
 
     async def check() -> list[CheckFailure]:
         job = context.jobs.next_job("check_step")
         if job.handed_back is not None:
             return from_json(list[CheckFailure], job.handed_back.get("failures"))
         failures = await check_step(
-            copy, context.taken, context.standards_plugin, context.issue.number
+            copy, context.taken, context.standards_plugin, checked_result(outcome)
         )
         context.jobs.finished(
             "check_step", {"failures": [as_json(failure) for failure in failures]}
         )
         return failures
 
-    failures = await check()
+    if changed_files:
+        failures = await check()
+    else:
+        failures = await with_protected_files_checked_again(
+            copy, [], checked_result(outcome)
+        )
     for _ in range(CHECK_STEP_TRIES):
         if not failures:
             return outcome
@@ -227,9 +257,14 @@ async def checked(
             ImplementerSession(implementer_role, outcome),
             retry_message(failures),
         )
-        # A try that changes no file leaves the work the check step failed on.
         if made is not None:
             failures = await check()
+        else:
+            # A try that changes no file leaves the work the check step failed on,
+            # but its result can give the reasons FR-647-2 checks for.
+            failures = await with_protected_files_checked_again(
+                copy, failures, checked_result(outcome)
+            )
     if failures:
         raise CheckStepError(ending_reason(failures, CHECK_STEP_TRIES))
     return outcome

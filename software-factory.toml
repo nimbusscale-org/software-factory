@@ -28,3 +28,17 @@ ignore = [
     # The eval cases' tests are fixtures for the agents an eval runs, not this repo's tests.
     "/evals/cases/",
 ]
+
+[protected_files]
+# The files that hold this repo's checks or their settings (FR-647-1), written as TD-647-1 says.
+paths = [
+    "ruff.toml",
+    "mypy.ini",
+    "lefthook.yml",
+    "Makefile",
+    "tools/check-code.sh",
+    ".github/workflows/checks.yml",
+    ".claude/settings.json",
+    ".claude/hooks/",
+    "software-factory.toml",
+]

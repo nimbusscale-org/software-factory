@@ -1,5 +1,13 @@
-from software_factory.config import CheckDocs, CheckTests, Settings, TurnBudgets
-from software_factory.loop.settings import project_settings
+import pytest
+
+from software_factory.config import (
+    CheckDocs,
+    CheckTests,
+    ProtectedFiles,
+    Settings,
+    TurnBudgets,
+)
+from software_factory.loop.settings import SettingsError, project_settings
 
 DEFAULTS = Settings(
     turn_budgets=TurnBudgets(
@@ -14,6 +22,7 @@ DEFAULTS = Settings(
     ),
     check_docs=CheckDocs(ignore=[]),
     check_tests=CheckTests(ignore=[]),
+    protected_files=ProtectedFiles(paths=[]),
 )
 
 
@@ -39,6 +48,7 @@ def test_setting_the_project_leaves_out_keeps_its_default() -> None:
         ),
         check_docs=CheckDocs(ignore=[]),
         check_tests=CheckTests(ignore=[]),
+        protected_files=ProtectedFiles(paths=[]),
     )
 
 
@@ -54,3 +64,12 @@ def test_project_sets_the_fact_checkers_turn_budget() -> None:
 
     # FR-528-2.
     assert settings.turn_budgets.fact_checker == 30
+
+
+@pytest.mark.parametrize("entry", ["/ruff.toml", ""])
+def test_protected_file_entry_that_isnt_a_path_from_the_root_isnt_valid(
+    entry: str,
+) -> None:
+    # FR-26, TD-647-1.
+    with pytest.raises(SettingsError, match="path from the repo's root"):
+        project_settings(f'[protected_files]\npaths = ["{entry}"]\n')

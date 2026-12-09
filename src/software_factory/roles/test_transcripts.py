@@ -42,6 +42,7 @@ IMPLEMENTER_RESULT: dict[str, JsonValue] = {
     "missing_reasons": [],
     "wrong_acceptance_tests": [],
     "unmet_criteria": [],
+    "protected_files": [],
     "commit_message": "Add the tiles",
 }
 
