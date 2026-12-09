@@ -86,7 +86,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Protected file.** A file in a project's repo that the project sets as protected (FR-647-1).
 - **Quality reviewer.** The agent that checks whether the code in the work it reviews works.
 - **Rerun.** Another try at an issue's run that its run supervisor makes after the run ends: a
-  resume after the run stopped on an API error or a network drop, or a new run after a fix to the
+  resume after a fluke, such as an API error or a network drop, or a new run after a fix to the
   issue's Design section or to an acceptance test.
 - **Review command.** The factory's command that reviews an existing PR, one made outside the
   factory.
