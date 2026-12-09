@@ -38,6 +38,12 @@ their IDs.
 *Why:* GitHub gives each issue its own number, so no other issue's work can take the same ID, even
 when two issues are written from the same branch and built at the same time.
 
+Issue number 0 is kept for examples. An ID such as `FR-0-1` is for sample text in tests, fakes and
+examples, and is never given to a real item.
+
+*Why:* GitHub never gives an issue the number 0, so such an ID can't clash with a real item, and
+sample text isn't tied to an item that can change or be deleted.
+
 ## A changed item keeps its ID only if its meaning stayed the same
 
 **If the meaning stays the same, change it in place and keep its ID.** Sharpening the wording,

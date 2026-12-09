@@ -257,6 +257,13 @@ step.
 **FR-166.** When the doc check script runs in the check step, the factory shall count the check step
 as failing on each broken rule the script reports, and on nothing it reports as only worth a look.
 
+**FR-536-1.** When the doc check script finds a citation of a spec ID whose issue number is 0, such
+as `FR-0-1`, the doc check script shall treat it as an example and report nothing for it.
+
+*Why:* GitHub never gives an issue the number 0, so no real item has such an ID. Sample text in a
+test, a fake or an example can then hold a spec ID that never fails the check and is never tied to
+a real item that can change or be deleted.
+
 **FR-169.** When the test check script runs in the check step, the factory shall count the check
 step as failing on each test the script flags.
 

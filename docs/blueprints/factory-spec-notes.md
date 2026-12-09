@@ -25,7 +25,9 @@ Reasons behind the earlier doc standard, such as why GEARS and why IDs, are in
 
 **A new item's ID is its prefix, the number of the issue it's added for, and a count that starts
 at 1 for each prefix within that issue, such as `FR-346-1`. Every change that adds an item has an
-issue. Items already in the specs keep their plain IDs, and section IDs keep their plain numbers.**
+issue. Items already in the specs keep their plain IDs, and section IDs keep their plain numbers.
+The IDs with issue number 0, such as `FR-0-1`, are kept for sample text in tests, fakes and
+examples, are never given to a real item, and the doc check skips them.**
 - Why: an ID one more than the highest in the doc is taken by every issue written from the same
   branch, and git merges two items with the same ID without a conflict when they sit in different
   places. GitHub gives each issue its own number, so an issue-form ID can't be taken by another
@@ -33,7 +35,9 @@ issue. Items already in the specs keep their plain IDs, and section IDs keep the
   think the issue number plus count is the right way," and "it's actually a better approach than
   the placeholder." On an ID service that hands out or reserves IDs: "I'd rather not do that." On
   needing an issue: "I feel like any change that adds a spec item needs an issue is a feature, not
-  a bug."
+  a bug." GitHub never gives an issue the number 0, so a sample ID with issue number 0 can't clash
+  with a real item, and isn't tied to an item that can change or be deleted. On examples: "I'm
+  wary about using real IDs as examples."
 - Decided in: #370, after IDs were added twice on `main` and had to be renumbered.
 - Likely home: `TD` for how a new ID is made.
 

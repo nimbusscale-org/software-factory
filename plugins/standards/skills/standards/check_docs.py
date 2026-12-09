@@ -56,6 +56,9 @@ TEMPLATES = Path(__file__).resolve().parent / "templates"
 IDS = r"(?:FR|TR|AD|TD|CS)-[0-9]+(?:-[0-9]+)?"
 SEC_IDS = r"[FT]-SEC-[0-9]+"
 CITE = re.compile(rf"\b(?:{IDS}|{SEC_IDS})\b")
+# An ID whose issue number is 0, such as FR-0-1, is kept for sample text in tests, fakes and
+# examples. GitHub never gives an issue the number 0, so no real item has one.
+EXAMPLE_ID = re.compile(r"^(?:FR|TR|AD|TD|CS)-0-[0-9]+$")
 SHALL = re.compile(r"(?:^|[^A-Za-z])shall(?:[^A-Za-z]|$)")
 CITES_REQ = re.compile(r"(?:^|[^A-Za-z])(?:FR|TR)-[0-9]+")
 FENCE = re.compile(r"^[ \t>]*(?:```|~~~)")
@@ -452,7 +455,7 @@ def references(repo: Repo, *, all_uncited: bool) -> list[str]:
     out += [
         f"RULE {f}:{n} cites {cite_id}, which isn't defined"
         for f, n, cite_id in cites
-        if cite_id not in defined
+        if cite_id not in defined and not EXAMPLE_ID.match(cite_id)
     ]
 
     terms = {(f, n) for f in repo.specs for n in terms_lines(all_files[f])}
