@@ -53,6 +53,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Finding label.** The factory's name for the kind of problem a finding is.
 - **Finding to check.** A finding marked as one to check (FR-596-1).
 - **Fix validator.** The agent that checks the implementer's answers to important findings.
+- **Fluke.** A passing failure of a call to an outside service, such as an API error or a network
+  drop, other than a usage limit.
 - **Implementation phase.** The phase of a run that does the work the issue asks for: the
   implementer's work, the comment check, the round, the decision reviewer's review with the checks
   and the answer that follow it, and opening the PR.
@@ -85,9 +87,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Project tests.** A project's own tests.
 - **Protected file.** A file in a project's repo that the project sets as protected (FR-647-1).
 - **Quality reviewer.** The agent that checks whether the code in the work it reviews works.
-- **Rerun.** Another try at an issue's run that its run supervisor makes after the run ends: a
-  resume after a fluke, such as an API error or a network drop, or a new run after a fix to the
-  issue's Design section or to an acceptance test.
+- **Rerun.** Another try at an issue's run that its run supervisor makes after the run ends on a
+  fluke, or after a fix to the issue's Design section or to an acceptance test.
 - **Review command.** The factory's command that reviews an existing PR, one made outside the
   factory.
 - **Reviewer.** The quality reviewer, the doc reviewer or the decision reviewer.
@@ -1256,8 +1257,8 @@ supervisor shall hand back that the issue needs the owner, with the limit and wh
 **FR-654-4.** When the factory refuses a resume, the run supervisor shall hand back that the issue
 needs the owner, with every reason the factory gave.
 
-**FR-654-5.** When its issue's run ends on a fluke, such as an API error or a network drop, the run
-supervisor shall make its rerun a resume of the run, not a new run.
+**FR-654-5.** When its issue's run ends on a fluke, the run supervisor shall make its rerun a resume
+of the run, not a new run.
 
 **FR-652-8.** Where its issue has a parent issue, the run supervisor shall read the parent and each
 of the parent's other sub-issues before it starts the issue's run.

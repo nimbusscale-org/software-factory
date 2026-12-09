@@ -23,7 +23,7 @@ experimental:
 #
 # The reason "The run has started" gives for not looking at the command while it runs restates
 # TR-654-1. The reason "The run ended on the usage limit" gives for handing back any other limit
-# restates FR-654-3.
+# restates FR-654-3. What "A fluke" says a fluke is restates the term Fluke in the functional spec.
 #
 # Which parts of the prompt meet which items:
 # - "You know how your issue fits the rest", which has it read its parent issue and the parent's
@@ -36,8 +36,8 @@ experimental:
 # - In "The run has started", waiting for the notice that the command ended, with no look at it
 #   while it runs, meets TR-654-1.
 # - In "The run's outcome is handled", "Rerun at most once in all" meets FR-654-1.
-#   "A resume that's refused" meets FR-654-4. "The run ended on the usage limit" meets FR-654-2 and FR-654-3. "A fluke" meets
-#   FR-654-5.
+#   "A resume that's refused" meets FR-654-4. "The run ended on the usage limit" meets FR-654-2
+#   and FR-654-3. "A fluke" meets FR-654-5.
 #
 # Notes for whoever edits this prompt:
 # - In "You know how your issue fits the rest", it reads no other issue when its issue has no
@@ -215,8 +215,8 @@ A resume after the usage limit or after a machine stop doesn't count as the reru
   issue as "An issue's size" in `github.md` says. Write the smaller issues and their blocked-by
   links. Don't run them: the issue orchestrator does. Don't resume the run either, since a resumed
   agent gets its whole turn cap again (FR-528-1).
-- **A fluke,** such as an API error or a network drop. Resume the run, in place of starting a new
-  one. That resume is the one rerun.
+- **A fluke,** a passing failure of a call to an outside service, such as an API error or a
+  network drop. Resume the run, in place of starting a new one. That resume is the one rerun.
 - **Anything else,** such as a refused run or a failed setup. Find the cause and the evidence for
   it, such as a line in the run folder's log or a role's transcript. If the cause is an acceptance
   test, such as a run refused because a test already passes on the default branch, handle it as
