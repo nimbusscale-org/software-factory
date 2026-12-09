@@ -87,7 +87,7 @@ def test_asks_before_an_edit_of_a_protected_file_in_the_main_checkout(
 ) -> None:
     output = run_hook(project, edit(project / "lefthook.yml"))
 
-    # FR-647-1: an edit of a protected file asks the owner, and the reason names it.
+    # Bug: a session could edit a protected file without the owner being asked.
     assert output.get("permissionDecision") == "ask"
     assert "lefthook.yml" in str(output.get("permissionDecisionReason"))
 
@@ -120,7 +120,7 @@ def test_asks_before_a_write_of_a_file_under_a_protected_folder(
         },
     )
 
-    # TD-647-1: an entry that ends in / covers each file in its subfolders too.
+    # TD-647-1.
     assert output.get("permissionDecision") == "ask"
     assert "new.sh" in str(output.get("permissionDecisionReason"))
 
@@ -164,5 +164,6 @@ def test_asks_when_it_cannot_read_the_list(project: Path, settings: str | None) 
 
     output = run_hook(project, edit(project / "src" / "app.py"))
 
-    # FR-647-1: when the hook can't read the project's list, it asks the owner.
+    # Bug: a hook that couldn't read the project's list let a change through without
+    # asking the owner.
     assert output.get("permissionDecision") == "ask"
