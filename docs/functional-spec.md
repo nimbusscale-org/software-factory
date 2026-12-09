@@ -328,8 +328,8 @@ that the fix validator's findings get.
 factory shall have the fix validator check the answer, and, when the fix validator doesn't accept
 it, make the finding a finding to check, with the fix validator's reason as what to check.
 
-*Why:* the run supervisor then settles a decision the implementer couldn't fix, as it settles any
-other finding to check.
+*Why:* the implementer has had the one more answer that FR-590-11 gives it, so a finding it still
+couldn't fix is left for after the run, as a finding to check.
 
 **FR-590-4.** The decision reviewer shall report a disagreement or a decision it reviews as a
 finding only when it breaks something the docs, the factory standards or the owner's decisions in an
