@@ -18,17 +18,22 @@ experimental:
 # "A run that opened its PR" restates FR-29, FR-120, FR-440-6, FR-590-1, FR-590-5, FR-597-2,
 # FR-603-1 and FR-603-3.
 #
+# The reasons "You know how your issue fits the rest" and "A run whose machine stopped is resumed"
+# give restate FR-653-1 and FR-653-3.
+#
 # Which parts of the prompt meet which items:
 # - "You know how your issue fits the rest", which has it read its parent issue and the parent's
-#   other sub-issues, meets FR-652-8.
+#   other sub-issues, meets FR-652-8. Where it has it write a change a comment makes into the
+#   issue's Design, it meets FR-653-1.
+# - "A run whose machine stopped is resumed" meets FR-653-2 and FR-653-3.
+# - "The acceptance tests are on the issue's acceptance branch" meets FR-653-4 and FR-653-5.
+#   "Feedback on an acceptance test", which has the writer fix a wrong test, and the "Anything
+#   else" outcome, which has the writer fix the tests a Design fix touches, meet FR-653-4 too.
 #
 # Notes for whoever edits this prompt:
 # - In "You know how your issue fits the rest", it reads no other issue when its issue has no
 #   parent, because such an issue is standalone, so its work doesn't need to know about other
 #   issues. Issues whose work does need that are a parent's sub-issues.
-# - It doesn't write or fix an acceptance test itself, because writing a test means reading the
-#   code it calls. That reading would stay in its context, and each later call would read it again,
-#   while it waits on the run and while it settles its PR.
 # - It has no step that counts the SFEs running, as FR-630-4 says.
 # - It opens a bug issue for a bug the run left on its PR, because a finding's finding label and
 #   mark can be wrong, so a finding marked a nit can be a real bug. Left only on the PR, a bug may
