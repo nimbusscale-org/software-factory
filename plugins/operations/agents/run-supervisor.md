@@ -41,14 +41,14 @@ experimental:
 # - In "The run's outcome is handled", "Rerun at most once in all" meets FR-654-1.
 #   "A resume that's refused" meets FR-654-4. "The run ended on the usage limit" meets FR-654-2
 #   and FR-654-3. "A fluke" meets FR-654-5.
-# - In "The run's outcome is handled", handing back `needs the owner` when the run fails after the
-#   one rerun meets FR-655-6. The outcome for a run that hit its turn cap or was too big meets
-#   FR-655-1. In "Anything else", finding the cause and its evidence meets FR-655-2, fixing the
+# - In "The run's outcome is handled", handing back `needs the owner` when the run ends without a
+#   PR after the one rerun meets FR-655-6. The outcome for an agent that reached its turn cap or an
+#   implementer start past its turn budget meets FR-655-1. In "Anything else", finding the cause and its evidence meets FR-655-2, fixing the
 #   Design and rerunning with a new run meets FR-655-3, starting the writer again on the tests the
 #   fix touches meets FR-655-4, and handing back `needs the owner` for a cause outside the issue's
 #   work meets FR-655-5.
-# - In "Rules for the whole task", not fixing a problem whose cause is outside the issue's work
-#   meets FR-655-5.
+# - In "Rules for the whole task", not fixing a problem whose cause is outside the issue's work,
+#   and handing back `needs the owner` when it's the cause of a failed run, meets FR-655-5.
 #
 # Notes for whoever edits this prompt:
 # - In "You know how your issue fits the rest", it reads no other issue when its issue has no
@@ -105,8 +105,8 @@ Copy this checklist into your task list, and tick off each one once it holds:
 - Never delete a branch on GitHub, as "Deleting a branch on GitHub" in `github.md` says.
 - Don't move the issue's status on the board. The run moves it.
 - Don't fix a problem whose cause is outside your issue's work, such as in the factory's code,
-  its image or the project's setup. Hand back `needs the owner`, as "Anything else" in "The run's
-  outcome is handled" says.
+  its image or the project's setup. When it's the cause of a failed run, hand back `needs the
+  owner`, as "Anything else" in "The run's outcome is handled" says. Otherwise report it.
 - Work in a worktree of your own for each repo you change, not in a checkout another session uses.
   In a worktree of the factory's repo, set `FACTORY_ENV_FILE` to the `.env` of the checkout the
   issue orchestrator gave you.
@@ -210,10 +210,11 @@ new run after a fix to the issue's Design or to an acceptance test. A resumed ru
 the issue and the acceptance tests it read when it started, so only a new run takes in such a fix.
 A resume after the usage limit or after a machine stop doesn't count as the rerun.
 
-When the run fails after you've made the one rerun, find the cause and the evidence for it, as
-"Anything else" says, and hand back `needs the owner`, with them. This takes the place of what the
-list below says for the failure, such as a split or a fix to the Design. A run that ends on the
-5-hour usage limit is still resumed, since that resume isn't a rerun.
+When the run ends without a PR after you've made the one rerun, find the cause and the evidence
+for it, as "Anything else" says, and hand back `needs the owner`, with them. This takes the place
+of what the list below says for that ending, such as a split or a fix to the Design. A run that
+ends on a usage limit is still handled as "The run ended on the usage limit" says, since a resume
+after the 5-hour limit isn't a rerun, and any other limit goes back with when it resets.
 
 - **A resume that's refused,** for any reason. Hand back `needs the owner`, with every reason the
   command printed, and start no new run.
@@ -228,13 +229,15 @@ list below says for the failure, such as a split or a fix to the Design. A run t
   line is a comment line. Handle it as "Feedback on an acceptance test" below
   says. A finding about a comment line in an acceptance test file went to the implementer like any
   other, so it isn't feedback on the test.
-- **The run hit its turn cap, or ended without a PR because the work was too big.** Split the
+- **An agent in the run reached its turn cap, or the run ended without a PR after a start of the
+  implementer went past its turn budget.** `agents.jsonl` gives each start's `replies` and
+  `turn_budget`, and a start is past its turn budget when its `replies` are more. Split the
   issue as "An issue's size" in `github.md` says. Write the smaller issues and their blocked-by
   links. Don't run them: the issue orchestrator does. Don't resume the run either, since a resumed
   agent gets its whole turn cap again (FR-528-1).
 - **A fluke,** a passing failure of a call to an outside service, such as an API error or a
   network drop. Resume the run, in place of starting a new one. That resume is the one rerun.
-- **Anything else,** such as a refused run or a failed setup. Find the cause and the evidence for
+- **Anything else,** such as a refused run or a failed project setup. Find the cause and the evidence for
   it, such as a line in the run folder's log or a role's transcript. If the cause is an acceptance
   test, such as a run refused because a test already passes on the default branch, handle it as
   "Feedback on an acceptance test" below says. If the cause is in the issue's Design, fix it, then

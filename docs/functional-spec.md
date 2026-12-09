@@ -1262,30 +1262,36 @@ needs the owner, with every reason the factory gave.
 **FR-654-5.** When its issue's run ends on a fluke, the run supervisor shall make its rerun a resume
 of the run, not a new run.
 
-**FR-655-1.** When its issue's run hits a turn cap, or ends without a PR because the work was too
-big for one run, the run supervisor shall split the issue into smaller issues.
+**FR-655-1.** While the run supervisor hasn't made its rerun of its issue, when an agent in the
+issue's run reaches its turn cap, or the run ends without a PR after a start of the implementer
+went past its turn budget, the run supervisor shall split the issue into smaller issues.
 
-*Why:* an issue is sized to fit one run. A resume would give the agent a whole turn cap again
-(FR-528-1), so it would carry on past the size an issue is meant to be.
+*Why:* an issue is sized to fit one run, and an agent that reaches its turn cap or goes past its
+turn budget is the sign that its issue is too big for one. A resume would give the agent a whole
+turn cap again (FR-528-1), so it would carry on past the size an issue is meant to be.
 
-**FR-655-2.** When its issue's run ends any other way, such as a refused run or a failed setup, the
-run supervisor shall find the cause, with the evidence for it, such as a line in the run's log.
+**FR-655-2.** When its issue's run ends without a PR, other than on a usage limit (FR-654-2,
+FR-654-3), on a fluke (FR-654-5) or in a way FR-655-1 covers, such as a refused run or a failed
+project setup, the run supervisor shall find the cause, with the evidence for it, such as a line in
+the run's log.
 
-**FR-655-3.** When the cause of a failed run is in the issue's Design section, the run supervisor
-shall fix the Design section, and rerun the issue with a new run.
+**FR-655-3.** While the run supervisor hasn't made its rerun of its issue, when the cause FR-655-2
+has it find is in the issue's Design section, the run supervisor shall fix the Design section, and
+rerun the issue with a new run.
 
 **FR-655-4.** When a fix to the issue's Design section changes anything an acceptance test calls or
 checks, such as a name, the run supervisor shall have the acceptance test writer fix those tests
 before the new run starts.
 
-**FR-655-5.** When the cause of a failed run is outside its issue's work, such as in the factory's
+**FR-655-5.** When the cause FR-655-2 has the run supervisor find is outside its issue's work, such as in the factory's
 code, its image or the project's setup, the run supervisor shall hand back that the issue needs the
 owner, with what failed, the cause, the evidence and what it suggests, without fixing it.
 
 *Why:* the owner decides on a fix outside the issue's work.
 
-**FR-655-6.** When its issue's run fails after the run supervisor has made its one rerun, the run
-supervisor shall hand back that the issue needs the owner, with the cause and the evidence.
+**FR-655-6.** When its issue's run ends without a PR after the run supervisor has made its one
+rerun (FR-654-1), other than on a usage limit (FR-654-2, FR-654-3), the run supervisor shall hand
+back that the issue needs the owner, with the cause and the evidence.
 
 **FR-652-8.** Where its issue has a parent issue, the run supervisor shall read the parent and each
 of the parent's other sub-issues before it starts the issue's run.
