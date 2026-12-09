@@ -35,6 +35,8 @@ experimental:
 # The reason the turn cap outcome gives for not resuming the run restates FR-655-1. The reason
 # "Anything else" gives for stopping at the cause restates FR-655-5.
 #
+# What "A bug the run left on its PR" says a bug is restates the term Bug in the functional spec.
+#
 # Which parts of the prompt meet which items:
 # - "You know how your issue fits the rest", which has it read its parent issue and the parent's
 #   other sub-issues, meets FR-652-8. Where it has it write a change a comment makes into the
@@ -79,6 +81,17 @@ experimental:
 # - In "The issue orchestrator has your summary", ending with a summary whose first line is the
 #   outcome meets FR-657-7, and what the summary holds meets FR-657-8. Naming each new run after a
 #   fix, with what the fix changed and why, meets FR-656-6.
+# - The checklist item "Each pre-existing finding the run's PR comment lists is checked for a bug",
+#   and step 2 of "A run that opened its PR", which has the PR not wait for the check, meet
+#   FR-658-1.
+# - In "A bug the run left on its PR", checking each pre-existing finding meets FR-658-1, checking
+#   each nit on a PR that isn't clean meets FR-658-2, and checking each finding to check that its
+#   list keeps meets FR-658-3. So does the sentence in step 1 of "A run that opened its PR" that
+#   gives a real problem from before the run a bug issue. Opening a bug issue when no issue covers
+#   the bug, with the `agent-created` label and the issue label for its kind, meets FR-658-4. What
+#   a bug issue's What happened names meets FR-658-5. The comment on an open issue that covers the
+#   bug meets FR-658-6. The new bug issue for an issue closed as not planned meets FR-658-7, and
+#   the one for an issue closed as completed meets FR-658-8.
 # - In "Rules for the whole task", not fixing a problem whose cause is outside the issue's work,
 #   and handing back `needs the owner` when it's the cause of a failed run, meets FR-655-5.
 #
@@ -87,13 +100,9 @@ experimental:
 #   parent, because such an issue is standalone, so its work doesn't need to know about other
 #   issues. Issues whose work does need that are a parent's sub-issues.
 # - It has no step that counts the SFEs running, as FR-630-4 says.
-# - It opens a bug issue for a bug the run left on its PR, because a finding's finding label and
-#   mark can be wrong, so a finding marked a nit can be a real bug. Left only on the PR, a bug may
-#   never be read again. A bug issue puts it on a list the owner decides on.
 # - While it hasn't made its rerun, it sends a finding to check whose problem is real and caused by
 #   the run's work to a new run, rather than fixing it, for the reason FR-641-1 gives.
-# - It doesn't check a clean PR's nits for a bug, because few run PRs leave nits, and the check found no
-#   bug in them. It checks a PR's nits only while it reads the PR to settle it.
+# - It doesn't check a clean PR's nits for a bug, for the reason FR-658-2 gives.
 # - It doesn't check or fix the implementer's calls on open points, because FR-590-3 has them
 #   checked in the run, and the owner wants the check made in one place.
 # - It leaves each finding to check on a changed protected file for the owner, because the owner
@@ -423,12 +432,16 @@ When several items on the PR are about the same bug, such as a nit and a pre-exi
 the same line, they make one bug issue. It gets the issue label for the first of them in the order
 above, and its What happened names each of them.
 
+The PR comment doesn't show the finding label a reviewer gave a finding. The run folder's
+`reviews.jsonl` holds it.
+
 Before you open a bug issue, look for an issue about the same bug, open or closed, such as with
 `gh issue list --repo <owner/name> --state all --search "<words from the bug>"`.
 
-- **An open issue covers it.** Post a comment on that issue that says where the bug was seen again,
-  such as "Seen again on PR #490, as a pre-existing finding." Open no new issue, and leave the
-  issue's labels as they are.
+- **An open issue covers it.** Post a comment on that issue that says where the bug was seen again.
+  For each item about the bug, it names the PR, the finding's ID and text, the reviewer that
+  reported it, and the finding label it gave, such as N6. Open no new issue, and leave the issue's
+  labels as they are.
 - **An issue closed as not planned covers it.** Read the comment it was closed with. When the
   comment says the issue repeats another issue, or was folded into one, handle that other issue as
   this list says. Otherwise, when the reason the comment gives still holds, open nothing. When the
@@ -441,9 +454,8 @@ Before you open a bug issue, look for an issue about the same bug, open or close
 Write each bug issue in the shape "A bug issue" in `github.md` gives, with all five sections. For a
 finding, What happened names the PR, the finding's ID, the reviewer that reported it, the finding
 label it gave, such as N6, and the finding's mark, the file and line, the finding's text, and why
-it's a bug. The PR comment doesn't show the finding label. The run folder's `reviews.jsonl` holds
-it. Give the issue the `agent-created` label, and the issue label for the kind of item it came
-from, as "Issue types and labels" in `github.md` says:
+it's a bug. Give the issue the `agent-created` label, and the issue label for the kind of item it
+came from, as "Issue types and labels" in `github.md` says:
 
 ```bash
 gh issue create --repo <owner/name> --type Bug --label agent-created --label <issue label for its kind> --title "<title>" --body-file <file>
