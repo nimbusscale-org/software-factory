@@ -1231,7 +1231,9 @@ run supervisor shall resume that run in place of starting a new one.
 on, and the issue has no run that FR-653-2 resumes, the run supervisor shall hand back that the
 issue needs the owner.
 
-*Why:* a person may be working on the issue, or its run may be going on another machine.
+*Why:* a person may be working on the issue, or its run may be going on another machine. When the
+issue's newest run is still going on this machine, someone else started it, such as a person or
+another session, and sees it through. A second run supervisor would act on the same run.
 
 **FR-653-4.** The run supervisor shall have the acceptance test writer write and fix its issue's
 acceptance tests, and write or fix none itself.
