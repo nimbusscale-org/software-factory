@@ -251,20 +251,15 @@ async def checked(
     for _ in range(CHECK_STEP_TRIES):
         if not failures:
             return outcome
-        outcome, made = await implementer_job(
+        outcome, _ = await implementer_job(
             context,
             kept,
             ImplementerSession(implementer_role, outcome),
             retry_message(failures),
         )
-        if made is not None:
-            failures = await check()
-        else:
-            # A try that changes no file leaves the work the check step failed on,
-            # but its result can give the reasons FR-647-2 checks for.
-            failures = await with_protected_files_checked_again(
-                copy, failures, checked_result(outcome)
-            )
+        # A try that changes no file is checked again too (FR-162), since a check can
+        # fail by chance, such as a flaky test.
+        failures = await check()
     if failures:
         raise CheckStepError(ending_reason(failures, CHECK_STEP_TRIES))
     return outcome
