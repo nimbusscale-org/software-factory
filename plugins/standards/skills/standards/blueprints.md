@@ -39,8 +39,8 @@ interactive issue" in `github.md` says. That's the parent of the task issues tha
 when one task issue builds it, the interactive issue that sent that task issue to the factory. This
 is the issue that retires the blueprint.
 
-*Why:* retiring needs the owner's call on each part of the plan that wasn't built, and the owner is
-in that session. A run has no one to ask.
+*Why:* retiring needs the owner's call on each thing the blueprint plans that wasn't built, and the
+owner is in that session.
 
 It's retired when all of these hold:
 
@@ -54,6 +54,6 @@ It's retired when all of these hold:
 - Every issue in `issues` is closed, except the issue that retires the blueprint.
 - The doc is archived, frozen, with `status: retired` and the date in `retired`.
 
-*Why:* each task issue's run checks only its own task, so a step of the plan that no task picked up
-shows only when the plan is checked against the default branch. The issue that retires the
+*Why:* each task issue's run checks only its own task, so a thing the blueprint plans that no task
+picked up shows only when the plan is checked against the default branch. The issue that retires the
 blueprint is still open while it does so, since it closes only once the blueprint is retired.
