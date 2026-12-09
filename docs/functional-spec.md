@@ -274,8 +274,9 @@ doc check script shall treat it as an example and report nothing for it.
 test, a fake or an example can then hold a spec ID that never fails the check and is never tied to
 a real item that can change or be deleted.
 
-**FR-642-1.** When a file of the project's, in any folder, that's named `Dockerfile`, or whose name
-starts with `Dockerfile.` or ends in `.yml`, `.yaml`, `.toml` or `.ini`, cites a spec ID that the
+**FR-642-1.** When a file of the project's, in any folder outside the `.claude` folder at the repo's root, that's named
+`Dockerfile`, or whose name starts with `Dockerfile.` or ends in `.yml`, `.yaml`, `.toml` or `.ini`,
+and that the project's `[check_docs] ignore` setting doesn't match, cites a spec ID that the
 project's specs don't define and that FR-536-1 doesn't treat as an example, the doc check script
 shall report it as a broken rule.
 
