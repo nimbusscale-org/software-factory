@@ -409,7 +409,7 @@ finding to check whose finding label names a possible problem that turns on a fa
 project's repo, the factory shall have the fact checker check the finding before the factory acts on
 any finding of the round or of the decision reviewer's review that reported it.
 
-*Why:* a finding to check stops the work until the owner settles it (FR-29). An agent with tools
+*Why:* a finding to check stops the work until it's settled after the run (FR-29, FR-641-3). An agent with tools
 a reviewer doesn't have can find out many such facts, such as by reading a service's docs or by
 running the project's code. The fact checker also reads the project's issues, which the quality
 reviewer and the doc reviewer can't.
@@ -1295,23 +1295,27 @@ rerun (FR-654-1), other than on a usage limit (FR-654-2, FR-654-3), the run supe
 back that the issue needs the owner, with the cause and the evidence.
 
 **FR-641-3.** When its issue's run opens a PR that isn't a clean PR, the run supervisor shall find
-out whether each finding to check that the run's PR comment lists is a real problem.
+out whether each finding to check that the comment on the run's PR (FR-89) lists is a real problem,
+other than one on a protected file the run's work changes.
 
 **FR-641-4.** When the run supervisor can't find out whether a finding to check is a real problem,
-the run supervisor shall hand back that the issue needs the owner, with what's left and why.
+and FR-641-1 doesn't have it rerun the issue, the run supervisor shall hand back that the issue
+needs the owner, with what's left and why.
 
 **FR-641-1.** While the run supervisor hasn't made its rerun of its issue, when its check of a
 finding to check on the run's PR shows that the problem the finding names is real, and the run's
-change caused it, the run supervisor shall add what its check found, and how it checked, to the
-issue's Design section, close the PR, and rerun the issue with a new run.
+work caused it, the run supervisor shall fix the issue's Design section by adding what its check
+found, and how it checked, close the PR, and rerun the issue with a new run.
 
 *Why:* a run can't make some calls that show a problem, such as a real request to GitHub, so its
 implementer never sees what the check found. With that in the Design section, the factory fixes the
 problem in the rerun, rather than the run supervisor fixing it, or a bug issue after the merge.
-Another run costs less than holding the issue up for the owner.
+Another run costs less than holding the issue up for the owner, so the rerun goes ahead even when
+another finding to check on the PR waits for the owner. The rerun's PR then shows any such
+finding that still holds.
 
 **FR-641-2.** While the run supervisor has made its rerun of its issue, when its check of a finding
-to check on the run's PR shows that the problem the finding names is real, and the run's change
+to check on the run's PR shows that the problem the finding names is real, and the run's work
 caused it, the run supervisor shall hand back that the issue needs the owner, with what its check
 found.
 
