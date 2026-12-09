@@ -1385,10 +1385,10 @@ issue orchestrator, whose first line is its outcome: merged, split or needs the 
 
 | Outcome | The summary holds |
 |---|---|
-| Merged | The PR, and anything the run supervisor called out on it. When the PR is part of its issue (FR-603-1), that the issue waits on the owner. Each agent start or resume past its turn budget, with the turns it took. |
-| Split | The new issues, in the order they run, with their blocked-by links, and why the run failed. |
+| Merged | The PR, and each bug issue the run supervisor opened, or commented on, for an item on the PR. When the PR is part of its issue (FR-603-1), that the issue waits on the owner. Each agent start or resume past its turn budget, with the turns it took. |
+| Split | The smaller issues, in the order they run, with their blocked-by links, and why the run failed. |
 | Needs the owner | The question, or the failure report, with what the item that has it hand back the issue says to give, such as the cause, the evidence and what it suggests (FR-655-5). |
-| Any outcome | Each rerun FR-656-6 names, with what the fix changed and why. Follow-up work it found that no issue covers. The run folder of each run it started or resumed, and the issue's acceptance branch. |
+| Any outcome | Each rerun FR-656-6 has it name, with what FR-656-6 gives. Follow-up work it found that no issue covers. The run folder of each run it started or resumed, and the issue's acceptance branch. |
 
 **FR-652-8.** Where its issue has a parent issue, the run supervisor shall read the parent and each
 of the parent's other sub-issues before it starts the issue's run.

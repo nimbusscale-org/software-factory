@@ -70,9 +70,10 @@ experimental:
 #   for a refused run, meets FR-656-5.
 # - In "A run that opened its PR", adding a settled PR to the merge queue in step 1 meets FR-657-2,
 #   and merging it in step 5 meets FR-657-3. Waiting for the waiting script to end in step 4, with
-#   no look at the PR while it runs, meets TR-657-1. Finding out why the PR didn't merge and
-#   resolving the cause in step 7 meets FR-657-4, and handing back `needs the owner` there when it
-#   can't meets FR-657-5. "Merging the PR" gives the commands for FR-657-2, FR-657-3 and TR-657-1.
+#   no look at the PR while it runs, meets TR-657-1, and so does going back to step 4 in step 8 once
+#   the script's error is resolved. Finding out why the PR didn't merge and resolving the cause in
+#   step 7 meets FR-657-4, and handing back `needs the owner` in step 7 or step 8 when it can't
+#   meets FR-657-5. "Merging the PR" gives the commands for FR-657-2, FR-657-3 and TR-657-1.
 # - "Each later issue your merged work changes has a comment that says what changes" meets
 #   FR-657-6.
 # - In "The issue orchestrator has your summary", ending with a summary whose first line is the
@@ -504,7 +505,7 @@ End with a summary, short, since it goes into the issue orchestrator's context. 
 orchestrator acts on it without reading the PR.
 
 1. The outcome, on the first line: `merged`, `split` or `needs the owner`.
-2. For merged, the PR, and anything you called out on it. When the PR is part of its issue, say
+2. For merged, the PR, and each bug issue you opened, or commented on, for an item on the PR. When the PR is part of its issue, say
    that the issue waits on the owner for what the run's comment on the issue lists. Name each start or resume that the
    run's PR comment lists as past its turn budget, with the agent and the turns it took. For
    split, the new issues in the order they run, with their blocked-by links, and why the run
