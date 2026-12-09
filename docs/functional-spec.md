@@ -1196,9 +1196,9 @@ issue orchestrator's context.
 **FR-652-3.** When every issue on its list that blocks an issue has merged, the issue orchestrator
 shall start that issue's run supervisor as soon as its machine has a free slot (FR-630-2).
 
-**FR-652-4.** When an issue on the list fixes a known problem that could fail another issue's run or
-checks, the issue orchestrator shall mark the other issue on GitHub as blocked by the fix, with a
-comment saying which problem it waits on.
+**FR-652-4.** When an issue on its list fixes a problem that the issue orchestrator knows could fail
+the run or the checks of another issue on its list, the issue orchestrator shall mark that other
+issue on GitHub as blocked by the fix, with a comment saying which problem it waits on.
 
 *Why:* a run costs money and time, and a run that fails on a known problem loses both. So the other
 issue's run waits until the fix has merged.

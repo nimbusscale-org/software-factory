@@ -61,8 +61,8 @@ Start a run supervisor for an issue once every issue that blocks it has merged a
 reserved for it, as "A free slot is reserved before each run supervisor starts" below says. Wait
 for a slot for each unblocked issue at the same time.
 
-When an issue fixes a known problem that could fail another issue's run or checks, the other issue
-waits for the fix. Mark it on GitHub as blocked by the fix, and post a comment on it saying which
+When an issue on the list fixes a problem you know could fail the run or the checks of another issue
+on the list, the other issue waits for the fix. Mark it on GitHub as blocked by the fix, and post a comment on it saying which
 problem it waits on, as "Blocked-by links" in `github.md` says. It then starts once the fix merges,
 like any other blocked issue.
 

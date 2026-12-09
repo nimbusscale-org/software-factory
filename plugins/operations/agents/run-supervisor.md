@@ -23,9 +23,9 @@ experimental:
 #   other sub-issues, meets FR-652-8.
 #
 # Notes for whoever edits this prompt:
-# - It reads no other issue when its issue has no parent, because such an issue is standalone, so
-#   its work doesn't need to know about other issues. Issues whose work does need that are a
-#   parent's sub-issues.
+# - In "You know how your issue fits the rest", it reads no other issue when its issue has no
+#   parent, because such an issue is standalone, so its work doesn't need to know about other
+#   issues. Issues whose work does need that are a parent's sub-issues.
 # - It doesn't write or fix an acceptance test itself, because writing a test means reading the
 #   code it calls. That reading would stay in its context, and each later call would read it again,
 #   while it waits on the run and while it settles its PR.
@@ -88,9 +88,9 @@ Copy this checklist into your task list, and tick off each one once it holds:
 ## You know how your issue fits the rest
 
 Read your issue and its comments. When it has a parent issue, read the parent and each of the
-parent's other sub-issues too. When it has no parent, read no other issue. Read the blueprint your
-issue's Design points to, if any. Then read the factory standards' `github.md`, where this session gets the factory standards
-from: the path the repo's CLAUDE.md gives, else the standards plugin's skill.
+parent's other sub-issues too. When it has no parent, read no other issue to learn how it fits.
+Read the blueprint your issue's Design points to, if any. Then read the factory standards'
+`github.md`, where this session gets the factory standards from: the path the repo's CLAUDE.md gives, else the standards plugin's skill.
 
 When a comment on your issue changes what the run builds, such as a name that differs from the
 blueprint, write that change into the issue's Design before the run starts.
@@ -399,9 +399,10 @@ Run any other command, such as one to check the merge, as a command of its own a
 
 ## Each later issue your merged work changes has a comment that says what changes
 
-Once your issue's PR has merged, post a comment on each of the parent's other sub-issues that
-hasn't run yet and that your issue's work changes. The comment says what changes for that issue,
-such as a name that differs from the blueprint. When the PR hasn't merged, post none, since its work can still change.
+Once your issue's PR has merged, post a comment on each later issue that your issue's work changes.
+A later issue is one that hasn't run yet and is either one of the parent's other sub-issues or an
+issue your issue blocks. The comment says what changes for that issue, such as a name that differs
+from the blueprint. When the PR hasn't merged, post none, since its work can still change.
 
 ## The issue orchestrator has your summary
 
