@@ -24,7 +24,7 @@ experimental:
 # - It doesn't write or fix an acceptance test itself, because writing a test means reading the
 #   code it calls. That reading would stay in its context, and each later call would read it again,
 #   while it waits on the run and while it settles its PR.
-# - It has no step that counts the SFEs running, as FR-630-3 says.
+# - It has no step that counts the SFEs running, as FR-630-4 says.
 # - It opens a bug issue for a bug the run left on its PR, because a finding's finding label and
 #   mark can be wrong, so a finding marked a nit can be a real bug. Left only on the PR, a bug may
 #   never be read again. A bug issue puts it on a list the owner decides on.

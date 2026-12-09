@@ -1172,9 +1172,14 @@ by the Anthropic API, and keeps them from using up the subscription's quota too 
 slot. A machine has a free slot when the SFEs running on it, from any session, and the run
 supervisors given a slot that haven't started their SFE yet, number fewer than its limit (FR-630-1).
 
-**FR-630-3.** The limit FR-630-1 sets shall be soft: the issue orchestrator stops no SFE or run
-supervisor when more run than the limit, and a run supervisor starts and resumes its run without
-checking the limit.
+**FR-630-3.** When more SFEs run on its machine than its limit (FR-630-1), the issue orchestrator
+shall stop no SFE or run supervisor.
+
+**FR-630-4.** The run supervisor shall start and resume its run without checking the limit
+(FR-630-1).
+
+*Why:* with the check only in the issue orchestrator, a change to how SFEs are limited is made in
+one place, and two checks can't disagree.
 
 ## F-SEC-13. The run supervisor
 

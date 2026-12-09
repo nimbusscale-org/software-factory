@@ -1241,8 +1241,14 @@ the script would wait forever, and the run supervisor waiting for it to end woul
 name a repo and a PR number, its first look at the PR fails, or TR-607-4 has it exit with a
 request's error.
 
-**TR-630-1.** While the issue orchestrator waits for a free slot (FR-630-2), it shall make no model
-call.
+**TR-630-1.** The issue orchestrator shall make no model call to check whether its machine has a
+free slot (FR-630-2).
 
 **TR-630-2.** The factory shall never give a machine's last free slot (FR-630-2) to two issue
 orchestrators on it at once.
+
+**TR-630-3.** The factory shall count a slot given to a run supervisor (FR-630-2) for at most 20
+minutes after it gave the slot.
+
+*Why:* the longest a run supervisor has taken to get to its run is about 9 minutes, and 20 minutes
+leaves room for `run-sfe.sh` to rebuild the image first.

@@ -176,8 +176,8 @@ def test_counts_a_slot_given_19_minutes_ago(tmp_path: Path) -> None:
     for path in reservation_files(slots):
         os.utime(path, (given_at, given_at))
 
-    # FR-630-2: a run supervisor given a slot 19 minutes ago may not have started its
-    # SFE yet.
+    # FR-630-2, TR-630-3: a run supervisor given a slot 19 minutes ago may not have
+    # started its SFE yet.
     assert still_waits(slots, REPO, "1")
     assert len(reservation_files(slots)) == 3
 
@@ -192,8 +192,8 @@ def test_ignores_and_deletes_a_slot_given_over_20_minutes_ago(tmp_path: Path) ->
 
     code = run_to_end(slots, REPO, "1")
 
-    # FR-630-2: a slot given over 20 minutes ago is no longer held, so only the one
-    # given now is left.
+    # TR-630-3: a slot given over 20 minutes ago isn't counted, so only the one given
+    # now is left.
     assert code == 0
     [path] = reservation_files(slots)
     assert path.stat().st_mtime > given_at + 20 * MINUTE
@@ -219,7 +219,8 @@ def test_release_of_an_issue_with_no_slot_succeeds(tmp_path: Path) -> None:
 
     code = run_to_end(slots, "--release", REPO, "1")
 
-    # FR-630-2: a run supervisor can end before it's given a slot.
+    # FR-630-2: the run's SFE frees the slot once it starts, so the release after the
+    # run supervisor's summary often finds none.
     assert code == 0
     assert reservation_files(slots) == []
 

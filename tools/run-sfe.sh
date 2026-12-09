@@ -460,8 +460,8 @@ for signal in INT TERM HUP; do
   trap "pass_on $signal" "$signal"
 done
 
-# Meets FR-630-2. The reservation is deleted as soon as the SFE's container runs, not when it ends,
-# so the SFE never counts twice. It runs alongside the wait for Docker, and ends with Docker, since
+# Meets FR-630-2. The reservation is deleted within a second of the SFE's container starting, not
+# when it ends, so the SFE doesn't count twice while it runs. It runs alongside the wait for Docker, and ends with Docker, since
 # kill -0 fails once this shell has reaped Docker's process.
 slot_releaser=""
 if [[ -n "$slot_repo" ]]; then

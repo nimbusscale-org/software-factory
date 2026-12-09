@@ -35,13 +35,6 @@ fi
 repo="$1"
 issue="$2"
 
-limit="${FACTORY_SFES_AT_ONCE:-4}"
-if [[ ! "$limit" =~ ^[0-9]+$ ]] || ((10#$limit < 1)); then
-  echo "FACTORY_SFES_AT_ONCE is $limit. Give a whole number of 1 or more." >&2
-  exit 1
-fi
-limit=$((10#$limit))
-
 # Read, not sourced, so no other line of the file runs or reaches this shell.
 env_file="${FACTORY_ENV_FILE:-$repo_root/.env}"
 runs_folder=""
@@ -56,13 +49,24 @@ fi
 runs_folder="${runs_folder:-${XDG_DATA_HOME:-$HOME/.local/share}/software-factory/runs}"
 
 reservations="$runs_folder-sfe-slot-reservations"
-# A GitHub owner or repo name never holds a +, so no two issues, in any repo, share a name.
-reservation="$reservations/${repo%%/*}+${repo#*/}+$issue"
+# A GitHub owner or repo name never holds a +, so no two issues, in any repo, share a name. GitHub
+# ignores case in those names, so it's lowercase, and any spelling of the repo finds the one file.
+reservation_name="${repo%%/*}+${repo#*/}+$issue"
+reservation_name="${reservation_name,,}"
+reservation="$reservations/$reservation_name"
 
+# A release ignores the limit, so a limit set wrong never keeps a slot held.
 if [[ -n "$release" ]]; then
   rm -f "$reservation"
   exit 0
 fi
+
+limit="${FACTORY_SFES_AT_ONCE:-4}"
+if [[ ! "$limit" =~ ^[0-9]+$ ]] || ((10#$limit < 1)); then
+  echo "FACTORY_SFES_AT_ONCE is $limit. Give a whole number of 1 or more." >&2
+  exit 1
+fi
+limit=$((10#$limit))
 
 mkdir -p "$reservations"
 # Meets TR-630-2. The lock is held from the count to the write, so two scripts never both see the
@@ -72,8 +76,7 @@ exec {lock}>"$reservations.lock"
 
 while :; do
   flock "$lock"
-  # A reservation older than 20 minutes isn't live. The longest a run supervisor has taken to get
-  # to its run is about 9 minutes, and 20 leaves room for run-sfe.sh to rebuild the image first.
+  # Meets TR-630-3.
   find "$reservations" -maxdepth 1 -type f -mmin +20 -delete
   if ! sfes="$(docker ps --quiet --filter label=software-factory.version)"; then
     echo "Docker couldn't count the SFEs running." >&2
@@ -81,7 +84,7 @@ while :; do
   fi
   sfes_running="$(grep -c . <<<"$sfes" || true)"
   # The issue's own reservation, when it has one, is replaced, so it isn't counted.
-  reserved="$(find "$reservations" -maxdepth 1 -type f ! -path "$reservation" | wc -l)"
+  reserved="$(find "$reservations" -maxdepth 1 -type f ! -name "$reservation_name" | wc -l)"
   if ((sfes_running + reserved < limit)); then
     touch "$reservation"
     exit 0
