@@ -83,7 +83,7 @@ disagreements", each item names a doc item's ID, the code, and how they disagree
 on open points", each one quotes the text it's about, says what that text left unclear, and says
 what the implementer chose. Under "Changes to protected files", each one names a protected file the
 work changes, as a path from the repo's root, and gives the implementer's reason for the change.
-The message leaves out a section that has nothing in it.
+Check only the items `<listed>` holds.
 
 For each disagreement and each decision, find where the work carries it out, with the diff, Read
 and Grep: the code, the docs, the comments or the tests that hold the choice. For a disagreement,

@@ -208,10 +208,7 @@ def decision_reviewer_message(
     if checks_passed:
         parts.append(checks_text(work))
     parts.append(
-        "The disagreements between a doc and the code, the decisions on open points,"
-        " and the protected files the work changes, each with the implementer's"
-        " reason, as listed with the work:\n\n"
-        f"<listed>\n{listed.strip()}\n</listed>"
+        f"The items listed with the work:\n\n<listed>\n{listed.strip()}\n</listed>"
     )
     return "\n\n".join(parts) + "\n"
 
@@ -280,8 +277,7 @@ GIVEN_BACK_INTRO = (
 
 
 LISTED_FINDINGS_INTRO = (
-    "A review checked the disagreements and decisions your last result lists, and"
-    " the changes your work makes to protected files, and found these problems in"
+    "A review checked the items listed with your work, and found these problems in"
     " them. Fix each one, or decline it with a reason."
 )
 
