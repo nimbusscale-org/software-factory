@@ -738,9 +738,8 @@ the machine, since a run is resumed only on the machine it ran on (FR-381-1).
 of a run ends on the 5-hour usage limit of the owner's Claude subscription, the factory shall wait
 until a minute after the limit resets before it exits.
 
-*Why:* the run supervisor that started the run then makes no model call before the limit resets.
-Its own calls draw on the same subscription, and would fail until then. It waits for no other limit,
-since another limit can reset days later.
+*Why:* the run supervisor that started the run then makes no model call before the limit resets
+(TR-654-1). It waits for no other limit, since another limit can reset days later.
 
 **TR-525-2.** When the factory resumes a run, the factory shall move the record of how the run
 ended, if it has one, into the record of the resume (FR-381-10).
@@ -1194,6 +1193,12 @@ acceptance test writer's tests from someone else's, such as the owner's.
 acceptance test file on the issue's acceptance branch, marked as the acceptance test writer's or
 someone else's.
 
+**TR-654-1.** While the factory waits for the usage limit to reset before a run's command ends
+(TR-525-1), the run supervisor shall make no model call.
+
+*Why:* its calls draw on the same subscription as the run, so the subscription would refuse them
+until the limit resets.
+
 **TR-607-6.** The waiting script shall count as the PR's checks the check runs on its head commit,
 as passed each one whose conclusion is SUCCESS, NEUTRAL or SKIPPED, and as failed each one with any
 other conclusion.
@@ -1254,5 +1259,5 @@ orchestrators on it at once.
 **TR-630-3.** The factory shall count a slot given to a run supervisor (FR-630-2) for at most 20
 minutes after it gave the slot.
 
-*Why:* the longest a run supervisor has taken to get to its run is well under half this limit, so
+*Why:* the longest a run supervisor has taken to get to its run is under half this limit, so
 the rest leaves room for `run-sfe.sh` to rebuild the image first.

@@ -1243,6 +1243,22 @@ settles the PR.
 **FR-653-5.** When the acceptance test writer hands back a failure that needs the owner, the run
 supervisor shall hand back that the issue needs the owner, with the failure.
 
+**FR-654-1.** The run supervisor shall make at most one rerun of its issue.
+
+**FR-654-2.** When its issue's run ends on the 5-hour usage limit, the run supervisor shall resume
+the run.
+
+**FR-654-3.** When its issue's run ends on any other usage limit, such as a weekly one, the run
+supervisor shall hand back that the issue needs the owner, with the limit and when it resets.
+
+*Why:* the reset can be days away.
+
+**FR-654-4.** When the factory refuses a resume, the run supervisor shall hand back that the issue
+needs the owner, with every reason the factory gave.
+
+**FR-654-5.** When its issue's run ends on a fluke, such as an API error or a network drop, the run
+supervisor shall make its rerun a resume of the run, not a new run.
+
 **FR-652-8.** Where its issue has a parent issue, the run supervisor shall read the parent and each
 of the parent's other sub-issues before it starts the issue's run.
 
