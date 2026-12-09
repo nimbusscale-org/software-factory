@@ -87,7 +87,10 @@ experimental:
 # - In "A bug the run left on its PR", checking each pre-existing finding meets FR-658-1, checking
 #   each nit on a PR that isn't clean meets FR-658-2, and checking each finding to check that its
 #   list keeps meets FR-658-3. So does the sentence in step 1 of "A run that opened its PR" that
-#   gives a real problem from before the run a bug issue. Opening a bug issue when no issue covers
+#   gives a real problem from before the run a bug issue. Checking the PR's items for a bug before
+#   closing it, in step 1's case for a confirmed finding to check and in the bullet of "Feedback on
+#   an acceptance test" that has the writer fix its own wrong test, meets FR-658-1, FR-658-2 and
+#   FR-658-3. Opening a bug issue when no issue covers
 #   the bug, with the `agent-created` label and the issue label for its kind, meets FR-658-4. What
 #   a bug issue's What happened names meets FR-658-5. The comment on an open issue that covers the
 #   bug meets FR-658-6. The new bug issue for an issue closed as not planned meets FR-658-7, and
@@ -397,7 +400,9 @@ by the issue and "How an acceptance test is written" in the factory standards' `
   the writer again, as "The acceptance tests are on the issue's acceptance branch" says, and give
   it the test and the reason too. Each start is a fresh agent, so the reason is all it knows of the
   feedback. Once it has pushed the fix, close the run's PR, if the run opened one, and rerun with a
-  new run.
+  new run. Before you close the PR, check its items for a bug, as "A bug the run left on its PR"
+  says, since no one reads the closed PR's items again. Leave out a finding to check about the test
+  the writer fixed, since the new run takes in the fix.
 - **The test is wrong, and it's someone else's,** such as the owner's, **or it's an acceptance test
   writer's and you've made the rerun.** Your outcome is `needs the owner`, with the test and the
   reason. When the run opened a PR, the PR waits for the owner, as step 1 of "A run that opened its
