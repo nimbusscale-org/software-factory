@@ -1332,22 +1332,21 @@ run supervisor shall close the run's PR, if the run opened one, and rerun the is
 *Why:* a resumed run carries on with the tests it read when it started, so only a new run takes in
 the fix.
 
-**FR-656-4.** When the run supervisor decides that an acceptance test someone else wrote, such as
-the owner, is wrong, or that a test the acceptance test writer wrote is wrong after it has made its
-rerun, the run supervisor shall hand back that the issue needs the owner, with the test and the
-reason.
+**FR-656-4.** When the run supervisor decides that an acceptance test is wrong, and FR-656-2
+doesn't have the acceptance test writer fix it, the run supervisor shall hand back that the issue
+needs the owner, with the test and the reason.
 
-**FR-656-5.** When the run supervisor decides that an acceptance test isn't wrong, after the
-implementer changed the test, the implementer said it's wrong, or the factory refused the run
-because the test already passes, the run supervisor shall hand back that the issue needs the owner,
-with the feedback and its reason.
+**FR-656-5.** When the run supervisor decides that an acceptance test isn't wrong, after the factory
+put back its acceptance test file (FR-597-1), the implementer said it's wrong, or the factory
+refused the run because the test already passes, the run supervisor shall hand back that the issue
+needs the owner, with the feedback and its reason.
 
 *Why:* someone in the run disagrees with the run supervisor about the test, and only the owner
 settles that.
 
-**FR-656-6.** When the run supervisor reruns its issue after a fix to the issue's Design section or
-to an acceptance test, the run supervisor's summary shall name the rerun, with what it fixed and
-why.
+**FR-656-6.** When the run supervisor reruns its issue with a new run after a fix to the issue's
+Design section, including one FR-641-1 has it make, or to an acceptance test, the run supervisor's
+summary shall name the rerun, with what the fix changed and why.
 
 **FR-652-8.** Where its issue has a parent issue, the run supervisor shall read the parent and each
 of the parent's other sub-issues before it starts the issue's run.

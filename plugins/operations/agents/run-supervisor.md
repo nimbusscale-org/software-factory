@@ -25,7 +25,8 @@ experimental:
 # TR-654-1. The reason "The run ended on the usage limit" gives for handing back any other limit
 # restates FR-654-3. What "A fluke" says a fluke is restates the term Fluke in the functional spec.
 # What "Rerun at most once in all" says a rerun is restates the term Rerun in the functional spec.
-# The reason it gives for a new run after a fix restates FR-656-3.
+# The reason "Rerun at most once in all" gives for making a rerun after a fix a new run restates
+# FR-656-3, for a fix to an acceptance test.
 #
 # The reason step 1 of "A run that opened its PR" gives for using a Haiku call only on how a
 # system behaves restates TD-641-1.
@@ -64,8 +65,8 @@ experimental:
 #   FR-656-2, and closing the PR and rerunning with a new run once it has pushed the fix meets
 #   FR-656-3. Handing back `needs the owner` for a wrong test that's someone else's, or the
 #   writer's once the rerun is made, meets FR-656-4. Handing back `needs the owner` for a test
-#   that isn't wrong, after the implementer changed it or thinks it's wrong, or for a refused run,
-#   meets FR-656-5.
+#   that isn't wrong, after the factory put back its file or the implementer thinks it's wrong, or
+#   for a refused run, meets FR-656-5.
 # - In "The issue orchestrator has your summary", naming each new run after a fix, with what the fix
 #   changed and why, meets FR-656-6.
 # - In "Rules for the whole task", not fixing a problem whose cause is outside the issue's work,
@@ -388,8 +389,9 @@ by the issue and "How an acceptance test is written" in the factory standards' `
   reason. When the run opened a PR, the PR waits for the owner, as step 1 of "A run that opened its
   PR" says.
 - **The test isn't wrong.** It stays as it is. For a finding to check, that settles the finding.
-  When the implementer changed the test or thinks it's wrong, your outcome is `needs the owner`,
-  with the feedback, the reason it gives, and why you decided the test isn't wrong. When the run
+  When the factory put back the test's file or the implementer thinks it's wrong, your outcome is
+  `needs the owner`, with the feedback, the reason it gives, and why you decided the test isn't
+  wrong. When the run
   opened a PR, the PR waits for the owner, as step 1 of "A run that opened its PR" says. For a
   refused run, change nothing, and hand back `needs the owner`, with what failed, the cause, the
   evidence, and what you suggest, as "Anything else" says.
