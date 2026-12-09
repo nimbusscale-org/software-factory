@@ -25,6 +25,7 @@ experimental:
 # TR-654-1. The reason "The run ended on the usage limit" gives for handing back any other limit
 # restates FR-654-3. What "A fluke" says a fluke is restates the term Fluke in the functional spec.
 # What "Rerun at most once in all" says a rerun is restates the term Rerun in the functional spec.
+# The reason it gives for a new run after a fix restates FR-656-3.
 #
 # The reason step 1 of "A run that opened its PR" gives for using a Haiku call only on how a
 # system behaves restates TD-641-1.
@@ -58,6 +59,15 @@ experimental:
 #   fixing the issue's Design with what the check found and how, closing the PR and rerunning with
 #   a new run, ahead of any finding that waits for the owner, meets FR-641-1. Handing back `needs
 #   the owner` once the rerun is made meets FR-641-2.
+# - In "Feedback on an acceptance test", deciding whether the test is wrong meets FR-656-1. Having
+#   the writer fix a wrong test of its own, with the test and the reason, before the rerun meets
+#   FR-656-2, and closing the PR and rerunning with a new run once it has pushed the fix meets
+#   FR-656-3. Handing back `needs the owner` for a wrong test that's someone else's, or the
+#   writer's once the rerun is made, meets FR-656-4. Handing back `needs the owner` for a test
+#   that isn't wrong, after the implementer changed it or thinks it's wrong, or for a refused run,
+#   meets FR-656-5.
+# - In "The issue orchestrator has your summary", naming each new run after a fix, with what the fix
+#   changed and why, meets FR-656-6.
 # - In "Rules for the whole task", not fixing a problem whose cause is outside the issue's work,
 #   and handing back `needs the owner` when it's the cause of a failed run, meets FR-655-5.
 #
@@ -327,9 +337,10 @@ Do these in order:
    - **A check shows that the problem a finding names is real, the run's work caused it, and
      you've made the rerun.** The PR waits for the owner: do step 2, then hand back `needs the
      owner`, with what each such check found, and anything else left for the owner.
-   - **A finding to check or the acceptance test feedback can't be settled, or a finding to check is
-     on a changed protected file.** The PR waits for the owner: do step 2, then hand back `needs
-     the owner`, with what's left and why.
+   - **A finding to check or the acceptance test feedback can't be settled, a finding to check is
+     on a changed protected file, or "Feedback on an acceptance test" has the PR wait for the
+     owner.** The PR waits for the owner: do step 2, then hand back `needs the owner`, with what's
+     left and why.
    - **Otherwise the PR is settled.** On a base branch that requires the merge queue, add the PR to
      the merge queue, as "Merging the PR" says. On any other branch, don't merge it yet: step 5
      merges it once its checks pass.
@@ -367,14 +378,19 @@ Do these in order:
 Read the reason the feedback gives and the test it's about, and decide whether the test is wrong,
 by the issue and "How an acceptance test is written" in the factory standards' `tests.md`.
 
-- **The test is wrong, and it's an acceptance test writer's.** Start the writer again, as "The
-  acceptance tests are on the issue's acceptance branch" says, and give it the test and the reason
-  too. Each start is a fresh agent, so the reason is all it knows of the feedback. Once it has
-  pushed the fix, close the run's PR, if the run opened one, and rerun with a new run.
-- **The test is wrong, and it's someone else's,** such as the owner's. The PR waits for the owner.
-  When the run opened no PR, your outcome is `needs the owner`, with the test and the reason.
+- **The test is wrong, it's an acceptance test writer's, and you haven't made the rerun.** Start
+  the writer again, as "The acceptance tests are on the issue's acceptance branch" says, and give
+  it the test and the reason too. Each start is a fresh agent, so the reason is all it knows of the
+  feedback. Once it has pushed the fix, close the run's PR, if the run opened one, and rerun with a
+  new run.
+- **The test is wrong, and it's someone else's,** such as the owner's, **or it's an acceptance test
+  writer's and you've made the rerun.** Your outcome is `needs the owner`, with the test and the
+  reason. When the run opened a PR, the PR waits for the owner, as step 1 of "A run that opened its
+  PR" says.
 - **The test isn't wrong.** It stays as it is. For a finding to check, that settles the finding.
-  When the implementer changed the test or thinks it's wrong, the PR waits for the owner. For a
+  When the implementer changed the test or thinks it's wrong, your outcome is `needs the owner`,
+  with the feedback, the reason it gives, and why you decided the test isn't wrong. When the run
+  opened a PR, the PR waits for the owner, as step 1 of "A run that opened its PR" says. For a
   refused run, change nothing, and hand back `needs the owner`, with what failed, the cause, the
   evidence, and what you suggest, as "Anything else" says.
 
@@ -487,8 +503,11 @@ orchestrator acts on it without reading the PR.
    run's PR comment lists as past its turn budget, with the agent and the turns it took. For
    split, the new issues in the order they run, with their blocked-by links, and why the run
    failed. For needs the owner, the question or the failure report, with its evidence.
-3. Follow-up work you found that no issue covers.
-4. The run folder of each run you started or resumed, and the issue's acceptance branch.
+3. Each new run you made after a fix to the issue's Design or to an acceptance test, whatever the
+   outcome, with what the fix changed and why: the run's failure, the finding to check your check
+   confirmed, or the acceptance test feedback.
+4. Follow-up work you found that no issue covers.
+5. The run folder of each run you started or resumed, and the issue's acceptance branch.
 
-Leave out how you got there, such as the acceptance tests or how you settled each finding. The PR
-and its comments hold that.
+Leave out how you got there, such as the acceptance tests or how you settled each finding, other
+than the new runs after a fix. The PR and its comments hold the rest.

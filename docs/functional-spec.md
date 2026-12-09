@@ -1319,6 +1319,36 @@ to check on the run's PR shows that the problem the finding names is real, and t
 caused it, the run supervisor shall hand back that the issue needs the owner, with what its check
 found.
 
+**FR-656-1.** When a run gives acceptance test feedback, the run supervisor shall decide whether the
+acceptance test is wrong, by the issue and the factory standards for acceptance tests.
+
+**FR-656-2.** While the run supervisor hasn't made its rerun of its issue, when the run supervisor
+decides that an acceptance test the acceptance test writer wrote is wrong, the run supervisor shall
+have the acceptance test writer fix it, and give it the test and the reason.
+
+**FR-656-3.** When the acceptance test writer has fixed a test after acceptance test feedback, the
+run supervisor shall close the run's PR, if the run opened one, and rerun the issue with a new run.
+
+*Why:* a resumed run carries on with the tests it read when it started, so only a new run takes in
+the fix.
+
+**FR-656-4.** When the run supervisor decides that an acceptance test someone else wrote, such as
+the owner, is wrong, or that a test the acceptance test writer wrote is wrong after it has made its
+rerun, the run supervisor shall hand back that the issue needs the owner, with the test and the
+reason.
+
+**FR-656-5.** When the run supervisor decides that an acceptance test isn't wrong, after the
+implementer changed the test, the implementer said it's wrong, or the factory refused the run
+because the test already passes, the run supervisor shall hand back that the issue needs the owner,
+with the feedback and its reason.
+
+*Why:* someone in the run disagrees with the run supervisor about the test, and only the owner
+settles that.
+
+**FR-656-6.** When the run supervisor reruns its issue after a fix to the issue's Design section or
+to an acceptance test, the run supervisor's summary shall name the rerun, with what it fixed and
+why.
+
 **FR-652-8.** Where its issue has a parent issue, the run supervisor shall read the parent and each
 of the parent's other sub-issues before it starts the issue's run.
 
