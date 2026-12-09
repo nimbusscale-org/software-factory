@@ -24,6 +24,10 @@ experimental:
 # The reason "The run has started" gives for not looking at the command while it runs restates
 # TR-654-1. The reason "The run ended on the usage limit" gives for handing back any other limit
 # restates FR-654-3. What "A fluke" says a fluke is restates the term Fluke in the functional spec.
+# What "Rerun at most once in all" says a rerun is restates the term Rerun in the functional spec.
+#
+# The reason step 1 of "A run that opened its PR" gives for using a Haiku call only on how a
+# system behaves restates TD-641-1.
 #
 # The reason the turn cap outcome gives for not resuming the run restates FR-655-1. The reason
 # "Anything else" gives for stopping at the cause restates FR-655-5.
@@ -47,6 +51,13 @@ experimental:
 #   Design and rerunning with a new run meets FR-655-3, starting the writer again on the tests the
 #   fix touches meets FR-655-4, and handing back `needs the owner` for a cause outside the issue's
 #   work meets FR-655-5.
+# - In step 1 of "A run that opened its PR", checking whether the problem each finding to check
+#   names is real, other than one on a changed protected file, meets FR-641-3, and the call to
+#   Claude Haiku it allows meets TD-641-1. Handing back `needs the owner` when a finding to check
+#   can't be settled meets FR-641-4. For a problem that's real and that the run's work caused,
+#   fixing the issue's Design with what the check found and how, closing the PR and rerunning with
+#   a new run, ahead of any finding that waits for the owner, meets FR-641-1. Handing back `needs
+#   the owner` once the rerun is made meets FR-641-2.
 # - In "Rules for the whole task", not fixing a problem whose cause is outside the issue's work,
 #   and handing back `needs the owner` when it's the cause of a failed run, meets FR-655-5.
 #
@@ -58,6 +69,8 @@ experimental:
 # - It opens a bug issue for a bug the run left on its PR, because a finding's finding label and
 #   mark can be wrong, so a finding marked a nit can be a real bug. Left only on the PR, a bug may
 #   never be read again. A bug issue puts it on a list the owner decides on.
+# - While it hasn't made its rerun, it sends a finding to check whose problem is real and caused by
+#   the run's work to a new run, rather than fixing it, for the reason FR-641-1 gives.
 # - It doesn't check a clean PR's nits for a bug, because few run PRs leave nits, and the check found no
 #   bug in them. It checks a PR's nits only while it reads the PR to settle it.
 # - It doesn't check or fix the implementer's calls on open points, because FR-590-3 has them
@@ -205,8 +218,10 @@ Sort the outcome, and handle it as its kind says. The run folder's `run-end.json
 ended: its `outcome`, its `reason`, and, when it ended on the usage limit, the limit's type in
 `usage_limit` and when it resets in `usage_limit_resets_at`.
 
-Rerun at most once in all. A rerun is another try at the same issue: a resume after a fluke, or a
-new run after a fix to the issue's Design or to an acceptance test. A resumed run carries on with
+Rerun at most once in all. A rerun is another try at the same issue: a resume after a fluke, a new
+run after a fix to the issue's Design or to an acceptance test, or a new run after your check shows
+that a finding to check on the run's PR is a real problem the run's work caused, as step 1 of "A
+run that opened its PR" says. A resumed run carries on with
 the issue and the acceptance tests it read when it started, so only a new run takes in such a fix.
 A resume after the usage limit or after a machine stop doesn't count as the rerun.
 
@@ -281,22 +296,43 @@ gh api graphql -f query='query($owner: String!, $name: String!, $number: Int!) {
 Do these in order:
 
 1. **A PR that isn't clean is settled.** Settle each finding to check that the run's PR comment
-   lists, with a check. The run settled what it could, so what's left is a fact that needs a real
-   run of an outside tool, such as building the SFE's image, or an answer the fix validator didn't
-   accept, with the fix validator's reason as what to check. Read the code, the docs or GitHub, run
-   what the fact needs, or make one cheap call to Claude Haiku. Don't try to settle a finding to
-   check on a file that the PR's description lists under `Changes to protected files`. It waits
-   for the owner, so the PR waits for the owner too. A finding to check that's about an
-   acceptance test, a put-back acceptance test file, and an acceptance test the implementer thinks
-   is wrong are settled as "Feedback on an acceptance test" below says. When that has you close the
-   PR and rerun, handle the new run's outcome in place of this PR. Fix nothing the run left on its PR. Check
-   the PR's items for a bug instead, as "A bug the run left on its PR" below says. Don't check the
-   implementer's calls on open points that the PR's description lists. Once the PR is settled, on a
-   base branch that requires the merge queue, add the PR to the merge queue, as "Merging the PR"
-   says. On any other branch, don't merge it yet: step 5 merges it once its checks pass. When a
-   finding to check or the acceptance test feedback can't be settled, or a finding to check is on a
-   changed protected file, the PR waits for the owner: do step 2, then hand back `needs the owner`,
-   with what's left and why.
+   lists, with a check of whether the problem it names is real. The run settled what it could, so
+   what's left is a fact that needs a real run of an outside tool, such as building the SFE's
+   image, or an answer the fix validator didn't accept, with the fix validator's reason as what to
+   check. Read the code, the docs or GitHub, run what the fact needs, or make one cheap call to
+   Claude Haiku. A Haiku call can confirm how a system behaves, such as GitHub, Claude Code or the
+   factory, but not how a model behaves, since its answer shows only how Haiku behaves. Don't try
+   to settle a finding to check on a file that the PR's description lists under `Changes to
+   protected files`. It waits for the owner, so the PR waits for the owner too. A finding to check
+   that's about an acceptance test, a put-back acceptance test file, and an acceptance test the
+   implementer thinks is wrong are settled as "Feedback on an acceptance test" below says. When that
+   has you close the PR and rerun, handle the new run's outcome in place of this PR.
+
+   Change none of the PR's files, and fix nothing the run left on its PR. Check the PR's items for a
+   bug instead, as "A bug the run left on its PR" below says. A real problem that was there before
+   the run, and not caused by the run's work, doesn't stop the PR. It gets a bug issue that way.
+   Don't check the implementer's calls on open points that the PR's description lists.
+
+   Check every finding to check before you act on what you found. Then:
+
+   - **A check shows that the problem a finding names is real, the run's work caused it, and you
+     haven't made the rerun.** This goes first, even when another finding to check can't be
+     settled or is on a changed protected file. The new run's PR shows any such finding again
+     when it still holds. First check the PR's items for a bug, as "A bug the run left on its PR"
+     says, since no one reads the closed PR's items again. Then fix the issue's Design by adding
+     what each such check found, and how you checked, so the new run's implementer can fix it. When
+     the fix changes anything an acceptance test calls or checks, start the writer again on those
+     tests, as "Anything else" says for a fix to the Design. Close the PR, and rerun with a new
+     run. Handle the new run's outcome in place of this PR.
+   - **A check shows that the problem a finding names is real, the run's work caused it, and
+     you've made the rerun.** The PR waits for the owner: do step 2, then hand back `needs the
+     owner`, with what each such check found, and anything else left for the owner.
+   - **A finding to check or the acceptance test feedback can't be settled, or a finding to check is
+     on a changed protected file.** The PR waits for the owner: do step 2, then hand back `needs
+     the owner`, with what's left and why.
+   - **Otherwise the PR is settled.** On a base branch that requires the merge queue, add the PR to
+     the merge queue, as "Merging the PR" says. On any other branch, don't merge it yet: step 5
+     merges it once its checks pass.
 2. **Each pre-existing finding is checked for a bug.** Check each pre-existing finding the run's PR
    comment lists, as "A bug the run left on its PR" below says. On a clean PR, check no other item.
    The PR doesn't wait for this: GitHub may merge it while you check.
@@ -351,7 +387,9 @@ Check each of these items on the run's PR for a bug:
 - On a PR that isn't clean, each nit that the run's PR comment lists as ones the implementer didn't
   get.
 - Each pre-existing finding that the run's PR comment lists as ones the implementer didn't get.
-- On a PR that isn't clean, each finding to check that the run's PR comment lists.
+- On a PR that isn't clean, each finding to check that the run's PR comment lists, other than one
+  whose problem your check showed is real and caused by the run's work. Step 1 of "A run that
+  opened its PR" handles that one.
 
 A bug is something that would make the system do the wrong thing, or a doc that would lead a person
 or an agent to do the wrong thing. Anything else isn't a bug, such as wording, naming, or a break of
