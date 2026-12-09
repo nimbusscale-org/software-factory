@@ -163,13 +163,13 @@ def test_decision_reviewer_reviews_each_protected_file_the_work_changes(
 
     assert not roles.turns
     order = roles_in_order(roles)
-    # FR-648-1, FR-590-3: the work lists no disagreement or decision, and changes
+    # FR-648-1, FR-648-2: the work lists no disagreement or decision, and changes
     # protected files, so the decision reviewer reviews it once the round ends.
     assert order.count(DECISION_REVIEWER) == 1
     assert order.index(DECISION_REVIEWER) > order.index(QUALITY_REVIEWER)
     assert order.index(DECISION_REVIEWER) > order.index(DOC_REVIEWER)
     [prompt] = roles.prompts_of(DECISION_REVIEWER)
-    # FR-648-1: it gets each protected file the work changes, with the implementer's
+    # TR-648-1: it gets each protected file the work changes, with the implementer's
     # reason for the change.
     assert "ruff.toml" in prompt
     assert RUFF_REASON in prompt
@@ -210,13 +210,13 @@ def test_decision_reviewer_reviews_protected_files_after_the_answer_to_the_round
     assert not roles.turns
     order = roles_in_order(roles)
     implementer_calls = [p for p, role in enumerate(order) if role == IMPLEMENTER.name]
-    # FR-648-1, FR-590-3: after the implementer's answer to the round's findings,
-    # which passed the check step.
+    # FR-648-2: after the implementer's answer to the round's findings, which passed
+    # the check step.
     assert len(implementer_calls) == 2
     assert order.count(DECISION_REVIEWER) == 1
     assert order.index(DECISION_REVIEWER) > implementer_calls[1]
     [prompt] = roles.prompts_of(DECISION_REVIEWER)
-    # FR-648-1: the answer didn't change the protected file again, but the work
+    # TR-648-1: the answer didn't change the protected file again, but the work
     # still changes it, with the reason the implementer's last result gives.
     assert "ruff.toml" in prompt
     assert LATER_RUFF_REASON in prompt
@@ -246,7 +246,7 @@ def test_protected_file_is_reviewed_with_the_listed_decisions(
     start_run(services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    # FR-648-1, FR-590-3: one review covers the decision and the protected file.
+    # FR-648-2, TR-648-1: one review covers the decision and the protected file.
     [prompt] = roles.prompts_of(DECISION_REVIEWER)
     assert DECISION_TEXT in prompt
     assert DECISION_MADE in prompt

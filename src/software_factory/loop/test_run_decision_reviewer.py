@@ -106,14 +106,14 @@ def test_decision_reviewer_gets_the_issue_and_each_listed_item(
     review(roles, repo, diff)
 
     [prompt] = roles.prompts_of(DECISION_REVIEWER)
-    # TR-590-1: what TR-21 gives the doc reviewer.
+    # TR-648-1: what TR-21 gives the doc reviewer.
     assert "issue #7" in prompt
     assert "The game needs tiles." in prompt
     assert ACCEPTANCE_FILE in prompt
-    # TR-590-1, TR-21: the checks that passed.
+    # TR-648-1, TR-21: the checks that passed.
     assert "`make check` passed" in prompt
     assert "The doc check passed" in prompt
-    # TR-590-1: every field of each listed disagreement and decision.
+    # TR-648-1: every field of each listed disagreement and decision.
     assert DISAGREEMENT.item_id in prompt
     assert DISAGREEMENT.code in prompt
     assert DISAGREEMENT.disagreement in prompt
@@ -136,7 +136,7 @@ def test_review_copy_holds_the_code_before_the_diff_with_the_diff_added(
 
     [kept] = seen.copies
     [options] = roles.options_of(DECISION_REVIEWER)
-    # TR-590-1: a copy of its own, with no history of the run, which holds the code
+    # TR-648-1: a copy of its own, with no history of the run, which holds the code
     # before the run's changes, and the changes added.
     assert options.cwd is not None
     assert Path(options.cwd) != repo
@@ -154,10 +154,10 @@ def test_decision_reviewer_reads_issues_and_changes_nothing(tmp_path: Path) -> N
 
     [options] = roles.options_of(DECISION_REVIEWER)
     tools = set(options.tools or [])
-    # TR-590-1, TD-590-1: the project's issues, through the issue tool.
+    # TR-648-1, TD-590-1: the project's issues, through the issue tool.
     assert "mcp__workflow__read_issue" in options.allowed_tools
-    # TR-590-1: no tool that edits, and nothing from outside the repo but the issues.
+    # TR-648-1: no tool that edits, and nothing from outside the repo but the issues.
     assert not {"Edit", "Write", "NotebookEdit", "WebSearch", "WebFetch"} & tools
-    # TR-590-1: its shell runs only set commands, as the doc reviewer's does.
+    # TR-648-1: its shell runs only set commands, as the doc reviewer's does.
     assert "Bash" not in options.allowed_tools
     assert "Bash(git diff:*)" in options.allowed_tools

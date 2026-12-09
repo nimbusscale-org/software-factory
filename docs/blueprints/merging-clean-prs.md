@@ -73,7 +73,7 @@ These hold for every phase.
 
 The specs already hold this blueprint's new requirements and decisions that change no existing item:
 FR-590-1, FR-590-2, FR-590-3, FR-590-4, FR-590-5, FR-590-6, FR-590-7, FR-590-8, FR-590-9, FR-590-10,
-FR-590-11, FR-590-12, TR-590-1, TR-590-2 and TD-590-1, and the terms Checks workflow and Decision
+FR-590-11, FR-590-12, TR-648-1, TR-590-2 and TD-590-1, and the terms Checks workflow and Decision
 reviewer. The changes below wait for the phase that builds them, since each replaces or changes an
 item the code and the docs cite, or one that a new item would otherwise contradict. Those citations
 move in the same change as the code. Each new item gets its ID from the phase's issue. Each replaced
@@ -94,8 +94,8 @@ another item's Why or in a code comment. Each of those places cites the new item
   reviewer in place of the reviewers. FR-600-1 and FR-600-2 replace the items that had every
   reviewer review in the run's round and in the review command, since without the change their
   meaning would grow to the decision reviewer, whose review FR-590-3 and FR-590-6 cover. TR-21 and
-  TR-26 change in place, which keeps their meaning, since TR-590-1 and TR-590-2 cover the decision
-  reviewer's access. TD-22 cites FR-600-1, and TD-26 and TD-32 cite TR-590-1.
+  TR-26 change in place, which keeps their meaning, since TR-648-1 and TR-590-2 cover the decision
+  reviewer's access. TD-22 cites FR-600-1, and TD-26 and TD-32 cite TR-648-1.
 - **Phase 4**'s changes are in the specs: FR-603-1, FR-603-2 and FR-603-3, with TD-4's list holding
   FR-590-2, and TD-30 and TD-31 citing FR-603-3. When FR-76 also applies, the issue gets both its
   comment and FR-590-5's.
@@ -221,7 +221,7 @@ Phase 3 builds it.
   sides as they were. The implementer then doesn't get it (FR-23), and the run supervisor checks it
   for a bug after the run, as it does each pre-existing finding. The decision reviewer has no note
   label, since a decision that breaks no written rule isn't a finding.
-- **What it sees.** What TR-590-1 gives it, and in the review command what TR-590-2 gives it. It
+- **What it sees.** What TR-648-1 gives it, and in the review command what TR-590-2 gives it. It
   reads the project's issues through the issue tool (TD-590-1). Its shell is limited to set
   commands, such as `git diff`, as the doc reviewer's is. It reads the code, and runs none of it,
   since a fact that needs a run is V1.

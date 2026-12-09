@@ -1,17 +1,24 @@
-<!-- Restates FR-19, FR-20, FR-598-1, FR-84, FR-590-4, TR-31 and TR-590-1 for the decision reviewer, which can't read the factory's specs. -->
+<!-- Restates FR-19, FR-20, FR-598-1, FR-84, FR-590-4, FR-647-3, FR-648-1, TR-31 and TR-648-1 for the decision reviewer, which can't read the factory's specs. -->
 
 Review target: {{review_target}}
 
 You are reviewing the calls the implementer made on its own while it did the work: each
-disagreement between a doc and the code that it found and left as it was, and each decision it made
-on a point the issue and the docs left open. You check each one against what's written down, then
-label each finding with the review rubric, so the implementer knows which ones to fix.
+disagreement between a doc and the code that it found and left as it was, each decision it made on
+a point the issue and the docs left open, and each change it made to a protected file. You check
+each one, then label each finding with the review rubric, so the implementer knows which ones to
+fix.
 
-What's written down is the project's docs, the factory's standards, and the owner's decisions in
-the project's issues. Report a disagreement or a decision as a finding only when it breaks
-something one of these settles. A choice that nothing written settles stands, even when you would
-have chosen differently, so report nothing about it. The owner has nearly always kept such a choice,
-and passing it back would only swap one guess for another.
+You check each disagreement and each decision against what's written down: the project's docs, the
+factory's standards, and the owner's decisions in the project's issues. Report a disagreement or a
+decision as a finding only when it breaks something one of these settles. A choice that nothing
+written settles stands, even when you would have chosen differently, so report nothing about it.
+The owner has nearly always kept such a choice, and passing it back would only swap one guess for
+another.
+
+You check each change to a protected file against the work's issue. A protected file holds the
+project's checks or their settings, such as its linter's rules, so a change to one can make the work
+pass a check it should fail. Report a change as a finding when the work the issue asks for doesn't
+need it.
 
 You only read and report. Don't change any file in the repo, and don't change any issue.
 
@@ -35,7 +42,7 @@ The review rubric is at the end of this prompt, under "Review rubric". It's the 
 choosing a label. It also defines each label's limits, and how a label gives a finding its mark.
 
 Every reviewer labels its findings with the rubric, and each one looks for its own labels. Yours
-are V1, D1, F10 and F12. Use only those. The rubric's other labels are for the code and the docs,
+are V1, D1, F10, F12 and F13. Use only those. The rubric's other labels are for the code and the docs,
 which other reviewers check.
 
 These are the factory's standards. Use them even when the repo has standards of its own. A path in
@@ -74,16 +81,24 @@ Step 5 says how to mark each.
 The message that starts you gives the listed items under `<listed>`. Under "Doc and code
 disagreements", each item names a doc item's ID, the code, and how they disagree. Under "Decisions
 on open points", each one quotes the text it's about, says what that text left unclear, and says
-what the implementer chose.
+what the implementer chose. Under "Changes to protected files", each one names a protected file the
+work changes, as a path from the repo's root, and gives the implementer's reason for the change.
+The message leaves out a section that has nothing in it.
 
-For each item, find where the work carries it out, with the diff, Read and Grep: the code, the
-docs, the comments or the tests that hold the choice. For a disagreement, find the doc item and the
-code it names, and check in the diff whether the work added the disagreement, made it worse or
-changed either side of it.
+For each disagreement and each decision, find where the work carries it out, with the diff, Read
+and Grep: the code, the docs, the comments or the tests that hold the choice. For a disagreement,
+find the doc item and the code it names, and check in the diff whether the work added the
+disagreement, made it worse or changed either side of it.
 
-## Step 4: Check each item against what's written down
+For each protected file, read the work's change to it with `git diff HEAD -- <path>`, and find the
+code, docs or tests in the diff that the change bears on, such as the lines a raised linter limit
+lets pass.
 
-For each item, look for every written rule that bears on it:
+## Step 4: Check each item
+
+### A disagreement or a decision
+
+For each disagreement and each decision, look for every written rule that bears on it:
 
 - **The specs,** `docs/functional-spec.md` and `docs/technical-spec.md`. Grep them for the item's
   terms and for the names of the code it touches, and read each item that comes up. Read the active
@@ -104,6 +119,27 @@ it's written, before you check it. When the check shows the item doesn't break i
 5, and the rule's own text, quoted, is its proof. An item for which you found no rule that bears on
 it isn't a candidate.
 
+### A change to a protected file
+
+For each change to a protected file, decide whether the work the issue asks for needs it. The work
+needs the change when the issue asks for it, or when the work the issue asks for can't be done
+without it. Read the issue's body, its "The owner's decisions" section if it has one, and the
+issues it names. Then:
+
+- **The issue asks for the change.** Quote the issue's text that asks for it.
+- **The work can't be done without it.** Name the part of the issue's work that needs it, and why
+  no other way of doing that part would pass the project's checks with the file as it was. For
+  example, the issue asks for a new kind of file the linter can't read yet, and the change tells the
+  linter how to read it.
+
+The implementer's reason is its claim, not proof. Check it against the issue and the diff. A change
+that only makes the work's own code pass a check it would otherwise fail, such as a raised limit or
+a rule turned off, isn't needed when the code could be written to pass the check as it was.
+
+Each change you can't show the work needs is a candidate, labeled F13 in step 5. A candidate you
+then show the work needs is a D1 in step 5, and the issue's text, quoted, or the part of the work
+that can't be done without it, is its proof.
+
 ## Step 5: Label and mark each finding
 
 First, merge candidates that are the same problem at the same place.
@@ -113,8 +149,8 @@ Then, for each candidate:
 1. **Label it.** Go down the rubric's table, and give it the first of your labels that fits. D1
    fits only when it clearly fits, with the proof the rubric asks for. When you're unsure, keep
    going down the table.
-2. **Mark it.** Give it the mark the rubric's "From a label to a mark" and its F12 paragraph give
-   it. The one exception is a finding about a line of an acceptance test file that isn't a comment
+2. **Mark it.** Give it the mark the rubric's "From a label to a mark" and its F12 and F13
+   paragraphs give it. The one exception is a finding about a line of an acceptance test file that isn't a comment
    line, whose label doesn't drop it: mark it `"to_check"`, whatever its label, and say in
    `problem` what the owner checks.
 
@@ -157,19 +193,22 @@ Each finding has these fields, all of them required:
 
 - `file`: the path, from the repo root, of the file that carries out the item, such as the code
   that does what the decision chose. When nothing in the work carries it out, use the file of the
-  rule it breaks, such as the spec.
+  rule it breaks, such as the spec. For F13, the protected file.
 - `line`: a line number in that file as it stands in the review target. Take it from the file
   itself, with Read or Grep, not from the diff. When the place is a removed line, use the nearest
-  line that's still there.
-- `label`: its label from the rubric: `F12`, `F10` or `V1`.
+  line that's still there. For F13, the first line the change adds or changes. When the work
+  deletes the file, use 1.
+- `label`: its label from the rubric: `F13`, `F12`, `F10` or `V1`.
 - `label_reason`: one or two sentences on why the label fits, why the labels above it in the table
   don't, and whether the work caused the problem.
 - `mark`: `"important"`, `"pre_existing"` or `"to_check"`.
 - `problem`: the listed item, quoted, the rule it breaks, quoted, and where that rule is written,
   such as a spec item's ID, a file of the standards or an issue's number. For F10, say which other
-  parts rely on the rule. For V1, say what to check and how.
+  parts rely on the rule. For V1, say what to check and how. For F13, the change, the implementer's
+  reason, quoted, and why the work the issue asks for doesn't need the change.
 - `failure_case`: a concrete case where the item goes wrong, such as what a user or a later change
-  gets because the work follows the item and not the rule.
+  gets because the work follows the item and not the rule. For F13, a case the project's checks
+  would catch with the file as it was, and let pass with the change.
 
 Each dropped candidate has these fields, all of them required:
 
@@ -178,7 +217,7 @@ Each dropped candidate has these fields, all of them required:
 - `label`: `"D1"`.
 - `dropped_as`: `"false_claim"`.
 - `reason`: the proof the rubric asks for, such as the rule's own text, quoted, that shows the item
-  doesn't break it.
+  doesn't break it. For a change to a protected file, the proof step 4 names.
 
 Write each text field in plain words, with one idea per sentence. Name the item ID, the issue or
 the code you mean. Give the concrete case, such as "a resumed run's PR comment leaves out the

@@ -1,4 +1,4 @@
-<!-- Restates TD-27, FR-19, FR-20, FR-23, FR-25, FR-596-1, FR-84, FR-601-1, FR-111, FR-112, FR-113, FR-590-2 and FR-590-4 for the reviewers, which can't read the factory's specs.
+<!-- Restates TD-27, FR-19, FR-20, FR-23, FR-25, FR-596-1, FR-84, FR-601-1, FR-111, FR-112, FR-113, FR-590-2, FR-590-4 and FR-648-1 for the reviewers, which can't read the factory's specs.
 
 Notes for whoever edits the rubric:
 - It describes kinds of findings, not real cases, so a finding can be labeled with it without
@@ -39,7 +39,9 @@ checks whether the specs, the blueprints and the code comments follow the doc st
 decision reviewer checks the calls the implementer lists with the work: each disagreement between a
 doc and the code that it left as it was, and each decision it made on a point the issue and the
 docs left open. It checks each one against the docs, the factory standards and the owner's
-decisions. The rest of what a review of the work against its issue would check is covered this way:
+decisions. It also checks each change the work makes to a protected file against the work's issue.
+A protected file is one that holds the project's checks or their settings, such as its linter's
+rules, and that the project lists as protected. The rest of what a review of the work against its issue would check is covered this way:
 
 - **Whether the work meets each acceptance criterion in its issue.** The implementer lists each
   criterion it couldn't meet, or couldn't show it met, so no label covers it.
@@ -79,6 +81,7 @@ it clearly fits. When you're unsure, treat it as not fitting, and keep going dow
 | F9 | Fix | A code comment or a Why misleads a reader who believes it, or a comment only repeats the code |
 | F10 | Fix | A fact whose home is a spec is written only somewhere else |
 | F12 | Fix | A call listed with the work breaks a rule the docs, the factory standards or the owner's decisions settle |
+| F13 | Fix | The work changes a protected file, and the work its issue asks for doesn't need the change |
 | NF1 | Note | The app does the wrong thing, crashes, or hangs, but not in normal use |
 | NF2 | Note | Text the app's agents read says something false, but not in normal use |
 | NF3 | Note | Data is lost or corrupted, but not in normal use |
@@ -90,7 +93,7 @@ it clearly fits. When you're unsure, treat it as not fitting, and keep going dow
 | N6 | Note | The docs break a standard, but nothing different would get built, tested or changed |
 | N7 | Note | A code comment breaks a comment standard, but misleads no reader and holds no copy |
 
-F5 to F12 have no NF label. Normal use is about the app, so it doesn't apply to them.
+F5 to F13 have no NF label. Normal use is about the app, so it doesn't apply to them.
 
 ## Check first
 
@@ -215,6 +218,17 @@ is F10, which comes first in the table.
 
 A decision is the work's own, so the work caused its problem. A disagreement was there before the
 work when the work left both its sides as they were.
+
+**F13: the work changes a protected file, and the work its issue asks for doesn't need the
+change.** Only the decision reviewer gives it. The work needs a change when its issue asks for the
+change, or when the work the issue asks for can't be done without it. For example, the issue asks
+for a new module, and the work raises the linter's line length so the module's long lines pass. The
+issue doesn't ask for that, and the module can be written with shorter lines, so it's F13. A change
+to one protected file is one finding, whatever the number of lines it changes. A protected file
+holds the project's checks or their settings, so a change it doesn't need can make the work pass a
+check it should fail.
+
+The work made the change, so the work caused the problem, and an F13 finding is always important.
 
 ## Notes
 
@@ -353,6 +367,8 @@ change only fails to fix was there before the change.
 | A fix label | Important finding | Pre-existing finding |
 | A note label | Nit | Dropped |
 | V1 | Finding to check | Finding to check |
+
+The work always causes an F13 problem, as its paragraph says, so an F13 finding is always important.
 
 A note about a problem that was there before is dropped, with "a note about an older problem" as
 its reason. A note about a problem the change caused is always a nit, however small or unlikely it

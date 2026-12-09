@@ -296,7 +296,7 @@ for more runs. The factory puts results ahead of cost (AD-8), so a cheaper choic
 its effect on results is known and acceptable.
 
 **TD-26.** Every role gets all of the factory standards. This meets TR-21, TR-22, TR-601-1,
-TR-439-1 and TR-590-1.
+TR-439-1 and TR-648-1.
 
 *Why:* reading the standards and comparing its work against them helps a role's consistency and
 quality, and nothing so far shows that having all of them hurts. Each role's prompt says which ones
@@ -337,20 +337,20 @@ what they already settle, such as whether a spec ID exists. A reviewer gets the 
 since a new spec item's ID carries the number of the issue it was added for, so without it the
 reviewer can't check that ID.
 
-**TR-590-1.** The decision reviewer shall have access only to what TR-21 lets the doc reviewer
+**TR-648-1.** The decision reviewer shall have access only to what TR-21 lets the doc reviewer
 have, with the docs and code as they stand when the decision reviewer starts, and the run's changes
 up to then, in place of TR-21's, and the text the implementer's last result gives for each
-disagreement under FR-19 and each decision under FR-20, and the project's issues, without changing
-them.
+disagreement under FR-19 and each decision under FR-20, the path of each protected file the run's
+work changes with the reason the implementer's last result gives for it (FR-647-3), and the
+project's issues, without changing them.
 
 *Why:* TR-21 keeps the author's reasons from a reviewer, so an explanation doesn't sway it.
-Checking the implementer's decisions is the decision reviewer's whole task, so it sees them as the
-implementer wrote them. The owner's
-decisions it checks them against can be in any of the project's issues, such as the run's parent
-issue.
+Checking the implementer's decisions, and its reasons for changing protected files, is the decision
+reviewer's whole task, so it sees them as the implementer wrote them. The owner's decisions it
+checks them against can be in any of the project's issues, such as the run's parent issue.
 
 **TD-590-1.** The decision reviewer reads the project's issues through the issue tool. This meets
-TR-590-1 and AD-7.
+TR-648-1 and AD-7.
 
 *Why:* the reason TD-60 gives for the fact checker holds for the decision reviewer.
 
@@ -373,7 +373,7 @@ checking their own work before a commit, so one prompt covers both.
 
 *Why:* a round then takes only as long as its slowest reviewer.
 
-**TD-23.** Each reviewer works in a review copy of its own. This meets TR-21 and TR-590-1.
+**TD-23.** Each reviewer works in a review copy of its own. This meets TR-21 and TR-648-1.
 
 *Why:* what one reviewer's commands leave in its review copy, such as files the quality reviewer's
 tests write, then can't reach another reviewer's review copy. There, `git diff` and the doc check
@@ -413,7 +413,7 @@ have access to little beyond the work (TR-21). The fact checker answers a questi
 already raised, from sources outside the repo, so it can read what a reviewer can't.
 
 **TR-601-1.** The fact checker shall have access only to the number and body of the run's issue,
-the docs and code as they stood and the changes that TR-21 or TR-590-1 gives the review whose
+the docs and code as they stood and the changes that TR-21 or TR-648-1 gives the review whose
 findings it checks, the findings it checks, the names of the run's acceptance test files, the
 factory standards, the project's issues, and the web through web search and web fetch, apart from
 the project's PRs and commits on GitHub.
@@ -817,7 +817,7 @@ version ends in `-local`. This meets FR-92.
 code it ran. FR-45 keeps those changes.
 
 **TD-32.** Each role runs as a Linux user of its own in the SFE, and the workflow as another. This
-meets AD-7, TR-21, TR-22, TR-601-1, TR-439-1 and TR-590-1.
+meets AD-7, TR-21, TR-22, TR-601-1, TR-439-1 and TR-648-1.
 
 *Why:* a role's shell can run any command its tool permissions allow. The operating system's file
 and process permissions are what stop it reading or changing what isn't its own, such as the
@@ -874,9 +874,9 @@ number and body of the issue the PR closes in place of those of the run's issue,
 number or body when the PR closes no issue or more than one.
 
 **TR-590-2.** While the review command runs, the decision reviewer shall have access only to what
-TR-590-1 lets it have in a run, with the issue TR-26 gives in place of the run's issue, and
+TR-648-1 lets it have in a run, with the issue TR-26 gives in place of the run's issue, and
 the section of the PR's description under the heading `Decisions on open points` in place of the
-implementer's text.
+implementer's text and the protected files that TR-648-1 gives.
 
 ## T-SEC-14. The plan command
 
