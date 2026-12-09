@@ -215,7 +215,7 @@ In each round, in `src/software_factory/loop/rounds.py`:
    or not given to the implementer. `Kept` keeps each finding's reviewer, so `reviewer_message` can
    pick them.
 4. **Stop the others when one ends the run.** When a reviewer's result ends the run (TR-30, FR-81),
-   or TR-34 ends it, the workflow stops the other reviewers in the round. A comment where the
+   or FR-645-1 ends it, the workflow stops the other reviewers in the round. A comment where the
    workflow starts them says why, from the notes' entry. The agent list holds an entry for each
    reviewer it stopped, which says the workflow stopped it (FR-46).
 5. **Number the findings** across the round, the quality reviewer's first, then the doc reviewer's
@@ -230,7 +230,7 @@ list without a change to the steps.
 In the review command, in `src/software_factory/review/review.py`:
 
 - **Run every reviewer** on the PR's review diff, at the same time, each in its own review copy, as
-  a round does. When TR-34 ends the review command, it stops the doc reviewer first.
+  a round does. When FR-645-1 ends the review command, it stops the doc reviewer first.
 - **Number, print and post** across both reviewers' findings (FR-48, FR-49). The comment's opening
   line and the message for no important finding name the reviewers, not the quality reviewer.
 

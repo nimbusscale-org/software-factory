@@ -27,7 +27,7 @@ def test_reads_the_issues_title_and_body() -> None:
 def test_issue_reply_that_doesnt_fit_its_schema_ends_the_run() -> None:
     github = FakeGitHub(issues=[TILES], broken={"ReadIssue"})
 
-    # TR-14, TR-33.
+    # TR-14, FR-645-1.
     with pytest.raises(GitHubError, match="doesn't fit its schema"):
         issue_from(github)
 

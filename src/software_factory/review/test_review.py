@@ -288,7 +288,7 @@ def test_setup_that_fails_ends_without_a_review(author: Path, remote: Path) -> N
     with pytest.raises(ReviewEndedError, match="no npm"):
         start_review(github, roles, remote)
 
-    # TR-34, FR-95.
+    # FR-645-1, FR-95.
     assert roles.prompts_of(QUALITY_REVIEWER) == []
     assert not github.comments
 

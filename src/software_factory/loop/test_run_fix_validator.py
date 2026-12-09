@@ -239,7 +239,7 @@ def test_project_setup_that_fails_aborts_the_job(tmp_path: Path) -> None:
     repo, diff = project(tmp_path, failing)
     roles = ScriptedQuery([fix_validator_turn(["R1-1"])])
 
-    # TR-439-3.
+    # FR-645-1.
     with pytest.raises(ContractError, match="python3: command not found"):
         validate(roles, (repo, diff), [important("R1-1")])
 

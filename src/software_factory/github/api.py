@@ -13,10 +13,10 @@ if TYPE_CHECKING:
 
 
 class GitHubError(Exception):
-    """A request to GitHub failed, its reply doesn't fit its schema (TR-33), or GitHub
+    """A request to GitHub failed, its reply doesn't fit its schema (TR-14), or GitHub
     lacks what the factory's config needs, such as a board with no Status field.
 
-    The message says why, in words for the owner.
+    The message says what didn't work and why, in words for the owner (FR-645-1).
     """
 
     def __init__(self, message: str, reply: JsonValue = None) -> None:

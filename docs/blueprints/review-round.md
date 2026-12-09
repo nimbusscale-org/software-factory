@@ -180,7 +180,7 @@ In F-SEC-5, change FR-121 in place, so the fix validator gets what TR-P2-1 gives
 
 FR-121's Why stays as it is.
 
-Add to T-SEC-4, after TR-52:
+Add to T-SEC-4, after TD-601-2:
 
 > **TD-P2-1.** The fix validator is a role of its own, apart from the reviewers and the fact
 > checker. This meets TR-P2-1.

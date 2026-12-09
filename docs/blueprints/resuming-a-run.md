@@ -271,9 +271,9 @@ Phase 8 builds it, from TD-381-6. Phase 9 adds the environment.
   would with no stop.
 - **The environment,** which phase 9 adds (TR-526-1). As the resume starts, before any job, a run
   whose admission phase had ended runs the project setup in the working copy, as the implementer's
-  user (TD-33). The run ends when it fails (TR-381-7). Each other copy whose role is resumed gets
+  user (TD-33). The run ends when it fails (FR-645-1). Each other copy whose role is resumed gets
   the project setup before the role resumes, when the role's shell isn't limited to set commands.
-  TR-34, TR-52 and TR-439-3 abort the job when it fails.
+  FR-645-1 aborts the job when it fails.
 
 ## Phases
 
@@ -369,7 +369,7 @@ when it's resumed, and a resumed run that stops again can be resumed again.
 
 Done when each resumed role whose shell isn't limited to set commands works in a copy that holds
 the project's environment, and a setup that fails in the working copy ends the resumed run
-(TR-381-7).
+(FR-645-1).
 
 ### Phase 10. The run supervisor resumes a run
 

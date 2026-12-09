@@ -41,7 +41,7 @@ async def run_fix_validator(
     )
     session = review_context.resumed.sessions.get(FIX_VALIDATOR)
     async with job_copy(review_context, user, session) as path:
-        # Meets TR-526-1 and TR-439-3.
+        # Meets TR-526-1 and FR-645-1.
         await make(
             "setup", TargetFolder(path, "the fix validator's validation copy", user)
         )
