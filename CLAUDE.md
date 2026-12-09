@@ -50,13 +50,6 @@ such as with `git worktree add <path> -b <branch> origin/main`. Never switch bra
 checkout, since every other session there moves onto your branch. GitHub deletes a PR's branch
 when the PR merges, so after a merge, remove only your worktree and your local branch.
 
-## Protected files
-
-The files `software-factory.toml` lists under `[protected_files]` hold this repo's checks or their
-settings. A hook asks me before each change to one, in any checkout, both for an edit and for a
-shell command that names the file. Wait for my answer. Don't work around the prompt, such as by
-changing the file with a command that doesn't name it.
-
 ## Other projects in the factory's docs
 
 The factory's specs and code comments don't name the projects it runs on, such as Dust Law. Write
