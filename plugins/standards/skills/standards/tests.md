@@ -52,6 +52,9 @@ such as `# Bug: a settings file saved in Latin-1 was refused as invalid TOML.` T
 comment apart from other comments, so a reader can tell why the test is there. Like any comment,
 it holds no issue number or date.
 
+Sample text with a spec ID in it, such as a sample source file in a string, uses an ID with issue
+number 0, such as `# FR-0-1.`, as "The fact is written down once" in `changing-items.md` says.
+
 ### Run the test check script
 
 Before you count a change to a test as done, run the test check script, `check_tests.py` in this

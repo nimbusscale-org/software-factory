@@ -27,7 +27,7 @@ MISSING_REASON = MissingReason(
     decision="The deck holds 40 tiles.", suggested_reason="40 fills the table."
 )
 UNMET = UnmetCriterion(
-    criterion="FR-3. The game shall deal five tiles to each player.",
+    criterion="FR-0-1. The game shall deal five tiles to each player.",
     reason="The tile API sends only four tiles a player, so no test can show five.",
 )
 
@@ -107,7 +107,7 @@ def issue_comments(github: FakeGitHub) -> list[str]:
 
 def test_description_lists_each_criterion_the_implementer_couldnt_meet() -> None:
     other = UnmetCriterion(
-        criterion="FR-4. The game shall shuffle the deck before each deal.",
+        criterion="FR-0-2. The game shall shuffle the deck before each deal.",
         reason="No test can show a shuffle is random.",
     )
     result = with_lists(unmet_criteria=[UNMET, other])
