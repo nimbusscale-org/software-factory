@@ -258,7 +258,6 @@ kind of item the bug came from:
 
 - `from-nit`: a finding marked a nit.
 - `from-pre-existing`: a pre-existing finding, on a problem that was there before the run's work.
-- `from-open-point`: a call the run made on a point its issue left open.
 - `from-finding-to-check`: a finding to check.
 
 A bug keeps the first of these labels it gets. No agent changes it, such as when the same bug is

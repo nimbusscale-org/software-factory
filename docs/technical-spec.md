@@ -9,8 +9,6 @@ in the how-to doc for that setting.
 ## T-SEC-1. Terms
 
 - **Ablation run.** A skill run without the standards plugin.
-- **Acceptance test writer.** The agent that writes an issue's acceptance tests and pushes them to
-  the issue's acceptance branch.
 - **Core eval case.** An eval case the owner has chosen for the smallest kind of eval run (TR-48).
 - **Check copy.** The copy of the reviewed work that the fact checker works in.
 - **Copy.** The working copy, a review copy, a check copy, a validation copy, or the copy of a PR's
@@ -35,9 +33,6 @@ in the how-to doc for that setting.
 - **Role.** An agent that the workflow starts to do one task in a run, in the review command or in
   the plan command, or that an eval starts in a role run to do that task.
 - **Role run.** One time an eval has a role do an eval case's task.
-- **Run supervisor.** The agent that starts one issue's run and sees it through to merge.
-- **SFE.** A container that a run, a resume of a run, or a use of the review command or the plan
-  command, happens in.
 - **Skill run.** One time an eval starts a Claude Code session on an eval case's prompt, in the
   eval case's repo.
 - **Validation copy.** The copy of the implementer's answered work that the fix validator works
@@ -174,7 +169,8 @@ the limit stays the same.
 - A function with too many branches becomes two functions with clear names.
 - A file over the line limit becomes two modules, each with one job.
 
-**CS-3.** A fix for a bug comes with a test that fails without the fix and passes with it.
+**CS-3.** A fix for a bug that makes the system do the wrong thing comes with a test that fails
+without the fix and passes with it.
 
 **CS-4.** A test calls an outside service, such as Claude or GitHub, only when it's kept apart
 from the tests that run on every commit. The others replace each outside service with a fake.
@@ -1184,7 +1180,7 @@ check them.
 
 **TR-63.** When the test check script can't read a test file, the test check script shall fail.
 
-## T-SEC-16. The run supervisor and the acceptance test writer
+## T-SEC-16. Agents outside a run
 
 **TR-576-1.** When the acceptance test writer pushes a commit to an issue's acceptance branch, the
 commit's message shall end with the line `Written-by: acceptance-test-writer`.

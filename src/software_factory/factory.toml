@@ -79,10 +79,6 @@ description = "This bug came from a finding marked a nit, left on a run's PR."
 color = "fbca04"
 description = "This bug came from a pre-existing finding, left on a run's PR."
 
-[labels.from-open-point]
-color = "fbca04"
-description = "This bug came from a run's call on a point its issue left open."
-
 [labels.from-finding-to-check]
 color = "fbca04"
 description = "This bug came from a finding to check, left on a run's PR."
