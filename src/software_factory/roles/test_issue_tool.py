@@ -266,7 +266,7 @@ def test_reply_that_doesnt_fit_its_schema_aborts_the_job() -> None:
     github = github_with_issues()
     github.broken.add("ReadIssueDetails")
 
-    # TR-14, TR-33.
+    # TR-14, FR-645-1.
     with pytest.raises(RoleFailedError, match="read_issue failed: A reply from GitHub"):
         run_checker(github, 7)
 

@@ -197,7 +197,7 @@ def test_setup_that_fails_in_the_review_copy_ends_the_run(
     with pytest.raises(RunEndedError):
         start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # TR-34, FR-80.
+    # FR-645-1, FR-80.
     assert_ended_without_pr(github, "`make setup` failed in the review copy")
     assert roles.prompts_of(QUALITY_REVIEWER) == []
 
@@ -363,7 +363,7 @@ def test_github_failing_as_the_run_ends_still_ends_the_run(
         start_run(services(github, ScriptedQuery([]), remote, tmp_path / "home"))
 
     message = str(ended.value)
-    # TR-60, TR-61.
+    # FR-645-1.
     assert message.startswith("The board 'example-board' has no Status field.")
     # FR-161.
     assert "The issue couldn't be moved to Needs attention: The board" in message

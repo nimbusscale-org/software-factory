@@ -35,7 +35,7 @@ async def before_implementation(
 
 
 async def start_resume(services: Services, admitted: AdmittedRun) -> None:
-    """Meets FR-381-9, TR-526-1 and TR-381-7, as the resume of a run whose admission
+    """Meets FR-381-9, TR-526-1 and FR-645-1, as the resume of a run whose admission
     phase had ended starts."""
     await move_issue(services.graphql, admitted.issue, Moment.RUN_RESUMED)
     await make("setup", working_copy_folder(admitted.working_copy))

@@ -255,14 +255,12 @@ result schema.
 **TR-30.** When a role hands back no result, or a result that doesn't fit its result schema, the
 role's job shall abort.
 
-**TR-31.** When a role can't do a step its task needs because the factory or the SFE doesn't work
-as expected, such as a tool call its permission rules refuse or a command it's told to run failing
-to run, the role's job shall abort.
+**TR-31.** When a role can't do a step its task needs because something FR-645-1 covers doesn't
+work as expected, such as a tool call its permission rules refuse or a command it's told to run
+failing to run, the role's job shall abort.
 
-*Why:* a problem that's only logged or written in a PR is seldom seen, so the work would go on as
-if the role had done its task. Ending a run shows on the board that the issue needs the owner
-(FR-13), and ending the review command says why (FR-64), so the work stops until someone finds out
-what's wrong.
+*Why:* the workflow can't see a tool call the role's permission rules refuse, or a command that
+fails inside the role's session, so the role has to stop and say so.
 
 **TR-35.** When the implementer hands back its result for the work the issue asks for as done
 without changing any file other than the acceptance test files that FR-597-1 puts back, the
@@ -350,9 +348,6 @@ TR-648-1 and AD-7.
 
 *Why:* the reason TD-60 gives for the fact checker holds for the decision reviewer.
 
-**TR-34.** When the project setup fails in the quality reviewer's review copy, the quality
-reviewer's job shall abort.
-
 **TD-28.** The quality reviewer's and the doc reviewer's review copies are each a git repo with one
 commit, the factory's own, with a fixed message, which holds the docs and code as they stood
 before the round's review diff. So each has none of the run's history. This meets TR-21.
@@ -428,9 +423,6 @@ changes added. This meets TR-601-1.
 
 *Why:* the reason TD-28 gives for a review copy's commit holds for the check copy.
 
-**TR-52.** When the project setup fails in the fact checker's check copy, the fact checker's job
-shall abort.
-
 **TD-439-1.** The fix validator is a role of its own, apart from the reviewers and the fact
 checker. This meets FR-440-1.
 
@@ -473,9 +465,6 @@ comment, not a role. This meets FR-444-1.
 
 *Why:* a role is an agent, which makes its own calls on what to read and what to run. A call that
 gets everything it needs in its message needs no session, tools, turn cap or user of its own.
-
-**TR-439-3.** When the project setup fails in the fix validator's validation copy, the fix
-validator's job shall abort.
 
 **TR-439-4.** The fix validator shall start each check in a new session.
 
@@ -600,8 +589,6 @@ reachable from outside the SFE only by the owner.
 *Why:* the roles' users (TD-32) have user IDs that other people on the machine can have, so the
 copies' own modes don't keep those people out.
 
-**TR-32.** When a git command the workflow runs fails, the job it runs in shall abort.
-
 **TD-7.** The workflow commits the implementer's changes to the run branch in the working copy.
 This meets FR-15.
 
@@ -712,9 +699,6 @@ carry on worked in isn't on the machine, the factory shall refuse the resume.
 *Why:* a resumed agent's session holds the changes it made to its copy's files. Without the copy,
 the agent would carry on from changes its files don't have.
 
-**TR-381-7.** Where a run's admission phase ended before the run was resumed, when the project setup
-fails in the run's working copy in the resumed run, the workflow shall end the run.
-
 **TR-381-6.** When a run starts, the factory shall record in its run folder the ID of the image its
 SFE is made from.
 
@@ -783,15 +767,6 @@ gives it back (FR-440-4) has a fix as its last answer, even when it was declined
 **TR-14.** When the workflow reads outside data other than a role's result, such as a reply from
 GitHub or a project's settings, the workflow shall check it against a schema for that data before
 acting on it.
-
-**TR-33.** Where a request to GitHub isn't the review command posting its comment (FR-96), when
-GitHub's reply to the request doesn't fit its schema, the job that made the request shall abort.
-
-**TR-60.** When something the workflow depends on doesn't work as expected, such as a program
-missing from the SFE or a board without a status a run needs, the job that needs it shall abort.
-
-**TR-61.** When a job aborts as TR-60 says, the reason the job gives shall name what didn't work,
-and why.
 
 **TD-10.** The schemas that TR-1 and TR-14 call for are Pydantic models.
 

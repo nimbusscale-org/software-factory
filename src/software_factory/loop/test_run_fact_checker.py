@@ -210,7 +210,7 @@ def test_project_setup_that_fails_aborts_the_job(tmp_path: Path) -> None:
     repo, diff = project(tmp_path, failing)
     roles = ScriptedQuery([fact_checker_turn(["R1-1"])])
 
-    # TR-52.
+    # FR-645-1.
     with pytest.raises(ContractError, match="python3: command not found"):
         check(roles, repo, diff, ["R1-1"])
 

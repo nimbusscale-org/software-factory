@@ -42,7 +42,7 @@ async def run_fact_checker(
     session = review_context.resumed.sessions.get(FACT_CHECKER)
     # A check copy is made the way a review copy is, since TD-601-2 asks the same of it.
     async with job_copy(review_context, user, session) as path:
-        # Meets TR-526-1 and TR-52.
+        # Meets TR-526-1 and FR-645-1.
         await make("setup", TargetFolder(path, "the fact checker's check copy", user))
         definition = replace(
             fact_checker([n.finding_id for n in findings], issue_tool),

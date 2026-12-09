@@ -90,7 +90,7 @@ the run branch, so the reasons merge with the PR.
 
 **When a step fails.** When a role hands back no result, or one that doesn't fit its schema, the
 workflow ends the run (TR-30). So does a role that reaches its turn cap (FR-81), a reply from
-GitHub that doesn't fit its schema (TR-33), and a git command that fails (TR-32). The Agent SDK's `max_turns` option sets the cap, and a
+GitHub that doesn't fit its schema, and a git command that fails (FR-645-1). The Agent SDK's `max_turns` option sets the cap, and a
 role that reaches it ends with an error result and no structured output. A run that ends without a
 PR moves the issue to Needs attention, with a comment that gives the reason (FR-14).
 

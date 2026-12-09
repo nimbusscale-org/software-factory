@@ -238,6 +238,16 @@ turn budgets.
 
 **FR-81.** When an agent the factory started reaches its turn cap, that agent's job shall abort.
 
+**FR-645-1.** When something the factory depends on doesn't work as expected, and no requirement
+says how the factory handles it, the job that needs it shall abort, with what didn't work and why as
+its reason.
+
+*Why:* a problem that's only logged or written in a PR is seldom seen, so the work would go on as if
+nothing had gone wrong. Ending the run shows on the board that the issue needs the owner (FR-13),
+and ending the review command says why (FR-64), so the work stops until someone finds out what's
+wrong. One rule for every part means a new part of the factory needs no item of its own to stop
+when something it depends on fails.
+
 **FR-162.** When the implementer hands back a result, the factory shall run the check step on the
 result before any review of it and before the run's PR opens: the project checks, each acceptance
 test file on its own, the doc check script against the branch the run's PR merges into, the test

@@ -130,7 +130,7 @@ class Reviewer:
 
 
 async def quality_review(start: ReviewerStart) -> Review:
-    # Meets TR-526-1, and TR-34 through the error it raises when it fails.
+    # Meets TR-526-1, and FR-645-1 through the error it raises when it fails.
     await make("setup", TargetFolder(start.path, "the review copy", start.user))
     definition = replace(
         quality_reviewer(UNCOMMITTED_CHANGES),

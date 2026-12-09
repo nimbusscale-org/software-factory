@@ -196,7 +196,7 @@ def test_resumed_run_ends_when_the_project_setup_fails_in_the_working_copy(
     with pytest.raises(RunEndedError):
         resume(run_services(github, roles, remote, tmp_path))
 
-    # TR-381-7.
+    # FR-645-1, FR-80.
     assert roles.calls == []
     # FR-13.
     assert board_status(github) == "Needs attention"
