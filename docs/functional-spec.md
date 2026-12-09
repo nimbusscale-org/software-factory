@@ -1370,6 +1370,48 @@ the cause within the limits its other requirements set.
 **FR-657-5.** When the run supervisor can't fix why its run's PR didn't merge, the run supervisor
 shall hand back that the issue needs the owner, with what it found.
 
+**FR-658-1.** The run supervisor shall check each pre-existing finding that the comment on its run's
+PR (FR-89) lists for a bug, without holding up the PR's merge.
+
+**FR-658-2.** While its run's PR isn't a clean PR, the run supervisor shall check each nit that the
+comment on the run's PR (FR-89) lists for a bug.
+
+*Why:* few run PRs leave nits, and checking them has found no bug. So the run supervisor checks
+them only while it reads the PR to settle it anyway.
+
+**FR-658-3.** When a finding to check on its run's PR is a real problem that was there before the
+run, the run supervisor shall check it for a bug.
+
+**FR-658-4.** When the run supervisor finds a bug on its run's PR that no issue covers, the run
+supervisor shall open a bug issue, with the `agent-created` label and the label for the kind of item
+it came from.
+
+*Why:* left only on the PR, a bug may never be read again. A bug issue puts it on a list the owner
+decides on.
+
+**FR-658-5.** When the run supervisor opens a bug issue for a bug on its run's PR, the bug issue
+shall name the PR, the finding, the reviewer that reported it and the finding label it gave, and say
+why it's a bug.
+
+*Why:* the owner reviews the agent-created bugs from time to time, to find out why the reviewers
+missed them.
+
+**FR-658-6.** When an open issue already covers a bug the run supervisor finds on its run's PR, the
+run supervisor shall post a comment on that issue that names the PR the bug was seen again on, the
+finding, the reviewer that reported it and the finding label it gave.
+
+**FR-658-7.** When an issue closed as not planned covers a bug the run supervisor finds on its run's
+PR, and the bug now matters in a way the reason it was closed doesn't cover, the run supervisor
+shall open a new bug issue. It links the closed issue, gives the reason it was closed, and says why
+that reason doesn't hold now.
+
+*Why:* the owner may have closed the bug on an underestimate of how bad it is, or of how often it
+happens. A new issue lets the owner judge it again, and gives a record of how often the bug comes
+up.
+
+**FR-658-8.** When an issue closed as completed covers a bug the run supervisor finds on its run's
+PR, the run supervisor shall open a new bug issue that links the closed issue.
+
 **FR-657-6.** Where its issue has a parent issue, when its run's PR has merged, the run supervisor
 shall post a comment on each of the parent's other sub-issues that hasn't run yet and that its
 issue's work changes. The comment says what changes, such as a name that differs from the blueprint.
