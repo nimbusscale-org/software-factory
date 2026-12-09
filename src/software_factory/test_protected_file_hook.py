@@ -87,7 +87,8 @@ def test_asks_before_an_edit_of_a_protected_file_in_the_main_checkout(
 ) -> None:
     output = run_hook(project, edit(project / "lefthook.yml"))
 
-    # Bug: a session could edit a protected file without the owner being asked.
+    # Bug: a session could edit a protected file without the owner being asked, in a
+    # prompt that names the file.
     assert output.get("permissionDecision") == "ask"
     assert "lefthook.yml" in str(output.get("permissionDecisionReason"))
 
@@ -122,6 +123,7 @@ def test_asks_before_a_write_of_a_file_under_a_protected_folder(
 
     # TD-647-1.
     assert output.get("permissionDecision") == "ask"
+    # Bug: the owner was asked about a protected file in a prompt that didn't name it.
     assert "new.sh" in str(output.get("permissionDecisionReason"))
 
 

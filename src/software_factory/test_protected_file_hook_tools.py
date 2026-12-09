@@ -29,7 +29,6 @@ def test_asks_before_a_multi_edit_or_notebook_edit_of_a_protected_file(
         },
     )
 
-    # Bug: a MultiEdit or a NotebookEdit of a protected file didn't ask the owner. A
-    # NotebookEdit gives its file in notebook_path, not file_path.
+    # Bug: a MultiEdit or a NotebookEdit of a protected file didn't ask the owner.
     assert output.get("permissionDecision") == "ask"
     assert "checks/lint.ipynb" in str(output.get("permissionDecisionReason"))

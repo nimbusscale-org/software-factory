@@ -1,11 +1,17 @@
 """A Claude Code PreToolUse hook that makes Claude Code ask the owner before a tool call
-touches one of the project's protected files, in any checkout.
+names one of the project's protected files, in any checkout.
+
+For an Edit, Write, MultiEdit or NotebookEdit, it asks when the file is protected. For a
+Bash call, it asks when the command's text names a protected file's file name or a
+protected folder's path. A command that changes a protected file without naming it, such
+as through a glob or after a `cd`, gets no decision. When it can't read the list or the
+tool call, it asks.
 
 Run it with a PreToolUse tool call's JSON on stdin, and CLAUDE_PROJECT_DIR set to the
 project's root: python3 tools/hooks/ask-before-protected-file.py. To ask, it prints a
-`permissionDecision` of
-"ask", with a reason that names the file. Otherwise it prints nothing, so it gives no
-decision. It always exits with 0.
+`permissionDecision` of "ask". Its reason names the protected file for a file tool, the
+protected names the command holds for a Bash call, or why it can't tell. Otherwise it
+prints nothing, so it gives no decision. It always exits with 0.
 
 It uses only the standard library, so it starts fast on every tool call.
 """
@@ -14,7 +20,6 @@ import json
 import os
 import re
 import sys
-import tomllib
 from pathlib import Path
 
 SETTINGS_FILE = "software-factory.toml"
@@ -32,17 +37,23 @@ def protected_paths() -> list[str]:
     project = os.environ.get("CLAUDE_PROJECT_DIR")
     if not project:
         raise CannotTellError("CLAUDE_PROJECT_DIR isn't set")
+    # Imported here, inside main's try, so a python3 older than 3.11, which has no
+    # tomllib, asks instead of exiting with an error that lets the call through.
+    import tomllib
+
     settings_file = Path(project) / SETTINGS_FILE
     try:
         settings = tomllib.loads(settings_file.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
         raise CannotTellError(f"can't read {settings_file}: {error}") from error
-    paths = settings.get("protected_files", {}).get("paths", [])
+    # A missing table asks too, since the session's checkout could be on a branch from
+    # before the project set its list.
+    paths = settings.get("protected_files", {}).get("paths")
     if not isinstance(paths, list) or not all(
-        isinstance(path, str) and path for path in paths
+        isinstance(path, str) and path and not path.startswith("/") for path in paths
     ):
         raise CannotTellError(
-            f"`paths` under [protected_files] in {settings_file} is invalid"
+            f"`paths` under [protected_files] in {settings_file} is missing or invalid"
         )
     return paths
 
@@ -72,6 +83,7 @@ def path_in_checkout(file: Path) -> str | None:
 def protected_file_named(tool_input: dict[str, object], cwd: str) -> str | None:
     """The protected path an Edit, Write, MultiEdit or NotebookEdit call changes, from
     its checkout's root, or None when the file isn't protected."""
+    # A NotebookEdit gives its file in notebook_path, not file_path.
     name = tool_input.get("notebook_path") or tool_input.get("file_path")
     if not isinstance(name, str) or not name:
         raise CannotTellError("the tool call names no file")
