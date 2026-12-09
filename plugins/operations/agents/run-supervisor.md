@@ -401,8 +401,7 @@ by the issue and "How an acceptance test is written" in the factory standards' `
   it the test and the reason too. Each start is a fresh agent, so the reason is all it knows of the
   feedback. Once it has pushed the fix, close the run's PR, if the run opened one, and rerun with a
   new run. Before you close the PR, check its items for a bug, as "A bug the run left on its PR"
-  says, since no one reads the closed PR's items again. Leave out a finding to check about the test
-  the writer fixed, since the new run takes in the fix.
+  says, since no one reads the closed PR's items again.
 - **The test is wrong, and it's someone else's,** such as the owner's, **or it's an acceptance test
   writer's and you've made the rerun.** Your outcome is `needs the owner`, with the test and the
   reason. When the run opened a PR, the PR waits for the owner, as step 1 of "A run that opened its
