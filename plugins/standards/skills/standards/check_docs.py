@@ -16,10 +16,9 @@ Source files are the other files in the repo that git doesn't ignore whose names
 .ts, .tsx, .js, .mjs, .cjs, .py, .sh, .md, .txt, .yml, .yaml, .toml or .ini, and those
 named Dockerfile or with a name that starts with Dockerfile., in any folder. They include
 other docs such as CLAUDE.md and the skills in .claude/skills, and leave out every other
-file in .claude. Spec IDs cited in source
-files are checked too, except an item ID whose issue number is 0, such as FR-0-1, which
-is an example. Neither takes in a path that `[check_docs] ignore` in the
-project's software-factory.toml matches, if the project sets it. The patterns are
+file in .claude. Spec IDs cited in source files are checked too, except an item ID
+whose issue number is 0, such as FR-0-1, which is an example. Neither takes in a path
+that `[check_docs] ignore` in the project's software-factory.toml matches, if the project sets it. The patterns are
 written like a .gitignore, and git matches them. The list is for files such as test
 fixtures, whose IDs aren't the project's.
 
@@ -42,7 +41,7 @@ It writes no files, so it runs where nothing is writable, such as an eval sandbo
 
 Prints one line per thing it flags:  RULE|SIGNAL <file>:<line> <what>
 RULE means a rule was broken. SIGNAL means only that something is worth a look.
-It exits 0 whenever it ran. What happens to the findings is up to the project's workflow.
+It exits 0 whenever it ran.
 """
 
 import os
