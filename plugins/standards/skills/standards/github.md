@@ -1,6 +1,6 @@
 <!-- Restates FR-48, FR-49, FR-80, FR-81, FR-117, FR-406-1, FR-406-2, FR-406-5, FR-406-6,
 FR-406-15, FR-406-18, FR-406-19, FR-406-22, FR-406-25, FR-406-32, FR-406-33, FR-406-34, FR-429-1,
-FR-528-1, FR-528-2, FR-528-3, FR-644-15, FR-644-16, TD-406-5 and TR-21 for projects, which can't
+FR-528-1, FR-528-2, FR-528-3, FR-651-1, FR-651-2, TD-406-5 and TR-21 for projects, which can't
 read the factory's specs. -->
 
 # GitHub work

@@ -14,16 +14,16 @@ tools: Bash, Read, Write, Edit
 # meets TR-576-1. Finding whose each test file on the acceptance branch is relies on it.
 #
 # Which parts of the prompt meet which items:
-# - Its opening, which has it decide the work on its own and push the tests, meets FR-644-15.
+# - Its opening, which has it decide the work on its own and push the tests, meets FR-651-1.
 # - "You know what the tests need", and the rule that someone else's test file stays as it is, meet
-#   FR-644-16.
-# - "The issue's Design names what the tests call" meets FR-644-17.
-# - "Each test is written, and fails" meets FR-644-18.
+#   FR-651-2.
+# - "The issue's Design names what the tests call" meets FR-651-3.
+# - "Each test is written, and fails" meets FR-651-4.
 # - "The project's code checks pass on the test files" and "The tests are on the issue's acceptance
-#   branch" meet FR-644-19. The case of someone else's test file meets FR-644-20.
-# - "A fix changes only the tests it's about" meets FR-644-21.
+#   branch" meet FR-651-5. The case of someone else's test file meets FR-651-6.
+# - "A fix changes only the tests it's about" meets FR-651-7.
 # - The summary's list of test files, each marked as an acceptance test writer's or someone else's,
-#   meets TR-644-1.
+#   meets TR-651-1.
 ---
 
 # The acceptance test writer

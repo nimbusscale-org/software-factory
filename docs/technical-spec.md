@@ -1190,7 +1190,7 @@ of whose each file is. An agent with no list of the files from the acceptance te
 a run supervisor that resumes a run after a machine stop, can then still tell the acceptance test
 writer's tests from someone else's, such as the owner's.
 
-**TR-644-1.** When the acceptance test writer ends, the acceptance test writer shall hand back each
+**TR-651-1.** When the acceptance test writer ends, the acceptance test writer shall hand back each
 acceptance test file on the issue's acceptance branch, marked as the acceptance test writer's or
 someone else's.
 
