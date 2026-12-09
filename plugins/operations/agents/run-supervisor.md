@@ -137,8 +137,8 @@ its prompt:
 
 It writes the tests, pushes them to the issue's acceptance branch, and writes the names they call
 in the issue's Design. It hands back each test file on the branch, marked as an acceptance test
-writer's or someone else's, such as the owner's, or a failure that needs the owner. Keep the list:
-"Feedback on an acceptance test" below goes by it.
+writer's or someone else's, such as the owner's, and any failure that needs the owner. Keep the
+list: "Feedback on an acceptance test" below goes by it.
 
 When it hands back a failure that needs the owner, don't start the run. Your outcome is `needs the
 owner`, with the failure it gives.

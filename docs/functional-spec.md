@@ -1166,16 +1166,17 @@ why.
 
 ## F-SEC-14. The acceptance test writer
 
-**FR-651-1.** When the run supervisor starts the acceptance test writer on an issue, the acceptance
-test writer shall write the issue's acceptance tests and push them to the issue's acceptance branch,
-without waiting for the owner to agree.
+**FR-651-1.** When the run supervisor starts the acceptance test writer on an issue without giving
+it tests to fix, the acceptance test writer shall write the issue's acceptance tests and push them to
+the issue's acceptance branch, without waiting for the owner to agree.
 
 *Why:* waiting for the owner to agree would hold up every run. The run still checks the tests. The
 reviewers review them with the run's other work, and a problem in a test's code becomes a finding to
 check (FR-598-1). The implementer says when it thinks a test is wrong (FR-69).
 
-**FR-651-2.** Where the issue's acceptance branch already holds acceptance tests, the acceptance
-test writer shall keep each one, and add tests only for what they don't cover.
+**FR-651-2.** Where the issue's acceptance branch already holds acceptance tests, when the run
+supervisor starts the acceptance test writer on the issue without giving it tests to fix, the
+acceptance test writer shall keep each one, and add tests only for what they don't cover.
 
 *Why:* tests already on the branch were written by the owner, in a session with the owner, or by an
 earlier start of the acceptance test writer. They're taken as good, so writing them again would only
@@ -1191,16 +1192,18 @@ pushes it.
 (FR-126).
 
 **FR-651-5.** The acceptance test writer shall push an issue's acceptance tests only when every
-failure the project's code checks report on an acceptance test file is expected: one that comes from
-a name the work hasn't built yet.
+failure that the project checks other than the project tests, such as its linter and its type
+checker, report on an acceptance test file is expected: one that comes from a name the work hasn't
+built yet.
 
 *Why:* any other failure is a problem in the test's code. The implementer can change only an
 acceptance test file's comment lines (FR-597-1), so it couldn't fix the problem, and the run's
 checks would keep failing on it.
 
-**FR-651-6.** When an acceptance test file someone else wrote, such as the owner, fails the
-project's code checks with a failure FR-651-5 doesn't count as expected, the acceptance test
-writer shall hand back that it needs the owner, with the file and the failure, and push nothing.
+**FR-651-6.** When an acceptance test file someone else wrote, such as the owner, fails the project
+checks other than the project tests with a failure FR-651-5 doesn't count as expected, the
+acceptance test writer shall hand back that it needs the owner, with the file and the failure, and
+push nothing.
 
 **FR-651-7.** When the run supervisor gives the acceptance test writer tests and the reason they're
 wrong, the acceptance test writer shall fix only those tests, as the reason says, or drop one the

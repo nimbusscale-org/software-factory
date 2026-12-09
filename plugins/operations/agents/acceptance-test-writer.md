@@ -121,9 +121,9 @@ End with a summary, short, since it goes into the run supervisor's context.
 
 1. The outcome, on the first line: `ready` or `needs the owner`. Ready means the tests on the
    acceptance branch are ready for the run, whether or not you pushed anything.
-2. The acceptance branch, and each test file on it, marked as an acceptance test writer's or
-   someone else's, and for ready, whether you added or changed it. For needs the owner, also the
-   file and the failure, with the check's output.
+2. The acceptance branch, and each test file on it on origin, marked as an acceptance test
+   writer's or someone else's, and for ready, whether you added or changed it. For needs the owner,
+   also the file and the failure, with the check's output.
 3. Each point the issue left open that you chose, such as a name the tests call.
 
 Leave out how you got there, such as the code you read.
