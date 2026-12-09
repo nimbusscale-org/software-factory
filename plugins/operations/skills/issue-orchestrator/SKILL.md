@@ -9,6 +9,8 @@ description: See a list of GitHub issues through the factory to merge, starting 
 # - The checkout's main is brought up to date before each run supervisor starts, because the run
 #   supervisor runs the factory's scripts from this checkout. A checkout behind origin/main runs
 #   old scripts, which can lack options the run supervisor uses.
+# - "A free slot is reserved before each run supervisor starts" carries out FR-630-2, FR-630-3 and
+#   TR-630-1.
 ---
 
 # The issue orchestrator
@@ -42,9 +44,9 @@ its path.
 
 ## Each issue starts once the issues blocking it have merged
 
-Start a run supervisor for an issue once every issue that blocks it has merged. Start the ones that
-don't block each other at the same time. Each run supervisor waits for room to start its run, so
-start them all as soon as they're unblocked.
+Start a run supervisor for an issue once every issue that blocks it has merged and a slot is
+reserved for it, as "A free slot is reserved before each run supervisor starts" below says. Wait
+for a slot for each unblocked issue at the same time.
 
 When an issue fixes a known problem that could fail another issue's run or checks, the other issue
 waits for the fix. Mark it on GitHub as blocked by the fix, and post a comment on it saying which
@@ -63,9 +65,9 @@ origin's:
    with `git -C <checkout> rev-list --count origin/main..main`, which prints `0` then.
 3. Move `main` forward: `git -C <checkout> merge --ff-only origin/main`.
 
-When the fetch, a check or the merge fails, don't start the run supervisor. Tell the owner which
-step failed, with its error. Never switch the checkout to another branch, reset it, or change its
-files any other way, since other sessions work in it.
+When the fetch, a check or the merge fails, don't start the run supervisor, and release its
+issue's slot, as below. Tell the owner which step failed, with its error. Never switch the checkout
+to another branch, reset it, or change its files any other way, since other sessions work in it.
 
 Give each run supervisor, in its prompt:
 
@@ -75,11 +77,41 @@ Give each run supervisor, in its prompt:
 
 Don't edit an issue while its run supervisor is working on it. The run supervisor may edit it.
 
+### A free slot is reserved before each run supervisor starts
+
+Only a few SFEs may run on this machine at once. A slot is room for one more. Before you bring
+`main` up to date for an issue's run supervisor, wait for a slot and reserve it. Run this
+command with the Bash tool in the background:
+
+```bash
+bash <checkout>/tools/wait-and-reserve-sfe-slot.sh <owner/name> <issue number>
+```
+
+It counts the SFEs running on this machine, from any session, and the slots reserved for run
+supervisors that haven't started their SFE yet, once a minute, with no model call. It ends once it
+has reserved a slot for the issue. Wait for Claude Code's notice that it ended, and don't check on
+it while it runs, since each look is a model call. When it exits with 0, bring `main` up to date
+and start the run supervisor. When it exits with another status, don't start the run supervisor.
+Tell the owner, with the error it printed.
+
+The run supervisor's run frees its slot once its SFE starts. When a run supervisor hands back its
+summary, whatever its outcome, release its issue's slot, in case its SFE never started:
+
+```bash
+bash <checkout>/tools/wait-and-reserve-sfe-slot.sh --release <owner/name> <issue number>
+```
+
+The limit is soft. When more SFEs run than the limit, such as ones another session started, stop
+nothing. Only wait for a slot before you start another run supervisor.
+
 ## Each run supervisor's summary is acted on
 
 A summary's first line is its outcome: merged, split, or needs the owner. A notice that a run
 supervisor is waiting on its own background work, such as its run, isn't its summary. Wait for the
 summary.
+
+Once a run supervisor hands back its summary, release its issue's slot first, as "A free slot is
+reserved before each run supervisor starts" says.
 
 - **Merged:** start the issues it unblocks.
 - **Split:** add the new issues to the list, with their blocked-by links, and start the ones that

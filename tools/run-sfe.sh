@@ -122,6 +122,16 @@ if [[ -n "$resume" ]]; then
   fi
 fi
 
+# The repo and the issue of a run or a resume of the implementation loop, whose SFE slot
+# reservation is deleted once its SFE has started.
+slot_repo=""
+slot_issue=""
+if [[ -z "$entrypoint" && "${1:-}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && "${2:-}" =~ ^[0-9]+$ ]]
+then
+  slot_repo="$1"
+  slot_issue="$2"
+fi
+
 # Read, not sourced, so no other line of the file runs or reaches this shell.
 env_file="${FACTORY_ENV_FILE:-$repo_root/.env}"
 claude_token="$(sed -n 's/^FACTORY_CLAUDE_CODE_OAUTH_TOKEN=//p' "$env_file" | tail -n 1)"
@@ -449,6 +459,24 @@ pass_on() {
 for signal in INT TERM HUP; do
   trap "pass_on $signal" "$signal"
 done
+
+# Meets FR-630-2. The reservation is deleted within a second of the SFE's container starting, not
+# when it ends, so the SFE doesn't count twice while it runs. It runs alongside the wait for Docker, and ends with Docker, since
+# kill -0 fails once this shell has reaped Docker's process.
+slot_releaser=""
+if [[ -n "$slot_repo" ]]; then
+  (
+    while kill -0 "$docker_pid" 2>/dev/null; do
+      if [[ -n "$(docker ps --quiet --filter "label=software-factory.run-folder=$run_name" \
+        2>/dev/null)" ]]; then
+        bash "$repo_root/tools/wait-and-reserve-sfe-slot.sh" --release "$slot_repo" "$slot_issue"
+        break
+      fi
+      sleep 1
+    done
+  ) &
+  slot_releaser=$!
+fi
 # A trapped signal ends wait early, with the signal's status, so it waits again for Docker's own
 # exit code. bash keeps the code of a child that ended meanwhile until wait reports it.
 while :; do
@@ -457,6 +485,10 @@ while :; do
   wait "$docker_pid" || docker_exit=$?
   [[ -n "$signalled" ]] || break
 done
+if [[ -n "$slot_releaser" ]]; then
+  kill "$slot_releaser" 2>/dev/null || true
+  wait "$slot_releaser" 2>/dev/null || true
+fi
 
 # Meets TR-522-1. rmdir removes only an empty folder, so a holder with copies in it stays, whatever
 # Docker's exit code was.
