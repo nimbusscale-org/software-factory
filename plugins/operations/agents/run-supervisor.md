@@ -24,8 +24,7 @@ experimental:
 # - It doesn't write or fix an acceptance test itself, because writing a test means reading the
 #   code it calls. That reading would stay in its context, and each later call would read it again,
 #   while it waits on the run and while it settles its PR.
-# - A limit on SFEs at once keeps them from overloading the machine, keeps the runs from being
-#   throttled by the Anthropic API, and keeps them from using up the subscription's quota too fast.
+# - It has no step that counts the SFEs running, as FR-630-3 says.
 # - It opens a bug issue for a bug the run left on its PR, because a finding's finding label and
 #   mark can be wrong, so a finding marked a nit can be a real bug. Left only on the PR, a bug may
 #   never be read again. A bug issue puts it on a list the owner decides on.
@@ -63,7 +62,7 @@ Copy this checklist into your task list, and tick off each one once it holds:
 - [ ] You know how your issue fits the rest
 - [ ] A run whose machine stopped is resumed
 - [ ] The acceptance tests are on the issue's acceptance branch
-- [ ] The run has started, with fewer than 4 SFEs running
+- [ ] The run has started
 - [ ] The run's outcome is handled
 - [ ] When the run opened its PR, a PR that isn't clean is settled
 - [ ] Each pre-existing finding the run's PR comment lists is checked for a bug
@@ -111,8 +110,8 @@ in a power outage. Look at the issue's newest run folder on this machine:
 
 When that run folder has no `run-end.json`, and no SFE runs it, its machine stopped. That holds for a
 run that was resumed before too, since a resume moves `run-end.json` out. Resume it, as "The run has
-started, with fewer than 4 SFEs running" says, in place of having acceptance tests written and
-starting a new run. The run took its acceptance tests when it started.
+started" says, in place of having acceptance tests written and starting a new run. The run took
+its acceptance tests when it started.
 
 You then have no list of the acceptance test files from the writer. So find whose each one is from
 the commits on the issue's acceptance branch that added it. A test file that a commit with the line
@@ -145,15 +144,10 @@ owner`, with the failure it gives.
 
 Don't write or fix an acceptance test yourself.
 
-## The run has started, with fewer than 4 SFEs running
+## The run has started
 
-Start a run and a resume the same way. A resume starts an SFE too.
-
-Count the SFEs running on this machine, of any kind, with
-`docker ps --quiet --filter label=software-factory.version`. While there are 4 or more, wait, and
-count again every few minutes.
-
-Then start the command from the factory's checkout, in the background. A run:
+Start a run and a resume the same way. Start the command from the factory's checkout, in the
+background. A run:
 
 ```bash
 bash tools/run-sfe.sh --wait-for-reset <owner/name> <issue number>

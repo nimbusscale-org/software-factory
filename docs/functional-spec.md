@@ -1162,6 +1162,20 @@ why.
 
 ## F-SEC-12. The issue orchestrator
 
+**FR-630-1.** The factory shall let the owner set, on each machine, how many SFEs may run on it at
+once, with a limit of 4 on a machine where the owner sets none.
+
+*Why:* the limit keeps the SFEs from overloading the machine, keeps the runs from being throttled
+by the Anthropic API, and keeps them from using up the subscription's quota too fast.
+
+**FR-630-2.** The issue orchestrator shall start a run supervisor only when its machine has a free
+slot. A machine has a free slot when the SFEs running on it, from any session, and the run
+supervisors given a slot that haven't started their SFE yet, number fewer than its limit (FR-630-1).
+
+**FR-630-3.** The limit FR-630-1 sets shall be soft: the issue orchestrator stops no SFE or run
+supervisor when more run than the limit, and a run supervisor starts and resumes its run without
+checking the limit.
+
 ## F-SEC-13. The run supervisor
 
 ## F-SEC-14. The acceptance test writer
