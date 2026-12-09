@@ -1,6 +1,6 @@
 {
   "name": "software-factory-operations",
-  "description": "Runs the software factory from a person's session: the issue orchestrator, which sees issues through the factory to merge, the run supervisor it starts for each issue, and the acceptance test writer each run supervisor starts.",
+  "description": "Runs the software factory from a person's session: the issue orchestrator, which sees issues through the factory to merge, the run supervisor it starts for each issue, the acceptance test writer each run supervisor starts, and the retire-blueprint skill, which retires a blueprint once its build is done.",
   "repository": "https://github.com/nimbusscale-org/software-factory",
   "license": "MIT"
 }

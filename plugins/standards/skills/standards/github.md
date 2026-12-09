@@ -156,7 +156,7 @@ Whoever opens an issue that follows a blueprint adds the issue's number to the b
 front matter field, in the same session. `blueprints.md` says what the field holds.
 
 *Why:* the field is how a reader of the blueprint finds where its work stands, and how retiring it
-checks that every issue is closed.
+checks that its issues are closed.
 
 ## A parent issue
 
@@ -172,6 +172,15 @@ owner agrees. When the issue that would be the parent isn't interactive, its iss
 Interactive.
 
 *Why:* breaking work down is done in a session with the owner.
+
+Before a parent closes, the agent in its session checks each of the parent's acceptance criteria
+against the default branch, unless the parent is the issue that retires a blueprint, as "Retiring"
+in `blueprints.md` says. It posts what it found as a comment on the parent.
+
+*Why:* each sub-issue's work is checked only against that sub-issue, so a part of the parent that
+no sub-issue covered shows only when the parent's criteria are checked against what was built. The
+issue that retires a blueprint has what was built checked against the blueprint's plan when it
+retires the blueprint.
 
 A sub-issue can be any kind of issue. Its body doesn't name its parent, such as with "Part of
 #123", since GitHub shows the parent.
