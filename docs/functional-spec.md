@@ -1376,15 +1376,16 @@ PR (FR-89) lists for a bug, without holding up the PR's merge.
 **FR-658-2.** While its run's PR isn't a clean PR, the run supervisor shall check each nit that the
 comment on the run's PR (FR-89) lists for a bug.
 
-*Why:* few run PRs leave nits, and checking them has found no bug. So the run supervisor checks
+*Why:* a finding's finding label and mark can be wrong, so a finding marked a nit can be a real bug.
+Few run PRs leave nits, and checking them has found no bug. So the run supervisor checks
 them only while it reads the PR to settle it anyway.
 
 **FR-658-3.** When a finding to check on its run's PR is a real problem that was there before the
 run, the run supervisor shall check it for a bug.
 
 **FR-658-4.** When the run supervisor finds a bug on its run's PR that no issue covers, the run
-supervisor shall open a bug issue, with the `agent-created` label and the label for the kind of item
-it came from.
+supervisor shall open a bug issue, with the `agent-created` issue label and the issue label for the
+kind of item it came from: a nit, a pre-existing finding or a finding to check.
 
 *Why:* left only on the PR, a bug may never be read again. A bug issue puts it on a list the owner
 decides on.
@@ -1393,8 +1394,8 @@ decides on.
 shall name the PR, the finding, the reviewer that reported it and the finding label it gave, and say
 why it's a bug.
 
-*Why:* the owner reviews the agent-created bugs from time to time, to find out why the reviewers
-missed them.
+*Why:* the owner reviews the bug issues with the `agent-created` issue label from time to time, to
+find out why the reviewers missed their bugs.
 
 **FR-658-6.** When an open issue already covers a bug the run supervisor finds on its run's PR, the
 run supervisor shall post a comment on that issue that names the PR the bug was seen again on, the
@@ -1405,8 +1406,8 @@ PR, and the bug now matters in a way the reason it was closed doesn't cover, the
 shall open a new bug issue. It links the closed issue, gives the reason it was closed, and says why
 that reason doesn't hold now.
 
-*Why:* the owner may have closed the bug on an underestimate of how bad it is, or of how often it
-happens. A new issue lets the owner judge it again, and gives a record of how often the bug comes
+*Why:* the owner may have closed the bug's issue on an underestimate of how bad the bug is, or of
+how often it happens. A new issue lets the owner judge it again, and gives a record of how often the bug comes
 up.
 
 **FR-658-8.** When an issue closed as completed covers a bug the run supervisor finds on its run's

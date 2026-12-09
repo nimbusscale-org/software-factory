@@ -100,9 +100,6 @@ experimental:
 #   parent, because such an issue is standalone, so its work doesn't need to know about other
 #   issues. Issues whose work does need that are a parent's sub-issues.
 # - It has no step that counts the SFEs running, as FR-630-4 says.
-# - It checks a nit for a bug, because a finding's finding label and mark can be wrong, so a
-#   finding marked a nit can be a real bug. It opens a bug issue for a bug, for the reason FR-658-4
-#   gives.
 # - While it hasn't made its rerun, it sends a finding to check whose problem is real and caused by
 #   the run's work to a new run, rather than fixing it, for the reason FR-641-1 gives.
 # - It doesn't check a clean PR's nits for a bug, for the reason FR-658-2 gives.
