@@ -10,9 +10,9 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Acceptance test.** A test of one of an issue's acceptance criteria, written before the
   implementation phase of a run on the issue starts.
 - **Acceptance test feedback.** A sign from a run that one of its acceptance tests may be wrong: a
-  finding to check about an acceptance test (FR-598-1), an acceptance test file the factory put back
-  (FR-597-1), an acceptance test the implementer thinks is wrong (FR-69), or a run refused because
-  an acceptance test already passes on the default branch (FR-126).
+  finding to check about an acceptance test, an acceptance test file the factory put back
+  (FR-597-1), an acceptance test the implementer thinks is wrong, or a run refused because an
+  acceptance test already passes on the default branch (FR-126).
 - **Acceptance test file.** A file on an issue's acceptance branch that holds acceptance tests.
 - **Acceptance test writer.** The agent that writes an issue's acceptance tests and pushes them to
   the issue's acceptance branch.
@@ -86,8 +86,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Protected file.** A file in a project's repo that the project sets as protected (FR-647-1).
 - **Quality reviewer.** The agent that checks whether the code in the work it reviews works.
 - **Rerun.** Another try at an issue's run that its run supervisor makes after the run ends: a
-  resume after a fluke, or a new run after a fix to the issue's Design section or to an acceptance
-  test.
+  resume after the run stopped on an API error or a network drop, or a new run after a fix to the
+  issue's Design section or to an acceptance test.
 - **Review command.** The factory's command that reviews an existing PR, one made outside the
   factory.
 - **Reviewer.** The quality reviewer, the doc reviewer or the decision reviewer.

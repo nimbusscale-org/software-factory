@@ -169,7 +169,8 @@ the limit stays the same.
 - A function with too many branches becomes two functions with clear names.
 - A file over the line limit becomes two modules, each with one job.
 
-**CS-3.** A fix for a bug comes with a test that fails without the fix and passes with it.
+**CS-3.** A fix for a bug that makes the system do the wrong thing comes with a test that fails
+without the fix and passes with it.
 
 **CS-4.** A test calls an outside service, such as Claude or GitHub, only when it's kept apart
 from the tests that run on every commit. The others replace each outside service with a fake.
