@@ -399,9 +399,9 @@ Run any other command, such as one to check the merge, as a command of its own a
 
 ## Each later issue your merged work changes has a comment that says what changes
 
-Once your issue's PR has merged, post a comment on each later issue that your issue's work changes.
-A later issue is one that hasn't run yet and is either one of the parent's other sub-issues or an
-issue your issue blocks. The comment says what changes for that issue, such as a name that differs
+When your issue has a parent issue, once your issue's PR has merged, post a comment on each of the
+parent's other sub-issues that hasn't run yet and that your issue's work changes. When it has no
+parent, post none. The comment says what changes for that issue, such as a name that differs
 from the blueprint. When the PR hasn't merged, post none, since its work can still change.
 
 ## The issue orchestrator has your summary
