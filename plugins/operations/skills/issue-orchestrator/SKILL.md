@@ -1,11 +1,24 @@
 ---
 name: issue-orchestrator
 description: See a list of GitHub issues through the factory to merge, starting a run supervisor for each. Use when the owner asks a session to run one issue, several issues, or a parent issue's sub-issues through the factory.
+#
+# Which parts of the skill meet which items:
+# - Its opening, which starts a run supervisor even for a list of one issue, meets FR-652-2.
+# - "The list and the factory's checkout are known", which takes a parent's open sub-issues as the
+#   list, meets FR-652-1.
+# - "Each issue starts once the issues blocking it have merged" meets FR-652-3. Its rule on an issue
+#   that fixes a known problem meets FR-652-4.
+# - In "Each run supervisor's summary is acted on", "Split" meets FR-652-5, and "Needs the owner"
+#   meets FR-652-6 and FR-652-7.
+#
 # Notes for whoever edits this skill:
 # - A run supervisor does each issue's work, because an issue's work, such as its tests, its run
 #   and its PR, fills a context fast. A session that did every issue's work itself would re-read
 #   all of it on each model call. A run supervisor's context ends with its issue, and only its
 #   summary reaches the issue orchestrator.
+# - A run supervisor's prompt gives its parent issue, for FR-652-8, but not the other issues on the
+#   list. Issues with no parent are standalone, so their run supervisors don't need to know about
+#   each other. Issues whose work does need that are a parent's sub-issues.
 # - The checkout's main is brought up to date before each run supervisor starts, because the run
 #   supervisor runs the factory's scripts from this checkout. A checkout behind origin/main runs
 #   old scripts, which can lack options the run supervisor uses.
@@ -72,7 +85,7 @@ to another branch, reset it, or change its files any other way, since other sess
 Give each run supervisor, in its prompt:
 
 - the repo, as `<owner/name>`, and the issue's number
-- the parent issue's number, if the issue has one, and the other issues on the list
+- the parent issue's number, if the issue has one
 - the path of the factory's checkout
 
 Don't edit an issue while its run supervisor is working on it. The run supervisor may edit it.
