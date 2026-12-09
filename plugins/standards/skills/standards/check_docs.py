@@ -14,7 +14,8 @@ Docs are the specs and the blueprints. The specs are the .md files in the docs f
 with F-SEC or T-SEC headings. Blueprints are the .md files in <docs folder>/blueprints.
 Source files are the other text files in the repo that git doesn't ignore, including
 other docs such as CLAUDE.md and the skills in .claude/skills. Spec IDs cited in source
-files are checked too. Neither takes in a path that `[check_docs] ignore` in the
+files are checked too, except an item ID whose issue number is 0, such as FR-0-1, which
+is an example. Neither takes in a path that `[check_docs] ignore` in the
 project's software-factory.toml matches, if the project sets it. The patterns are
 written like a .gitignore, and git matches them. The list is for files such as test
 fixtures, whose IDs aren't the project's.
@@ -56,8 +57,9 @@ TEMPLATES = Path(__file__).resolve().parent / "templates"
 IDS = r"(?:FR|TR|AD|TD|CS)-[0-9]+(?:-[0-9]+)?"
 SEC_IDS = r"[FT]-SEC-[0-9]+"
 CITE = re.compile(rf"\b(?:{IDS}|{SEC_IDS})\b")
-# An ID whose issue number is 0, such as FR-0-1, is kept for sample text in tests, fakes and
-# examples. GitHub never gives an issue the number 0, so no real item has one.
+# Restates FR-536-1 for projects, which can't read the factory's specs: an ID whose issue
+# number is 0, such as FR-0-1, is an example, and isn't checked. GitHub never gives an issue
+# the number 0, so no real item has one.
 EXAMPLE_ID = re.compile(r"^(?:FR|TR|AD|TD|CS)-0-[0-9]+$")
 SHALL = re.compile(r"(?:^|[^A-Za-z])shall(?:[^A-Za-z]|$)")
 CITES_REQ = re.compile(r"(?:^|[^A-Za-z])(?:FR|TR)-[0-9]+")
@@ -480,6 +482,7 @@ def references(repo: Repo, *, all_uncited: bool) -> list[str]:
         for f, lines in all_files.items()
         for n, line in numbered(lines)
         for m in RANGE.finditer(line)
+        if not EXAMPLE_ID.match(m[1])
     ]
     out += links(repo)
     return out
