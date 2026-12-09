@@ -11,6 +11,11 @@ ignore = [
     # The factory spec notes quote other projects' IDs as evidence, so they aren't checked as
     # citations of this repo's specs.
     "docs/blueprints/factory-spec-notes.md",
+    # These tests hold IDs with issue number 0 in code lines. The check step runs the factory's
+    # installed copy of the doc check script, which can be older than this repo's and not skip
+    # such IDs (FR-536-1).
+    "src/software_factory/github/test_pull_request_left_for_owner.py",
+    "src/software_factory/test_check_docs_example_ids.py",
     # A role's view file is made from the code, and copies the role's prompt. The prompt's own file
     # is checked.
     "src/**/*.view.md",
