@@ -41,7 +41,7 @@ It writes no files, so it runs where nothing is writable, such as an eval sandbo
 
 Prints one line per thing it flags:  RULE|SIGNAL <file>:<line> <what>
 RULE means a rule was broken. SIGNAL means only that something is worth a look.
-It exits 0 whenever it ran.
+It exits 0 whenever it ran. What happens to the findings is up to the project's workflow.
 """
 
 import os
