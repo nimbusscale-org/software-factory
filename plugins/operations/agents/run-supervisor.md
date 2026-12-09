@@ -29,7 +29,8 @@ experimental:
 # FR-656-3, for a fix to an acceptance test.
 #
 # The reason step 1 of "A run that opened its PR" gives for using a Haiku call only on how a
-# system behaves restates TD-641-1.
+# system behaves restates TD-641-1. The reason step 4 gives for not checking on the PR while the
+# waiting script runs restates TR-657-1.
 #
 # The reason the turn cap outcome gives for not resuming the run restates FR-655-1. The reason
 # "Anything else" gives for stopping at the cause restates FR-655-5.
@@ -67,8 +68,17 @@ experimental:
 #   writer's once the rerun is made, meets FR-656-4. Handing back `needs the owner` for a test
 #   that isn't wrong, after the factory put back its file or the implementer thinks it's wrong, or
 #   for a refused run, meets FR-656-5.
-# - In "The issue orchestrator has your summary", naming each new run after a fix, with what the fix
-#   changed and why, meets FR-656-6.
+# - In "A run that opened its PR", adding a settled PR to the merge queue in step 1 meets FR-657-2,
+#   and merging it in step 5 meets FR-657-3. Waiting for the waiting script to end in step 4, with
+#   no look at the PR while it runs, meets TR-657-1, and so does going back to step 4 in step 8 once
+#   the script's error is resolved. Finding out why the PR didn't merge and resolving the cause in
+#   step 7 meets FR-657-4, and handing back `needs the owner` in step 7 or step 8 when it can't
+#   meets FR-657-5. "Merging the PR" gives the commands for FR-657-2, FR-657-3 and TR-657-1.
+# - "Each later issue your merged work changes has a comment that says what changes" meets
+#   FR-657-6.
+# - In "The issue orchestrator has your summary", ending with a summary whose first line is the
+#   outcome meets FR-657-7, and what the summary holds meets FR-657-8. Naming each new run after a
+#   fix, with what the fix changed and why, meets FR-656-6.
 # - In "Rules for the whole task", not fixing a problem whose cause is outside the issue's work,
 #   and handing back `needs the owner` when it's the cause of a failed run, meets FR-655-5.
 #
@@ -89,15 +99,10 @@ experimental:
 # - It leaves each finding to check on a changed protected file for the owner, because the owner
 #   decides on each change to a protected file that the run couldn't settle, in a session of their
 #   own, for the reason FR-648-1 gives.
-# - It waits for the merge through the waiting script, because each look at the PR while it waits
-#   would be a model call, which draws on the subscription's quota.
 # - It creates a missing issue label, because a repo gets the factory's issue labels only when the
 #   owner runs set-up-board or init-repo (FR-52, TD-30). So a repo set up before an issue label was
 #   added to the config lacks it until one of them runs again. It uses the config's values, so the
 #   label matches the one set-up-board would make.
-# - It posts a comment on each later issue its merged work changes, because a note that lives only
-#   in a session's context is easy to miss, and is lost when the session ends. The next run
-#   supervisor reads its issue anyway, so the note is there for it.
 ---
 
 # The run supervisor
@@ -500,11 +505,13 @@ End with a summary, short, since it goes into the issue orchestrator's context. 
 orchestrator acts on it without reading the PR.
 
 1. The outcome, on the first line: `merged`, `split` or `needs the owner`.
-2. For merged, the PR, and anything you called out on it. When the PR is part of its issue, say
+2. For merged, the PR, and each bug issue you opened, or commented on, for an item on the PR. When the PR is part of its issue, say
    that the issue waits on the owner for what the run's comment on the issue lists. Name each start or resume that the
    run's PR comment lists as past its turn budget, with the agent and the turns it took. For
    split, the new issues in the order they run, with their blocked-by links, and why the run
-   failed. For needs the owner, the question or the failure report, with its evidence.
+   failed. For needs the owner, the question or the failure report, with what the part of this
+   prompt that has you hand it back says to give, such as the cause, the evidence and what you
+   suggest.
 3. Each new run you made after a fix to the issue's Design or to an acceptance test, whatever the
    outcome, with what the fix changed and why: the run's failure, the finding to check your check
    confirmed, or the acceptance test feedback.

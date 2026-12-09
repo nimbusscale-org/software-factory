@@ -10,6 +10,7 @@ description: See a list of GitHub issues through the factory to merge, starting 
 #   that fixes a known problem meets FR-652-4.
 # - In "Each run supervisor's summary is acted on", "Split" meets FR-652-5, and "Needs the owner"
 #   meets FR-652-6 and FR-652-7.
+# - "The owner has the final report" meets FR-657-1.
 #
 # Notes for whoever edits this skill:
 # - A run supervisor does each issue's work, because an issue's work, such as its tests, its run
@@ -163,4 +164,6 @@ When no issue on the list can go on, report to the owner:
   issue, the agent and the turns it took
 - each issue that waits on the owner, and why
 - each issue that the waiting ones hold
+- each new run that a run supervisor's summary names as made after a fix, with its issue, what the
+  fix changed and why
 - follow-up work the run supervisors found that no issue covers

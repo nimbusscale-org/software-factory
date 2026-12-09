@@ -1224,6 +1224,9 @@ check, or a check on the PR fails before the PR joins the merge queue or on a br
 require the merge queue, the waiting script shall give the check one more try, at most once in each
 start: it adds the PR to the merge queue again, or runs the failed check again.
 
+*Why:* a check can fail by chance. The script's try makes no model call, so the run supervisor wakes
+only for a failure that one more try doesn't clear.
+
 **TR-607-3.** The waiting script shall count a removal of the PR from the merge queue as one for a
 failed check only when the PR doesn't conflict, its head commit is the one it was queued with, and
 GitHub's reason for the removal is a failed or timed-out check. The head commit is the one the PR
@@ -1249,6 +1252,11 @@ the script would wait forever, and the run supervisor waiting for it to end woul
 **TR-607-5.** The waiting script shall exit with a status other than 0 only when its arguments don't
 name a repo and a PR number, its first look at the PR fails, or TR-607-4 has it exit with a
 request's error.
+
+**TR-657-1.** The run supervisor shall learn that its run's PR has merged, or has stopped short of
+merging, without making model calls of its own to look at the PR.
+
+*Why:* each look at the PR would be a model call, which draws on the subscription's quota.
 
 **TR-630-1.** The issue orchestrator shall make no model call to check whether its machine has a
 free slot (FR-630-2).
