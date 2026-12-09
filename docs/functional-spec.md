@@ -621,9 +621,9 @@ when the description lists a decision under FR-21 or a criterion under FR-590-2,
 PR can merge before the owner settles what it lists, and a merge that closed the issue would leave
 what it lists unseen.
 
-**FR-590-1.** Where the default branch of the run's project requires the merge queue, while none
-of FR-29, FR-597-2 and FR-120 applies to a run, when the run opens its PR, the factory shall have
-GitHub add the PR to the merge queue once the PR's required checks pass.
+**FR-590-1.** Where the default branch of the run's project requires the merge queue, when the run
+opens a clean PR, the factory shall have GitHub add the PR to the merge queue once the PR's required
+checks pass.
 
 *Why:* a run's PR then merges at the least cost. Only what has to be settled before the merge holds
 it up, and what the owner can settle after it, such as a decision written with no reason (FR-21),
@@ -1214,6 +1214,12 @@ orchestrator shall show on the board that the issue needs the owner before work 
 **FR-652-7.** When a run supervisor hands back that its issue needs the owner, the issue
 orchestrator shall bring the owner the question or the failure report, with its evidence.
 
+**FR-657-1.** When no issue on its list can go on, the issue orchestrator shall give the owner a
+final report that lists each issue that merged, with its PR; each issue that waits on the owner,
+with why, and each issue those ones hold; each agent start or resume that went past its turn budget,
+with its issue and the turns it took; each rerun a run supervisor's summary names under FR-656-6,
+with its issue; and follow-up work the run supervisors found that no issue covers.
+
 ## F-SEC-13. The run supervisor
 
 **FR-653-1.** When a comment on its issue changes what the run builds, such as a name that differs
@@ -1347,6 +1353,42 @@ settles that.
 **FR-656-6.** When the run supervisor reruns its issue with a new run after a fix to the issue's
 Design section, including one FR-641-1 has it make, or to an acceptance test, the run supervisor's
 summary shall name the rerun, with what the fix changed and why.
+
+**FR-657-2.** Where the base branch of its run's PR requires the merge queue, when the run supervisor
+finds that none of the PR's findings to check is a real problem the run's work caused, and nothing
+on the PR waits for the owner, the run supervisor shall add the PR to the merge queue.
+
+**FR-657-3.** Where the base branch of its run's PR doesn't require the merge queue, while the PR is
+a clean PR, or the run supervisor has found that none of its findings to check is a real problem the
+run's work caused and nothing on it waits for the owner, when every check on the PR passes, the run
+supervisor shall merge the PR.
+
+**FR-657-4.** When its run's PR doesn't merge, such as a PR that's closed, conflicts with its base
+branch, or fails a check again after one more try, the run supervisor shall find out why, and fix
+the cause within the limits its other requirements set.
+
+**FR-657-5.** When the run supervisor can't fix why its run's PR didn't merge, the run supervisor
+shall hand back that the issue needs the owner, with what it found.
+
+**FR-657-6.** Where its issue has a parent issue, when its run's PR has merged, the run supervisor
+shall post a comment on each of the parent's other sub-issues that hasn't run yet and that its
+issue's work changes. The comment says what changes, such as a name that differs from the blueprint.
+
+*Why:* a note that lives only in a session's context is easy to miss, and is lost when the session
+ends. The next run supervisor copies what changes the build from its issue's comments into the
+Design section (FR-653-1).
+
+**FR-657-7.** When the run supervisor ends, the run supervisor shall hand back a summary to the
+issue orchestrator, whose first line is its outcome: merged, split or needs the owner.
+
+**FR-657-8.** The run supervisor's summary shall hold what this table gives for its outcome.
+
+| Outcome | The summary holds |
+|---|---|
+| Merged | The PR, and anything the run supervisor called out on it. When the PR is part of its issue (FR-603-1), that the issue waits on the owner. Each agent start or resume past its turn budget, with the turns it took. |
+| Split | The new issues, in the order they run, with their blocked-by links, and why the run failed. |
+| Needs the owner | The question, or the failure report, with what the item that has it hand back the issue says to give, such as the cause, the evidence and what it suggests (FR-655-5). |
+| Any outcome | Each rerun FR-656-6 names, with what the fix changed and why. Follow-up work it found that no issue covers. The run folder of each run it started or resumed, and the issue's acceptance branch. |
 
 **FR-652-8.** Where its issue has a parent issue, the run supervisor shall read the parent and each
 of the parent's other sub-issues before it starts the issue's run.
