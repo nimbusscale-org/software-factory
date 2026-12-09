@@ -1250,5 +1250,5 @@ orchestrators on it at once.
 **TR-630-3.** The factory shall count a slot given to a run supervisor (FR-630-2) for at most 20
 minutes after it gave the slot.
 
-*Why:* the longest a run supervisor has taken to get to its run is about 9 minutes, and 20 minutes
-leaves room for `run-sfe.sh` to rebuild the image first.
+*Why:* the longest a run supervisor has taken to get to its run is well under half this limit, so
+the rest leaves room for `run-sfe.sh` to rebuild the image first.
