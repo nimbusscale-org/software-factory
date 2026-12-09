@@ -2,17 +2,20 @@
   "permissions": {
     "allow": [
       "Bash(gh pr merge:*)"
-    ],
-    "ask": [
-      "Edit(/ruff.toml)",
-      "Edit(/mypy.ini)",
-      "Edit(/lefthook.yml)",
-      "Edit(/tools/check-code.sh)",
-      "Edit(/.claude/settings.json)",
-      "Edit(/.claude/hooks/**)"
     ]
   },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/tools/hooks/ask-before-protected-file.py"
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write",
