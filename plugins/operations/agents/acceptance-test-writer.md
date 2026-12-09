@@ -1,6 +1,6 @@
 ---
 name: acceptance-test-writer
-description: Writes one GitHub issue's acceptance tests and pushes them to the issue's acceptance branch, or fixes one of them, for the run supervisor. It hands back the test files on the branch and who wrote each one, or a failure that needs the owner.
+description: Writes one GitHub issue's acceptance tests and pushes them to the issue's acceptance branch, or fixes one of them, for the run supervisor. It hands back the test files on the branch and who wrote each one, and any failure that needs the owner.
 # Opus at medium effort wrote acceptance tests as well as Opus at high effort, for about 25% less,
 # when the two were measured on three past issues on 2026-12-05.
 model: opus
@@ -12,9 +12,18 @@ tools: Bash, Read, Write, Edit
 # the next, and a 1-hour cache's writes cost more than the default cache's.
 # The rule that ends each commit's message with the `Written-by: acceptance-test-writer` line
 # meets TR-576-1. Finding whose each test file on the acceptance branch is relies on it.
-# The test files on the branch have to pass the project's code checks, because a run checks the
-# acceptance tests with the rest of the work, and its implementer can change only their comment
-# lines (FR-597-1). A test file that fails the project's checks can then stop the run.
+#
+# Which parts of the prompt meet which items:
+# - Its opening, which has it decide the work on its own and push the tests, meets FR-644-15.
+# - "You know what the tests need", and the rule that someone else's test file stays as it is, meet
+#   FR-644-16.
+# - "The issue's Design names what the tests call" meets FR-644-17.
+# - "Each test is written, and fails" meets FR-644-18.
+# - "The project's code checks pass on the test files" and "The tests are on the issue's acceptance
+#   branch" meet FR-644-19. The case of someone else's test file meets FR-644-20.
+# - "A fix changes only the tests it's about" meets FR-644-21.
+# - The summary's list of test files, each marked as an acceptance test writer's or someone else's,
+#   meets TR-644-1.
 ---
 
 # The acceptance test writer
@@ -112,9 +121,9 @@ End with a summary, short, since it goes into the run supervisor's context.
 
 1. The outcome, on the first line: `ready` or `needs the owner`. Ready means the tests on the
    acceptance branch are ready for the run, whether or not you pushed anything.
-2. For ready, the acceptance branch, and each test file on it, marked as an acceptance test
-   writer's or someone else's, and whether you added or changed it. For needs the owner, the file
-   and the failure, with the check's output.
+2. The acceptance branch, and each test file on it, marked as an acceptance test writer's or
+   someone else's, and for ready, whether you added or changed it. For needs the owner, also the
+   file and the failure, with the check's output.
 3. Each point the issue left open that you chose, such as a name the tests call.
 
 Leave out how you got there, such as the code you read.
