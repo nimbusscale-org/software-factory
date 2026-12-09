@@ -1,5 +1,5 @@
 """How a run has the decision reviewer review the disagreements and decisions the
-implementer lists, and keeps its findings."""
+implementer lists, and the protected files the work changes, and keeps its findings."""
 
 from typing import TYPE_CHECKING
 
@@ -34,10 +34,10 @@ if TYPE_CHECKING:
 async def review_listed(
     context: RunContext, kept: Kept, diff: ReviewDiff, listed: str
 ) -> list[NumberedFinding]:
-    """Runs the decision reviewer on `diff` and the disagreements and decisions in
-    `listed`, then the fact checker when one of its findings needs it. Keeps its
-    findings, numbered after each finding `kept` holds, and hands back its important
-    ones.
+    """Runs the decision reviewer on `diff` and the disagreements, the decisions and
+    the changed protected files in `listed`, then the fact checker when one of its
+    findings needs it. Keeps its findings, numbered after each finding `kept` holds,
+    and hands back its important ones.
 
     A resumed run whose job list holds the review's finish uses it in place of the
     review (TD-381-6).

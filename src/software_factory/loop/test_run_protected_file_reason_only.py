@@ -12,7 +12,12 @@ from software_factory.loop.conftest import (
     services,
     start_run,
 )
-from software_factory.roles.fake_agent_sdk import RoleTurn, ScriptedQuery
+from software_factory.roles.decision_reviewer import DECISION_REVIEWER
+from software_factory.roles.fake_agent_sdk import (
+    RoleTurn,
+    ScriptedQuery,
+    result_message,
+)
 from software_factory.roles.fake_fix_validator import accepting_fix_validator_turn
 from software_factory.roles.implementer import IMPLEMENTER
 
@@ -41,6 +46,22 @@ def with_reason(turn: RoleTurn) -> RoleTurn:
     return replace(turn, play=play)
 
 
+def decision_reviewer_turn() -> RoleTurn:
+    """A decision reviewer that finds nothing, for a run that has it review the
+    protected files the work changes."""
+
+    def turn(_: Path) -> list[RawMessage]:
+        result: dict[str, JsonValue] = {
+            "status": "done",
+            "reason": "Checked each change.",
+            "findings": [],
+            "dropped": [],
+        }
+        return [result_message(structured_output=result)]
+
+    return RoleTurn(DECISION_REVIEWER, turn)
+
+
 PROJECT = {
     "software-factory.toml": '[protected_files]\npaths = ["ruff.toml"]\n',
     "ruff.toml": "line-length = 88\n",
@@ -61,6 +82,7 @@ def test_retry_that_only_gives_the_reason_passes_the_check_step(
             with_reason(implementer_turn({}, "Give the reason")),
             quality_reviewer_turn([]),
             doc_reviewer_turn(),
+            decision_reviewer_turn(),
         ]
     )
     github = fake_github()
@@ -92,6 +114,7 @@ def test_answer_that_changes_no_file_still_needs_the_reason(
             implementer_turn({}, "Decline", declined=[("R1-1", "They are.")]),
             with_reason(implementer_turn({}, "Give the reason again")),
             accepting_fix_validator_turn(["R1-1"]),
+            decision_reviewer_turn(),
         ]
     )
     github = fake_github()

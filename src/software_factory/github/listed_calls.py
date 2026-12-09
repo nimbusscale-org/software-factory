@@ -1,5 +1,5 @@
-"""The lists of the implementer's disagreements and decisions in a run's PR
-description."""
+"""The lists of the implementer's disagreements and decisions, and of the protected
+files the work changes, in a run's PR description."""
 
 from typing import TYPE_CHECKING
 
@@ -8,10 +8,12 @@ from software_factory.github.finding_lists import indent
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from software_factory.loop.protected_files import ChangedProtectedFile
     from software_factory.roles.implementer import Decision, DocCodeDisagreement
 
 DISAGREEMENTS = "Doc and code disagreements"
 DECISIONS = "Decisions on open points"
+PROTECTED_FILES = "Changes to protected files"
 
 
 def disagreement_lines(disagreements: Sequence[DocCodeDisagreement]) -> list[str]:
@@ -30,6 +32,20 @@ def decision_lines(decisions: Sequence[Decision]) -> list[str]:
         f"  The implementer chose: {indent(d.decision)}"
         for d in decisions
     ]
+
+
+def protected_file_lines(changed: Sequence[ChangedProtectedFile]) -> list[str]:
+    """Meets FR-647-3."""
+    return [
+        f"- `{change.file}`: {indent(reason_given(change.reason))}"
+        for change in changed
+    ]
+
+
+def reason_given(reason: str | None) -> str:
+    if reason is None:
+        return "The implementer's last result gives no reason."
+    return reason
 
 
 def quote(text: str) -> str:

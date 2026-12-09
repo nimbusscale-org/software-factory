@@ -13,8 +13,10 @@ from software_factory.github.issue import Issue, post_comment
 from software_factory.github.listed_calls import (
     DECISIONS,
     DISAGREEMENTS,
+    PROTECTED_FILES,
     decision_lines,
     disagreement_lines,
+    protected_file_lines,
     quote,
 )
 from software_factory.github.merge_queue import join_merge_queue
@@ -272,7 +274,6 @@ def description(record: RunRecord, factory_version: str) -> str:
     return "\n\n".join(parts) + "\n"
 
 
-PROTECTED_FILES = "Changes to protected files"
 MISSING_REASONS = "Missing reasons"
 UNMET_CRITERIA = "Acceptance criteria the implementer couldn't meet or show it met"
 
@@ -284,20 +285,6 @@ def missing_reason_lines(result: ImplementerResult) -> list[str]:
         f"  {indent(suggestion(m.suggested_reason))}"
         for m in result.missing_reasons
     ]
-
-
-def protected_file_lines(changed: Sequence[ChangedProtectedFile]) -> list[str]:
-    """Meets FR-647-3."""
-    return [
-        f"- `{change.file}`: {indent(reason_given(change.reason))}"
-        for change in changed
-    ]
-
-
-def reason_given(reason: str | None) -> str:
-    if reason is None:
-        return "The implementer's last result gives no reason."
-    return reason
 
 
 def unmet_criterion_lines(result: ImplementerResult) -> list[str]:

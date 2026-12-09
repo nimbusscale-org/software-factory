@@ -197,20 +197,18 @@ def fact_checker_message(
 def decision_reviewer_message(
     work: ReviewedWork, listed: str, *, checks_passed: bool
 ) -> str:
-    """The message that starts the decision reviewer on the disagreements and
-    decisions in `listed` (TR-590-1, TR-590-2).
+    """The message that starts the decision reviewer on the disagreements, the
+    decisions and the changed protected files in `listed` (TR-648-1, TR-590-2).
 
     `checks_passed` says whether the check step passed on the work the decision
     reviewer reviews. When it's True, the message says which checks passed, since
-    TR-590-1 gives the decision reviewer what TR-21 gives the doc reviewer.
+    TR-648-1 gives the decision reviewer what TR-21 gives the doc reviewer.
     """
     parts = [work_text(work)]
     if checks_passed:
         parts.append(checks_text(work))
     parts.append(
-        "The disagreements between a doc and the code, and the decisions on open"
-        " points, listed with the work:\n\n"
-        f"<listed>\n{listed.strip()}\n</listed>"
+        f"The items listed with the work:\n\n<listed>\n{listed.strip()}\n</listed>"
     )
     return "\n\n".join(parts) + "\n"
 
@@ -279,8 +277,8 @@ GIVEN_BACK_INTRO = (
 
 
 LISTED_FINDINGS_INTRO = (
-    "A review checked the disagreements and decisions your last result lists, and"
-    " found these problems in them. Fix each one, or decline it with a reason."
+    "A review checked the items listed with your work, and found these problems in"
+    " them. Fix each one, or decline it with a reason."
 )
 
 

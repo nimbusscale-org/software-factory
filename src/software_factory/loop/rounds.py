@@ -59,7 +59,7 @@ class NothingToReviewError(Exception):
 async def work_and_rounds(context: RunContext) -> RunRecord:
     """Runs the implementer on the issue (FR-2), then the comment check (FR-444-1),
     then the run's one round (FR-458-1), then the fix validator and the decision
-    reviewer, when FR-440-1 and FR-590-3 start them.
+    reviewer, when FR-440-1, and FR-590-3 or FR-648-2, start them.
 
     Commits each of the implementer's results (TD-8), and runs the check step on each
     commit (FR-162).
@@ -111,14 +111,21 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
             changed_files=made is not None,
         )
         important = [n for n in given if n.finding.mark == "important"]
-    # Meets FR-590-3: the list as it stands once the round gave nothing to answer, or
-    # once the answer to it passed the check step.
-    listed = listed_text(outcome.result.disagreements, outcome.result.decisions)
+    # Meets FR-590-3 and FR-648-2: the lists, and the protected files the work changes,
+    # as they stand once the round gave nothing to answer, or once the answer to it
+    # passed the check step.
+    listed = listed_text(
+        outcome.result.disagreements,
+        outcome.result.decisions,
+        await changed_protected_files(
+            copy, work_start, context.settings.protected_files.paths, outcome.result
+        ),
+    )
     reviewers: tuple[Reviewer, ...] = REVIEWERS
     listed_review: ListedReview | None = None
     if listed:
         reviewers = (*REVIEWERS, decision_reviewer_with(context.issue_tool))
-        # Meets TR-590-1: the run's changes up to when the decision reviewer starts.
+        # Meets TR-648-1: the run's changes up to when the decision reviewer starts.
         listed_diff = ReviewDiff(work_start, kept.work_end)
         listed_review = partial(review_listed, context, kept, listed_diff, listed)
     outcome = await validate_fixes(

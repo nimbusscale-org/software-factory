@@ -33,6 +33,9 @@ experimental:
 #   bug in them. It checks a PR's nits only while it reads the PR to settle it.
 # - It doesn't check or fix the implementer's calls on open points, because FR-590-3 has them
 #   checked in the run, and the owner wants the check made in one place.
+# - It leaves each finding to check on a changed protected file for the owner, because the owner
+#   decides on each change to a protected file that the run couldn't settle, in a session of their
+#   own, for the reason FR-648-1 gives.
 # - It waits for the merge through the waiting script, because each look at the PR while it waits
 #   would be a model call, which draws on the subscription's quota.
 # - It creates a missing issue label, because a repo gets the factory's issue labels only when the
@@ -249,7 +252,9 @@ Do these in order:
    lists, with a check. The run settled what it could, so what's left is a fact that needs a real
    run of an outside tool, such as building the SFE's image, or an answer the fix validator didn't
    accept, with the fix validator's reason as what to check. Read the code, the docs or GitHub, run
-   what the fact needs, or make one cheap call to Claude Haiku. A finding to check that's about an
+   what the fact needs, or make one cheap call to Claude Haiku. Don't try to settle a finding to
+   check on a file that the PR's description lists under `Changes to protected files`. It waits
+   for the owner, so the PR waits for the owner too. A finding to check that's about an
    acceptance test, a put-back acceptance test file, and an acceptance test the implementer thinks
    is wrong are settled as "Feedback on an acceptance test" below says. When that has you close the
    PR and rerun, handle the new run's outcome in place of this PR. Fix nothing the run left on its PR. Check
@@ -257,8 +262,9 @@ Do these in order:
    implementer's calls on open points that the PR's description lists. Once the PR is settled, on a
    base branch that requires the merge queue, add the PR to the merge queue, as "Merging the PR"
    says. On any other branch, don't merge it yet: step 5 merges it once its checks pass. When a
-   finding to check or the acceptance test feedback can't be settled, the PR waits for the owner:
-   do step 2, then hand back `needs the owner`, with what's left and why.
+   finding to check or the acceptance test feedback can't be settled, or a finding to check is on a
+   changed protected file, the PR waits for the owner: do step 2, then hand back `needs the owner`,
+   with what's left and why.
 2. **Each pre-existing finding is checked for a bug.** Check each pre-existing finding the run's PR
    comment lists, as "A bug the run left on its PR" below says. On a clean PR, check no other item.
    The PR doesn't wait for this: GitHub may merge it while you check.

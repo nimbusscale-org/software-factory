@@ -24,7 +24,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Comment line.** A line of a file that holds a comment and nothing else. A line that changes how
   the file is built or run, such as `//go:build ignore`, isn't one, though it starts with a comment
   marker.
-- **Decision reviewer.** The agent that checks the decisions listed with the work it reviews.
+- **Decision reviewer.** The agent that checks the decisions listed with the work it reviews, and
+  the work's changes to protected files.
 - **Declined finding.** A finding that the implementer chose not to fix.
 - **Doc check script.** The factory's script that checks a project's docs for the problems in the
   factory standards that code can find, and reports each one as a broken rule or as only worth a
@@ -300,10 +301,22 @@ review the run's work.
 *Why:* the implementer lists the decisions it made itself, so checking that each one holds is
 what's left of a second look at the run's PR. The implementer's answer to the round's findings
 often adds a decision, so the decision reviewer reviews the list as it stands after that answer.
-When the implementer lists none, the decision reviewer has nothing to check.
+When the implementer lists none, the decision reviewer has none of them to check.
 
 *Accepted gap:* a disagreement or a decision the implementer adds or changes in its answer to the
 decision reviewer's findings isn't reviewed, for the reason FR-458-1 gives.
+
+**FR-648-1.** While a run's work changes a protected file, the factory shall have the decision
+reviewer check that the work the run's issue asks for needs the change: that the issue asks for the
+change, or that the work the issue asks for can't be done without it.
+
+*Why:* a protected file holds a project's checks or their settings, such as its linter's rules. A
+change to one can make work pass a check it should fail.
+
+**FR-648-2.** While a run's work changes a protected file, when the run reaches the point that
+FR-590-3's trigger gives, the factory shall have the decision reviewer review the run's work,
+whether or not the implementer's last result lists a disagreement or a decision, in the same review
+as each one it lists.
 
 **FR-590-11.** When the decision reviewer reports an important finding, the factory shall give the
 implementer each such finding, together with the findings FR-440-4 gives it.
@@ -315,8 +328,8 @@ that the fix validator's findings get.
 factory shall have the fix validator check the answer, and, when the fix validator doesn't accept
 it, make the finding a finding to check, with the fix validator's reason as what to check.
 
-*Why:* the run supervisor then settles a decision the implementer couldn't fix, as it settles any
-other finding to check.
+*Why:* the implementer has had the one more answer that FR-590-11 gives it, so a finding it still
+couldn't fix is left for after the run, as a finding to check.
 
 **FR-590-4.** The decision reviewer shall report a disagreement or a decision it reviews as a
 finding only when it breaks something the docs, the factory standards or the owner's decisions in an
