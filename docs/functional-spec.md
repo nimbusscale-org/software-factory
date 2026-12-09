@@ -1181,7 +1181,43 @@ shall stop no SFE or run supervisor.
 *Why:* with the check only in the issue orchestrator, a change to how SFEs are limited is made in
 one place, and two checks can't disagree.
 
+**FR-652-1.** When the owner gives the issue orchestrator a parent issue, the issue orchestrator
+shall take the parent's open sub-issues as its list.
+
+**FR-652-2.** The issue orchestrator shall start a run supervisor for each issue on its list, even
+when the list has one issue.
+
+*Why:* starting an issue's run and seeing it through is a set process, written down as the run
+supervisor's instructions. So it goes the same way whether the list has one issue or many. Left to
+the issue orchestrator, the run would follow the issue orchestrator's instructions and its
+back-and-forth with the owner instead. A run supervisor also keeps each issue's work out of the
+issue orchestrator's context.
+
+**FR-652-3.** When every issue on its list that blocks an issue has merged, the issue orchestrator
+shall start that issue's run supervisor as soon as its machine has a free slot (FR-630-2).
+
+**FR-652-4.** When an issue on its list fixes a problem that the issue orchestrator knows could fail
+the run or the checks of another issue on its list, the issue orchestrator shall mark that other
+issue on GitHub as blocked by the fix, with a comment saying which problem it waits on.
+
+*Why:* a run costs money and time, and a run that fails on a known problem loses both. So the other
+issue's run waits until the fix has merged.
+
+**FR-652-5.** When a run supervisor splits its issue into smaller issues, the issue orchestrator
+shall add the smaller issues to its list.
+
+**FR-652-6.** When a run supervisor hands back that its issue needs the owner, the issue
+orchestrator shall show on the board that the issue needs the owner before work on it can go on.
+
+**FR-652-7.** When a run supervisor hands back that its issue needs the owner, the issue
+orchestrator shall bring the owner the question or the failure report, with its evidence.
+
 ## F-SEC-13. The run supervisor
+
+**FR-652-8.** Where its issue has a parent issue, the run supervisor shall read the parent and each
+of the parent's other sub-issues before it starts the issue's run.
+
+*Why:* the run supervisor then works on its issue knowing how it fits the rest.
 
 ## F-SEC-14. The acceptance test writer
 
