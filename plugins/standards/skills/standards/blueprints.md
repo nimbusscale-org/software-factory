@@ -34,7 +34,15 @@ done". Progress is about the work in progress, so it goes in the commit message,
 
 ## Retiring
 
-The task that builds the code also retires the blueprint. It's retired when all of these hold:
+A blueprint is retired in the session of the interactive issue its build is done under, as "An
+interactive issue" in `github.md` says. That's the parent of the task issues that build it, or,
+when one task issue builds it, the interactive issue that sent that task issue to the factory. This
+is the issue that retires the blueprint.
+
+*Why:* retiring needs the owner's call on each part of the plan that wasn't built, and the owner is
+in that session. A run has no one to ask.
+
+It's retired when all of these hold:
 
 - Each item that new code elsewhere could break is in the technical spec, sorted by the questions
   in "Which doc a fact goes in" in `project-docs.md`.
@@ -42,5 +50,10 @@ The task that builds the code also retires the blueprint. It's retired when all 
 - Each rule a check can enforce is a check, such as a lint rule for imports.
 - Its data and settings, such as a list of items and their weights, are in the files the code
   reads.
-- Every issue in `issues` is closed.
+- Each thing the blueprint plans is on the default branch, or the owner agreed to leave it out.
+- Every issue in `issues` is closed, except the issue that retires the blueprint.
 - The doc is archived, frozen, with `status: retired` and the date in `retired`.
+
+*Why:* each task issue's run checks only its own task, so a step of the plan that no task picked up
+shows only when the plan is checked against the default branch. The issue that retires the
+blueprint is still open while it does so, since it closes only once the blueprint is retired.
