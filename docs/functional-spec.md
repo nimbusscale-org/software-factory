@@ -9,16 +9,26 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Acceptance branch.** The branch on GitHub that holds an issue's acceptance tests.
 - **Acceptance test.** A test of one of an issue's acceptance criteria, written before the
   implementation phase of a run on the issue starts.
+- **Acceptance test feedback.** A sign from a run that one of its acceptance tests may be wrong: a
+  finding to check about an acceptance test (FR-598-1), an acceptance test file the factory put back
+  (FR-597-1), an acceptance test the implementer thinks is wrong (FR-69), or a run refused because
+  an acceptance test already passes on the default branch (FR-126).
 - **Acceptance test file.** A file on an issue's acceptance branch that holds acceptance tests.
+- **Acceptance test writer.** The agent that writes an issue's acceptance tests and pushes them to
+  the issue's acceptance branch.
 - **Admission phase.** The phase of a run that checks that the issue and the project's repo are in
   order for the run, before the run's other phases.
 - **Blueprint.** A plan for building a change to a project, written before the code.
 - **Board.** The factory's GitHub project board.
+- **Bug.** Something that would make the system do the wrong thing, or a doc that would lead a
+  person or an agent to do the wrong thing. Wording, naming, or a break of a standard that changes
+  nothing when the system runs isn't a bug.
 - **Check step.** The checks that the factory runs on one of the implementer's results (FR-162).
 - **Checks job.** The job in a project's checks workflow with the name the init script gives the
   job that runs the project checks.
 - **Checks workflow.** The GitHub Actions workflow in a project's repo at the path where the init
   script adds the workflow that runs the project checks.
+- **Clean PR.** A run's PR, where none of FR-29, FR-597-2 and FR-120 applies to the run.
 - **Comment check.** The check the factory makes of the code comments, docstrings included, that
   the implementer added or changed in its work on the issue.
 - **Comment line.** A line of a file that holds a comment and nothing else. A line that changes how
@@ -51,6 +61,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Init script.** The factory's script that sets up a project's repo for the factory.
 - **Issue.** A GitHub issue in a project's repo.
 - **Issue label.** A GitHub label on an issue or PR.
+- **Issue orchestrator.** A session the owner gives a list of issues to run through the factory.
 - **Issue type.** The GitHub issue type an issue has, such as Task or Bug.
 - **Job.** One piece of the factory's work, with a set input and output, done by an agent or by
   code, such as the implementer's work on the issue, a reviewer's review or the project setup.
@@ -74,6 +85,9 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Project tests.** A project's own tests.
 - **Protected file.** A file in a project's repo that the project sets as protected (FR-647-1).
 - **Quality reviewer.** The agent that checks whether the code in the work it reviews works.
+- **Rerun.** Another try at an issue's run that its run supervisor makes after the run ends: a
+  resume after a fluke, or a new run after a fix to the issue's Design section or to an acceptance
+  test.
 - **Review command.** The factory's command that reviews an existing PR, one made outside the
   factory.
 - **Reviewer.** The quality reviewer, the doc reviewer or the decision reviewer.
@@ -85,7 +99,11 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Run branch.** The git branch that holds a run's work.
 - **Run folder.** The folder that holds what the factory keeps from one run, or from one use of the
   review command or the plan command.
+- **Run supervisor.** The agent that sees one issue's run, and the run's PR, through to merge, for
+  the issue orchestrator.
 - **Session.** One agent's conversation, with the context it has built up.
+- **SFE.** A container that a run, a resume of a run, or a use of the review command or the plan
+  command, happens in.
 - **Standards plugin.** The Claude Code plugin that holds the factory standards.
 - **Test check script.** The factory's script that finds each of a project's tests that doesn't
   name the rule it checks, as the factory standards ask.
@@ -1141,3 +1159,9 @@ latest commits of the default branch.
 
 **FR-98.** When the init script can't set up a project's repo, the init script shall tell the owner
 why.
+
+## F-SEC-12. The issue orchestrator
+
+## F-SEC-13. The run supervisor
+
+## F-SEC-14. The acceptance test writer
