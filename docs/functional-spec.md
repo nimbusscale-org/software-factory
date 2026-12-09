@@ -565,7 +565,7 @@ on the board that the issue needs the owner before work on it can go on.
 
 *Accepted gap:* when the factory itself stops partway, such as when its machine shuts down, the
 board still shows the issue as being worked on. This is accepted because whoever started the run
-sees when it stops.
+sees when it stops, and the issue's next run supervisor resumes the stopped run (FR-653-2).
 
 **FR-14.** When a run ends after the admission phase without opening a PR, the factory shall post a
 comment on the issue that gives the reason.
@@ -1213,6 +1213,34 @@ orchestrator shall show on the board that the issue needs the owner before work 
 orchestrator shall bring the owner the question or the failure report, with its evidence.
 
 ## F-SEC-13. The run supervisor
+
+**FR-653-1.** When a comment on its issue changes what the run builds, such as a name that differs
+from the blueprint, the run supervisor shall write the change into the issue's Design section before
+the run starts.
+
+*Why:* a run's implementer and reviewers read the issue's body, but not its comments. A change left
+only in a comment never reaches them. The implementer would then build to what the body says, such
+as a name an earlier issue's work has since changed, and the run would fail or build the wrong
+thing.
+
+**FR-653-2.** When its issue shows on the board as being worked on, and the issue's newest run on
+this machine has no record of how it ended and isn't going, the run supervisor shall resume that run
+in place of starting a new one.
+
+**FR-653-3.** When its issue shows on the board as being worked on, and the issue has no run that
+FR-653-2 resumes, the run supervisor shall hand back that the issue needs the owner.
+
+*Why:* a person may be working on the issue, or its run may be going on another machine.
+
+**FR-653-4.** The run supervisor shall have the acceptance test writer write and fix its issue's
+acceptance tests, and write or fix none itself.
+
+*Why:* writing a test means reading the code it calls. That reading would stay in the run
+supervisor's context, and each later call would pay to read it again while it waits on the run and
+settles the PR.
+
+**FR-653-5.** When the acceptance test writer hands back a failure that needs the owner, the run
+supervisor shall hand back that the issue needs the owner, with the failure.
 
 **FR-652-8.** Where its issue has a parent issue, the run supervisor shall read the parent and each
 of the parent's other sub-issues before it starts the issue's run.

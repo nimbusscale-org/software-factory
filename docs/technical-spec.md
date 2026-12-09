@@ -1187,8 +1187,8 @@ commit's message shall end with the line `Written-by: acceptance-test-writer`.
 
 *Why:* the commits that added an issue's test files are a record, on the acceptance branch itself,
 of whose each file is. An agent with no list of the files from the acceptance test writer, such as
-a run supervisor that resumes a run after a machine stop, can then still tell the acceptance test
-writer's tests from someone else's, such as the owner's.
+a run supervisor that resumes a run after a machine stop (FR-653-2), can then still tell the
+acceptance test writer's tests from someone else's, such as the owner's.
 
 **TR-651-1.** When the acceptance test writer ends, the acceptance test writer shall hand back each
 acceptance test file on the issue's acceptance branch, marked as the acceptance test writer's or
