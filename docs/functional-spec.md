@@ -88,7 +88,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Protected file.** A file in a project's repo that the project sets as protected (FR-647-1).
 - **Quality reviewer.** The agent that checks whether the code in the work it reviews works.
 - **Rerun.** Another try at an issue's run that its run supervisor makes after the run ends on a
-  fluke, or after a fix to the issue's Design section or to an acceptance test.
+  fluke, after a fix to the issue's Design section or to an acceptance test, or after its check
+  confirms a finding to check on the run's PR (FR-641-1).
 - **Review command.** The factory's command that reviews an existing PR, one made outside the
   factory.
 - **Reviewer.** The quality reviewer, the doc reviewer or the decision reviewer.
@@ -347,8 +348,8 @@ that the fix validator's findings get.
 factory shall have the fix validator check the answer, and, when the fix validator doesn't accept
 it, make the finding a finding to check, with the fix validator's reason as what to check.
 
-*Why:* the implementer has had the one more answer that FR-590-11 gives it, so a finding it still
-couldn't fix is left for after the run, as a finding to check.
+*Why:* the run supervisor then settles a decision the implementer couldn't fix, as it settles any
+other finding to check (FR-641-3).
 
 **FR-590-4.** The decision reviewer shall report a disagreement or a decision it reviews as a
 finding only when it breaks something the docs, the factory standards or the owner's decisions in an
@@ -1292,6 +1293,27 @@ owner, with what failed, the cause, the evidence and what it suggests, without f
 **FR-655-6.** When its issue's run ends without a PR after the run supervisor has made its one
 rerun (FR-654-1), other than on a usage limit (FR-654-2, FR-654-3), the run supervisor shall hand
 back that the issue needs the owner, with the cause and the evidence.
+
+**FR-641-3.** When its issue's run opens a PR that isn't a clean PR, the run supervisor shall find
+out whether each finding to check that the run's PR comment lists is a real problem.
+
+**FR-641-4.** When the run supervisor can't find out whether a finding to check is a real problem,
+the run supervisor shall hand back that the issue needs the owner, with what's left and why.
+
+**FR-641-1.** While the run supervisor hasn't made its rerun of its issue, when its check of a
+finding to check on the run's PR shows that the problem the finding names is real, and the run's
+change caused it, the run supervisor shall add what its check found, and how it checked, to the
+issue's Design section, close the PR, and rerun the issue with a new run.
+
+*Why:* a run can't make some calls that show a problem, such as a real request to GitHub, so its
+implementer never sees what the check found. With that in the Design section, the factory fixes the
+problem in the rerun, rather than the run supervisor fixing it, or a bug issue after the merge.
+Another run costs less than holding the issue up for the owner.
+
+**FR-641-2.** While the run supervisor has made its rerun of its issue, when its check of a finding
+to check on the run's PR shows that the problem the finding names is real, and the run's change
+caused it, the run supervisor shall hand back that the issue needs the owner, with what its check
+found.
 
 **FR-652-8.** Where its issue has a parent issue, the run supervisor shall read the parent and each
 of the parent's other sub-issues before it starts the issue's run.

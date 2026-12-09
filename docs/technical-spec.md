@@ -1261,3 +1261,11 @@ minutes after it gave the slot.
 
 *Why:* the longest a run supervisor has taken to get to its run is under half this limit, so
 the rest leaves room for `run-sfe.sh` to rebuild the image first.
+
+**TD-641-1.** An agent outside a run may make a cheap call to Claude Haiku to confirm how a system
+behaves, such as GitHub, Claude Code or the factory, but not how a model behaves. It meets FR-641-3.
+
+*Why:* a Haiku call is cheap, and it confirms a simple fact without the owner having to approve a
+call or a change. It's not for how a model behaves, since Haiku's answer shows how Haiku behaves,
+not how the model an agent runs on behaves. It's only for agents outside a run, since inside a run
+the fact checker finds out the facts a finding turns on.
