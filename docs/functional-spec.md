@@ -274,6 +274,10 @@ doc check script shall treat it as an example and report nothing for it.
 test, a fake or an example can then hold a spec ID that never fails the check and is never tied to
 a real item that can change or be deleted.
 
+**FR-642-1.** When a project's Dockerfile, or a file of the project's whose name ends in `.yml`,
+`.yaml`, `.toml` or `.ini`, cites a spec ID that the project's specs don't define, the doc check
+script shall report it, as it does for the project's other source files.
+
 **FR-169.** When the test check script runs in the check step, the factory shall count the check
 step as failing on each test the script flags.
 

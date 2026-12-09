@@ -12,8 +12,11 @@ script runs itself again with a newer Python it finds, such as python3.12.
 
 Docs are the specs and the blueprints. The specs are the .md files in the docs folder
 with F-SEC or T-SEC headings. Blueprints are the .md files in <docs folder>/blueprints.
-Source files are the other text files in the repo that git doesn't ignore, including
-other docs such as CLAUDE.md and the skills in .claude/skills. Spec IDs cited in source
+Source files are the other files in the repo that git doesn't ignore whose names end in
+.ts, .tsx, .js, .mjs, .cjs, .py, .sh, .md, .txt, .yml, .yaml, .toml or .ini, and those
+named Dockerfile or with a name that starts with Dockerfile., in any folder. They include
+other docs such as CLAUDE.md and the skills in .claude/skills, and leave out every other
+file in .claude. Spec IDs cited in source
 files are checked too, except an item ID whose issue number is 0, such as FR-0-1, which
 is an example. Neither takes in a path that `[check_docs] ignore` in the
 project's software-factory.toml matches, if the project sets it. The patterns are
@@ -92,7 +95,10 @@ COMMENT_HISTORY = re.compile(
 RANGE = re.compile(
     rf"\b(?=({IDS}))\1(?: (?:to|through) | ?[-–—] ?)(?:{IDS}|[0-9]+)\b"
 )
-SRC_FILE = re.compile(r"\.(?:ts|tsx|js|mjs|cjs|py|sh|md|txt)$")
+SRC_FILE = re.compile(
+    r"\.(?:ts|tsx|js|mjs|cjs|py|sh|md|txt|yml|yaml|toml|ini)$"
+    r"|(?:^|/)Dockerfile(?:\.[^/]*)?$"
+)
 RUN_LENGTH = 8
 MAX_TOKENS = 20000
 
