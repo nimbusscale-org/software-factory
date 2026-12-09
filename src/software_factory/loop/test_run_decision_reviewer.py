@@ -158,6 +158,6 @@ def test_decision_reviewer_reads_issues_and_changes_nothing(tmp_path: Path) -> N
     assert "mcp__workflow__read_issue" in options.allowed_tools
     # TR-648-1: no tool that edits, and nothing from outside the repo but the issues.
     assert not {"Edit", "Write", "NotebookEdit", "WebSearch", "WebFetch"} & tools
-    # TR-648-1: its shell runs only set commands, as the doc reviewer's does.
+    # TR-648-1: its shell runs only set commands.
     assert "Bash" not in options.allowed_tools
     assert "Bash(git diff:*)" in options.allowed_tools
