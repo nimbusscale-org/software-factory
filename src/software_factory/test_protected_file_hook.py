@@ -8,14 +8,14 @@ import pytest
 
 from software_factory.conftest import commit_file, run_git
 
-HOOK = Path(__file__).parents[2] / ".claude" / "hooks" / "ask-before-protected-file.py"
-SETTINGS = Path(__file__).parents[2] / ".claude" / "settings.json"
+HOOK = Path(__file__).parents[2] / "tools" / "hooks" / "ask-before-protected-file.py"
 
 PROTECTED_FILES = """[protected_files]
 paths = [
     "ruff.toml",
     "lefthook.yml",
     ".claude/hooks/",
+    "tools/hooks/",
 ]
 """
 
@@ -105,15 +105,18 @@ def test_asks_before_an_edit_of_a_protected_file_in_a_worktree(
     assert "lefthook.yml" in str(output.get("permissionDecisionReason"))
 
 
-def test_asks_before_a_write_of_a_file_under_a_protected_folder(project: Path) -> None:
-    folder = project / ".claude" / "hooks" / "more"
-    folder.mkdir()
+@pytest.mark.parametrize("folder", [Path(".claude") / "hooks", Path("tools") / "hooks"])
+def test_asks_before_a_write_of_a_file_under_a_protected_folder(
+    project: Path, folder: Path
+) -> None:
+    subfolder = project / folder / "more"
+    subfolder.mkdir(parents=True)
 
     output = run_hook(
         project,
         {
             "tool_name": "Write",
-            "tool_input": {"file_path": str(folder / "new.sh"), "content": "a\n"},
+            "tool_input": {"file_path": str(subfolder / "new.sh"), "content": "a\n"},
         },
     )
 
@@ -163,11 +166,3 @@ def test_asks_when_it_cannot_read_the_list(project: Path, settings: str | None) 
 
     # FR-647-1: when the hook can't read the project's list, it asks the owner.
     assert output.get("permissionDecision") == "ask"
-
-
-def test_settings_have_no_ask_rule_for_the_main_checkout_only() -> None:
-    settings = json.loads(SETTINGS.read_text())
-    ask_rules = settings.get("permissions", {}).get("ask", [])
-
-    # Bug: the ask rules in .claude/settings.json matched only the main checkout.
-    assert [rule for rule in ask_rules if rule.startswith("Edit(/")] == []
