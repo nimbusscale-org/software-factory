@@ -27,7 +27,8 @@ experimental:
 #   issue's Design, it meets FR-653-1.
 # - "A run whose machine stopped is resumed" meets FR-653-2 and FR-653-3.
 # - "The acceptance tests are on the issue's acceptance branch" meets FR-653-4 and FR-653-5.
-#   "Feedback on an acceptance test", which has the writer fix a wrong test, meets FR-653-4 too.
+#   "Feedback on an acceptance test", which has the writer fix a wrong test, and the "Anything
+#   else" outcome, which has the writer fix the tests a Design fix touches, meet FR-653-4 too.
 #
 # Notes for whoever edits this prompt:
 # - In "You know how your issue fits the rest", it reads no other issue when its issue has no

@@ -1223,12 +1223,13 @@ only in a comment never reaches them. The implementer would then build to what t
 as a name an earlier issue's work has since changed, and the run would fail or build the wrong
 thing.
 
-**FR-653-2.** When its issue shows on the board as being worked on, and the issue's newest run on
-this machine has no record of how it ended and isn't going, the run supervisor shall resume that run
-in place of starting a new one.
+**FR-653-2.** When the run supervisor starts on an issue that shows on the board as being worked
+on, and the issue's newest run on this machine has no record of how it ended and isn't going, the
+run supervisor shall resume that run in place of starting a new one.
 
-**FR-653-3.** When its issue shows on the board as being worked on, and the issue has no run that
-FR-653-2 resumes, the run supervisor shall hand back that the issue needs the owner.
+**FR-653-3.** When the run supervisor starts on an issue that shows on the board as being worked
+on, and the issue has no run that FR-653-2 resumes, the run supervisor shall hand back that the
+issue needs the owner.
 
 *Why:* a person may be working on the issue, or its run may be going on another machine.
 
