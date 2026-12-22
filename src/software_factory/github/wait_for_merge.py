@@ -18,6 +18,10 @@ GitHub doesn't document its reasons for a removal from the merge queue as a fixe
 so the reason text alone doesn't show that a check failed by chance. A PR that conflicts
 can't merge as it is, and a PR with a new head commit isn't the code whose check failed.
 So the script also checks both (TR-607-3).
+
+Where the branch requires the merge queue, a PR whose checks passed waits for GitHub to
+queue it. GitHub can leave out a PR whose auto-merge is on, so after a few minutes the
+script adds that PR itself (TR-687-1).
 """
 
 import argparse
@@ -25,6 +29,7 @@ import asyncio
 import sys
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from software_factory.github.api import (
@@ -33,7 +38,7 @@ from software_factory.github.api import (
     gh_graphql,
     gh_rest_post,
 )
-from software_factory.github.merge_queue import join_merge_queue
+from software_factory.github.merge_queue import add_to_merge_queue, join_merge_queue
 from software_factory.github.merge_wait_requests import (
     ADDED,
     MERGE_QUEUE_EVENTS,
@@ -65,6 +70,8 @@ LIMIT_MINUTES = 60
 REQUEST_LIMIT_SECONDS = 60
 
 FAILED_LOOKS_TO_END = 10
+
+LEFT_OUT_AFTER = timedelta(minutes=5)
 
 CLOSED_STATE_LINES = {"MERGED": "merged", "CLOSED": "closed"}
 
@@ -115,6 +122,8 @@ class Waiter:
         passed = bool(checks) and all(check.conclusion in PASSED for check in checks)
         if passed and not pull_request.is_merge_queue_enabled:
             return "checks passed"
+        if passed and left_out_of_queue(pull_request, checks):
+            await add_to_merge_queue(self.api, pull_request.id)
         return None
 
     async def after_removal(
@@ -189,6 +198,19 @@ def pushed_since_joining(pull_request: WaitedPullRequest) -> bool:
 def for_failed_check(removal: TimelineItem) -> bool:
     reason = (removal.reason or "").lower()
     return reason == FAILED_CHECK_REASON or any(w in reason for w in TIMEOUT_WORDS)
+
+
+def left_out_of_queue(pull_request: WaitedPullRequest, passed: list[Check]) -> bool:
+    """Whether GitHub should have added the PR to the merge queue by now (TR-687-1).
+    `passed` is the PR's checks, on a PR that isn't in the merge queue."""
+    if pull_request.auto_merge_request is None:
+        return False
+    if pull_request.merge_state_status == "BLOCKED":
+        return False
+    finished = [c.completed_at for c in passed if c.completed_at is not None]
+    if len(finished) < len(passed):
+        return False
+    return read_wall_clock() - max(finished) >= LEFT_OUT_AFTER
 
 
 def has_failed(check: Check) -> bool:
@@ -272,6 +294,10 @@ async def sleep() -> None:
 
 def read_clock() -> float:
     return time.monotonic()
+
+
+def read_wall_clock() -> datetime:
+    return datetime.now(UTC)
 
 
 def main() -> None:

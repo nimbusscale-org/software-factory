@@ -1,6 +1,8 @@
 import asyncio
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+from software_factory.github import wait_for_merge as command
 from software_factory.github.fake_github import (
     REPO,
     FakeCheck,
@@ -12,6 +14,7 @@ from software_factory.github.wait_for_merge import wait_for_merge
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    import pytest
     from pydantic import JsonValue
 
 NUMBER = 39
@@ -146,6 +149,39 @@ def test_passed_checks_dont_end_the_command_on_a_merge_queue_branch() -> None:
 
     # TR-607-1: only a branch with no merge queue ends on passed checks.
     assert wait(github, pass_checks_then_merge) == "merged"
+
+
+def test_a_blocked_pr_isnt_added_to_the_merge_queue_while_its_blocked(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pull_request = queued_pull_request()
+    pull_request.in_merge_queue = False
+    pull_request.auto_merge = True
+    pull_request.blocked = True
+    pull_request.timeline = []
+    github = FakeGitHub(requires_merge_queue=True, pull_requests=[pull_request])
+    long_after_the_checks = datetime(2026, 12, 8, 13, 0, tzinfo=UTC)
+    monkeypatch.setattr(command, "read_wall_clock", lambda: long_after_the_checks)
+    # The looks at which the PR is blocked, more than the failed looks that would end
+    # the command.
+    looks_blocked = 15
+
+    def unblock_then_merge(pull_request: FakePullRequest) -> None:
+        looks = github.operations.count("ReadPullRequestToWaitFor")
+        if looks <= looks_blocked:
+            # TR-687-1.
+            assert "EnqueuePullRequest" not in github.mutations
+        pull_request.blocked = looks < looks_blocked
+        if pull_request.in_merge_queue:
+            pull_request.in_merge_queue = False
+            pull_request.state = "MERGED"
+
+    line = wait(github, unblock_then_merge)
+
+    # TR-687-1.
+    assert github.mutations == ["EnqueuePullRequest"]
+    # TR-607-1.
+    assert line == "merged"
 
 
 def test_the_command_ends_when_the_merge_queue_removes_the_pr_with_no_reason() -> None:

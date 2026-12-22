@@ -18,10 +18,7 @@ from software_factory.github.fake_board_requests import (
     set_item_status,
 )
 from software_factory.github.fake_merge_queue_requests import (
-    enable_pull_request_auto_merge,
-    read_commit,
-    read_pr_to_wait_for,
-    read_pull_request_merge_queue,
+    merge_queue_handlers,
     rerun_failed_jobs,
 )
 from software_factory.github.fake_requests import (
@@ -98,6 +95,8 @@ class FakePullRequest:
     auto_merge: bool = False
     # MERGEABLE, CONFLICTING or UNKNOWN.
     mergeable: str = "MERGEABLE"
+    # Whether something its base branch requires is missing, such as a review.
+    blocked: bool = False
     # The PR's head commit.
     head_oid: str = "0000000000000000000000000000000000000000"
     # The checks on its head commit.
@@ -162,14 +161,7 @@ class FakeGitHub:
             "ReadPullRequestToPlan": self.read_pull_request_to_plan,
             "ReadPullRequestDetails": self.read_pull_request_details,
             "ReadPullRequestComments": self.read_pull_request_comments,
-            "ReadPullRequestMergeQueue": lambda v: read_pull_request_merge_queue(
-                self, v
-            ),
-            "EnablePullRequestAutoMerge": lambda v: enable_pull_request_auto_merge(
-                self, v
-            ),
-            "ReadPullRequestToWaitFor": lambda v: read_pr_to_wait_for(self, v),
-            "ReadCommit": lambda v: read_commit(self, v),
+            **merge_queue_handlers(self),
         }
         return {"data": handlers[operation](variables)}
 
