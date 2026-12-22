@@ -31,7 +31,7 @@ def reply(message_id: str, parent_tool_use_id: str | None = None) -> RawMessage:
     return {
         "type": "assistant",
         "message": {
-            "model": "claude-opus-5-5",
+            "model": "claude-opus-5-6",
             "id": message_id,
             "type": "message",
             "role": "assistant",

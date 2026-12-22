@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
     from software_factory.roles.workflow_tool import WorkflowTool
 
-OPUS = "claude-opus-5-5"
+OPUS = "claude-opus-5-6"
 
 # The standards plugin in the SFE (AD-14).
 STANDARDS_PLUGIN = Path("/factory/plugins/standards")

@@ -1201,17 +1201,24 @@ ablation runs as skill runs.**
 
 **Each eval case sets a run count for each kind of run it has, in its `case.yaml`. A count that
 passes 3 of 3 in a full run becomes 1. The rest run 3 times. When a 1-run case fails, it reruns 3 times right
-away. If it passes 3 of 3, it stays at 1 run. If not, it goes back to 3. To re-baseline, such as
-when the agent's model or effort changes, every case runs 3 times, and the run counts are
-updated.**
+away. If it passes 3 of 3, it stays at 1 run. If not, it goes back to 3. To re-baseline, every
+case runs 3 times, and the run counts are updated. A re-baseline is done when an agent moves to
+another class of model, such as from Opus to Sonnet, or when its effort changes. A new version of
+the same class, such as Opus 5.5 to Opus 5.6, calls for none, unless something shows a problem
+with how the agents behave.**
 - Why: a full run is costly when every case runs 3 times. Joe: the work and runs for one issue took
   about 6% of his allocation. Anthropic's post "Demystifying evals for AI agents" splits evals into
   capability evals, which test what the agent can't do well yet, and regression evals, which check
   it still does what it used to. A capability eval that passes reliably moves into the regression
   suite. The 3-run rerun keeps one bad run from deciding anything, without needing a history of
   results. The run counts go in `case.yaml` with the skill run's other settings, such as `model`
-  and `max_turns`.
-- Decided in: #57. Moved into `case.yaml`, with a count for each kind of run, in #260.
+  and `max_turns`. A new version of the same class of model is assumed to work as well as the last
+  one, or better, with the risk that it doesn't accepted. Joe: "I really meant more about, say that
+  we go from Opus to Sonnet for a role. That's when we would rerun everything. For now, unless we
+  see some indicator that there's issues with behavior, I think we'll just assume, and I understand
+  that's a risk, that 5.6 will work similarly or better to 5.5."
+- Decided in: #57. Moved into `case.yaml`, with a count for each kind of run, in #260. Limited to a
+  move to another class of model in #696.
 - Likely home: `TD`.
 
 **The judge model is Sonnet. The agent under test runs on Opus for now.**

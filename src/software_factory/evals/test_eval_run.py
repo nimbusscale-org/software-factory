@@ -235,8 +235,7 @@ def test_judge_sees_only_the_grader_and_the_roles_result(tmp_path: Path) -> None
     assert ISSUE_BODY.strip() not in prompt
     for options in judges.options:
         # TD-40.
-        assert options.model == "claude-sonnet-5-5"
-        assert options.thinking == {"type": "disabled"}
+        assert options.model == "claude-sonnet-5-6"
         # TD-41.
         assert options.tools == []
         # Bug: with the verdict before the reason, judges failed statements that

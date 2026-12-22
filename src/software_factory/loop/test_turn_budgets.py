@@ -32,7 +32,7 @@ def reply(message_id: str) -> RawMessage:
     return {
         "type": "assistant",
         "message": {
-            "model": "claude-opus-5-5",
+            "model": "claude-opus-5-6",
             "id": message_id,
             "type": "message",
             "role": "assistant",

@@ -231,7 +231,7 @@ def test_lists_the_tokens_and_cost_of_each_model(tmp_path: Path) -> None:
 
 def test_lists_no_models_when_the_model_usage_doesnt_fit(tmp_path: Path) -> None:
     agent_list = tmp_path / "agents.jsonl"
-    usage_without_tokens: JsonValue = {"claude-opus-5-5": {"costUSD": 0.5}}
+    usage_without_tokens: JsonValue = {"claude-opus-5-6": {"costUSD": 0.5}}
     fake = FakeQuery(
         [
             [

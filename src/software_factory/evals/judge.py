@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from software_factory.roles.run import Query
 
 # Meets TD-40.
-JUDGE_MODEL = "claude-sonnet-5-5"
+JUDGE_MODEL = "claude-sonnet-5-6"
 # Meets TD-43.
 JUDGES_PER_GRADER = 3
 
@@ -115,7 +115,6 @@ async def ask_judges(query: Query, instructions: str, prompt: str) -> Verdicts:
 def judge_options(instructions: str) -> ClaudeAgentOptions:
     return ClaudeAgentOptions(
         model=JUDGE_MODEL,
-        thinking={"type": "disabled"},
         system_prompt=instructions,
         # Meets TD-41. Claude Code adds the tool the judge hands back its verdict with.
         tools=[],

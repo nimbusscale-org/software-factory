@@ -398,10 +398,12 @@ the regression suite. Here, that works like this:
   run's `runs` line, and run it with `-k <name> -m <kind>`, such as `-k quality-review-marks -m role`.
   If it passes 3 of 3, put `runs: 1` back. If not, leave the line out, so it goes back to 3 runs.
   This keeps one bad run from deciding anything, without needing a history of results.
-- **To re-baseline,** such as when the agent's model or effort changes, take out every `runs`
-  line, and run each kind of run of every eval case 3 times, with `-m "skill or role"`. Then set
-  each `runs` again. On a model change, also decide whether a reviewer case needs a writer case on
-  the new model.
+- **To re-baseline,** take out every `runs` line, and run each kind of run of every eval case 3
+  times, with `-m "skill or role"`. Then set each `runs` again. Re-baseline when an agent moves to
+  another class of model, such as from Opus to Sonnet, or when its effort changes. A new version of
+  the same class, such as Opus 5.5 to Opus 5.6, calls for no re-baseline, unless something shows a
+  problem with how the agents behave. On any change of an agent's model, also decide whether a
+  reviewer case needs a writer case on the new model.
 
 ### Which eval cases to run
 

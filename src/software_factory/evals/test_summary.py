@@ -39,8 +39,8 @@ def test_summary_records_the_factory_code_the_eval_run_ran(tmp_path: Path) -> No
     assert summary["factory_commit"] == environment["FACTORY_EVAL_COMMIT"]
     assert summary["factory_changes_not_committed"] is True
     # TD-46.
-    assert summary["judge_model"] == "claude-sonnet-5-5"
-    assert summary["role_models"] == {QUALITY_REVIEWER: "claude-opus-5-5"}
+    assert summary["judge_model"] == "claude-sonnet-5-6"
+    assert summary["role_models"] == {QUALITY_REVIEWER: "claude-opus-5-6"}
     [case_record] = summary["eval_cases"]
     assert case_record["name"] == "skips-last-item"
     assert case_record["role_runs"][0]["graders"][0]["statement"] == SKIPS
