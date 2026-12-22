@@ -6,6 +6,8 @@ description: Retire one blueprint, checking its plan against what was built. Use
 # - "Each missing thing is settled" meets FR-691-2 and FR-691-6.
 # - "The PR is merged" meets FR-691-3.
 #
+# The line `waited 60 minutes` in "The PR is merged" restates TR-688-1.
+#
 # Notes for whoever edits this skill:
 # - Retiring is a skill, not an agent, because it can need the owner's call on a thing the plan has
 #   that wasn't built, and a subagent can't ask the owner.
@@ -117,5 +119,11 @@ that doesn't require the merge queue, merge the PR, then check that it merged:
 gh pr merge <number> --merge --repo <owner/name>
 ```
 
-On any other line but `merged`, or when the script ends with an error, find out why. Fix it when the
-fix changes only the blueprint. Otherwise leave the PR open, and tell the owner what stopped it.
+On `waited 60 minutes`, find out why the PR hasn't merged. When nothing is wrong and the PR is still
+on its way to merge, such as in the merge queue with its checks running, start the waiting script
+again, at most once. When the wait runs out again with nothing wrong, leave the PR open, and tell the
+owner it hasn't merged yet, with what you found.
+
+On any other line but `merged`, when something is wrong after `waited 60 minutes`, or when the script
+ends with an error, find out why. Fix it when the fix changes only the blueprint. Otherwise leave the
+PR open, and tell the owner what stopped it.

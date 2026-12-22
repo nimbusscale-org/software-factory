@@ -30,7 +30,8 @@ experimental:
 #
 # The reason step 1 of "A run that opened its PR" gives for using a Haiku call only on how a
 # system behaves restates TD-641-1. The reason step 4 gives for not checking on the PR while the
-# waiting script runs restates TR-657-1.
+# waiting script runs restates TR-657-1. The reason step 8 gives for looking at the PR, and the line
+# `waited 60 minutes` in step 8 and in "Merging the PR", restate TR-688-1.
 #
 # The reason the turn cap outcome gives for not resuming the run restates FR-655-1. The reason
 # "Anything else" gives for stopping at the cause restates FR-655-5.
@@ -75,8 +76,9 @@ experimental:
 #   no look at the PR while it runs, meets TR-657-1, and so does going back to step 4 in step 9 once
 #   the script's error is resolved. Finding out why the PR didn't merge and resolving the cause in
 #   step 7 meets FR-657-4, and handing back `needs the owner` in step 7, step 8 or step 9 when
-#   it can't meets FR-657-5. Finding out why the PR hasn't merged after the script's 60 minutes,
-#   fixing the cause, and waiting again at most once when nothing is wrong, in step 8, meet FR-688-1.
+#   it can't meets FR-657-5. In step 8, finding out why the PR hasn't merged and resolving the cause
+#   meets FR-688-1, waiting again at most once when nothing is wrong meets FR-688-2, and handing back
+#   `needs the owner` when the wait runs out again with nothing wrong meets FR-688-3.
 #   "Merging the PR" gives the commands for FR-657-2, FR-657-3 and TR-657-1.
 # - "Each later issue your merged work changes has a comment that says what changes" meets
 #   FR-657-6.
