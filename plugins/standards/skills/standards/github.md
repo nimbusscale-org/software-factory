@@ -1,7 +1,7 @@
 <!-- Restates FR-48, FR-49, FR-80, FR-81, FR-117, FR-406-1, FR-406-2, FR-406-5, FR-406-6,
 FR-406-15, FR-406-18, FR-406-19, FR-406-22, FR-406-25, FR-406-32, FR-406-33, FR-406-34, FR-429-1,
-FR-528-1, FR-528-2, FR-528-3, FR-651-1, FR-651-2, TD-406-5 and TR-21 for projects, which can't
-read the factory's specs. -->
+FR-528-1, FR-528-2, FR-528-3, FR-651-1, FR-651-2, FR-691-2, TD-406-5 and TR-21 for projects, which
+can't read the factory's specs. -->
 
 # GitHub work
 
@@ -169,9 +169,12 @@ A sub-issue is one piece of a larger change that was split up, such as one phase
 An issue becomes a sub-issue when the owner asks for it. In a session, the agent can also suggest
 one, when it splits up work. It raises the idea with the owner, and makes the sub-issue once the
 owner agrees. When the issue that would be the parent isn't interactive, its issue type changes to
-Interactive.
+Interactive. The one sub-issue an agent makes without asking is for something a blueprint plans that
+wasn't built, as "Retiring" in `blueprints.md` says. It's a sub-issue of the issue that retires the
+blueprint.
 
-*Why:* breaking work down is done in a session with the owner.
+*Why:* breaking work down is done in a session with the owner. "Retiring" gives the reason for the
+one exception.
 
 Before a parent closes, the agent in its session checks each of the parent's acceptance criteria
 against the default branch, unless the parent is the issue that retires a blueprint, as "Retiring"

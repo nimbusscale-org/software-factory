@@ -1,65 +1,121 @@
 ---
 name: retire-blueprint
-description: Retire one blueprint, checking its plan against what was built. Use in the session of the interactive issue a blueprint's build is done under, when the owner asks to retire the blueprint.
+description: Retire one blueprint, checking its plan against what was built. Use when the issue orchestrator's list has finished a blueprint's build, or when the owner asks to retire a blueprint.
+#
+# Which parts of the skill meet which items:
+# - "Each missing thing is settled" meets FR-691-2.
+# - "The PR is merged" meets FR-691-3.
 #
 # Notes for whoever edits this skill:
-# - Retiring is a skill, not an agent, because it needs the owner's call on each thing the plan has
+# - Retiring is a skill, not an agent, because it can need the owner's call on a thing the plan has
 #   that wasn't built, and a subagent can't ask the owner.
 # - A run can't retire a blueprint, because a run can't load this skill (AD-432-1).
 ---
 
 # Retiring a blueprint
 
-This skill retires one blueprint, in the session of the issue that retires it, as "Retiring" in
-`blueprints.md` says. That issue is the session's issue. `blueprints.md` and `github.md` are files
-of the factory standards, which this session gets from the path the repo's CLAUDE.md gives, else
-from the standards plugin's skill.
+This skill retires one blueprint, as "Retiring" in `blueprints.md` says. That section also says
+which issue retires the blueprint, called the retiring issue here. `blueprints.md` and `github.md`
+are files of the factory standards, which this session gets from the path the repo's CLAUDE.md
+gives, else from the standards plugin's skill.
 
-The steps go in order. A step that stops waits for the owner. Once the owner says to go on, untick
+Either the issue orchestrator loads this skill, or the owner asks for it. When a step has something
+for the owner, the issue orchestrator puts it in its final report. A session the owner asked tells
+the owner right away.
+
+The steps go in order. When a step says to stop, the blueprint stays active. To go on later, untick
 the checklist below and start again from the first step.
 
 Copy this checklist into your task list, and tick off each one once it holds:
 
 ```
-- [ ] Every issue in `issues` is closed, apart from the session's issue
-- [ ] The things the plan has that the default branch lacks are posted
-- [ ] The owner has settled each thing
-- [ ] The rest of "Retiring" holds
+- [ ] Nothing else has to be done first
+- [ ] The missing things are posted
+- [ ] Each missing thing is settled
 - [ ] The PR is open
+- [ ] The PR is merged
 ```
 
-## Every issue in `issues` is closed, apart from the session's issue
+## Nothing else has to be done first
 
-Read the blueprint's `issues` front matter field. See each issue's state with
-`gh issue view <number> --repo <owner/name> --json state`, leaving out the session's issue. When an
-issue is open, stop, and tell the owner which issues are open.
+Fetch origin, and read the blueprint's `issues` front matter field on origin's default branch. See
+each issue's state with `gh issue view <number> --repo <owner/name> --json state`, leaving out the
+retiring issue. When an issue is open, stop. Tell the owner the blueprint is still active, and which issues are open.
 
-## The things the plan has that the default branch lacks are posted
+Read the retiring issue. When it says something has to be done before the blueprint retires, such as
+a check against the real system, and nothing shows it's done, stop, and tell the owner what's left.
 
-Fetch origin, and read the blueprint in full. Check each thing it plans, such as a file, a
-behavior, a check or a step, against origin's default branch, by reading its files and searching
-them. List each thing the default branch doesn't have, with where the blueprint plans it, by its
-heading.
+## The missing things are posted
 
-Post the list as a comment on the session's issue, even when it's empty, so the owner sees what was
+Read the blueprint in full. Check these against origin's default branch, by reading its files and
+searching them:
+
+- Each thing the blueprint plans, such as a file, a behavior, a check or a step.
+- Each of the first four conditions under "Retiring" in `blueprints.md`, which say where the
+  blueprint's facts have to be by now, such as in a spec or a code comment.
+
+List each thing the default branch doesn't have, with where the blueprint has it, by its heading.
+Leave out what "The owner's decisions" in the retiring issue's body says to leave out.
+
+Post the list as a comment on the retiring issue, even when it's empty, so the owner sees what was
 checked.
 
-## The owner has settled each thing
+## Each missing thing is settled
 
-Ask the owner about each thing on the list that "The owner's decisions" in the session's issue's
-body doesn't already settle: is it new work, or is it left out? Add each answer to
-the session's issue's body, as "The owner's decisions" in `github.md` says, since an answer to leave
-a thing out is what lets the blueprint retire without it.
+When the list is empty, go on to the next step. Otherwise, sort each thing on it:
 
-For each thing that's new work, open an issue for it, as `github.md` says, and add its number to the
-blueprint's `issues`, as "An issue that follows a blueprint" there says. Then stop until the new
-work is done.
+- **It's clear.** The docs and the owner's decisions say what to build, and nothing suggests it was
+  left out on purpose, such as a merged PR that says it did the work another way. Don't ask the
+  owner whether to do it. Open a task issue for it, as `github.md` says, as a sub-issue of the
+  retiring issue. Put things that fit in one run together in one issue. Add its number to the
+  blueprint's `issues`, in a PR that changes nothing else, and merge that PR as "The PR is merged"
+  says.
+- **It's not clear.** What to build is open, or it may have been left out on purpose. A thing that's
+  still missing after an issue for it has merged goes here too. Ask the owner whether it's new work
+  or left out, with what you found and what you recommend.
 
-## The rest of "Retiring" holds
+When you opened an issue, it goes through the factory. The issue orchestrator adds it to its list. A
+session the owner asked loads this plugin's `issue-orchestrator` skill, with the new issues as its
+list.
 
-Do the rest of what "Retiring" in `blueprints.md` asks, until each of its conditions holds.
+Then stop, until each new issue has merged and the owner has answered each question. Add each answer
+to the retiring issue's body, as "The owner's decisions" in `github.md` says, since an answer to
+leave a thing out is what lets the blueprint retire without it.
 
 ## The PR is open
 
-Open the PR, as `github.md` says. Its description's first line is `Part of #<number>`, for the
-session's issue.
+In a worktree of your own, set the blueprint's `status` to `retired` and its `retired` to today's
+date. Change nothing else. Open the PR, as `github.md` says. Its description's first line is
+`Part of #<number>`, for the retiring issue.
+
+## The PR is merged
+
+Merge the PR without asking the owner. Whether its base branch requires the merge queue is the PR's
+`isMergeQueueEnabled`:
+
+```bash
+gh api graphql -f query='query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { isMergeQueueEnabled } } }' -F owner=<owner> -F name=<name> -F number=<PR number>
+```
+
+When it's `true`, add the PR to the merge queue:
+
+```bash
+gh pr merge <number> --repo <owner/name>
+```
+
+From a checkout of the factory's repo, start the waiting script in the background, and don't look at
+the PR until the script ends:
+
+```bash
+uv run wait-for-merge <owner/name> <PR number>
+```
+
+The last line of its output says how the PR ended. On `checks passed`, which comes only on a branch
+that doesn't require the merge queue, merge the PR, then check that it merged:
+
+```bash
+gh pr merge <number> --merge --repo <owner/name>
+```
+
+On any other line but `merged`, or when the script ends with an error, find out why. Fix it when the
+fix changes only the blueprint. Otherwise leave the PR open, and tell the owner what stopped it.
