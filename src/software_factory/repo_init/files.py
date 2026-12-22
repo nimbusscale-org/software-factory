@@ -37,7 +37,6 @@ PLUGINS = {
     # Meets FR-689-8.
     OPERATIONS_PLUGIN: "turn on the operations plugin",
 }
-# The rules for each list in the settings file's `permissions`.
 PERMISSION_RULES = {
     # Meets FR-689-10.
     "allow": ["Bash(gh pr merge:*)"],
@@ -120,7 +119,7 @@ def file_changes(repo: Path, templates: Path) -> list[FileChange]:
     """The files that make the checkout at `repo` set up for the factory.
 
     A file the repo already has is left as it is (FR-56), apart from three. The
-    settings file gets the entries it lacks. The add-to-board workflow and the workflow
+    settings file gets the factory's entries. The add-to-board workflow and the workflow
     that deletes branches are each replaced whole when they differ.
     """
     board = factory_config().board
@@ -152,8 +151,14 @@ def file_changes(repo: Path, templates: Path) -> list[FileChange]:
 
 
 def settings_change(repo: Path) -> FileChange | None:
-    """Adds the entries the settings file lacks, and keeps every other one (FR-56)."""
+    """Sets the factory's entries in the settings file, and keeps every other one.
+
+    An entry of the factory's that has another value, such as a plugin that's `false`,
+    is changed. One that's already right is left as it is (FR-56).
+    """
     settings = read_settings(repo / SETTINGS_FILE)
+    # Each call changes `settings` in place, and returns what it lacked, in words that
+    # follow "doesn't" in the line below.
     missing = [
         *set_up_marketplace(settings),
         *turn_on_plugins(settings),
@@ -165,10 +170,6 @@ def settings_change(repo: Path) -> FileChange | None:
     listed = f"{', '.join(others)} or {last}" if others else last
     line = f"{SETTINGS_FILE} doesn't {listed}. It gets added."
     return FileChange(SETTINGS_FILE, json.dumps(settings, indent=2) + "\n", line)
-
-
-# Each of the three below changes `settings` in place, and returns what it lacked, in
-# words that follow "doesn't".
 
 
 def set_up_marketplace(settings: dict[str, JsonValue]) -> list[str]:
