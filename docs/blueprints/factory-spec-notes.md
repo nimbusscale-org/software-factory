@@ -1212,8 +1212,11 @@ with how the agents behave.**
   it still does what it used to. A capability eval that passes reliably moves into the regression
   suite. The 3-run rerun keeps one bad run from deciding anything, without needing a history of
   results. The run counts go in `case.yaml` with the skill run's other settings, such as `model`
-  and `max_turns`. A new version of the same class of model is taken to work as well as the last
-  one, or better, so the cost of a re-baseline isn't paid for it until something shows otherwise.
+  and `max_turns`. A new version of the same class of model is assumed to work as well as the last
+  one, or better, with the risk that it doesn't accepted. Joe: "I really meant more about, say that
+  we go from Opus to Sonnet for a role. That's when we would rerun everything. For now, unless we
+  see some indicator that there's issues with behavior, I think we'll just assume, and I understand
+  that's a risk, that 5.6 will work similarly or better to 5.5."
 - Decided in: #57. Moved into `case.yaml`, with a count for each kind of run, in #260. Limited to a
   move to another class of model in #696.
 - Likely home: `TD`.
