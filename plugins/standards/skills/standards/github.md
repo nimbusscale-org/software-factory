@@ -11,7 +11,8 @@ recorded, what a parent issue is, how big an issue can be and how to split one, 
 title is written, how issues are linked, which issue type and labels an issue has, what the
 board's statuses mean, who moves an issue's status, how an issue is updated and closed, how a branch
 is named and that no agent deletes one on GitHub, how an issue's acceptance tests are pushed, how a
-PR's title and description are written, and how a PR gets the factory's review or plan.
+PR's title and description are written, how a PR is merged in a person's session, and how a PR gets
+the factory's review or plan.
 
 ## A task issue
 
@@ -418,6 +419,17 @@ made outside a run" says.
 
 *Why:* the owner remembers the session a PR came from. An agent that later has to work out what
 happened and why has only the PR, and these two sections hold what the diff can't show.
+
+## Merging a PR in a person's session
+
+A project's default branch may require GitHub's merge queue. There, `gh pr merge` only adds the PR
+to the merge queue, and GitHub merges it once the merge queue's own checks pass. So after
+`gh pr merge`, wait until the PR's state is `MERGED` before doing anything that depends on it, such
+as closing an issue. If the PR leaves the merge queue without merging, find out why, and tell the
+owner.
+
+*Why:* a PR in the merge queue can still fail a check and never merge. An issue closed before then
+shows as done when its work isn't on the default branch.
 
 ## A factory review of a PR made outside a run
 

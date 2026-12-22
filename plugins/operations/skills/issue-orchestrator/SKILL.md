@@ -4,14 +4,15 @@ description: See a list of GitHub issues through the factory to merge, starting 
 #
 # Which parts of the skill meet which items:
 # - Its opening, which starts a run supervisor even for a list of one issue, meets FR-652-2.
-# - "The list and the factory's checkout are known", which takes a parent's open sub-issues as the
-#   list, meets FR-652-1.
+# - "The list and the checkouts are known", which takes a parent's open sub-issues as the list,
+#   meets FR-652-1.
 # - "Each issue starts once the issues blocking it have merged" meets FR-652-3. Its rule on an issue
 #   that fixes a known problem meets FR-652-4.
 # - In "Each run supervisor's summary is acted on", "Split" meets FR-652-5, and "Needs the owner"
 #   meets FR-652-6 and FR-652-7.
 # - "Each blueprint the list finished is retired" meets FR-691-1.
-# - "The owner has the final report" meets FR-691-5 and FR-691-4.
+# - "The owner's checkout of the issues' repo is up to date" meets FR-694-1.
+# - "The owner has the final report" meets FR-691-5, FR-691-4 and FR-694-2.
 #
 # Notes for whoever edits this skill:
 # - A run supervisor does each issue's work, because an issue's work, such as its tests, its run
@@ -43,20 +44,30 @@ in the background, even for a list of one issue.
 Copy this checklist into your task list, and tick off each one once it holds:
 
 ```
-- [ ] The list and the factory's checkout are known
+- [ ] The list and the checkouts are known
 - [ ] Each issue starts once the issues blocking it have merged
 - [ ] Each run supervisor's summary is acted on
 - [ ] Each blueprint the list finished is retired
+- [ ] The owner's checkout of the issues' repo is up to date
 - [ ] The owner has the final report
 ```
 
-## The list and the factory's checkout are known
+## The list and the checkouts are known
 
 Read each issue on the list. For a parent issue, the list is its open sub-issues, and the parent
 is read too. Note each blocked-by link between them.
 
 Runs start from a checkout of the factory's repo. If the session isn't in one, ask the owner for
 its path.
+
+Find the owner's checkout of the issues' repo too, since its default branch is brought up to date at
+the end. For the factory's own issues, it's the factory's checkout. Otherwise, look in the folder
+that holds the factory's checkout for one whose `git -C <path> remote get-url origin` is the issues'
+repo. If there's none, ask the owner for its path, and go on without waiting for the answer. The
+owner may have no checkout of it.
+
+For either checkout, use the main checkout's path, not a worktree's. It's the first path that
+`git -C <path> worktree list` prints.
 
 ## Each issue starts once the issues blocking it have merged
 
@@ -69,21 +80,9 @@ on the list, the other issue waits for the fix. Mark it on GitHub as blocked by 
 problem it waits on, as "Blocked-by links" in `github.md` says. It then starts once the fix merges,
 like any other blocked issue.
 
-Just before you start each run supervisor, bring the factory's checkout's `main` up to date with
-origin's:
-
-1. Fetch origin: `git -C <checkout> fetch origin`.
-2. Check that the checkout is on `main`, with `git -C <checkout> branch --show-current`. Check
-   that it has no local changes to tracked files, with
-   `git -C <checkout> status --porcelain --untracked-files=no`, which prints nothing then. An
-   untracked file doesn't count, since a fast-forward leaves it alone, and the merge refuses when
-   origin/main adds a file at its path. Check that its `main` has no commits origin/main lacks,
-   with `git -C <checkout> rev-list --count origin/main..main`, which prints `0` then.
-3. Move `main` forward: `git -C <checkout> merge --ff-only origin/main`.
-
-When the fetch, a check or the merge fails, don't start the run supervisor, and release its
-issue's slot, as below. Tell the owner which step failed, with its error. Never switch the checkout
-to another branch, reset it, or change its files any other way, since other sessions work in it.
+Just before you start each run supervisor, bring the factory's checkout's `main` up to date, as "A
+checkout is brought up to date" below says. When a step there fails, don't start the run supervisor,
+and release its issue's slot, as below. Tell the owner which step failed, with its error.
 
 Give each run supervisor, in its prompt:
 
@@ -92,6 +91,23 @@ Give each run supervisor, in its prompt:
 - the path of the factory's checkout
 
 Don't edit an issue while its run supervisor is working on it. The run supervisor may edit it.
+
+### A checkout is brought up to date
+
+These steps bring a checkout's default branch, `<branch>`, up to date with origin's:
+
+1. Fetch origin: `git -C <checkout> fetch origin`.
+2. Check that the checkout is on `<branch>`, with `git -C <checkout> branch --show-current`. Check
+   that it has no local changes to tracked files, with
+   `git -C <checkout> status --porcelain --untracked-files=no`, which prints nothing then. An
+   untracked file doesn't count, since a fast-forward leaves it alone, and the merge refuses when
+   origin/<branch> adds a file at its path. Check that its `<branch>` has no commits
+   origin/<branch> lacks, with `git -C <checkout> rev-list --count origin/<branch>..<branch>`, which
+   prints `0` then.
+3. Move `<branch>` forward: `git -C <checkout> merge --ff-only origin/<branch>`.
+
+When the fetch, a check or the merge fails, stop there. Never switch the checkout to another branch,
+reset it, or change its files any other way, since other sessions work in it.
 
 ### A free slot is reserved before each run supervisor starts
 
@@ -170,10 +186,18 @@ issue on the list can go on again, come back to this step.
 Keep what the skill has for the owner, such as a question or the issues that are still open, for the
 final report. A blueprint that stays active holds up nothing else.
 
-## The owner has the final report
+## The owner's checkout of the issues' repo is up to date
 
 When no issue on the list can go on, and each blueprint the list finished is retired or can't be yet,
-report to the owner:
+bring the default branch of the owner's checkout of the issues' repo up to date, as "A checkout is
+brought up to date" above says. `gh repo view <owner/name> --json defaultBranchRef` gives the
+branch's name. Skip this step when the owner has no checkout of the repo. When a step fails, keep
+which one, with its error, for the final report. When the owner hasn't answered where the checkout
+is, keep that for the final report instead.
+
+## The owner has the final report
+
+Once the step above is done, report to the owner:
 
 - each issue that merged, with its PR
 - each start or resume that a run supervisor's summary names as past its turn budget, with its
@@ -184,4 +208,5 @@ report to the owner:
   active: each issue that's still open, and each thing the owner has to decide or do first
 - each new run that a run supervisor's summary names as made after a fix, with its issue, what the
   fix changed and why
+- when the owner's checkout of the issues' repo couldn't be brought up to date, why
 - follow-up work the run supervisors found that no issue covers
