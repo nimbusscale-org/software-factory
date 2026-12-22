@@ -176,19 +176,26 @@ def test_starts_the_same_image_for_each_owner(
 
 @pytest.mark.parametrize(
     "options",
-    [
-        [],
-        ["--image", "software-factory-sfe:0123456789ab"],
-        ["--review"],
-        ["--plan"],
-        ["--entrypoint", "/opt/sfe/venv/bin/pytest"],
-    ],
+    [[], ["--review"], ["--plan"], ["--entrypoint", "/opt/sfe/venv/bin/pytest"]],
 )
+@pytest.mark.parametrize("choice", ["--factory", "--image"])
 def test_refuses_an_image_with_no_start_script(
-    tmp_path: Path, options: list[str]
+    tmp_path: Path, choice: str, options: list[str]
 ) -> None:
+    chosen = {
+        "--factory": str(tmp_path / "factory-repo"),
+        "--image": "software-factory-sfe:0123456789ab",
+    }[choice]
+
     ended = call_script(
-        tmp_path, "run-sfe.sh", *options, REPO, "5", entrypoint=OLD_ENTRYPOINT
+        tmp_path,
+        "run-sfe.sh",
+        choice,
+        chosen,
+        *options,
+        REPO,
+        "5",
+        entrypoint=OLD_ENTRYPOINT,
     )
 
     # TR-689-1: an image with no start script can't take on the owner's user ID, so no

@@ -179,9 +179,10 @@ only in a comment reaches you, not the run.
 When your issue is in In development on the board, a run may have stopped with its machine, such as
 in a power outage. Look at the issue's newest run folder on this machine:
 
-- Run folders are in the folder that the line `FACTORY_RUNS_FOLDER=<path>` in the factory
-  checkout's `.env` names, else in `software-factory/runs` in `$XDG_DATA_HOME`, or in
-  `~/.local/share` when `XDG_DATA_HOME` isn't set.
+- Run folders are in the folder that the line `FACTORY_RUNS_FOLDER=<path>` in the machine's settings
+  file names, else in `software-factory/runs` in `$XDG_DATA_HOME`, or in `~/.local/share` when
+  `XDG_DATA_HOME` isn't set. The machine's settings file is `software-factory/.env` in
+  `$XDG_CONFIG_HOME`, or in `~/.config` when `XDG_CONFIG_HOME` isn't set.
 - The issue's run folders are those whose `run.json` has no `entrypoint`, and whose `arguments` are
   the repo and the issue number. The newest is the one with the latest `started_at`.
 - An SFE runs a run folder when

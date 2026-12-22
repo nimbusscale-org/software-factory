@@ -59,9 +59,6 @@ case "$1" in
     elif [[ "$*" == *Entrypoint* ]]; then echo '["bash","/factory/tools/start-sfe.sh"]'
     else cat "$IMAGE_VERSION_FILE"; fi
     ;;
-  build)
-    cat > /dev/null
-    ;;
   ps)
     if [[ -n "${RUNNING_RUN_FOLDER:-}" && "$*" == *"$RUNNING_RUN_FOLDER"* ]]; then
       echo "$CONTAINER_ID"

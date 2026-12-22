@@ -75,7 +75,8 @@ thrown away when the run ends.
 - `bash tools/run-sfe.sh <owner/name> <issue number>` runs the implementation loop on one issue of
   a project in a new SFE, and opens a PR for its work. `--factory <path>` before the repo mounts a
   checkout of this repo at `/factory` in place of the image's copy, to try a change before building
-  an image.
+  an image. The SFE then starts from the `software-factory-sfe:latest` that `tools/build-sfe.sh`
+  built.
   A change to the Python packages still needs a new image. `--image <image>` before the repo runs
   another image, such as `software-factory-sfe:<version>`.
 - `bash tools/run-sfe.sh --review <owner/name> <PR number>` runs the quality reviewer and the doc
@@ -118,20 +119,30 @@ thrown away when the run ends.
   mounted at `/factory`. `tools/check-code.sh` leaves those tests out. The tests of a whole run use
   Opus, or the model `FACTORY_TEST_MODEL` names, such as `claude-haiku-5-5`.
 
-Without `--factory` or `--image`, `run-sfe.sh` fetches `origin/main` and runs
-`software-factory-sfe:latest`. When that image is from another commit, or there's none, it first
-builds the image from `origin/main`. So a run always uses the factory as it is on main.
+Without `--factory` or `--image`, `run-sfe.sh` pulls the factory's newest published image and starts
+the SFE from it (FR-709-1). "The published image" below says where it comes from. The script builds
+no image. When the pull fails, no SFE starts, even when an older image is on the machine. When
+`SFE_PULLED_IMAGE` holds the ID of an image that's already pulled, the script uses that image and
+pulls nothing. Either way, it also tags the image as `software-factory-sfe:<factory version>`, so
+`docker image prune` leaves it for a resume once a newer image is pulled.
 
-`run-sfe.sh` gives the SFE two tokens. It reads the Claude Code token from the line
-`FACTORY_CLAUDE_CODE_OAUTH_TOKEN=<token>` in `.env` at the repo's root, which git ignores, and
-reads no other line of that file. Make the token with `claude setup-token`. Set `FACTORY_ENV_FILE`
-to read another file, such as the `.env` of another checkout. The GitHub token comes from
-`gh auth token`, so it's the GitHub CLI's login. The commits a run makes carry the git identity in
-your git config.
+The machine's settings file is `software-factory/.env` in `$XDG_CONFIG_HOME`, or in `~/.config` when
+`XDG_CONFIG_HOME` isn't set. `run-sfe.sh` and `wait-and-reserve-sfe-slot.sh` both read it, whatever
+folder they're started from (FR-689-2), and neither reads the `.env` of a checkout. Set
+`FACTORY_ENV_FILE` to read another file. Make the file readable only by you, since it holds a token.
+The scripts read only these lines of it:
+
+- `FACTORY_CLAUDE_CODE_OAUTH_TOKEN=<token>`, the Claude Code token, which `run-sfe.sh` needs. Make
+  the token with `claude setup-token`.
+- `FACTORY_RUNS_FOLDER=<path>`, the folder that holds the run folders.
+
+`run-sfe.sh` gives the SFE two tokens, the Claude Code token and a GitHub token. The GitHub token
+comes from `gh auth token`, so it's the GitHub CLI's login. The commits a run makes carry the git
+identity in your git config.
 
 Each `run-sfe.sh` call other than `--resume` makes a run folder, named for when it started and for
 the repo and issue, such as `20261127T143000Z-nimbusscale-dust-law-1`. The run folder is made in
-the folder that the line `FACTORY_RUNS_FOLDER=<path>` in `.env` names, else in
+the folder that `FACTORY_RUNS_FOLDER` in the machine's settings file names, else in
 `~/.local/share/software-factory/runs`. A resume carries on in the run's own run folder. The
 script prints its path, and the run's PR or the issue's comment names it. It holds:
 
@@ -181,7 +192,7 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   result that aborts its job.
 - `run.json`, with the factory version, the image, the arguments and the time the run started.
   Its `image_id` is the ID Docker gives the image the SFE started from, so it still names that
-  image once a new image is built under the same name.
+  image once a new image has the same name.
 - `resumes.jsonl`, for a run that was resumed, with a line for each resume: `resumed_at`, the time
   in UTC, and `previous_end`, what `run-end.json` held before the resume, or `null` when there was
   none, such as after a machine stop. A resume removes `run-end.json`, so it holds only the
@@ -200,7 +211,7 @@ The review command and the plan command get no such folder.
 One image works for each owner, whoever built it (TR-689-1). As an SFE starts, its user takes on
 your user ID, so the files in the run folder are yours. The image's start script,
 `tools/start-sfe.sh`, does this. `run-sfe.sh` refuses an older image that has no start script, and
-says to build it again. `--resume` still takes one.
+says what to do about it. `--resume` still takes one.
 
 ## Checks on a PR
 
