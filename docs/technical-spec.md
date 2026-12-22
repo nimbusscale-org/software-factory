@@ -142,6 +142,19 @@ copy that could be older.
 and other parts that run the factory from a session can't be in the standards plugin, which AD-14
 also loads in the SFE, and are in the operations plugin.
 
+**AD-689-1.** GitHub Actions builds the SFE's image from the factory's `main` branch, and publishes
+it as a public image for x86-64 machines in GitHub's container registry.
+
+*Why:* a machine that runs the factory then pulls the image, and needs neither the factory's repo
+nor a build of its own. The owner's machine is x86-64. Another kind of machine can still run the
+factory from a checkout of its repo, which builds the image there.
+
+**AD-689-2.** The operations plugin's commands run the scripts and the code that the newest
+published image holds. The operations plugin has no copy of its own.
+
+*Why:* a session keeps the operations plugin it started with, so a copy there could be older than
+the image it starts, and pass it options it doesn't know.
+
 **AD-17.** The factory's repos and its board belong to the GitHub organization nimbusscale-org, on
 GitHub Free.
 
@@ -813,6 +826,18 @@ This meets AD-7 and TR-22.
 
 *Why:* the implementer can change the project's code. Run as the workflow's user, that code could
 read the GitHub token from the workflow's process.
+
+**TR-689-1.** The same SFE's image shall work for each owner, whatever user ID the owner has on the
+machine, other than root's and the IDs the image gives its own users.
+
+*Why:* a published image is built once, for everyone. The files a run writes in its run folder still
+have to belong to the owner.
+
+**TR-689-2.** When the factory publishes the SFE's image, the image shall come from a commit no
+older than the one the last published image came from.
+
+*Why:* a run uses the newest published image, so an older one published last would take back changes
+that runs already have.
 
 ## T-SEC-8. The board and the init script
 
