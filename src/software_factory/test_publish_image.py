@@ -16,7 +16,7 @@ from software_factory.test_run_sfe_resume import run_script
 if TYPE_CHECKING:
     from pathlib import Path
 
-# The autouse fixture that makes the clone of the factory's repo the script runs in.
+# pytest finds a fixture from another module only by a name in this one.
 main_version = test_run_sfe.main_version
 
 WORKFLOW = REPO / ".github" / "workflows" / "publish-image.yml"
