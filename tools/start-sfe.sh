@@ -6,7 +6,8 @@
 #   SFE_COMMAND  the command to run, else the implementation loop's.
 set -euo pipefail
 
-# Root's ID would give the workflow root's access to each role's processes and to the factory.
+# As root, the workflow could change anything in the SFE, not only what its own user and the roles'
+# users can.
 if [[ ! "${SFE_UID:-}" =~ ^[1-9][0-9]*$ ]]; then
   echo "SFE_UID is '${SFE_UID:-}'. Set it to your user ID, as id -u gives it, which can't be" \
     "root's." >&2

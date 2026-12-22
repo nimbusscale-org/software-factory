@@ -179,10 +179,10 @@ of the project's repo. When the SFE ends and `copies` is empty, `run-sfe.sh` rem
 A resume of a run whose folder is gone makes it again.
 The review command and the plan command get no such folder.
 
-One image works for every user ID other than root's and the IDs the image gives its own users,
-whoever built it. As an SFE starts, its user takes on your user ID, so the files in the run folder
-are yours. The image's start script, `tools/start-sfe.sh`, does this. `run-sfe.sh` refuses an older
-image that has no start script, and says to build it again. `--resume` still takes one.
+One image works for each owner, whoever built it (TR-689-1). As an SFE starts, its user takes on
+your user ID, so the files in the run folder are yours. The image's start script,
+`tools/start-sfe.sh`, does this. `run-sfe.sh` refuses an older image that has no start script, and
+says to build it again. `--resume` still takes one.
 
 ## Checks on a PR
 

@@ -144,6 +144,13 @@ if [[ -n "$resume" ]]; then
   fi
 fi
 
+# The SFE can't start with root's user ID (TR-689-1). Checked before anything is made or recorded, so
+# a refusal here changes nothing.
+if [[ "$(id -u)" == 0 ]]; then
+  echo "Run this as your own user, not as root. The SFE can't take on root's user ID." >&2
+  exit 1
+fi
+
 # The repo and the issue of a run or a resume of the implementation loop, whose SFE slot
 # reservation is deleted once its SFE has started.
 slot_repo=""

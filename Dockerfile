@@ -67,9 +67,9 @@ RUN uv sync --locked
 # it runs under (TR-21, TR-22, TR-601-1).
 RUN chmod 0711 /opt/sfe/venv/lib/python3.*/site-packages/claude_agent_sdk/_bundled/claude
 
-# The image's own users and groups have fixed IDs from 64000 up, which an owner is unlikely to have,
-# since sfe takes on the owner's user ID when the SFE starts (TR-689-1). useradd warns that they're
-# above its usual range, which does no harm.
+# The image's own users and groups have fixed IDs from 64000 up, so an owner's user ID is unlikely to
+# be one of theirs, which the image can't work for (TR-689-1). useradd warns that they're above its
+# usual range, which does no harm.
 #
 # Other users can go through the workflow's home folder, but not list it, since a role's user
 # works in the working copy the run keeps under it.
@@ -111,6 +111,5 @@ ENV FACTORY_VERSION=$FACTORY_VERSION
 # run-sfe.sh reads it to record the version in the run folder.
 LABEL software-factory.version=$FACTORY_VERSION
 
-# The image sets no USER, since the start script needs root to give sfe the owner's user ID. It then
-# runs the command as sfe.
+# The image sets no USER, since its start script has to start as root (TR-689-1).
 ENTRYPOINT ["bash", "/factory/tools/start-sfe.sh"]
