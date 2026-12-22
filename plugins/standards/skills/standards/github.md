@@ -169,9 +169,9 @@ A sub-issue is one piece of a larger change that was split up, such as one phase
 An issue becomes a sub-issue when the owner asks for it. In a session, the agent can also suggest
 one, when it splits up work. It raises the idea with the owner, and makes the sub-issue once the
 owner agrees. When the issue that would be the parent isn't interactive, its issue type changes to
-Interactive. The one sub-issue an agent makes without asking is for something a blueprint plans that
-wasn't built, as "Retiring" in `blueprints.md` says. It's a sub-issue of the issue that retires the
-blueprint.
+Interactive. The one sub-issue an agent makes without asking is for a thing that's still missing when
+it retires a blueprint, as "Retiring" in `blueprints.md` says. It's a sub-issue of the issue that
+retires the blueprint.
 
 *Why:* breaking work down is done in a session with the owner. "Retiring" gives the reason for the
 one exception.

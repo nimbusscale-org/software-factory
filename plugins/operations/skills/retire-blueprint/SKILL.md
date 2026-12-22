@@ -3,7 +3,7 @@ name: retire-blueprint
 description: Retire one blueprint, checking its plan against what was built. Use when the issue orchestrator's list has finished a blueprint's build, or when the owner asks to retire a blueprint.
 #
 # Which parts of the skill meet which items:
-# - "Each missing thing is settled" meets FR-691-2.
+# - "Each missing thing is settled" meets FR-691-2 and FR-691-6.
 # - "The PR is merged" meets FR-691-3.
 #
 # Notes for whoever edits this skill:
@@ -51,8 +51,8 @@ Read the blueprint in full. Check these against origin's default branch, by read
 searching them:
 
 - Each thing the blueprint plans, such as a file, a behavior, a check or a step.
-- Each of the first four conditions under "Retiring" in `blueprints.md`, which say where the
-  blueprint's facts have to be by now, such as in a spec or a code comment.
+- Each condition under "Retiring" in `blueprints.md` that says where the blueprint's facts have to
+  be, such as in the technical spec, a code comment, a check or the files the code reads.
 
 List each thing the default branch doesn't have, with where the blueprint has it, by its heading.
 Leave out what "The owner's decisions" in the retiring issue's body says to leave out.
@@ -71,8 +71,8 @@ When the list is empty, go on to the next step. Otherwise, sort each thing on it
   blueprint's `issues`, in a PR that changes nothing else, and merge that PR as "The PR is merged"
   says.
 - **It's not clear.** What to build is open, or it may have been left out on purpose. A thing that's
-  still missing after an issue for it has merged goes here too. Ask the owner whether it's new work
-  or left out, with what you found and what you recommend.
+  still missing after an issue this step opened for it has merged goes here too. Ask the owner
+  whether it's new work or left out, with what you found and what you recommend.
 
 When you opened an issue, it goes through the factory. The issue orchestrator adds it to its list. A
 session the owner asked loads this plugin's `issue-orchestrator` skill, with the new issues as its

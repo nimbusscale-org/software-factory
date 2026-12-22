@@ -41,9 +41,9 @@ issue" in `github.md` says. That's the parent of the task issues that build it, 
 issue builds it, the interactive issue that sent that task issue to the factory. This is the issue
 that retires the blueprint.
 
-The issue orchestrator that sees the blueprint's last other issue through to merge retires it,
-without waiting for the owner to ask. A session on the issue that retires the blueprint does it when
-the owner asks. A run never does.
+Once no issue on its list can go on, the issue orchestrator retires each blueprint that an issue on
+its list follows, without waiting for the owner to ask. A session on the issue that retires the
+blueprint does it when the owner asks. A run never does.
 
 *Why:* retiring can need the owner's call on a thing the blueprint plans that wasn't built, and a
 run can't ask the owner.
@@ -67,14 +67,16 @@ picked up shows only when the plan is checked against the default branch. The is
 blueprint is still open while it does so, since it closes only once the blueprint is retired.
 
 Something can still be missing once every other issue is closed: a thing the blueprint plans, or a
-fact that isn't in its home yet, as the first four conditions ask. When the docs and the owner's
-decisions make clear what to build, the agent that retires the blueprint opens a task issue for it
-and sends it through the factory, without asking the owner. When they don't, the owner decides.
+fact that isn't in its home yet, as the conditions on where its facts go ask. When the docs and the
+owner's decisions make clear what to build, and nothing suggests it was left out on purpose, the
+agent that retires the blueprint opens a task issue for it and sends it through the factory, without
+asking the owner. Otherwise the owner decides. The owner also decides when it's still missing after
+that task issue has merged.
 
 *Why:* asking the owner about work that clearly should be done only holds it up.
 
 The PR that retires the blueprint changes only the blueprint. The agent that opened it merges it once
-its checks pass, without waiting for the owner.
+every required check on it passes, without waiting for the owner.
 
 *Why:* any work that was missing has already gone through the factory, so the PR holds nothing for
 the owner to check.

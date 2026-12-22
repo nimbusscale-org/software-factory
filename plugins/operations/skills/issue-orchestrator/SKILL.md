@@ -10,9 +10,8 @@ description: See a list of GitHub issues through the factory to merge, starting 
 #   that fixes a known problem meets FR-652-4.
 # - In "Each run supervisor's summary is acted on", "Split" meets FR-652-5, and "Needs the owner"
 #   meets FR-652-6 and FR-652-7.
-# - "Each blueprint the list finished is retired" meets FR-691-1. Its steps are the retire-blueprint
-#   skill's, which meet FR-691-2 and FR-691-3.
-# - "The owner has the final report" meets FR-657-1 and FR-691-4.
+# - "Each blueprint the list finished is retired" meets FR-691-1.
+# - "The owner has the final report" meets FR-691-5 and FR-691-4.
 #
 # Notes for whoever edits this skill:
 # - A run supervisor does each issue's work, because an issue's work, such as its tests, its run
