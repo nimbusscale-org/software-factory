@@ -22,7 +22,6 @@ main_version = test_run_sfe.main_version
 WORKFLOW = REPO / ".github" / "workflows" / "publish-image.yml"
 IMAGE = "ghcr.io/owner/image"
 
-# Writes its arguments, one a line, to the file DOCKER_ARGS names.
 FAKE_DOCKER = """#!/usr/bin/env bash
 cat > /dev/null
 printf '%s\\n' "$@" > "$DOCKER_ARGS"
@@ -73,7 +72,8 @@ def test_publishes_the_image_under_its_version_and_latest(
     assert returncode == 0, stderr
     args = docker_args.read_text().splitlines()
     tags = [args[at + 1] for at, arg in enumerate(args) if arg == "--tag"]
-    # AD-689-1: the build pushes the image to the registry, as its factory version and
-    # as latest.
+    # AD-689-1: the build pushes the image to the registry.
     assert "--push" in args
+    # AD-689-1, TD-24: the published image is tagged with its factory version, and as
+    # latest.
     assert tags == [f"{IMAGE}:{main_version}", f"{IMAGE}:latest"]

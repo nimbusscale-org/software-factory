@@ -7,9 +7,9 @@
 # The commit is HEAD by default. Building HEAD refuses a checkout with changes not committed, since
 # the factory version names a commit and the build leaves the changes out.
 #
-# --publish pushes the image to a registry under the name <image>, such as ghcr.io/owner/name, and
-# leaves no copy on this machine. It keeps the build's cache there too, under the tag build-cache. It
-# needs a login to the registry, and a buildx builder that can write a cache to one.
+# --publish pushes the image to a registry under the name <image>, such as ghcr.io/owner/name. It
+# keeps the build's cache there too, under the tag build-cache. It needs a login to the registry, and
+# a buildx builder that can write a cache to one.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -18,6 +18,10 @@ publish_to=""
 if [[ "${1:-}" == --publish ]]; then
   publish_to="${2:?--publish needs the name of an image}"
   shift 2
+fi
+if (($# > 1)); then
+  echo "Usage: bash tools/build-sfe.sh [--publish <image>] [<commit>]" >&2
+  exit 1
 fi
 
 commit="${1:-HEAD}"
