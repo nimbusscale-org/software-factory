@@ -67,14 +67,15 @@ RUN uv sync --locked
 # it runs under (TR-21, TR-22, TR-601-1).
 RUN chmod 0711 /opt/sfe/venv/lib/python3.*/site-packages/claude_agent_sdk/_bundled/claude
 
-# The user ID of whoever builds the image, which tools/build-sfe.sh passes in. So the files the SFE
-# writes in the run folder, which run-sfe.sh mounts, belong to that user outside the SFE. run-sfe.sh
-# reads the label to check it.
-ARG SFE_UID=1000
-LABEL software-factory.sfe-uid=$SFE_UID
+# The image's own users and groups have fixed IDs from 64000 up, which an owner is unlikely to have,
+# since sfe takes on the owner's user ID when the SFE starts (TR-689-1). useradd warns that they're
+# above its usual range, which does no harm.
+#
 # Other users can go through the workflow's home folder, but not list it, since a role's user
 # works in the working copy the run keeps under it.
-RUN useradd --create-home --uid "$SFE_UID" sfe && chmod 0711 /home/sfe
+RUN groupadd --gid 64000 sfe \
+    && useradd --create-home --uid 64000 --gid sfe sfe \
+    && chmod 0711 /home/sfe
 
 # A user for each role, with a group and a home folder of its own (TD-32). The workflow's user is
 # in each role's group, so it reads and writes a role's files through the group. A role can take
@@ -86,9 +87,13 @@ RUN useradd --create-home --uid "$SFE_UID" sfe && chmod 0711 /home/sfe
 # checker in a check copy and the fix validator in a validation copy, each of which the workflow's
 # user owns, and git refuses to work in a repo another user owns unless the user's git config
 # trusts it.
-RUN for role in implementer quality-reviewer doc-reviewer decision-reviewer fact-checker fix-validator planner plan-reviewer; do \
-        useradd --create-home --user-group "$role" \
-        && usermod --append --groups "$role" sfe; \
+RUN id=64001 \
+    && for role in implementer quality-reviewer doc-reviewer decision-reviewer fact-checker fix-validator planner plan-reviewer; do \
+        groupadd --gid "$id" "$role" \
+        && useradd --create-home --uid "$id" --gid "$role" "$role" \
+        && usermod --append --groups "$role" sfe \
+        && id=$((id + 1)) \
+        || exit 1; \
     done \
     && for role in quality-reviewer doc-reviewer decision-reviewer fact-checker fix-validator; do \
         git config --file "/home/$role/.gitconfig" safe.directory '*' \
@@ -99,7 +104,6 @@ RUN for role in implementer quality-reviewer doc-reviewer decision-reviewer fact
     && chmod 0440 /etc/sudoers.d/software-factory \
     && visudo --check --quiet --file /etc/sudoers.d/software-factory
 
-USER sfe
 WORKDIR /home/sfe
 
 ARG FACTORY_VERSION
@@ -107,4 +111,6 @@ ENV FACTORY_VERSION=$FACTORY_VERSION
 # run-sfe.sh reads it to record the version in the run folder.
 LABEL software-factory.version=$FACTORY_VERSION
 
-ENTRYPOINT ["/opt/sfe/venv/bin/run"]
+# The image sets no USER, since the start script needs root to give sfe the owner's user ID. It then
+# runs the command as sfe.
+ENTRYPOINT ["bash", "/factory/tools/start-sfe.sh"]
