@@ -1,8 +1,12 @@
 import json
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 import pytest
 
+from software_factory.git.working_copy import run_branch_name
+from software_factory.github.listed_calls import PROTECTED_FILES, protected_file_lines
+from software_factory.loop.protected_files import ChangedProtectedFile
 from software_factory.test_ask_before_merge import (
     OTHER_REPO,
     REPO,
@@ -34,6 +38,7 @@ def github(tmp_path: Path) -> FakeGitHub:
         "echo $HOME 'run `gh pr merge 4812`' # gh pr merge 4812",
         "gh pr merge --help",
         "gh pr merge 4812 --disable-auto",
+        "echo gh pr merge 4812",
     ],
 )
 def test_prints_nothing_for_a_command_that_merges_nothing(
@@ -47,6 +52,8 @@ def test_prints_nothing_for_a_command_that_merges_nothing(
     "command",
     [
         "cd {checkout} && gh pr merge 77 --squash",
+        "cd ~/checkout && gh pr merge 77 --squash",
+        "git branch --merged | xargs git branch -d && gh pr merge 77 --squash",
         f"cd /tmp && gh pr merge 77 --repo {REPO}",
         "gh pr checks 77 --watch 2>&1 | tail -3; gh pr merge 77 -sd > log 2>&1",
         'gh pr merge 77 \\\n  --body "Closes $ISSUE" && cd /tmp && git push',
@@ -54,11 +61,12 @@ def test_prints_nothing_for_a_command_that_merges_nothing(
     ],
 )
 def test_prints_nothing_when_it_can_tell_that_no_protected_file_changes(
-    github: FakeGitHub, command: str
+    github: FakeGitHub, monkeypatch: pytest.MonkeyPatch, command: str
 ) -> None:
+    monkeypatch.setenv("HOME", str(github.checkout.parent))
     printed = before(github, command.format(checkout=github.checkout))
 
-    # FR-664-1.
+    # FR-664-4.
     assert not printed
 
 
@@ -76,6 +84,12 @@ def test_prints_nothing_when_it_can_tell_that_no_protected_file_changes(
         f"export GH_REPO={OTHER_REPO}; gh pr merge 77",
         "echo 4812 | xargs gh pr merge",
         "bash -c 'gh pr merge 77'",
+        f"bash -c 'gh pr -R {REPO} merge 77'",
+        'echo "gh pr merge 77" | bash',
+        f"gh repo set-default {OTHER_REPO} && gh pr merge 77",
+        "/usr/bin/git push && gh pr merge 77",
+        "git --git-dir /x/.git push && gh pr merge 77",
+        "env -C /other gh pr merge 77",
         'echo "$(echo "a b" && gh pr merge 77)"',
         "gh pr merge 77 && echo 'no closing quote",
     ],
@@ -96,6 +110,7 @@ def test_asks_when_it_cannot_read_which_pr_a_command_merges(
         f"gh pr merge -dR{REPO} 4812",
         "if ! gh pr merge 4812; then echo failed; fi",
         "bash <<'EOF'\ngh pr merge 4812\nEOF",
+        "cat <<'EOF' | bash\ngh pr merge 4812\nEOF",
         "gh pr merge $PR; gh pr merge 4812",
     ],
 )
@@ -150,3 +165,20 @@ def test_asks_when_a_settings_file_is_too_big_for_github_to_give_its_text(
 
     # FR-664-3.
     asked(before(github, "gh pr merge 77"))
+
+
+def test_reads_the_branch_name_and_the_list_that_a_run_writes(
+    github: FakeGitHub,
+) -> None:
+    branch = run_branch_name(123, datetime(2026, 11, 29, 14, tzinfo=UTC))
+    pull_request = github.add_pr(5, ["ruff.toml", "mypy.ini"], branch=branch)
+    lines = protected_file_lines(
+        [
+            ChangedProtectedFile("ruff.toml", "A rule.\n\n## Changes\nMore."),
+            ChangedProtectedFile("mypy.ini", None),
+        ]
+    )
+    pull_request["body"] = f"## {PROTECTED_FILES}\n\n" + "\n".join(lines)
+
+    # TD-664-1, TD-664-2.
+    assert not before(github, "gh pr merge 5")

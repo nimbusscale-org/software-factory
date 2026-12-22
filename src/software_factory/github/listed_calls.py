@@ -35,7 +35,7 @@ def decision_lines(decisions: Sequence[Decision]) -> list[str]:
 
 
 def protected_file_lines(changed: Sequence[ChangedProtectedFile]) -> list[str]:
-    """Meets FR-647-3."""
+    """Meets FR-647-3 and TD-664-1."""
     return [
         f"- `{change.file}`: {indent(reason_given(change.reason))}"
         for change in changed

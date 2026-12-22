@@ -1667,9 +1667,8 @@ lists each protected file it changes (FR-647-3).
 
 *Why:* an agent can weaken a check to make its work pass, so the owner approves such a change before
 it reaches the default branch. The owner is asked at the merge, not at each edit, since most edits to
-a protected file are trials that never reach a PR. An agent merges any other PR without asking, since
-it often knows the code better than the owner. A run's PR that lists its changes to protected files
-isn't asked about, since the decision reviewer has already checked them.
+a protected file are trials that never reach a PR. A run's PR that lists its changes to protected
+files isn't asked about, since the decision reviewer has already checked them.
 
 *Accepted gap:* an agent can merge in a way the factory doesn't see, such as with a direct call to
 GitHub's API. This is accepted because the owner doesn't need a strict control, and the factory
@@ -1678,8 +1677,27 @@ doesn't have to stop an agent that's set on getting around it.
 *Accepted gap:* the factory doesn't notice a later edit to a protected file that a run's PR already
 lists. This is accepted for the same reason: the owner doesn't need a strict control.
 
+*Accepted gap:* when GitHub merges the PR only later, such as once its checks pass, the factory
+doesn't notice a protected file changed after the agent asked for the merge. This is accepted
+because asking about each such merge would ask about PRs that change no protected file.
+
+*Accepted gap:* the factory takes a PR from a fork as a run's PR when its branch is named like a
+run's. This is accepted because the owner doesn't need a strict control.
+
 **FR-664-2.** When the factory asks the owner to allow a merge, the factory shall name the PR and
 each protected file it changes.
 
 **FR-664-3.** When the factory can't tell whether a PR that an agent outside a run goes to merge
 changes a protected file, the factory shall have the owner allow the merge first.
+
+**FR-664-4.** When an agent outside a run goes to merge a PR that neither FR-664-1 nor FR-664-3 has
+the owner allow, the factory shall let the merge go ahead without asking the owner.
+
+*Why:* an agent often knows the code better than the owner, so it often doesn't need the owner's
+input.
+
+**FR-664-5.** When the factory checks whether a PR that an agent outside a run goes to merge changes
+a protected file, the factory shall read which files are protected from the default branch of the
+PR's repo, not from the PR.
+
+*Why:* the PR then can't change the list it's checked against.

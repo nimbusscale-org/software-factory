@@ -3,7 +3,8 @@ a protected file, or when the hook can't tell whether it does (FR-664-1, FR-664-
 
 Run it with a Bash tool call's JSON on stdin: python3 ask-before-merge.py. To ask, it prints a
 `permissionDecision` of "ask", with the reason. Otherwise it prints nothing. It always exits
-with 0. It needs `gh`, logged in. With a Python older than 3.11, which can't read TOML, it asks
+with 0. It needs `gh`, logged in. It uses only Python's standard library, since the machine's
+`python3` may have no other package. With a Python older than 3.11, which can't read TOML, it asks
 about every merge in a repo that has a settings file.
 """
 
@@ -29,12 +30,16 @@ SECONDS_FOR_GH = 240
 # GitHub's API lists at most this many of a PR's files, with no sign that it left any out.
 MOST_FILES_LISTED = 3000
 
+# TD-664-2.
 RUN_BRANCH = re.compile(r"factory/issue-\d+-\d{8}-\d{6}")
+# TD-664-1.
 PROTECTED_FILES_HEADING = "## Changes to protected files"
 
 PR_URL = re.compile(r"https://github\.com/([^/]+/[^/]+)/pull/(\d+)")
 
-MERGE_TEXT = re.compile(r"\bgh[\s\\]+pr[\s\\]+merge\b")
+# gh takes the repo flag before `pr` and before `merge` too.
+REPO_FLAG_TEXT = r"(?:(?:-R|--repo)[\s\\=]*\S+[\s\\]+)*"
+MERGE_TEXT = re.compile(rf"\bgh[\s\\]+{REPO_FLAG_TEXT}pr[\s\\]+{REPO_FLAG_TEXT}merge\b")
 
 # The flags of `gh pr merge`, each long one with its short one.
 FLAGS_WITH_VALUE = {
@@ -64,8 +69,10 @@ LONG_FLAGS = {
 }
 
 SHELLS = ("sh", "bash", "dash", "ksh", "zsh", "eval")
+PRINTERS = ("echo", "printf")
+GIT_FLAGS_WITH_VALUE = ("-C", "-c", "--git-dir", "--namespace", "--work-tree")
 
-# A `$(...)`, with at most one more pair of parentheses inside it.
+# A `$(...)`. Each unquoted pair of parentheses inside it can hold no parenthesis of its own.
 SUBSTITUTION = r"""\$\((?:[^()"'\\]|\\.|"(?:[^"\\]|\\.)*"|'[^']*'|\([^()]*\))*\)"""
 
 TOKEN = re.compile(
@@ -92,6 +99,7 @@ HEREDOC = re.compile(
 SHELL_BEFORE_HEREDOC = re.compile(
     r"(?<![\w./-])(?:/\S*/)?(?:ba|da|k|z)?sh(?=\s|$)[^\n]*\Z"
 )
+PIPE_INTO_SHELL = re.compile(r"\|\s*(?:/\S*/)?(?:ba|da|k|z)?sh(?=\s|$)")
 
 EXPANSION = re.compile(rf"\\.|(?P<run>{SUBSTITUTION}|`(?:\\.|[^`\\])*`)", re.DOTALL)
 
@@ -122,7 +130,7 @@ def runs_a_merge(text: str) -> bool:
 
 def without_heredoc(match: re.Match[str]) -> str:
     before = match.string[: match.start()].rpartition("\n")[2]
-    if SHELL_BEFORE_HEREDOC.search(before):
+    if SHELL_BEFORE_HEREDOC.search(before) or PIPE_INTO_SHELL.search(match["rest"]):
         return f"{match['rest']}\n{match['body']}"
     if not match["quote"] and runs_a_merge(match["body"]):
         raise CannotTellError("a heredoc in the command runs a merge")
@@ -130,8 +138,9 @@ def without_heredoc(match: re.Match[str]) -> str:
 
 
 def split_commands(text: str) -> list[list[Word]]:
-    """The words of each simple command in `text`, in order, without its redirects,
-    comments and heredocs."""
+    """The words of each simple command in `text`, in order, without its redirects
+    and comments. A heredoc is left out too, unless a shell runs it, and then its lines
+    count as commands."""
     while (shorter := HEREDOC.sub(without_heredoc, text)) != text:
         text = shorter
     commands: list[list[Word]] = [[]]
@@ -199,7 +208,9 @@ def program(word: Word) -> str:
 
 def split_at_merge(words: list[Word]) -> tuple[list[Word], list[Word]] | None:
     """The words before `gh pr merge` and its arguments, or None when `words` holds no
-    merge. gh takes the repo flag before `merge` too."""
+    merge."""
+    if words and program(words[0]) in PRINTERS:
+        return None
     for index, word in enumerate(words):
         if program(word) != "gh":
             continue
@@ -267,37 +278,50 @@ def read_merge(arguments: list[Word]) -> Merge | None:
     return Merge(pull_request, repo)
 
 
-def git_subcommand(texts: list[str]) -> str | None:
-    if "git" not in texts:
-        return None
-    rest = iter(texts[texts.index("git") + 1 :])
+def arguments_of(name: str, words: list[Word]) -> list[str]:
+    """What follows the program `name` in a command, or an empty list when the command
+    doesn't run it."""
+    for index, word in enumerate(words):
+        if program(word) == name:
+            return [word.text for word in words[index + 1 :]]
+    return []
+
+
+def git_subcommand(words: list[Word]) -> str | None:
+    rest = iter(arguments_of("git", words))
     for text in rest:
-        if text in ("-C", "-c"):
+        if text in GIT_FLAGS_WITH_VALUE:
             next(rest, None)
         elif not text.startswith("-"):
             return text
     return None
 
 
-def changes_folder_or_repo(texts: list[str], cwd: str) -> bool:
+def changes_folder_or_repo(words: list[Word], cwd: str) -> bool:
     """Whether a command can make a later `gh` in the same shell look at another folder or
     another repo."""
+    texts = [word.text for word in words]
     if any(text.startswith(("GH_REPO=", "GH_HOST=")) for text in texts):
         return True
     if texts[0] in ("eval", "source", ".") or {"pushd", "popd"} & set(texts):
+        return True
+    if "set-default" in arguments_of("gh", words) or any(
+        text.startswith(("-C", "--chdir")) for text in arguments_of("env", words)
+    ):
         return True
     if "cd" not in texts:
         return False
     # A `cd` to the folder the command already runs in changes nothing, so it doesn't count.
     target = texts[texts.index("cd") + 1 :]
     return len(target) != 1 or (
-        os.path.realpath(os.path.join(cwd, target[0])) != os.path.realpath(cwd)
+        os.path.realpath(os.path.join(cwd, os.path.expanduser(target[0])))
+        != os.path.realpath(cwd)
     )
 
 
-def changes_branch(texts: list[str]) -> bool:
-    return git_subcommand(texts) in ("switch", "checkout") or (
-        "gh" in texts and "checkout" in texts
+def changes_branch(words: list[Word]) -> bool:
+    return git_subcommand(words) in ("switch", "checkout") or (
+        "checkout" in arguments_of("gh", words)
     )
 
 
@@ -308,16 +332,13 @@ def refuse_earlier_changes(merge: Merge, earlier: list[list[Word]], cwd: str) ->
         merge.repo is not None or PR_URL.match(merge.pull_request) is not None
     )
     for words in earlier:
-        texts = [word.text for word in words]
-        if not texts:
+        if not words:
             continue
-        if git_subcommand(texts) == "push":
+        if git_subcommand(words) == "push":
             raise CannotTellError("the command pushes commits before it merges")
-        if "xargs" in texts:
-            raise CannotTellError("xargs can fill in the PR")
-        if not names_repo and changes_folder_or_repo(texts, cwd):
+        if not names_repo and changes_folder_or_repo(words, cwd):
             raise CannotTellError("the command changes folder or repo before it merges")
-        if merge.pull_request is None and changes_branch(texts):
+        if merge.pull_request is None and changes_branch(words):
             raise CannotTellError("the command changes branch before it merges")
 
 
@@ -346,8 +367,7 @@ class GitHub:
         )
 
     def protected_paths(self, repo: str) -> list[str]:
-        # With no ref, GitHub gives the default branch's copy, so a PR can't change the list
-        # it's checked against.
+        # With no ref, GitHub gives the default branch's copy (FR-664-5).
         reply = self.run("api", f"repos/{repo}/contents/{SETTINGS_FILE}")
         if reply.returncode == 1 and "HTTP 404" in reply.stderr:
             return []
@@ -439,6 +459,21 @@ def reason_to_ask(merge: Merge, github: GitHub) -> str | None:
     )
 
 
+def another_shell_merges(words: list[Word], earlier: list[list[Word]]) -> bool:
+    """Whether a command hands a merge to another shell, as an argument or, when the shell
+    has no arguments, in text that an earlier command could pipe into it."""
+    for index, word in enumerate(words):
+        if program(word) in SHELLS:
+            arguments = words[index + 1 :]
+            if any(MERGE_TEXT.search(argument.text) for argument in arguments):
+                return True
+            return all(argument.text.startswith("-") for argument in arguments) and any(
+                MERGE_TEXT.search(" ".join(other.text for other in command))
+                for command in earlier
+            )
+    return False
+
+
 def reason_for(
     words: list[Word], earlier: list[list[Word]], github: GitHub
 ) -> str | None:
@@ -446,12 +481,12 @@ def reason_for(
     don't."""
     parts = split_at_merge(words)
     if parts is None:
-        if any(program(word) in SHELLS for word in words) and any(
-            MERGE_TEXT.search(word.text) for word in words
-        ):
+        if another_shell_merges(words, earlier):
             raise CannotTellError("the command has another shell run the merge")
         return None
     before, arguments = parts
+    if any(program(word) == "xargs" for word in before):
+        raise CannotTellError("xargs can fill in the PR")
     merge = read_merge(arguments)
     if merge is None:
         return None
