@@ -6,7 +6,13 @@ import sys
 from typing import TYPE_CHECKING
 
 from software_factory.config import factory_config
-from software_factory.github.api import GitHubError, Reply, Repo, ask, gh_graphql
+from software_factory.github.api import (
+    GitHubError,
+    Reply,
+    Repo,
+    ask,
+    gh_graphql_in_time,
+)
 from software_factory.github.issue import find_label
 from software_factory.github.pull_request import READ_REPO
 from software_factory.github.repo_labels import create_label
@@ -28,8 +34,7 @@ class ReadRepoIdReply(Reply):
 
 
 async def add_issue_label(graphql: GraphQL, repo: Repo, name: str) -> str:
-    """Adds the factory's issue label `name` to the repo when the repo lacks it
-    (FR-689-6), and hands back a line that says what it did.
+    """Meets FR-689-6. Hands back a line that says what it did.
 
     Raises ValueError when the factory has no such issue label.
     """
@@ -45,7 +50,14 @@ async def add_issue_label(graphql: GraphQL, repo: Repo, name: str) -> str:
         return f"{repo} already has the label {name}, so nothing changed."
     variables: dict[str, JsonValue] = {"owner": repo.owner, "name": repo.name}
     reply = await ask(graphql, READ_REPO, variables, ReadRepoIdReply)
-    await create_label(graphql, reply.repository.id, name, labels[name])()
+    try:
+        await create_label(graphql, reply.repository.id, name, labels[name])()
+    except GitHubError:
+        # Something else can create the label after the look above, and GitHub then
+        # refuses to create it again.
+        if await find_label(graphql, repo, name) is None:
+            raise
+        return f"{repo} has the label {name}."
     return f"Added the label {name} to {repo}."
 
 
@@ -58,7 +70,7 @@ def main() -> None:
     arguments = parser.parse_args()
     try:
         repo = Repo.parse(arguments.repo)
-        line = asyncio.run(add_issue_label(gh_graphql, repo, arguments.label))
+        line = asyncio.run(add_issue_label(gh_graphql_in_time, repo, arguments.label))
     except (ValueError, GitHubError) as error:
         sys.exit(str(error))
     sys.stdout.write(f"{line}\n")

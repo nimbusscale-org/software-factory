@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from software_factory.github import api as github_api
 from software_factory.github import wait_for_merge as command
 from software_factory.github.api import GitHubError
 from software_factory.github.fake_github import (
@@ -53,7 +54,7 @@ def test_a_wait_whose_request_hangs_still_ends_at_60_minutes(
 
     monkeypatch.setattr(command, "gh_graphql", hang_after_the_first_look)
     monkeypatch.setattr(command, "read_clock", lambda: next(readings, 3600.0))
-    monkeypatch.setattr(command, "REQUEST_LIMIT_SECONDS", 0.05)
+    monkeypatch.setattr(github_api, "REQUEST_LIMIT_SECONDS", 0.05)
 
     async def wait() -> str:
         async with asyncio.timeout(LONGEST_TEST_SECONDS):
@@ -73,7 +74,7 @@ def test_a_request_that_hangs_is_stopped_and_fails(
     gh.write_text(f"#!/bin/sh\nexec sleep 40 > '{held_open}'\n")
     gh.chmod(0o755)
     monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
-    monkeypatch.setattr(command, "REQUEST_LIMIT_SECONDS", 2)
+    monkeypatch.setattr(github_api, "REQUEST_LIMIT_SECONDS", 2)
 
     async def request() -> None:
         api = command.GhApi()

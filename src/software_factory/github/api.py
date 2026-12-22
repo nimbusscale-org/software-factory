@@ -10,7 +10,9 @@ from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
 from pydantic.alias_generators import to_camel
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Awaitable, Mapping
+
+REQUEST_LIMIT_SECONDS = 60
 
 
 class GitHubError(Exception):
@@ -117,6 +119,22 @@ async def gh_graphql(query: str, variables: Mapping[str, JsonValue]) -> JsonValu
     """Sends the request with the GitHub CLI, logged in as the machine's user."""
     request = json.dumps({"query": query, "variables": dict(variables)})
     return await gh_api(("graphql",), request)
+
+
+async def gh_graphql_in_time(
+    query: str, variables: Mapping[str, JsonValue]
+) -> JsonValue:
+    """As `gh_graphql`, and ends a request that takes too long (TR-710-1)."""
+    return await within_the_limit(gh_graphql(query, variables))
+
+
+async def within_the_limit(request: Awaitable[JsonValue]) -> JsonValue:
+    try:
+        async with asyncio.timeout(REQUEST_LIMIT_SECONDS):
+            return await request
+    except TimeoutError as error:
+        message = f"A request to GitHub took over {REQUEST_LIMIT_SECONDS} seconds."
+        raise GitHubError(message) from error
 
 
 async def gh_rest_patch(path: str, fields: Mapping[str, JsonValue]) -> JsonValue:

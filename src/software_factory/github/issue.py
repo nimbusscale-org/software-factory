@@ -130,7 +130,6 @@ async def post_comment(graphql: GraphQL, subject_id: str, body: str) -> None:
 
 
 async def find_label(graphql: GraphQL, repo: Repo, name: str) -> LabelId | None:
-    """The repo's label of that name, or None when it has none."""
     variables: dict[str, JsonValue] = {
         "owner": repo.owner,
         "name": repo.name,

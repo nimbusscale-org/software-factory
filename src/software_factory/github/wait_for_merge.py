@@ -37,6 +37,7 @@ from software_factory.github.api import (
     Repo,
     gh_graphql,
     gh_rest_post,
+    within_the_limit,
 )
 from software_factory.github.merge_queue import add_to_merge_queue, join_merge_queue
 from software_factory.github.merge_wait_requests import (
@@ -66,8 +67,6 @@ if TYPE_CHECKING:
 PAUSE_SECONDS = 60
 
 LIMIT_MINUTES = 60
-
-REQUEST_LIMIT_SECONDS = 60
 
 FAILED_LOOKS_TO_END = 10
 
@@ -277,15 +276,6 @@ class GhApi:
 
     async def post(self, path: str, /) -> JsonValue:
         return await within_the_limit(gh_rest_post(path))
-
-
-async def within_the_limit(request: Awaitable[JsonValue]) -> JsonValue:
-    try:
-        async with asyncio.timeout(REQUEST_LIMIT_SECONDS):
-            return await request
-    except TimeoutError as error:
-        message = f"A request to GitHub took over {REQUEST_LIMIT_SECONDS} seconds."
-        raise GitHubError(message) from error
 
 
 async def sleep() -> None:

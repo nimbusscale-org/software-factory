@@ -261,7 +261,7 @@ async def move_on_board(
     status = factory_config().statuses[status_key]
     option = next((o for o in field.options if o.name == status.name), None)
     if option is None:
-        names = ", ".join(o.name for o in field.options)
+        names = ", ".join(o.name for o in field.options) or "none"
         message = (
             f"The board {board.title!r} has no status {status.name!r}. Its statuses"
             f" are: {names}. Set the board's statuses from the factory's config."

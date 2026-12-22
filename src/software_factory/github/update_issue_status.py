@@ -11,7 +11,7 @@ import sys
 from typing import TYPE_CHECKING
 
 from software_factory.config import factory_config
-from software_factory.github.api import GitHubError, Repo, gh_graphql
+from software_factory.github.api import GitHubError, Repo, gh_graphql_in_time
 from software_factory.github.board import move_on_board, read_board
 from software_factory.github.issue import read_issue
 
@@ -28,8 +28,8 @@ def parse_status(argument: str) -> StatusKey:
         # Meets FR-689-5.
         names = ", ".join(key.replace("_", "-") for key in keys)
         message = (
-            f"{argument!r} isn't one of the board's statuses, so nothing changed. The"
-            f" statuses are: {names}."
+            f"{argument!r} isn't the key of one of the board's statuses, so nothing"
+            f" changed. The keys are: {names}."
         )
         raise ValueError(message)
     return found
@@ -55,7 +55,7 @@ def main() -> None:
     try:
         repo = Repo.parse(arguments.repo)
         status_key = parse_status(arguments.status)
-        asyncio.run(update_issue_status(gh_graphql, repo, number, status_key))
+        asyncio.run(update_issue_status(gh_graphql_in_time, repo, number, status_key))
     except (ValueError, GitHubError) as error:
         sys.exit(str(error))
     name = factory_config().statuses[status_key].name

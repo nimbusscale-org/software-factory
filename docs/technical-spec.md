@@ -1300,6 +1300,13 @@ waiting script shall stop the request and count it as failed.
 one hung request would otherwise keep the script from ever ending. A request to GitHub normally ends
 within seconds, so 60 seconds stops only one that's stuck.
 
+**TR-710-1.** When a request that the status command or the label command sends to GitHub hasn't
+ended within the time TR-688-2 gives a request, the command that sent it shall stop the request and
+exit with an error that says so.
+
+*Why:* an agent waits on the command, so one hung request would otherwise keep the agent waiting
+without end.
+
 **TR-657-1.** The run supervisor shall learn that its run's PR has merged, or has stopped short of
 merging, without making model calls of its own to look at the PR.
 
