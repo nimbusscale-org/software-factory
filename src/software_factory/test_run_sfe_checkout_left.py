@@ -17,7 +17,7 @@ from software_factory.test_run_sfe_resume import REPO, run_sfe
 if TYPE_CHECKING:
     from pathlib import Path
 
-# The autouse fixture that makes the clone of the factory's repo the script runs in.
+# pytest uses this autouse fixture only when the module holds it, so it isn't unused.
 main_version = test_run_sfe_resume.main_version
 checkout = test_run_sfe_checkout.checkout
 
@@ -54,9 +54,10 @@ def test_leaves_a_worktree_when_git_cant_fetch(tmp_path: Path, checkout: Path) -
     worktree = add_worktree(checkout)
     (tmp_path / f"{REPO}.git").rename(tmp_path / "gone.git")
 
-    # FR-698-3: start checks that the SFE started.
     ended = start(tmp_path, checkout)
 
+    # FR-698-3.
+    assert ended.docker_args is not None
     # FR-698-1: nothing shows that the work is on GitHub.
     assert worktree.exists()
     assert has_branch(checkout)
@@ -81,9 +82,10 @@ def test_leaves_an_untracked_file_that_the_git_config_hides(
 
 
 def test_starts_the_run_when_theres_no_checkout_at_the_path(tmp_path: Path) -> None:
-    # FR-698-3: start checks that the SFE started.
     ended = start(tmp_path, tmp_path / "no-such-checkout")
 
+    # FR-698-3.
+    assert ended.docker_args is not None
     # FR-698-2.
     assert "no-such-checkout" in lines_about_the_branch(ended)
 
@@ -97,7 +99,7 @@ def test_checkout_is_refused_with_another_entrypoint(
         tmp_path, "--checkout", str(checkout), "--entrypoint", "pytest", REPO, "1"
     )
 
-    # FR-698-1: only a new run on an issue cleans up.
+    # FR-698-1: pytest in the SFE isn't a new run on the issue.
     assert ended.returncode != 0
     assert ended.docker_args is None
     assert "--entrypoint" in ended.stderr
