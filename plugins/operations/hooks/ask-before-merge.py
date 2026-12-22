@@ -96,10 +96,9 @@ HEREDOC = re.compile(
     r"""(?P<body>.*?)^[ \t]*(?P=end)[ \t]*$""",
     re.DOTALL | re.MULTILINE,
 )
-SHELL_BEFORE_HEREDOC = re.compile(
-    r"(?<![\w./-])(?:/\S*/)?(?:ba|da|k|z)?sh(?=\s|$)[^\n]*\Z"
-)
-PIPE_INTO_SHELL = re.compile(r"\|\s*(?:/\S*/)?(?:ba|da|k|z)?sh(?=\s|$)")
+SHELL_NAME = r"(?<![\w./-])(?:/\S*/)?(?:ba|da|k|z)?sh(?=\s|$)"
+SHELL_BEFORE_HEREDOC = re.compile(rf"{SHELL_NAME}[^\n]*\Z")
+PIPE_INTO_SHELL = re.compile(rf"\|[^\n|;&]*?{SHELL_NAME}")
 
 EXPANSION = re.compile(rf"\\.|(?P<run>{SUBSTITUTION}|`(?:\\.|[^`\\])*`)", re.DOTALL)
 
@@ -139,8 +138,9 @@ def without_heredoc(match: re.Match[str]) -> str:
 
 def split_commands(text: str) -> list[list[Word]]:
     """The words of each simple command in `text`, in order, without its redirects
-    and comments. A heredoc is left out too, unless a shell runs it, and then its lines
-    count as commands."""
+    and comments. A heredoc is left out too, unless a shell's name is a word before it on
+    its line, or a word in a command that its line pipes into. Its lines then count as
+    commands."""
     while (shorter := HEREDOC.sub(without_heredoc, text)) != text:
         text = shorter
     commands: list[list[Word]] = [[]]
@@ -326,16 +326,14 @@ def changes_branch(words: list[Word]) -> bool:
 
 
 def refuse_earlier_changes(merge: Merge, earlier: list[list[Word]], cwd: str) -> None:
-    """Raises when what runs before the merge can change which PR it merges, or what that
-    PR changes, since the script looks at the PR before any of it runs."""
+    """Raises when what runs before the merge can change which PR it merges, since
+    the script looks for the PR before any of it runs."""
     names_repo = merge.pull_request is not None and (
         merge.repo is not None or PR_URL.match(merge.pull_request) is not None
     )
     for words in earlier:
         if not words:
             continue
-        if git_subcommand(words) == "push":
-            raise CannotTellError("the command pushes commits before it merges")
         if not names_repo and changes_folder_or_repo(words, cwd):
             raise CannotTellError("the command changes folder or repo before it merges")
         if merge.pull_request is None and changes_branch(words):
@@ -427,9 +425,22 @@ def is_run_pr_that_lists(pull_request: dict, files: list[str]) -> bool:
     )
 
 
-def reason_to_ask(merge: Merge, github: GitHub) -> str | None:
+def reason_to_ask(merge: Merge, github: GitHub, *, pushes_first: bool) -> str | None:
     """Why the owner has to allow `merge`, or None when they don't."""
     pull_request = github.pull_request(merge)
+    name = f"PR #{pull_request['number']} ({pull_request['url']})"
+    # A prompt names the PR even when the rest of it can't be read (FR-664-2).
+    try:
+        return reason_to_ask_about(
+            pull_request, name, github, pushes_first=pushes_first
+        )
+    except Exception as error:
+        return f"{cannot_tell(error)} The PR: {name}"
+
+
+def reason_to_ask_about(
+    pull_request: dict, name: str, github: GitHub, *, pushes_first: bool
+) -> str | None:
     url = PR_URL.fullmatch(pull_request["url"])
     if url is None:
         raise CannotTellError(f"{pull_request['url']} isn't a PR on github.com")
@@ -443,13 +454,17 @@ def reason_to_ask(merge: Merge, github: GitHub) -> str | None:
         file["previous_filename"] for file in files if "previous_filename" in file
     }
     protected = sorted(path for path in changed if is_protected(path, paths))
-    name = f"PR #{pull_request['number']} ({pull_request['url']})"
     names = ", ".join(protected)
+    unseen = None
     if len(files) < pull_request["changedFiles"] or len(files) >= MOST_FILES_LISTED:
-        found = f" The protected files among those it lists: {names}." if names else ""
+        unseen = "GitHub doesn't list every file it changes"
+    elif pushes_first:
+        unseen = "the command pushes commits before it merges"
+    if unseen is not None:
+        found = f"It changes at least: {names}." if names else "So far it changes none."
         return (
-            f"GitHub doesn't list every file {name} changes, so the hook can't tell whether"
-            f" it changes a protected file.{found}"
+            f"The hook can't tell every protected file that {name} changes, since"
+            f" {unseen}. {found}"
         )
     if not protected or is_run_pr_that_lists(pull_request, protected):
         return None
@@ -491,7 +506,8 @@ def reason_for(
     if merge is None:
         return None
     refuse_earlier_changes(merge, [*earlier, before], github.cwd)
-    return reason_to_ask(merge, github)
+    pushes_first = any(git_subcommand(command) == "push" for command in earlier)
+    return reason_to_ask(merge, github, pushes_first=pushes_first)
 
 
 def reasons(tool_call: dict) -> list[str]:

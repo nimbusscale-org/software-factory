@@ -111,6 +111,9 @@ def test_asks_when_it_cannot_read_which_pr_a_command_merges(
         "if ! gh pr merge 4812; then echo failed; fi",
         "bash <<'EOF'\ngh pr merge 4812\nEOF",
         "cat <<'EOF' | bash\ngh pr merge 4812\nEOF",
+        "cat <<'EOF' | sudo bash\ngh pr merge 4812\nEOF",
+        "git push && gh pr merge 4812",
+        "git push && gh pr merge",
         "gh pr merge $PR; gh pr merge 4812",
     ],
 )
@@ -146,6 +149,31 @@ def test_names_the_protected_files_found_when_github_does_not_list_every_file(
     pull_request["changedFiles"] = 2
 
     reason = asked(before(github, "gh pr merge 5"))
+
+    # FR-664-2, FR-664-3.
+    assert "PR #5" in reason
+    assert "ruff.toml" in reason
+
+
+@pytest.mark.parametrize("call", ["files", "settings"])
+def test_names_the_pr_when_github_does_not_give_its_files_or_the_settings(
+    github: FakeGitHub, call: str
+) -> None:
+    github.failing = [call]
+
+    # FR-664-2, FR-664-3.
+    assert "PR #4812" in asked(before(github, "gh pr merge"))
+
+
+def test_asks_about_a_run_pr_that_the_command_pushes_to_first(
+    github: FakeGitHub,
+) -> None:
+    pull_request = github.add_pr(
+        5, ["ruff.toml"], branch="factory/issue-123-20261129-140000"
+    )
+    pull_request["body"] = "## Changes to protected files\n\n- `ruff.toml`: A rule.\n"
+
+    reason = asked(before(github, "git push && gh pr merge 5"))
 
     # FR-664-2, FR-664-3.
     assert "PR #5" in reason
