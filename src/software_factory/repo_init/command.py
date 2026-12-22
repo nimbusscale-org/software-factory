@@ -180,8 +180,7 @@ async def file_on_default_branch(
 
 
 def file_in_clone(clone: Path, file: str) -> str | None:
-    """The file's text on the clone's branch, which can be the init script's PR's, or
-    None when it has no such file."""
+    """The file's text on the clone's branch, or None when it has no such file."""
     path = clone / file
     if not path.exists():
         return None
