@@ -39,7 +39,8 @@ ENDED_WITHOUT_PR: dict[str, object] = {
 
 # `docker image inspect` fails for the image GONE_IMAGE names. With a format that reads
 # .Id, it prints the image ID it was given, or LATEST_IMAGE_ID for an image's name.
-# With another format it prints this user's ID or the version in IMAGE_VERSION_FILE.
+# With another format it prints the start script's entrypoint or the version in
+# IMAGE_VERSION_FILE.
 # `docker ps` prints CONTAINER_ID when its arguments name RUNNING_RUN_FOLDER.
 # `docker run` writes its arguments to DOCKER_ARGS, one a line, the modes of the copies
 # folder and its holder to COPIES_MODES, and whether the run folder held run-end.json to
@@ -55,7 +56,7 @@ case "$1" in
         if [[ "$arg" == sha256:* ]]; then echo "$arg"; exit 0; fi
       done
       echo "$LATEST_IMAGE_ID"
-    elif [[ "$*" == *sfe-uid* ]]; then id -u
+    elif [[ "$*" == *Entrypoint* ]]; then echo '["bash","/factory/tools/start-sfe.sh"]'
     else cat "$IMAGE_VERSION_FILE"; fi
     ;;
   build)

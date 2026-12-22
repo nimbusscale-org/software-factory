@@ -19,8 +19,8 @@ RUNNING_ID = "c0ffee5e1ec7"
 SLOT_WAIT_SECONDS = 15
 
 # `docker image inspect` with a format that reads .Id prints the image ID it was given,
-# or LATEST_IMAGE_ID for an image's name. With another format it prints this user's ID
-# or the version in IMAGE_VERSION_FILE.
+# or LATEST_IMAGE_ID for an image's name. With another format it prints the start
+# script's entrypoint or the version in IMAGE_VERSION_FILE.
 # `docker ps` prints RUNNING_ID, for any filter, while `docker run` runs, and
 # SFES_RUNNING more IDs when it filters on the label software-factory.version.
 # `docker run` waits up to SLOT_WAIT_SECONDS for the folder RESERVATIONS names to have
@@ -33,7 +33,7 @@ case "$1" in
         if [[ "$arg" == sha256:* ]]; then echo "$arg"; exit 0; fi
       done
       echo "$LATEST_IMAGE_ID"
-    elif [[ "$*" == *sfe-uid* ]]; then id -u
+    elif [[ "$*" == *Entrypoint* ]]; then echo '["bash","/factory/tools/start-sfe.sh"]'
     else cat "$IMAGE_VERSION_FILE"; fi
     ;;
   build)

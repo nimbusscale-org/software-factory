@@ -17,8 +17,8 @@ REPO_ROOT = Path(__file__).parents[3]
 EVALS = REPO_ROOT / "evals"
 IMAGE_ID = "sha256:0123456789abcdef"
 
-# `docker image inspect` hands back IMAGE_ID as the image's ID, and this user's ID as
-# the image's user's.
+# `docker image inspect` hands back IMAGE_ID as the image's ID, and the start script as
+# its entrypoint.
 # `docker run` first makes the file DOCKER_RUN_SLEEPS names and sleeps, when that's set,
 # until SIGINT ends it, as the docker CLI passes it on to the container.
 # It writes its arguments, and the values of the variables the eval run gets, to the
@@ -27,7 +27,8 @@ IMAGE_ID = "sha256:0123456789abcdef"
 FAKE_DOCKER = """#!/usr/bin/env bash
 case "$1" in
   image)
-    if [[ "$*" == *.Id* ]]; then echo "$IMAGE_ID"; else id -u; fi
+    if [[ "$*" == *.Id* ]]; then echo "$IMAGE_ID"
+    else echo '["bash","/factory/tools/start-sfe.sh"]'; fi
     ;;
   run)
     shift

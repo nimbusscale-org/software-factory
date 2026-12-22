@@ -20,8 +20,8 @@ IMAGE_ID = "sha256:4f1c2a9e8b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2
 COPIES_MOUNT = "/home/sfe/copies"
 
 # `docker image inspect` with a format that reads .Id prints IMAGE_ID. With any other
-# format it prints the image's user ID, which is this user's, or its factory version,
-# which is in the file IMAGE_VERSION_FILE names.
+# format it prints the image's entrypoint, which is the start script, or its factory
+# version, which is in the file IMAGE_VERSION_FILE names.
 # `docker run` writes its arguments to the file DOCKER_ARGS names, one a line. When
 # LEAVE_A_COPY is set, it writes a file into the folder mounted at COPIES_MOUNT, as a
 # run that stops partway leaves its copies. It exits with DOCKER_EXIT, else 0.
@@ -29,7 +29,8 @@ FAKE_DOCKER = """#!/usr/bin/env bash
 case "$1" in
   image)
     if [[ "$*" == *.Id* ]]; then echo "$IMAGE_ID"; exit 0; fi
-    if [[ "$*" == *sfe-uid* ]]; then id -u; else cat "$IMAGE_VERSION_FILE"; fi
+    if [[ "$*" == *Entrypoint* ]]; then echo '["bash","/factory/tools/start-sfe.sh"]'
+    else cat "$IMAGE_VERSION_FILE"; fi
     ;;
   run)
     shift
