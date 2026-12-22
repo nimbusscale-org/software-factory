@@ -129,17 +129,23 @@ async def post_comment(graphql: GraphQL, subject_id: str, body: str) -> None:
     await ask(graphql, ADD_COMMENT, variables, AddCommentReply)
 
 
+async def find_label(graphql: GraphQL, repo: Repo, name: str) -> LabelId | None:
+    """The repo's label of that name, or None when it has none."""
+    variables: dict[str, JsonValue] = {
+        "owner": repo.owner,
+        "name": repo.name,
+        "label": name,
+    }
+    reply = await ask(graphql, READ_LABEL, variables, ReadLabelReply)
+    return reply.repository.label
+
+
 async def add_label(graphql: GraphQL, repo: Repo, issue: Issue, label: str) -> None:
     """Adds the repo's label named `label` to the issue.
 
     Raises GitHubError when the repo has no such label.
     """
-    variables: dict[str, JsonValue] = {
-        "owner": repo.owner,
-        "name": repo.name,
-        "label": label,
-    }
-    found = (await ask(graphql, READ_LABEL, variables, ReadLabelReply)).repository.label
+    found = await find_label(graphql, repo, label)
     if found is None:
         message = (
             f"The repo {repo} has no label {label!r}, so the factory couldn't add it to"
@@ -147,5 +153,8 @@ async def add_label(graphql: GraphQL, repo: Repo, issue: Issue, label: str) -> N
             " script."
         )
         raise GitHubError(message)
-    variables = {"labelableId": issue.id, "labelIds": [found.id]}
+    variables: dict[str, JsonValue] = {
+        "labelableId": issue.id,
+        "labelIds": [found.id],
+    }
     await ask(graphql, ADD_LABELS, variables, AddLabelsReply)
