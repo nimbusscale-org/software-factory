@@ -195,8 +195,8 @@ class ReadParentStatusReply(Reply):
 async def read_board(graphql: GraphQL) -> tuple[Board, StatusField]:
     """The board the factory's config names (AD-18).
 
-    A run doesn't look for it through the repo's links, since a repo can link to any
-    number of boards.
+    It isn't looked for through a repo's links, since a repo can link to any number of
+    boards.
     """
     name = factory_config().board
     variables: dict[str, JsonValue] = {"owner": name.owner, "number": name.number}
@@ -213,7 +213,8 @@ async def move_issue(graphql: GraphQL, issue: Issue, moment: Moment) -> None:
 
     Adds the issue to the board first, when it isn't on it.
     """
-    await move_on_board(graphql, await read_board(graphql), issue.id, moment)
+    board_and_field = await read_board(graphql)
+    await move_on_board(graphql, board_and_field, issue.id, STATUS_AT[moment])
 
 
 async def move_parent_issue(graphql: GraphQL, repo: Repo, issue: Issue) -> None:
@@ -244,26 +245,26 @@ async def move_parent_issue(graphql: GraphQL, repo: Repo, issue: Issue) -> None:
     statuses = factory_config().statuses
     moving = {statuses["backlog"].name, statuses["ready"].name}
     if value is not None and value.name in moving:
-        await move_on_board(
-            graphql, board_and_field, parent.id, Moment.SUB_ISSUE_ADMITTED
-        )
+        key = STATUS_AT[Moment.SUB_ISSUE_ADMITTED]
+        await move_on_board(graphql, board_and_field, parent.id, key)
 
 
 async def move_on_board(
     graphql: GraphQL,
     board_and_field: tuple[Board, StatusField],
     issue_id: str,
-    moment: Moment,
+    key: StatusKey,
 ) -> None:
-    """Moves the issue whose node ID is `issue_id` to the status `board_and_field`
-    shows at `moment`, and adds it to the board first, when it isn't on it."""
+    """Moves the issue whose node ID is `issue_id` to the status whose key is `key`, and
+    adds it to the board first, when it isn't on it."""
     board, field = board_and_field
-    status = factory_config().statuses[STATUS_AT[moment]]
+    status = factory_config().statuses[key]
     option = next((o for o in field.options if o.name == status.name), None)
     if option is None:
+        names = ", ".join(repr(o.name) for o in field.options)
         message = (
-            f"The board {board.title!r} has no status {status.name!r}. Set the board's"
-            " statuses from the factory's config."
+            f"The board {board.title!r} has no status {status.name!r}. Its statuses are"
+            f" {names}. Set the board's statuses from the factory's config."
         )
         raise GitHubError(message)
     # GitHub hands back the issue's item when the issue is already on the board.

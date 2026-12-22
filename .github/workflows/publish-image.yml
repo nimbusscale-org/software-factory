@@ -1,0 +1,41 @@
+# Builds the SFE's image from main's newest commit, and publishes it in GitHub's container registry
+# (AD-689-1).
+name: Publish image
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+# One group for every run, so no build can end after a build of a newer commit (TR-689-2). GitHub
+# keeps only the newest run that waits, and cancels the others that wait. That leaves no change out,
+# since each build takes main's newest commit.
+concurrency:
+  group: publish-image
+  cancel-in-progress: false
+
+jobs:
+  publish-image:
+    runs-on: ubuntu-latest
+    steps:
+      # main, not the commit that started the workflow, so running an old run again can't publish an
+      # older image (TR-689-2).
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Log in to the registry
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$REGISTRY_TOKEN"
+
+      # Docker's default builder can write a build cache to a registry only when Docker uses the
+      # containerd image store.
+      - name: Make a builder that can write the build cache
+        run: docker buildx create --use
+
+      - name: Build and publish the SFE's image
+        run: bash tools/build-sfe.sh --publish ghcr.io/nimbusscale-org/software-factory-sfe

@@ -105,6 +105,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Run supervisor.** The agent that sees one issue's run, and the run's PR, through to merge, for
   the issue orchestrator.
 - **Session.** One agent's conversation, with the context it has built up.
+- **Settings file.** The file in a project's repo where the project sets the factory's settings.
 - **SFE.** A container that a run, a resume of a run, or a use of the review command or the plan
   command, happens in.
 - **Standards plugin.** The Claude Code plugin that holds the factory standards.
@@ -1199,6 +1200,32 @@ workflow lacks.
 *Why:* the merge queue removes a PR whose required check never reports, so the init script doesn't
 require the merge queue for such a repo (FR-590-8), and the owner fixes the checks workflow.
 
+**FR-690-1.** Where a project's Lefthook config has a pre-commit or pre-push hook that doesn't skip
+acceptance branches, when the init script runs on the project's repo, the init script shall tell the
+owner that the hook can refuse an issue's acceptance tests.
+
+*Why:* an issue's acceptance tests fail until the issue's work is done, so a hook that runs the
+project tests refuses to commit or push them to their acceptance branch. The init script only tells
+the owner, and changes no hook, since not every project uses Lefthook.
+
+**FR-690-4.** When the init script can't read a project's Lefthook config, the init script shall
+tell the owner that it can't tell whether the config's pre-commit and pre-push hooks skip acceptance
+branches.
+
+**FR-690-2.** When the init script runs on a project's repo that has no settings file, the init
+script shall add one that sets the `Makefile`, the checks workflow, `.claude/settings.json` and the
+settings file itself as protected files.
+
+*Why:* where a project sets no protected files, a run can change its checks without giving a reason.
+The settings file is on its own list, since a PR that empties the list could otherwise merge without
+the owner being asked.
+
+**FR-690-3.** When the init script adds a settings file to a project's repo, the init script shall
+tell the owner to add the project's other files that hold its checks or their settings.
+
+*Why:* a run could otherwise change one of those files, such as the linter's config, without giving a
+reason.
+
 **FR-590-10.** Where a project's repo is private, when the init script runs on the repo, the init
 script shall warn the owner that a run's PR there merges without the merge queue's test against the
 latest commits of the default branch.
@@ -1671,8 +1698,9 @@ a protected file are trials that never reach a PR. A run's PR that lists its cha
 files isn't asked about, since the decision reviewer has already checked them.
 
 *Accepted gap:* an agent can merge in a way the factory doesn't see, such as with a direct call to
-GitHub's API. This is accepted because the owner doesn't need a strict control, and the factory
-doesn't have to stop an agent that's set on getting around it.
+GitHub's API, or with some forms of a command that has another shell run the merge. This is accepted
+because the owner doesn't need a strict control, and the factory doesn't have to stop an agent
+that's set on getting around it.
 
 *Accepted gap:* the factory doesn't notice a later edit to a protected file that a run's PR already
 lists. This is accepted for the same reason: the owner doesn't need a strict control.

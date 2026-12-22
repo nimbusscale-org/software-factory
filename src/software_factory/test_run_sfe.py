@@ -15,7 +15,7 @@ from software_factory.git.command import REPO_ENV_VARS
 TOOLS = Path(__file__).parents[2] / "tools"
 
 # The image's factory version is in the file IMAGE_VERSION_FILE names, and there's no
-# image without the file. The image's user ID is this user's.
+# image without the file. The image's entrypoint is the start script.
 # `docker build` writes the factory version it was given to that file, and adds it to
 # the file DOCKER_BUILDS names.
 # `docker run` writes its arguments to the file DOCKER_ARGS names, one a line.
@@ -23,7 +23,8 @@ FAKE_DOCKER = """#!/usr/bin/env bash
 case "$1" in
   image)
     [[ -f "$IMAGE_VERSION_FILE" ]] || exit 1
-    if [[ "$4" == *sfe-uid* ]]; then id -u; else cat "$IMAGE_VERSION_FILE"; fi
+    if [[ "$4" == *Entrypoint* ]]; then echo '["bash","/factory/tools/start-sfe.sh"]'
+    else cat "$IMAGE_VERSION_FILE"; fi
     ;;
   build)
     cat > /dev/null
@@ -226,8 +227,7 @@ def test_review_runs_the_review_command(tmp_path: Path) -> None:
 
     folder = run_folder(tmp_path / "data" / "software-factory" / "runs")
     # FR-600-2.
-    entrypoint = docker_args.index("--entrypoint")
-    assert docker_args[entrypoint + 1] == "/opt/sfe/venv/bin/review"
+    assert "SFE_COMMAND=/opt/sfe/venv/bin/review" in docker_args
     assert docker_args[-2:] == ["example-org/example-repo", "5"]
     # FR-39.
     assert re.fullmatch(r"\d{8}T\d{6}Z-review-example-org-example-repo-5", folder.name)

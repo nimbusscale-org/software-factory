@@ -21,8 +21,7 @@ def test_plan_runs_the_plan_command_with_a_run_folder(tmp_path: Path) -> None:
 
     folder = run_folder(tmp_path / "data" / "software-factory" / "runs")
     # FR-406-1: the SFE runs the plan command on the repo and the PR.
-    entrypoint = docker_args.index("--entrypoint")
-    assert docker_args[entrypoint + 1] == "/opt/sfe/venv/bin/plan"
+    assert "SFE_COMMAND=/opt/sfe/venv/bin/plan" in docker_args
     assert docker_args[-2:] == ["example-org/example-repo", "5"]
     # FR-406-26, FR-39.
     assert re.fullmatch(r"\d{8}T\d{6}Z-plan-example-org-example-repo-5", folder.name)

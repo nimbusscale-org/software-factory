@@ -138,9 +138,9 @@ def without_heredoc(match: re.Match[str]) -> str:
 
 def split_commands(text: str) -> list[list[Word]]:
     """The words of each simple command in `text`, in order, without its redirects
-    and comments. A heredoc is left out too, unless a shell's name is a word before it on
-    its line, or a word in a command that its line pipes into. Its lines then count as
-    commands."""
+    and comments. A heredoc is left out too, unless SHELL_BEFORE_HEREDOC or
+    PIPE_INTO_SHELL matches its line. Its lines then count as commands. Neither matches
+    every line that has a shell run its heredoc (FR-664-1)."""
     while (shorter := HEREDOC.sub(without_heredoc, text)) != text:
         text = shorter
     commands: list[list[Word]] = [[]]
