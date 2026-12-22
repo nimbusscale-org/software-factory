@@ -13,7 +13,7 @@ from pathlib import Path
 from software_factory import test_run_sfe
 from software_factory.git.command import REPO_ENV_VARS
 
-# The autouse fixture that makes the clone of the factory's repo the script runs in.
+# The autouse fixture that makes the stand-in factory repo the script runs in.
 main_version = test_run_sfe.main_version
 
 REPO = "example-org/example-repo"
@@ -208,7 +208,7 @@ def make_run(tmp_path: Path, run_record: Run | None = None) -> Path:
 
 
 def run_sfe(tmp_path: Path, *args: str, **settings: str) -> Ended:
-    """Runs run-sfe.sh in the clone of the factory's repo, with `settings` in the stand-
+    """Runs run-sfe.sh in the stand-in factory repo, with `settings` in the stand-
     ins' environment, and hands back how it ended."""
     bin_folder = tmp_path / "bin"
     bin_folder.mkdir(exist_ok=True)

@@ -21,7 +21,7 @@ from software_factory.test_run_sfe_resume import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-# The autouse fixture that makes the clone of the factory's repo the script runs in.
+# The autouse fixture that makes the stand-in factory repo the script runs in.
 main_version = test_run_sfe_resume.main_version
 
 

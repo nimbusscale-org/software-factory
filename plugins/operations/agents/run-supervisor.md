@@ -158,8 +158,6 @@ Copy this checklist into your task list, and tick off each one once it holds:
   its image or the project's setup. When it's the cause of a failed run, hand back `needs the
   owner`, as "Anything else" in "The run's outcome is handled" says. Otherwise report it.
 - Work in a worktree of your own for each repo you change, not in a checkout another session uses.
-  In a worktree of the factory's repo, set `FACTORY_ENV_FILE` to the `.env` of the checkout the
-  issue orchestrator gave you.
 
 ## You know how your issue fits the rest
 

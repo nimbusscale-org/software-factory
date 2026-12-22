@@ -23,7 +23,7 @@ from software_factory.test_run_sfe_resume import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-# The autouse fixture that makes the clone of the factory's repo the scripts run in.
+# The autouse fixture that makes the stand-in factory repo the scripts run in.
 main_version = test_run_sfe.main_version
 
 LATEST_IMAGE_ID = "sha256:" + "b2" * 32
@@ -91,8 +91,8 @@ def call_script(
     owner_id: str = OWNER_IDS[0],
     entrypoint: str = START_SCRIPT_ENTRYPOINT,
 ) -> Ended:
-    """Runs a script of the clone's tools/ as an owner with the user ID `owner_id`, on a
-    machine whose images have the entrypoint `entrypoint`."""
+    """Runs a script of the stand-in repo's tools/ as an owner with the user ID
+    `owner_id`, on a machine whose images have the entrypoint `entrypoint`."""
     bash = shutil.which("bash")
     real_id = shutil.which("id")
     assert bash is not None

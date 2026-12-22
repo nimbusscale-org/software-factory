@@ -22,8 +22,8 @@ SLOT_WAIT_SECONDS = 15
 # or LATEST_IMAGE_ID for an image's name. With another format it prints the start
 # script's entrypoint or the version in IMAGE_VERSION_FILE.
 # `docker ps` prints RUNNING_ID, for any filter, while `docker run` runs, and
-# SFES_RUNNING more IDs when it filters on the label software-factory.run-folder,
-# whatever its value.
+# SFES_RUNNING more IDs when it filters on the label software-factory.run-folder with
+# no value, which matches every SFE.
 # `docker run` waits up to SLOT_WAIT_SECONDS for the folder RESERVATIONS names to have
 # no file, then writes "freed" or "held" to SLOT_AT_RUN, and exits with 0.
 FAKE_DOCKER = """#!/usr/bin/env bash
@@ -59,17 +59,17 @@ esac
 
 @pytest.fixture(autouse=True)
 def factory_repo(tmp_path: Path) -> Path:
-    """Makes a clone of the factory's repo that holds the scripts in tools, and an image
-    built from its main."""
-    clone = tmp_path / "factory-repo"
-    (clone / "tools").mkdir(parents=True)
-    run_git("init", "--quiet", cwd=clone)
+    """Makes a repo that stands in for the factory's and holds the scripts in tools, and
+    an image built from its main."""
+    repo = tmp_path / "factory-repo"
+    (repo / "tools").mkdir(parents=True)
+    run_git("init", "--quiet", cwd=repo)
     for script in TOOLS.glob("*.sh"):
-        shutil.copy(script, clone / "tools" / script.name)
-    commit_file(clone, "README.md", "The factory.\n")
-    version = run_git("rev-parse", "--short=12", "HEAD", cwd=clone)
+        shutil.copy(script, repo / "tools" / script.name)
+    commit_file(repo, "README.md", "The factory.\n")
+    version = run_git("rev-parse", "--short=12", "HEAD", cwd=repo)
     (tmp_path / "image-version").write_text(f"{version}\n")
-    return clone
+    return repo
 
 
 def environment(tmp_path: Path, sfes_running: int) -> dict[str, str]:
@@ -124,8 +124,8 @@ async def run_script(
 
 
 def tool(tmp_path: Path, script: str, *args: str, sfes_running: int = 0) -> str:
-    """Runs a script in the clone's tools, and hands back what it printed on stderr,
-    once it's checked that the script succeeded."""
+    """Runs a script in the stand-in repo's tools, and hands back what it printed on
+    stderr, once it's checked that the script succeeded."""
     path = tmp_path / "factory-repo" / "tools" / script
     returncode, stderr = asyncio.run(
         run_script([str(path), *args], environment(tmp_path, sfes_running), tmp_path)

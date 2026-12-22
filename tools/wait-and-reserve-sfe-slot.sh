@@ -15,8 +15,8 @@
 #
 # A reservation is a file in the folder named for the runs folder with -sfe-slot-reservations
 # after it, next to it. The runs folder is FACTORY_RUNS_FOLDER in the machine's settings file, else
-# ${XDG_DATA_HOME:-~/.local/share}/software-factory/runs. The settings file is the one
-# FACTORY_ENV_FILE names, else ${XDG_CONFIG_HOME:-~/.config}/software-factory/.env.
+# ${XDG_DATA_HOME:-~/.local/share}/software-factory/runs. The machine's settings file is the
+# one FACTORY_ENV_FILE names, else ${XDG_CONFIG_HOME:-~/.config}/software-factory/.env.
 # It reads nothing from src, since it may run on a machine that has only the operations plugin and
 # an SFE image built elsewhere.
 set -euo pipefail

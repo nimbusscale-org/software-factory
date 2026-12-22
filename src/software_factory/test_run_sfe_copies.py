@@ -13,7 +13,7 @@ from software_factory import test_run_sfe
 from software_factory.git.command import REPO_ENV_VARS
 from software_factory.test_run_sfe import run_folder
 
-# The autouse fixture that makes the clone of the factory's repo the script runs in.
+# The autouse fixture that makes the stand-in factory repo the script runs in.
 main_version = test_run_sfe.main_version
 
 IMAGE_ID = "sha256:4f1c2a9e8b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e"
@@ -54,7 +54,7 @@ esac
 def run_sfe(
     tmp_path: Path, *args: str, docker_exit: int = 0, leave_a_copy: bool = False
 ) -> tuple[int, list[str]]:
-    """Runs run-sfe.sh in the clone of the factory's repo, and hands back its exit code
+    """Runs run-sfe.sh in the stand-in factory repo, and hands back its exit code
     and the arguments it gave `docker run`."""
     bin_folder = tmp_path / "bin"
     bin_folder.mkdir()

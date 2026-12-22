@@ -9,7 +9,7 @@ from software_factory.test_run_sfe_resume import REPO, Ended, make_run, run_sfe
 if TYPE_CHECKING:
     from pathlib import Path
 
-# The autouse fixture that makes the clone of the factory's repo the script runs in.
+# The autouse fixture that makes the stand-in factory repo the script runs in.
 main_version = test_run_sfe_resume.main_version
 
 # The stand-in for Docker records an end on a limit that reset 54 seconds before the SFE

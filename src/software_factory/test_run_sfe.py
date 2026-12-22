@@ -37,21 +37,21 @@ esac
 
 @pytest.fixture(autouse=True)
 def main_version(tmp_path: Path) -> str:
-    """Makes a clone of the factory's repo that holds the scripts, and an image built
-    from its main. Hands back main's factory version."""
-    clone = tmp_path / "factory-repo"
-    (clone / "tools").mkdir(parents=True)
-    run_git("init", "--quiet", cwd=clone)
+    """Makes a repo that stands in for the factory's and holds the scripts, and an image
+    built from its main. Hands back main's factory version."""
+    repo = tmp_path / "factory-repo"
+    (repo / "tools").mkdir(parents=True)
+    run_git("init", "--quiet", cwd=repo)
     for script in ("run-sfe.sh", "build-sfe.sh"):
-        shutil.copy(TOOLS / script, clone / "tools" / script)
-    commit_file(clone, "README.md", "The factory.\n")
-    version = run_git("rev-parse", "--short=12", "HEAD", cwd=clone)
+        shutil.copy(TOOLS / script, repo / "tools" / script)
+    commit_file(repo, "README.md", "The factory.\n")
+    version = run_git("rev-parse", "--short=12", "HEAD", cwd=repo)
     (tmp_path / "image-version").write_text(f"{version}\n")
     return version
 
 
 def run_sfe(tmp_path: Path, env_file_text: str, *args: str) -> list[str]:
-    """Runs run-sfe.sh in the clone of the factory's repo, and hands back the arguments
+    """Runs run-sfe.sh in the stand-in factory repo, and hands back the arguments
     it gave `docker run`."""
     bin_folder = tmp_path / "bin"
     bin_folder.mkdir()

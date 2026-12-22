@@ -35,8 +35,8 @@
 # The Claude Code token comes from FACTORY_CLAUDE_CODE_OAUTH_TOKEN in the machine's settings file,
 # which is the file FACTORY_ENV_FILE names, else
 # ${XDG_CONFIG_HOME:-~/.config}/software-factory/.env. The GitHub token comes from `gh auth token`.
-# The name in the settings file isn't the CLAUDE_CODE_OAUTH_TOKEN that Claude Code reads, so a shell
-# that sources the file never hands the token to an interactive Claude Code session.
+# The name in the machine's settings file isn't the CLAUDE_CODE_OAUTH_TOKEN that Claude Code reads,
+# so a shell that sources the file never hands the token to an interactive Claude Code session.
 #
 # Each run gets a run folder, which holds its transcripts, the list of its roles, run.json with
 # what the run used, and the --factory checkout's changes not committed (FR-39). It's made in the

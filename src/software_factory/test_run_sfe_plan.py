@@ -12,7 +12,7 @@ from software_factory.test_run_sfe import run_folder, run_sfe
 if TYPE_CHECKING:
     from pathlib import Path
 
-# The autouse fixture that makes the clone of the factory's repo that run_sfe runs in.
+# The autouse fixture that makes the stand-in factory repo that run_sfe runs in.
 main_version = test_run_sfe.main_version
 
 
