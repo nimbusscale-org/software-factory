@@ -11,7 +11,8 @@ description: See a list of GitHub issues through the factory to merge, starting 
 # - In "Each run supervisor's summary is acted on", "Split" meets FR-652-5, and "Needs the owner"
 #   meets FR-652-6 and FR-652-7.
 # - "Each blueprint the list finished is retired" meets FR-691-1.
-# - "The owner's checkout of the issues' repo is up to date" meets FR-694-1.
+# - "The owner's checkout of the issues' repo is up to date" meets FR-694-1, with the checks in "A
+#   checkout is brought up to date". "The list and the checkouts are known" finds the checkout.
 # - "The owner has the final report" meets FR-691-5, FR-691-4 and FR-694-2.
 #
 # Notes for whoever edits this skill:
@@ -22,9 +23,9 @@ description: See a list of GitHub issues through the factory to merge, starting 
 # - A run supervisor's prompt gives its parent issue, for FR-652-8, but not the other issues on the
 #   list. Issues with no parent are standalone, so their run supervisors don't need to know about
 #   each other. Issues whose work does need that are a parent's sub-issues.
-# - The checkout's main is brought up to date before each run supervisor starts, because the run
-#   supervisor runs the factory's scripts from this checkout. A checkout behind origin/main runs
-#   old scripts, which can lack options the run supervisor uses.
+# - The factory's checkout's main is brought up to date before each run supervisor starts, because
+#   the run supervisor runs the factory's scripts from the factory's checkout. A checkout behind
+#   origin/main runs old scripts, which can lack options the run supervisor uses.
 # - "A free slot is reserved before each run supervisor starts" carries out FR-630-2, FR-630-3 and
 #   TR-630-1.
 ---
