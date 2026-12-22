@@ -402,7 +402,7 @@ the regression suite. Here, that works like this:
   times, with `-m "skill or role"`. Then set each `runs` again. Re-baseline when an agent moves to
   another class of model, such as from Opus to Sonnet, or when its effort changes. A new version of
   the same class, such as Opus 5.5 to Opus 5.6, calls for no re-baseline, unless something shows a
-  problem with how the agents behave. On a move to another class of model, also decide whether a
+  problem with how the agents behave. On any change of an agent's model, also decide whether a
   reviewer case needs a writer case on the new model.
 
 ### Which eval cases to run
