@@ -1,5 +1,5 @@
-# Claude Code asks the owner before each edit to this file, so an agent can't weaken a check to
-# make it pass. Don't raise a limit to fit the code (CS-2).
+# Claude Code asks the owner before a session merges a PR that changes this file, unless it's a run's
+# PR that lists the change (FR-664-1). Don't raise a limit to fit the code (CS-2).
 
 [lint]
 # Every rule, the strictest set. A ruff upgrade can turn on new rules, so uv.lock pins its

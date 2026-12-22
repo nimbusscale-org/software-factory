@@ -607,6 +607,11 @@ This meets FR-15.
 
 *Why:* a commit needs no judgment, so the workflow's code makes it (AD-2).
 
+**TD-664-2.** A run branch is named `factory/issue-<issue number>-<date>-<time>`, with the date and
+time the run started in UTC, such as `factory/issue-123-20261129-140000`. It meets FR-664-1.
+
+*Why:* the operations plugin's hook tells a run's PR from any other by its branch's name.
+
 **TD-8.** The workflow makes the commits TD-7 calls for each time the implementer hands back its
 result. This meets TR-3.
 
@@ -787,6 +792,13 @@ gives it back (FR-440-4) has a fix as its last answer, even when it was declined
 **TD-6.** The workflow writes the line of the PR's description that FR-603-1 calls for.
 
 *Why:* the workflow already has the issue number.
+
+**TD-664-1.** The description of a run's PR lists protected files under the heading
+`## Changes to protected files`, each on a line that starts with the file's path in backticks, as in
+"- `ruff.toml`: ", then the reason. It meets FR-647-3 and FR-664-1.
+
+*Why:* the operations plugin's hook has no access to the factory's code, so it finds the listed
+files by this format.
 
 ## T-SEC-6. Outside data
 

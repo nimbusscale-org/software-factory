@@ -244,6 +244,9 @@ ignore = ["tests/fixtures/"]
 paths = ["ruff.toml", "lint/"]
 ```
 
+A session with the operations plugin asks the owner before it merges a PR that changes a protected
+file, unless it's a run's PR whose description lists each one (FR-664-1).
+
 ## The factory's plugins
 
 The factory's standards, their templates, the doc check script and the test check script are a

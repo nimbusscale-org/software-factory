@@ -40,6 +40,6 @@ paths = [
     ".github/workflows/checks.yml",
     ".claude/settings.json",
     ".claude/hooks/",
-    "tools/hooks/",
+    "plugins/operations/hooks/",
     "software-factory.toml",
 ]

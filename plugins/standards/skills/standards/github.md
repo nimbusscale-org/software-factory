@@ -1,7 +1,7 @@
 <!-- Restates FR-48, FR-49, FR-80, FR-81, FR-117, FR-406-1, FR-406-2, FR-406-5, FR-406-6,
 FR-406-15, FR-406-18, FR-406-19, FR-406-22, FR-406-25, FR-406-32, FR-406-33, FR-406-34, FR-429-1,
-FR-528-1, FR-528-2, FR-528-3, FR-651-1, FR-651-2, FR-691-2, TD-406-5 and TR-21 for projects, which
-can't read the factory's specs. -->
+FR-528-1, FR-528-2, FR-528-3, FR-651-1, FR-651-2, FR-664-3, FR-691-2, TD-406-5 and TR-21 for
+projects, which can't read the factory's specs. -->
 
 # GitHub work
 
@@ -430,6 +430,13 @@ owner.
 
 *Why:* a PR in the merge queue can still fail a check and never merge. An issue closed before then
 shows as done when its work isn't on the default branch.
+
+Write the PR's number and the repo out in the command, such as
+`gh pr merge 123 --repo owner/name`, never as shell variables.
+
+*Why:* the factory's operations plugin reads the command before the shell fills in a variable. When
+it can't tell which PR the command merges, it asks the owner, which holds up the work while the
+owner is away.
 
 ## A factory review of a PR made outside a run
 
