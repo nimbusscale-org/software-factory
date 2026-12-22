@@ -57,15 +57,18 @@ WORKDIR /factory
 # The packages first, so a change to the factory's own files reuses this layer.
 COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --locked --no-install-project
-COPY . .
-# The factory is installed from /factory as it stands, so a mounted checkout's code is
-# the code that runs.
-RUN uv sync --locked
 # Claude Code's program, which comes with the Agent SDK, can be run by every user but read only by
 # root. The kernel then keeps each other process of the user that runs it from reading its
 # environment through /proc. So no role's shell can take Claude Code's token from the Claude Code
 # it runs under (TR-21, TR-22, TR-601-1).
+#
+# This comes before the factory's own files, since the layer holds a copy of the whole program. After
+# them, each change to the factory would make a new copy to download.
 RUN chmod 0711 /opt/sfe/venv/lib/python3.*/site-packages/claude_agent_sdk/_bundled/claude
+COPY . .
+# The factory is installed from /factory as it stands, so a mounted checkout's code is
+# the code that runs.
+RUN uv sync --locked
 
 # The image's own users and groups have fixed IDs from 64000 up, so an owner's user ID is unlikely to
 # be one of theirs, which the image can't work for (TR-689-1). useradd warns that they're above its

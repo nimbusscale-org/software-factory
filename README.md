@@ -68,7 +68,10 @@ thrown away when the run ends.
 
 - `bash tools/build-sfe.sh [<commit>]` builds the SFE's image from a commit, `HEAD` by default.
   It tags the image with its factory version, which is the commit's short ID, and as `latest`.
-  Building `HEAD` refuses a checkout with changes not committed.
+  Building `HEAD` refuses a checkout with changes not committed. `--publish <image>` before the
+  commit pushes the image to a registry under that name instead. The top of the script says what it
+  needs. Leave the factory's own published image to the workflow "The published image" below
+  describes, since publishing an older commit by hand would move `latest` back (TR-689-2).
 - `bash tools/run-sfe.sh <owner/name> <issue number>` runs the implementation loop on one issue of
   a project in a new SFE, and opens a PR for its work. `--factory <path>` before the repo mounts a
   checkout of this repo at `/factory` in place of the image's copy, to try a change before building
@@ -210,6 +213,15 @@ The workflow is `.github/workflows/checks.yml`.
 In the merge queue, it runs `make check` and the doc check again, with the latest commits of `main`,
 and doesn't build the image or run the tests on Haiku. `board/manual-settings.md` says how `main`
 requires the merge queue.
+
+## The published image
+
+On each push to `main`, such as when a PR merges, GitHub Actions publishes the SFE's image as
+`ghcr.io/nimbusscale-org/software-factory-sfe` (AD-689-1), for x86-64 only (AD-6). It builds the newest
+commit on `main`, and tags the image with its factory version and as `latest`, which never moves back
+to an older commit (TR-689-2). Builds don't overlap. When several commits merge while one goes, only
+the newest of them gets an image, which holds the others' changes too. The tag `build-cache` holds
+the build's cache, and isn't an image to run. The workflow is `.github/workflows/publish-image.yml`.
 
 ## A project's settings
 
