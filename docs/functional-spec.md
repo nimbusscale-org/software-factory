@@ -67,6 +67,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Issue type.** The GitHub issue type an issue has, such as Task or Bug.
 - **Job.** One piece of the factory's work, with a set input and output, done by an agent or by
   code, such as the implementer's work on the issue, a reviewer's review or the project setup.
+- **Label command.** The factory's command that adds one of the factory's issue labels to a repo.
 - **Merge queue.** GitHub's queue that tests each PR in it with the latest commits of the branch
   the PR merges into, and merges the PR once its required checks pass.
 - **Nit.** A finding marked as a nit (FR-596-1, FR-406-30).
@@ -107,6 +108,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **SFE.** A container that a run, a resume of a run, or a use of the review command or the plan
   command, happens in.
 - **Standards plugin.** The Claude Code plugin that holds the factory standards.
+- **Status command.** The factory's command that moves an issue to a status on the board.
 - **Test check script.** The factory's script that finds each of a project's tests that doesn't
   name the rule it checks, as the factory standards ask.
 - **Transcript.** The record of what an agent was told, each step it took with what came back, and
@@ -1100,6 +1102,27 @@ rest. A Claude Code plugin can't run anything when it's installed, so the standa
 can't set the repo up. A hook that checks at the start of every session would run in every session
 in every repo, for a step that happens once.
 
+**FR-689-8.** When the init script runs on a project's repo, the init script shall add the
+operations plugin to the repo's `.claude/settings.json`.
+
+**FR-689-9.** When the init script runs on a project's repo, the init script shall set the repo's
+`.claude/settings.json` to update the factory's plugins automatically.
+
+*Why:* a run uses the newest published version of the factory. Instructions from an old plugin could
+use the factory in a way that version doesn't support.
+
+**FR-689-10.** When the init script runs on a project's repo, the init script shall set the repo's
+`.claude/settings.json` to allow an agent to run `gh pr merge`.
+
+*Why:* an agent often knows the code better than the owner, and one that stops to ask holds up the
+work while the owner is away.
+
+**FR-689-11.** When the init script runs on a project's repo, the init script shall set the repo's
+`.claude/settings.json` to have Claude Code ask the owner before an edit to that file or to a file
+in `.claude/hooks/`.
+
+*Why:* a change to one of these files can affect sessions on the machine before any PR merges.
+
 **FR-51.** Where the init script's changes to a project's repo have been merged, when an issue is
 opened in the repo, the factory shall add the issue to the board.
 
@@ -1581,3 +1604,57 @@ shall print why.
 
 **FR-698-3.** When the factory can't remove the acceptance test writer's worktree or local branch
 for an issue, the factory shall start the issue's run all the same.
+
+## F-SEC-15. The factory on the owner's machine
+
+**FR-689-1.** Where a machine has the operations plugin installed, the factory shall start a run, the
+review command, the plan command or the init script from any folder, with no checkout of the
+factory's repo on the machine.
+
+*Why:* work on a project then needs only the factory's plugins and its published image, and never
+depends on the factory's repo.
+
+**FR-689-2.** The factory shall take the settings of the owner's machine, such as the folder the
+owner sets for run folders (FR-39), from the same file, whatever folder it's started from.
+
+**FR-689-3.** When a run, the review command or the plan command can't start because the machine's
+settings have no Claude Code token, the factory shall tell the owner which file to add the token to,
+and how to make one.
+
+**FR-689-4.** When the status command is called with an issue and one of the board's statuses, the
+status command shall move the issue to that status, and add the issue to the board first when it
+isn't on it.
+
+**FR-689-5.** When the status command is called with a status the board doesn't have, the status
+command shall change nothing, and list the board's statuses.
+
+**FR-689-6.** When the label command is called with a repo and one of the factory's issue labels,
+the label command shall add the label to the repo, and change nothing when the repo already has it.
+
+**FR-689-7.** When the label command is called with a label that isn't one of the factory's issue
+labels, the label command shall change nothing, and list the factory's issue labels.
+
+**FR-689-12.** When the owner asks a session that has the operations plugin to set up a project's
+repo, the session shall show the owner what the init script would change, and run it only once the
+owner agrees.
+
+**FR-689-13.** When the PR of the init script that a session ran merges, the session shall run the
+init script on the repo again.
+
+*Why:* the init script has the default branch require the merge queue only once the checks workflow
+is on that branch (FR-590-8).
+
+**FR-689-14.** When the owner asks a session that has the operations plugin to set up a project's
+repo, the session shall tell the owner each thing the machine lacks to run the factory, and how to
+add it.
+
+**FR-689-15.** When the issue orchestrator starts a run supervisor for an issue of a project's repo,
+the run supervisor and the acceptance test writer shall see the issue through to merge with no
+checkout of the factory's repo on the machine.
+
+**FR-689-16.** Where a project's repo has the standards plugin, when the run supervisor or the
+acceptance test writer starts, the factory shall give it the factory standards that the standards
+plugin holds.
+
+**FR-689-17.** When the owner gives the issue orchestrator issues of a project's repo, the issue
+orchestrator shall see them through to merge with no checkout of the factory's repo on the machine.
