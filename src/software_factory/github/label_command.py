@@ -15,7 +15,7 @@ from software_factory.github.api import (
     gh_graphql,
 )
 from software_factory.github.issue import read_label
-from software_factory.github.pull_request import READ_REPO, ReadRepoReply
+from software_factory.github.pull_request import READ_REPO
 from software_factory.github.repo_labels import create_label
 
 if TYPE_CHECKING:
@@ -28,6 +28,16 @@ query SearchLabels($owner: String!, $name: String!, $label: String!) {
   }
 }
 """
+
+
+# It leaves out the default branch, which GitHub gives as null for a repo with no
+# commits.
+class RepoWithId(Reply):
+    id: str
+
+
+class ReadRepoIdReply(Reply):
+    repository: RepoWithId
 
 
 class FoundLabel(Reply):
@@ -56,23 +66,20 @@ async def add_issue_label(graphql: GraphQL, repo: Repo, name: str) -> str:
         )
         raise ValueError(message)
     if await read_label(graphql, repo, name) is not None:
-        return already_has(repo, name)
+        return f"{repo} already has the label {name!r}. Nothing changed."
     variables: dict[str, JsonValue] = {"owner": repo.owner, "name": repo.name}
-    repository = (await ask(graphql, READ_REPO, variables, ReadRepoReply)).repository
+    repository = (await ask(graphql, READ_REPO, variables, ReadRepoIdReply)).repository
     try:
         await create_label(graphql, repository.id, name, labels[name])()
     except GitHubError as error:
-        # With no reply, nothing shows that GitHub refused the label, so a label found
-        # could be one this request created.
+        # With no reply, nothing shows that GitHub refused the label.
         found = None if error.reply is None else await search(graphql, repo, name)
         if found is None:
             raise
-        return already_has(repo, found)
+        # GitHub can create the label and still answer with an error, such as a timeout,
+        # so this doesn't say the repo had the label before.
+        return f"{repo} has the label {found!r}."
     return f"Added the label {name!r} to {repo}."
-
-
-def already_has(repo: Repo, name: str) -> str:
-    return f"{repo} already has the label {name!r}. Nothing changed."
 
 
 async def search(graphql: GraphQL, repo: Repo, name: str) -> str | None:

@@ -130,10 +130,8 @@ async def post_comment(graphql: GraphQL, subject_id: str, body: str) -> None:
 
 
 async def read_label(graphql: GraphQL, repo: Repo, label: str) -> LabelId | None:
-    """The repo's label named `label`, or None when it has none.
-
-    GitHub doesn't find a label whose name differs from `label` only in case.
-    """
+    """Gives None for a label whose name differs from `label` only in case, since GitHub
+    doesn't find it."""
     variables: dict[str, JsonValue] = {
         "owner": repo.owner,
         "name": repo.name,
