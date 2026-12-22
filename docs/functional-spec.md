@@ -1541,3 +1541,14 @@ push nothing.
 **FR-651-7.** When the run supervisor gives the acceptance test writer tests and the reason they're
 wrong, the acceptance test writer shall fix only those tests, as the reason says, or drop one the
 issue gives nothing to check.
+
+**FR-698-1.** Where the owner has a local checkout of the issue's repo, when the run supervisor
+starts a new run on the issue, the factory shall remove the acceptance test writer's worktree and
+local branch for the issue from that checkout, if all the work in them is on the issue's acceptance
+branch on GitHub.
+
+**FR-698-2.** When the factory leaves the acceptance test writer's worktree or local branch for an
+issue in place, the factory shall print why.
+
+**FR-698-3.** When the factory can't remove the acceptance test writer's worktree or local branch
+for an issue, the factory shall start the issue's run all the same.

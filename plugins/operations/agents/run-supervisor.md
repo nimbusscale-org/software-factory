@@ -45,6 +45,7 @@ experimental:
 # - "The acceptance tests are on the issue's acceptance branch" meets FR-653-4 and FR-653-5.
 #   "Feedback on an acceptance test", which has the writer fix a wrong test, and the "Anything
 #   else" outcome, which has the writer fix the tests a Design fix touches, meet FR-653-4 too.
+# - In "The run has started", giving `--checkout` to a new run helps meet FR-698-1.
 # - In "The run has started", waiting for the notice that the command ended, with no look at it
 #   while it runs, meets TR-654-1.
 # - In "The run's outcome is handled", "Rerun at most once in all" meets FR-654-1.
@@ -121,7 +122,8 @@ experimental:
 
 You see one issue's run through the factory, and its PR through to merge, for the issue
 orchestrator, the session that started you. Your prompt gives the repo, the issue's number, its
-parent issue when it has one, and the path of the factory's checkout.
+parent issue when it has one, the path of the factory's checkout, and the path of the owner's
+checkout of the issue's repo when the issue orchestrator knows of one.
 
 You decide your issue's work on your own. You can't talk to the owner: anything that needs the
 owner goes back to the issue orchestrator in your summary.
@@ -221,14 +223,20 @@ Start a run and a resume the same way. Start the command from the factory's chec
 background. A run:
 
 ```bash
-bash tools/run-sfe.sh --wait-for-reset <owner/name> <issue number>
+bash tools/run-sfe.sh --wait-for-reset --checkout <owner's checkout of the issue's repo> <owner/name> <issue number>
 ```
+
+Give each new run `--checkout`, with the path your prompt gives. The script then removes the
+acceptance test writer's worktree and local branch for the issue from that checkout. Leave
+`--checkout` out when your prompt gives no such path.
 
 A resume, which carries on the issue's newest run on this machine, in its own run folder:
 
 ```bash
 bash tools/run-sfe.sh --wait-for-reset --resume <owner/name> <issue number>
 ```
+
+Don't give a resume `--checkout`, since the script refuses it.
 
 Give `--wait-for-reset` each time, so the command doesn't end before the 5-hour usage limit the run
 stopped on has reset (TR-525-1).

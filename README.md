@@ -79,10 +79,14 @@ thrown away when the run ends.
   folder and copies. It refuses, with every reason, and changes nothing, when the issue has no run
   here, the run opened its PR, an SFE still runs it, it ran with `--factory`, a copy a resumed agent
   worked in is gone, its image is gone or its `run.json` has no `image_id`, or its run folder has no
-  `jobs.jsonl`. It takes `--env`, but not `--factory`, `--image`, `--review`, `--plan` or
-  `--entrypoint`. `run-sfe.sh` labels each SFE's container with
+  `jobs.jsonl`. It takes `--env`, but not `--factory`, `--image`, `--review`, `--plan`,
+  `--entrypoint` or `--checkout`. `run-sfe.sh` labels each SFE's container with
   `software-factory.run-folder=<run folder's name>`, which is how it finds an SFE that still runs
   the run.
+- `--checkout <path>`, before the repo of a new run, takes the path of your checkout of the issue's
+  repo. Before the SFE starts, `run-sfe.sh` removes from it the worktree and the local branch the
+  acceptance test writer made for the issue (FR-698-1). When it leaves either in place, it prints
+  why, and the run starts all the same. It never deletes a branch on GitHub.
 - `--wait-for-reset`, before the repo of a run or a resume, makes `run-sfe.sh` wait once the SFE
   ends, when the run ended on the 5-hour usage limit, until a minute after the limit resets. It
   then exits with the SFE's exit code.

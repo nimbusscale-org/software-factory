@@ -2,7 +2,7 @@
 # Starts a run in a new SFE (AD-12), a review of one PR with --review (FR-600-2), or the planning of
 # one PR's draft blueprint with --plan (FR-406-1).
 #
-#   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] <owner/name> <issue number>
+#   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] [--checkout PATH] <owner/name> <issue number>
 #   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] --review <owner/name> <PR number> [--reviewer NAME]
 #   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] --plan <owner/name> <PR number>
 #   bash tools/run-sfe.sh --resume <owner/name> <issue number>
@@ -15,6 +15,11 @@
 # pytest.
 # --env NAME passes the variable NAME from this command's environment into the SFE, when it's set.
 # The other arguments go to the command the SFE runs.
+#
+# --checkout, for a new run, takes the path of the owner's checkout of the issue's repo. Before the
+# SFE starts, the script removes from it the acceptance test writer's worktree and local branch for
+# the issue (FR-698-1). When it leaves either in place, it prints why, and the run starts all the
+# same.
 #
 # --resume carries on the issue's newest run on this machine (FR-381-1), in a new SFE made from the
 # image the run started with (TD-381-5), with the run's own run folder and copies folder. It
@@ -51,6 +56,7 @@ factory=""
 version=""
 resume=""
 wait_for_reset=""
+checkout=""
 # Each option given that picks the factory code or the command, which --resume refuses.
 other_than_resume=()
 docker_args=()
@@ -65,6 +71,11 @@ while (($# > 0)); do
     --wait-for-reset)
       wait_for_reset=1
       shift
+      continue
+      ;;
+    --checkout)
+      checkout="$2"
+      shift 2
       continue
       ;;
     --factory | --image | --review | --plan | --entrypoint)
@@ -107,6 +118,15 @@ done
 # disagree.
 if [[ -n "$command_flag" && -n "$other_entrypoint" ]]; then
   echo "Give $command_flag or --entrypoint, not both." >&2
+  exit 1
+fi
+# Only a new run on an issue cleans up in the checkout (FR-698-1).
+if [[ -n "$checkout" && (-n "$resume" || -n "$entrypoint") ]]; then
+  other_option="${command_flag:---entrypoint}"
+  if [[ -n "$resume" ]]; then
+    other_option=--resume
+  fi
+  echo "Give --checkout or $other_option, not both. Only a new run on an issue takes --checkout." >&2
   exit 1
 fi
 # A resume uses the run's own image (TD-381-5) and the implementation loop's command.
@@ -432,6 +452,106 @@ if [[ -z "$entrypoint" ]]; then
   # (TD-32), and its copies are in this folder (TD-381-1).
   [[ -d "$copies_folder" ]] || mkdir --mode 711 "$copies_folder"
   docker_args+=(--volume "$copies_folder:/home/sfe/copies")
+fi
+
+# Removes the acceptance test writer's worktree and local branch for the issue from the owner's
+# checkout. It fails when it leaves either in place, once it has printed why.
+clean_up_after_writer() {
+  local branch="acceptance/issue-$slot_issue"
+  local origin message error status line path worktree=""
+
+  # Meets FR-698-2, on one line, though git's errors can have several.
+  leave() {
+    echo "Didn't remove $branch from the checkout $checkout: ${1//$'\n'/ }" >&2
+    return 1
+  }
+
+  # In a checkout of another repo, the branch would be for that repo's issue of the same number.
+  origin="$(git -C "$checkout" remote get-url origin 2>&1)" || { leave "$origin"; return; }
+  path="${origin%/}"
+  path="/${path%.git}"
+  path="${path//://}"
+  if [[ "${path,,}" != *"/${slot_repo,,}" ]]; then
+    # The origin's URL stays out of the message, since it can hold a token.
+    leave "its origin isn't $slot_repo."
+    return
+  fi
+  if ! git -C "$checkout" show-ref --verify --quiet "refs/heads/$branch"; then
+    return 0
+  fi
+
+  # The line TR-576-1 gives tells the writer's branch from someone else's, such as the owner's.
+  message="$(git -C "$checkout" log -1 --format=%B "refs/heads/$branch" 2>&1)"
+  if ! grep -qxF 'Written-by: acceptance-test-writer' <<<"$message"; then
+    leave "its last commit isn't the acceptance test writer's."
+    return
+  fi
+
+  # Without these settings, git could wait with no limit for a login, or for a server that went
+  # silent, and the run would never start (FR-698-3).
+  local git_remote=(
+    env GIT_TERMINAL_PROMPT=0
+    git -C "$checkout" -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60
+  )
+  # The refspec names the remote-tracking branch, since a clone of one other branch wouldn't
+  # update it.
+  if ! error="$("${git_remote[@]}" fetch --quiet origin \
+    "+refs/heads/$branch:refs/remotes/origin/$branch" 2>&1)"; then
+    # git fetch exits with the same status for a missing branch as for any other failure.
+    # ls-remote exits with 2 only when the branch is missing.
+    status=0
+    "${git_remote[@]}" ls-remote --exit-code origin "refs/heads/$branch" >/dev/null 2>&1 \
+      || status=$?
+    if ((status == 2)); then
+      leave "its commits are not pushed. GitHub has no such branch."
+    else
+      leave "git can't fetch the branch from origin: $error"
+    fi
+    return
+  fi
+  if ! git -C "$checkout" merge-base --is-ancestor \
+    "refs/heads/$branch" "refs/remotes/origin/$branch"; then
+    leave "it has a commit that's not pushed to the branch on GitHub."
+    return
+  fi
+
+  while IFS= read -r line; do
+    case "$line" in
+      "worktree "*) path="${line#worktree }" ;;
+      "branch refs/heads/$branch") worktree="$path" ;;
+    esac
+  done < <(git -C "$checkout" worktree list --porcelain)
+  if [[ -n "$worktree" ]]; then
+    # git still lists a worktree whose folder was deleted.
+    if [[ -e "$worktree" ]]; then
+      # The owner's git config can have git status, and so git worktree remove, leave out untracked
+      # files.
+      if ! message="$(git -C "$worktree" status --porcelain --untracked-files=normal \
+        --ignore-submodules=none 2>&1)"; then
+        leave "git can't read the worktree $worktree: $message"
+        return
+      fi
+      if [[ -n "$message" ]]; then
+        leave "its worktree, $worktree, has work that's not committed."
+        return
+      fi
+    fi
+    if ! error="$(git -C "$checkout" worktree remove "$worktree" 2>&1)"; then
+      leave "git can't remove its worktree, $worktree: $error"
+      return
+    fi
+  fi
+  # -D, since -d compares with the branch's upstream or HEAD, not with the acceptance branch on
+  # GitHub.
+  if ! error="$(git -C "$checkout" branch -D "$branch" 2>&1)"; then
+    leave "git can't delete the local branch: $error"
+  fi
+}
+
+# Runs after every check above that can stop this script, so a call that stops there removes nothing.
+if [[ -n "$checkout" && -n "$slot_issue" ]]; then
+  # Meets FR-698-3.
+  clean_up_after_writer || true
 fi
 
 # --env with a name and no value takes the value from this command's environment, so neither token
