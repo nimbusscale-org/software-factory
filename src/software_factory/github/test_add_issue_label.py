@@ -1,6 +1,10 @@
 import asyncio
+import json
 from typing import TYPE_CHECKING
 
+import pytest
+
+from software_factory.github import api
 from software_factory.github.add_issue_label import add_issue_label
 from software_factory.github.api import GitHubError
 from software_factory.github.fake_github import REPO
@@ -34,8 +38,9 @@ def test_a_label_created_after_the_look_ends_the_command_well() -> None:
     async def github(query: str, variables: Mapping[str, JsonValue], /) -> JsonValue:
         if "CreateLabel" in query:
             created.append(variables["name"])
-            message = "A request to GitHub failed: Name has already been taken"
-            raise GitHubError(message)
+            taken = "Name has already been taken"
+            message = f"A request to GitHub failed: gh: {taken}"
+            raise GitHubError(message, reply={"errors": [{"message": taken}]})
         if "ReadLabel" in query:
             label: JsonValue = {"id": "LA_1"} if created else None
             return {"data": {"repository": {"label": label}}}
@@ -45,3 +50,27 @@ def test_a_label_created_after_the_look_ends_the_command_well() -> None:
 
     # FR-689-6: a label something else creates meanwhile counts as one the repo has.
     assert line == f"{REPO} has the label from-nit."
+
+
+def test_a_create_request_that_hangs_fails_though_the_label_is_there(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    created: list[JsonValue] = []
+
+    async def gh_api(_: tuple[str, ...], request: str) -> JsonValue:
+        body = json.loads(request)
+        if "CreateLabel" in body["query"]:
+            created.append(body["variables"]["name"])
+            await asyncio.Event().wait()
+        if "ReadLabel" in body["query"]:
+            label: JsonValue = {"id": "LA_1"} if created else None
+            return {"data": {"repository": {"label": label}}}
+        return {"data": {"repository": {"id": "R_repo", "defaultBranchRef": None}}}
+
+    monkeypatch.setattr(api, "gh_api", gh_api)
+    monkeypatch.setattr(api, "REQUEST_LIMIT_SECONDS", 0.5)
+
+    # TR-710-1.
+    with pytest.raises(GitHubError, match="took over"):
+        asyncio.run(add_issue_label(api.gh_graphql_in_time, REPO, "from-nit"))
+    assert created == ["from-nit"]

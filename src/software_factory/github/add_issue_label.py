@@ -52,10 +52,11 @@ async def add_issue_label(graphql: GraphQL, repo: Repo, name: str) -> str:
     reply = await ask(graphql, READ_REPO, variables, ReadRepoIdReply)
     try:
         await create_label(graphql, reply.repository.id, name, labels[name])()
-    except GitHubError:
+    except GitHubError as error:
         # Something else can create the label after the look above, and GitHub then
-        # refuses to create it again.
-        if await find_label(graphql, repo, name) is None:
+        # refuses to create it again. A request GitHub sent no reply to, such as one
+        # that hung, is still an error when the label is there (TR-710-1).
+        if error.reply is None or await find_label(graphql, repo, name) is None:
             raise
         return f"{repo} has the label {name}."
     return f"Added the label {name} to {repo}."
