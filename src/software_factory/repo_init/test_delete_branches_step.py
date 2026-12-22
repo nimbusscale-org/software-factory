@@ -93,8 +93,9 @@ def test_a_branch_github_deletes_first_isnt_a_failure(
 ) -> None:
     status, output = run_step(tmp_path, failing=failing, gone=True)
 
-    # FR-430-1: a branch that's already gone doesn't keep the other one.
+    # TD-430-2.
     assert status == 0, output
+    # FR-430-1: a branch that's already gone doesn't keep the other one.
     assert branches_left(tmp_path) == []
 
 
@@ -106,6 +107,6 @@ def test_a_branch_that_cant_be_deleted_fails_the_step_and_keeps_no_other(
 
     # FR-430-1: one failed delete doesn't keep the issue's other branch.
     assert branches_left(tmp_path) == [failing]
-    # FR-430-1: the step passes only when each of the issue's branches is gone.
+    # TD-430-2.
     assert status == 1
     assert f"Couldn't delete {failing}." in output

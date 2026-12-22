@@ -2,7 +2,7 @@
 
 DELETE_BRANCHES_WORKFLOW_FILE = ".github/workflows/delete-branches.yml"
 
-# Meets FR-430-1 and TD-430-1.
+# Meets FR-430-1, TD-430-1 and TD-430-2.
 DELETE_BRANCHES_WORKFLOW = """\
 # Deletes a closed issue's run branches and its acceptance branch on GitHub. The
 # software factory's init script writes this file, and writes it again when it differs.

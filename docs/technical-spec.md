@@ -621,11 +621,17 @@ run's copy for a job is at the same path as before. This meets FR-381-2.
 wouldn't find the session, and the agent couldn't be resumed.
 
 **TD-430-1.** A GitHub Actions workflow in each project's repo, which runs when an issue closes,
-deletes the closed issue's branches. This meets FR-430-1.
+deletes the branches FR-430-1 names. This meets FR-430-1.
 
 *Why:* it covers every way an issue closes, such as with no merged PR, which deleting the branches
 when a PR merges wouldn't. An agent doesn't delete them, since GitHub holds the only copy of work that
 isn't merged, and a mistake there can't be undone.
+
+**TD-430-2.** When a delete fails, the GitHub Actions workflow TD-430-1 calls for fails and names the
+branch, unless it finds that the branch is already gone. This meets FR-430-1.
+
+*Why:* a pass would hide a branch that's still there. A branch that's gone leaves nothing to fix, such
+as a merged PR's branch that GitHub itself deleted first.
 
 ## T-SEC-15. Resuming a run
 

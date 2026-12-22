@@ -1,10 +1,11 @@
 <!-- Restates FR-26, FR-35, FR-36, FR-37, FR-38, FR-65, FR-79, FR-80, FR-99, FR-162, FR-166,
-FR-360-1, FR-360-2, FR-430-1, FR-645-1, FR-647-1, FR-647-2, FR-647-3, TR-526-1, AD-13 and TD-647-1 for projects, which can't read the factory's specs. -->
+FR-360-1, FR-360-2, FR-430-1, FR-645-1, FR-647-1, FR-647-2, FR-647-3, TR-526-1, AD-13, TD-430-1 and TD-647-1 for projects, which can't read the factory's specs. -->
 
 # Project contract
 
 What a project's repo must hold for the software factory to run on it. When a run starts, the
-factory checks the contract, and refuses the run when the project doesn't meet it.
+factory checks the contract, and refuses the run when the project doesn't meet it. It doesn't check
+for the workflow that deletes branches.
 
 ## The specs
 
@@ -75,8 +76,8 @@ for the change, and the run's PR lists each such file with its reason.
 
 The GitHub Actions workflow `.github/workflows/delete-branches.yml` runs when an issue closes, and
 deletes on GitHub each run branch of the issue's runs and the issue's acceptance branch. The
-factory's init script adds it. A run doesn't check for it, so a repo that lacks it isn't refused,
-but its closed issues' branches stay on GitHub.
+factory's init script adds it. A run on a repo that lacks it isn't refused, but the
+branches of the repo's closed issues stay on GitHub.
 
 ## What a run doesn't read
 
