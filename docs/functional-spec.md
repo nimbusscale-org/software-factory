@@ -1607,9 +1607,9 @@ for an issue, the factory shall start the issue's run all the same.
 
 ## F-SEC-15. The factory on the owner's machine
 
-**FR-689-1.** Where an x86-64 machine has the operations plugin installed, the factory shall start a
-run, the review command, the plan command or the init script from any folder, with no checkout of
-the factory's repo on the machine.
+**FR-689-1.** Where a machine has the operations plugin installed, the factory shall start a run, the
+review command, the plan command or the init script from any folder, with no checkout of the
+factory's repo on the machine.
 
 *Why:* work on a project then needs only the factory's plugins and its published image, and never
 depends on the factory's repo.
@@ -1647,3 +1647,14 @@ is on that branch (FR-590-8).
 **FR-689-14.** When the owner asks a session that has the operations plugin to set up a project's
 repo, the session shall tell the owner each thing the machine lacks to run the factory, and how to
 add it.
+
+**FR-689-15.** When the issue orchestrator starts a run supervisor for an issue of a project's repo,
+the run supervisor and the acceptance test writer shall see the issue through to merge with no
+checkout of the factory's repo on the machine.
+
+**FR-689-16.** Where a project's repo has the standards plugin, when the run supervisor or the
+acceptance test writer starts, the factory shall give it the factory standards that the standards
+plugin holds.
+
+**FR-689-17.** When the owner gives the issue orchestrator issues of a project's repo, the issue
+orchestrator shall see them through to merge with no checkout of the factory's repo on the machine.

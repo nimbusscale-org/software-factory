@@ -1,7 +1,7 @@
 ---
 status: active
 retired:
-issues: []
+issues: [664, 690, 706, 707, 708, 709, 710, 711, 712, 713, 714, 715]
 ---
 
 # Running the factory with no checkout of its repo
@@ -108,11 +108,12 @@ and the workflow's to `sfe`.
   next one holds its change.
 - **A pull stays small.** The build uses a cache kept in the registry, so a layer that didn't change
   is the same in each image, and a machine downloads only the layers that did.
-- The image is for x86-64 only (AD-689-1).
+- The image is for x86-64 only (AD-6).
 
-After it merges, the session that runs the build checks that `docker pull` works with no login. If
-it doesn't, the owner makes the package public in its settings on GitHub, which only a person can
-do. Phase 3's issue starts once the pull works.
+GitHub makes a new package private, whatever its repo is, and only a person can change that, on
+GitHub's site. So once the workflow has published its first image, the owner makes the package
+public in its settings there. The session that runs the build then checks that `docker pull` works
+with no login. Phase 3's issue starts once it does.
 
 ## Phase 3. A run pulls the published image
 
@@ -241,12 +242,13 @@ keeps the scripts in `tools/` for the factory's own development.
 A run can't reach GitHub's settings, the owner's machine or a project's `.claude/` folder. The
 session that runs the build does these:
 
-- **Before phase 3 starts:** copy the checkout's `.env` to the machine's settings file, readable
-  only by the owner, and check the pull, as phase 2 says.
+- **Before phase 3 starts:** give the owner the link to the package's settings, to make it public,
+  and check the pull, as phase 2 says. Copy the checkout's `.env` to the machine's settings file,
+  readable only by the owner.
 - **After #664 merges:** remove the `ask` rules for protected files from `.claude/settings.json` in
   the factory's repo and in Dust Law, other than the two phase 6 gives. Update what Dust Law's
   CLAUDE.md says about them.
-- **After phase 6 merges:** run the init script on Dust Law.
+- **After phase 6 and #690 merge:** run the init script on Dust Law.
 - **At the end,** in a new session in Dust Law, with the factory's checkout moved out of the way:
   check a new repo with the init script's check mode, take one issue through to merge, and see that
   merging a PR that changes a protected file asks the owner.

@@ -78,10 +78,11 @@ standard library.
 *Why:* a script in the standards plugin runs on the machine of each person who loads the
 standards plugin, with whatever Python they have, which may be older than the factory's own.
 
-**AD-6.** The workflow is a plain process that any machine can host, such as the owner's computer
-or a cloud VM.
+**AD-6.** The workflow is a plain process that any x86-64 machine can host, such as the owner's
+computer or a cloud VM.
 
-*Why:* a local process is quicker to change and try again than a workflow in GitHub Actions.
+*Why:* a local process is quicker to change and try again than a workflow in GitHub Actions. Other
+kinds of machine, such as an ARM one, are left out because the owner doesn't run the factory on any.
 
 **AD-7.** Only the workflow can use the factory's access to GitHub.
 
@@ -143,11 +144,10 @@ and other parts that run the factory from a session can't be in the standards pl
 also loads in the SFE, and are in the operations plugin.
 
 **AD-689-1.** GitHub Actions builds the SFE's image from the factory's `main` branch, and publishes
-it as a public image for x86-64 machines in GitHub's container registry.
+it as a public image in GitHub's container registry.
 
 *Why:* a machine that runs the factory then pulls the image, and needs neither the factory's repo
-nor a build of its own. The owner's machine is x86-64. Another kind of machine can still run the
-factory from a checkout of its repo, which builds the image there.
+nor a build of its own.
 
 **AD-689-2.** The operations plugin's commands run the scripts and the code that the newest
 published image holds. The operations plugin has no copy of its own.
