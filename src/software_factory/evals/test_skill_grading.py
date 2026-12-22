@@ -195,7 +195,7 @@ def test_llm_grader_on_a_file_asks_judges_about_the_file(tmp_path: Path) -> None
     assert record.check_reason is None
     # TD-40, TD-41.
     for options in judges.options:
-        assert options.model == "claude-sonnet-5-5"
+        assert options.model == "claude-sonnet-5-6"
         assert options.tools == []
 
 
@@ -301,7 +301,7 @@ def test_summary_counts_skill_runs_and_ablation_runs_apart_in_one_record(
         started_at="2026-12-02T00:40:22Z",
         factory_commit="88dcd86ab7a8e0b3c1d2e3f4a5b6c7d8e9f0a1b2",
         factory_changes_not_committed=False,
-        judge_model="claude-sonnet-5-5",
+        judge_model="claude-sonnet-5-6",
         role_models={},
         skill_models={},
         eval_cases=[],

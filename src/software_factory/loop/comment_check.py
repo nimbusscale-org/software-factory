@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from software_factory.roles.run import Query
 
 # Meets TD-443-1.
-COMMENT_CHECK_MODEL = "claude-sonnet-5-5"
+COMMENT_CHECK_MODEL = "claude-sonnet-5-6"
 # Meets TD-443-2.
 CALLS_PER_COMMENT = 3
 FLAGS_NEEDED = 2
@@ -293,7 +293,6 @@ def call_prompt(comment: CodeComment, items: dict[str, str]) -> str:
 def call_options() -> ClaudeAgentOptions:
     return ClaudeAgentOptions(
         model=COMMENT_CHECK_MODEL,
-        thinking={"type": "disabled"},
         system_prompt=read_prompt("comment-check.md"),
         # Meets TR-443-1. Claude Code adds the tool the call hands back its answer with.
         tools=[],

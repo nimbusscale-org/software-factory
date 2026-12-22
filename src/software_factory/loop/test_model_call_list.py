@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
 TILES = "def deal(players):\n    # Deals 7 tiles to each player.\n    return 7\n"
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
 INPUT_TOKENS = 1000
 COST = 0.25
 

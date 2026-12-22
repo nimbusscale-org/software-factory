@@ -73,7 +73,7 @@ def assistant(*content: RawMessage, parent: str | None = None) -> RawMessage:
     return {
         "type": "assistant",
         "message": {
-            "model": "claude-opus-5-5",
+            "model": "claude-opus-5-6",
             "role": "assistant",
             "content": list(content),
         },

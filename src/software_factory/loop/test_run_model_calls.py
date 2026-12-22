@@ -49,7 +49,7 @@ NO_FLAG: JsonValue = {
 
 # What each call of the fake comment check used with each model, by the names the list
 # holds.
-SONNET = "claude-sonnet-5-5"
+SONNET = "claude-sonnet-5-6"
 HAIKU = "claude-haiku-4-5"
 CALL_USAGE: dict[str, dict[str, int | float]] = {
     SONNET: {
