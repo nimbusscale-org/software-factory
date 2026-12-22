@@ -1539,16 +1539,3 @@ run's PR when it isn't clean, sees it merge, and hands back a short summary.**
   the factory's operations plugin. The rest of the decisions in #409 about how they work are there
   too.
 - Likely home: `FR`, next to FR-1, for how runs start.
-
-**A GitHub Actions workflow deletes a closed issue's run branches, as FR-88 asks, and its
-acceptance branch, which FR-88 doesn't cover. No agent deletes a branch on GitHub.**
-- Why: Joe: "everyone makes mistakes, and that includes you. And I just want to minimize the
-  chances that there's some mistake happened that deletes a branch on GitHub. And GitHub's where,
-  you know, that's the backups". A workflow that runs when an issue closes covers more cases than
-  deleting the branches when a PR merges. Joe: "So we could have the delete there, but I guess it
-  doesn't cover corner cases where that doesn't happen. So maybe something like a get action could
-  be a better approach, more comprehensive."
-- Decided in: #409.
-- Likely home: an `FR` that replaces FR-88 to cover the acceptance branch, and a `TD` that says
-  how it's met. Built in #430. That no agent deletes a branch is
-  in `plugins/standards/skills/standards/github.md`.
