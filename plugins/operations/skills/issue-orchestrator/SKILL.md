@@ -6,6 +6,8 @@ description: See a list of GitHub issues through the factory to merge, starting 
 # - Its opening, which starts a run supervisor even for a list of one issue, meets FR-652-2.
 # - "The list and the checkouts are known", which takes a parent's open sub-issues as the list,
 #   meets FR-652-1.
+# - In "Each issue starts once the issues blocking it have merged", giving each run supervisor the
+#   path of the owner's checkout of the issues' repo helps meet FR-698-1.
 # - "Each issue starts once the issues blocking it have merged" meets FR-652-3. Its rule on an issue
 #   that fixes a known problem meets FR-652-4.
 # - In "Each run supervisor's summary is acted on", "Split" meets FR-652-5, and "Needs the owner"
@@ -61,11 +63,11 @@ is read too. Note each blocked-by link between them.
 Runs start from a checkout of the factory's repo. If the session isn't in one, ask the owner for
 its path.
 
-Find the owner's checkout of the issues' repo too, since its default branch is brought up to date at
-the end. For the factory's own issues, it's the factory's checkout. Otherwise, look in the folder
-that holds the factory's checkout for one whose `git -C <path> remote get-url origin` is the issues'
-repo. If there's none, ask the owner for its path, and go on without waiting for the answer. The
-owner may have no checkout of it.
+Find the owner's checkout of the issues' repo too. Each run supervisor gets its path, and its
+default branch is brought up to date at the end. For the factory's own issues, it's the factory's
+checkout. Otherwise, look in the folder that holds the factory's checkout for one whose
+`git -C <path> remote get-url origin` is the issues' repo. If there's none, ask the owner for its
+path, and go on without waiting for the answer. The owner may have no checkout of it.
 
 For either checkout, use the main checkout's path, not a worktree's. It's the first path that
 `git -C <path> worktree list` prints.
@@ -90,6 +92,8 @@ Give each run supervisor, in its prompt:
 - the repo, as `<owner/name>`, and the issue's number
 - the parent issue's number, if the issue has one
 - the path of the factory's checkout
+- the path of the owner's checkout of the issues' repo, if you know of one, even when it's the
+  factory's checkout
 
 Don't edit an issue while its run supervisor is working on it. The run supervisor may edit it.
 
