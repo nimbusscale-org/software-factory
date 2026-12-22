@@ -1,5 +1,4 @@
-"""The workflow the init script adds to a project's repo to delete a closed issue's
-branches."""
+"""The GitHub Actions workflow that deletes a closed issue's branches."""
 
 DELETE_BRANCHES_WORKFLOW_FILE = ".github/workflows/delete-branches.yml"
 

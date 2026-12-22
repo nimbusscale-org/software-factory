@@ -104,7 +104,8 @@ def test_a_branch_that_cant_be_deleted_fails_the_step_and_keeps_no_other(
 ) -> None:
     status, output = run_step(tmp_path, failing=failing)
 
-    # FR-430-1: a branch that stays on GitHub fails the step, once the rest are deleted.
+    # FR-430-1: one failed delete doesn't keep the issue's other branch.
+    assert branches_left(tmp_path) == [failing]
+    # FR-430-1: the step passes only when each of the issue's branches is gone.
     assert status == 1
     assert f"Couldn't delete {failing}." in output
-    assert branches_left(tmp_path) == [failing]
