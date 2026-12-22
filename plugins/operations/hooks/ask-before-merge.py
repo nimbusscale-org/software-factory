@@ -288,7 +288,7 @@ def changes_folder_or_repo(texts: list[str], cwd: str) -> bool:
         return True
     if "cd" not in texts:
         return False
-    # Agents often start a command with a `cd` to the folder they're already in.
+    # A `cd` to the folder the command already runs in changes nothing, so it doesn't count.
     target = texts[texts.index("cd") + 1 :]
     return len(target) != 1 or (
         os.path.realpath(os.path.join(cwd, target[0])) != os.path.realpath(cwd)
