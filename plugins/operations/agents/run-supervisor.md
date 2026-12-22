@@ -119,10 +119,10 @@ experimental:
 # - It leaves each finding to check on a changed protected file for the owner, because the owner
 #   decides on each change to a protected file that the run couldn't settle, in a session of their
 #   own, for the reason FR-648-1 gives.
-# - It creates a missing issue label, because a repo gets the factory's issue labels only when the
-#   owner runs set-up-board or init-repo (FR-52, TD-30). So a repo set up before an issue label was
-#   added to the config lacks it until one of them runs again. It uses the config's values, so the
-#   label matches the one set-up-board would make.
+# - It creates a missing issue label, because a repo gets all the factory's issue labels only when
+#   the owner runs set-up-board or init-repo (FR-52, TD-30). So a repo set up before an issue label
+#   was added to the config can lack it. It uses the config's values, so the label matches the one
+#   set-up-board would make.
 ---
 
 # The run supervisor

@@ -17,6 +17,7 @@ from software_factory.github.fake_board_requests import (
     read_parent_status,
     set_item_status,
 )
+from software_factory.github.fake_label_requests import label_handlers
 from software_factory.github.fake_merge_queue_requests import (
     merge_queue_handlers,
     rerun_failed_jobs,
@@ -113,7 +114,8 @@ class FakePullRequest:
 class FakeGitHub:
     issues: list[FakeIssue] = field(default_factory=list)
     boards: list[FakeBoard] = field(default_factory=lambda: [FakeBoard()])
-    default_branch: str = "main"
+    # None for a repo with no commits.
+    default_branch: str | None = "main"
     # Whether the default branch requires the merge queue.
     requires_merge_queue: bool = False
     pull_requests: list[FakePullRequest] = field(default_factory=list)
@@ -161,6 +163,7 @@ class FakeGitHub:
             "ReadPullRequestToPlan": self.read_pull_request_to_plan,
             "ReadPullRequestDetails": self.read_pull_request_details,
             "ReadPullRequestComments": self.read_pull_request_comments,
+            **label_handlers(self.labels),
             **merge_queue_handlers(self),
         }
         return {"data": handlers[operation](variables)}
@@ -267,7 +270,8 @@ class FakeGitHub:
         return read_parent_status(self.boards, parent)
 
     def read_repo(self, _: Mapping[str, JsonValue]) -> JsonValue:
-        branch: dict[str, JsonValue] = {"name": self.default_branch}
+        name = self.default_branch
+        branch: JsonValue = None if name is None else {"name": name}
         return {"repository": {"id": "R_repo", "defaultBranchRef": branch}}
 
     def create_pull_request(self, variables: Mapping[str, JsonValue]) -> JsonValue:

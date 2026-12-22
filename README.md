@@ -51,6 +51,15 @@ code or the check's config.
   standards plugin here, and sessions in this repo read the standards from the repo's own files. The
   standards plugin would give them a second copy, from `main`. This repo's add-to-board workflow
   and its workflow that deletes branches are kept up by hand.
+- `uv run update-issue-status <owner/name> <issue number> <status>` moves an issue to a status on the
+  board, and adds it to the board first when it isn't on it (FR-689-4). `<status>` is a status's key
+  in `src/software_factory/factory.toml`, with hyphens or underscores, such as `needs-attention`. For
+  any other, it changes nothing, lists the statuses and fails (FR-689-5). It uses the GitHub CLI's
+  login, which needs the `project` scope.
+- `uv run add-issue-label <owner/name> <label>` adds one of the factory's issue labels to a repo, with
+  the color and description `src/software_factory/factory.toml` gives it. When the repo has the label,
+  in upper or lower case, it changes nothing (FR-689-6). For a label that isn't the factory's, it
+  changes nothing, lists the factory's labels and fails (FR-689-7). It uses the GitHub CLI's login.
 
 ## Running the factory
 

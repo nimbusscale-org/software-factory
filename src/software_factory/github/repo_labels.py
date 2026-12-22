@@ -1,4 +1,4 @@
-"""The changes that give each repo linked to the board the factory's issue labels."""
+"""The changes that give a repo the factory's issue labels."""
 
 from typing import TYPE_CHECKING
 
