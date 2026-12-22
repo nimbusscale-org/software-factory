@@ -1,4 +1,4 @@
-"""Tests of which of the settings file's entries the init script finds missing."""
+"""Tests of which entries the init script finds missing in `.claude/settings.json`."""
 
 import json
 from typing import TYPE_CHECKING
@@ -9,8 +9,8 @@ from software_factory.conftest import commit_file, run_git
 from software_factory.repo_init.conftest import READS, REPO_ROOT, init
 from software_factory.repo_init.fake_init_github import FakeInitGitHub
 from software_factory.repo_init.files import (
+    CLAUDE_SETTINGS_FILE,
     OPERATIONS_PLUGIN,
-    SETTINGS_FILE,
     InitError,
 )
 
@@ -40,13 +40,13 @@ EVERY_ENTRY = f"""{{
 
 def push_settings(author: Path, text: str) -> None:
     (author / ".claude").mkdir()
-    commit_file(author, SETTINGS_FILE, text)
+    commit_file(author, CLAUDE_SETTINGS_FILE, text)
     run_git("push", "--quiet", "origin", "main", cwd=author)
 
 
 def settings_lines(remote: Path) -> list[str]:
     result = init(FakeInitGitHub(), remote, check=True)
-    return [line for line in result.lines if line.startswith(SETTINGS_FILE)]
+    return [line for line in result.lines if line.startswith(CLAUDE_SETTINGS_FILE)]
 
 
 def test_settings_with_every_entry_are_left_as_they_are(
@@ -105,7 +105,7 @@ def test_check_lists_only_the_entry_that_is_missing(
     push_settings(author, EVERY_ENTRY.replace(*edit))
 
     # FR-57.
-    expected = f"{SETTINGS_FILE} doesn't {missing}. It gets added."
+    expected = f"{CLAUDE_SETTINGS_FILE} doesn't {missing}. It gets added."
     assert settings_lines(remote) == [expected]
 
 

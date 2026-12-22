@@ -23,9 +23,9 @@ from software_factory.repo_init.conftest import (
 )
 from software_factory.repo_init.fake_init_github import REPO_NAME, FakeInitGitHub
 from software_factory.repo_init.files import (
+    CLAUDE_SETTINGS_FILE,
     MAKEFILE,
     MARKETPLACE,
-    SETTINGS_FILE,
     STANDARDS_PLUGIN,
     WORKFLOW_FILE,
     InitError,
@@ -47,9 +47,9 @@ def test_init_sets_up_a_new_repo_through_a_pr(remote: Path, tmp_path: Path) -> N
     assert (pull_request.head, pull_request.base) == (INIT_BRANCH, "main")
     assert result.pull_request is not None
     assert result.pull_request.number == pull_request.number
-    assert file_on(remote, "main", SETTINGS_FILE) is None
+    assert file_on(remote, "main", CLAUDE_SETTINGS_FILE) is None
     # FR-50.
-    settings = json.loads(file_on(remote, INIT_BRANCH, SETTINGS_FILE) or "")
+    settings = json.loads(file_on(remote, INIT_BRANCH, CLAUDE_SETTINGS_FILE) or "")
     marketplace = settings["extraKnownMarketplaces"]["software-factory"]
     assert marketplace["source"]["repo"] == "nimbusscale-org/software-factory"
     assert (
@@ -129,9 +129,9 @@ def test_check_lists_what_it_would_set_up_and_changes_nothing(remote: Path) -> N
     assert f"{REPO_NAME} isn't linked to the board. It gets linked." in result.lines
     assert f"{REPO_NAME} has no label 'factory'. It gets created." in result.lines
     expected = (
-        f"{SETTINGS_FILE} doesn't name the factory's marketplace, update the factory's"
-        " plugins automatically, turn on the standards plugin, turn on the operations"
-        " plugin, have the allow rule Bash(gh pr merge:*), have the ask rule"
+        f"{CLAUDE_SETTINGS_FILE} doesn't name the factory's marketplace, update the"
+        " factory's plugins automatically, turn on the standards plugin, turn on the"
+        " operations plugin, have the allow rule Bash(gh pr merge:*), have the ask rule"
         " Edit(/.claude/settings.json) or have the ask rule Edit(/.claude/hooks/**)."
         " It gets added."
     )
@@ -155,7 +155,7 @@ def test_parts_already_set_up_are_left_as_they_are(remote: Path, author: Path) -
         "permissions": {"ask": ["Edit(/Makefile)"]},
         "extraKnownMarketplaces": {"software-factory": {"autoUpdate": True}},
     }
-    commit_file(author, SETTINGS_FILE, json.dumps(own_settings))
+    commit_file(author, CLAUDE_SETTINGS_FILE, json.dumps(own_settings))
     run_git("push", "--quiet", "origin", "main", cwd=author)
     github = FakeInitGitHub()
     labels = factory_config().labels
@@ -173,7 +173,7 @@ def test_parts_already_set_up_are_left_as_they_are(remote: Path, author: Path) -
     # FR-56.
     assert not any("label" in line for line in result.lines)
     assert not {"CreateLabel", "UpdateLabel", "DeleteLabel"} & set(github.operations)
-    settings = json.loads(file_on(remote, INIT_BRANCH, SETTINGS_FILE) or "")
+    settings = json.loads(file_on(remote, INIT_BRANCH, CLAUDE_SETTINGS_FILE) or "")
     assert "Edit(/Makefile)" in settings["permissions"]["ask"]
     assert settings["extraKnownMarketplaces"]["software-factory"]["autoUpdate"] is True
     # FR-54.
@@ -210,13 +210,14 @@ def test_settings_that_arent_utf_8_stop_the_script_with_a_reason(
     remote: Path, author: Path
 ) -> None:
     (author / ".claude").mkdir()
-    (author / SETTINGS_FILE).write_bytes('{"name": "Lo\xefc"}'.encode("latin-1"))
+    (author / CLAUDE_SETTINGS_FILE).write_bytes('{"name": "Lo\xefc"}'.encode("latin-1"))
     run_git("add", "--all", cwd=author)
     run_git("commit", "--quiet", "--message", "Add settings", cwd=author)
     run_git("push", "--quiet", "origin", "main", cwd=author)
     github = FakeInitGitHub()
 
-    # Bug: a settings file that wasn't UTF-8 crashed the script with a traceback.
+    # Bug: a `.claude/settings.json` that wasn't UTF-8 crashed the script with a
+    # traceback.
     with pytest.raises(InitError, match="isn't UTF-8"):
         init(github, remote)
     assert not set(github.operations) - READS

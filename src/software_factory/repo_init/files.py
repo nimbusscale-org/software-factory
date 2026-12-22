@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from software_factory.config import factory_config
 from software_factory.loop.contract import SPECS
+from software_factory.loop.settings import SETTINGS_FILE
 from software_factory.repo_init.checks_workflow import (
     CHECKS_WORKFLOW,
     CHECKS_WORKFLOW_FILE,
@@ -19,7 +20,7 @@ from software_factory.repo_init.delete_branches_workflow import (
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-SETTINGS_FILE = ".claude/settings.json"
+CLAUDE_SETTINGS_FILE = ".claude/settings.json"
 WORKFLOW_FILE = ".github/workflows/add-to-board.yml"
 MAKEFILE = "Makefile"
 
@@ -101,6 +102,22 @@ check:
 test:
 """
 
+# Meets FR-690-2.
+NEW_SETTINGS_FILE = f"""\
+# This repo's settings for the software factory.
+
+[protected_files]
+# The files that hold this repo's checks or their settings. A run that changes one has
+# to give a reason. Add the project's others, such as its linter's config. An entry
+# that ends in / covers every file under that folder.
+paths = [
+    "{MAKEFILE}",
+    "{CHECKS_WORKFLOW_FILE}",
+    "{CLAUDE_SETTINGS_FILE}",
+    "{SETTINGS_FILE}",
+]
+"""
+
 
 class InitError(Exception):
     """The repo can't be set up. The message says why, in words for the owner."""
@@ -118,9 +135,9 @@ class FileChange:
 def file_changes(repo: Path, templates: Path) -> list[FileChange]:
     """The files that make the checkout at `repo` set up for the factory.
 
-    A file the repo already has is left as it is (FR-56), apart from three. The
-    settings file gets the factory's entries. The add-to-board workflow and the workflow
-    that deletes branches are each replaced whole when they differ.
+    A file the repo already has is left as it is (FR-56), apart from three.
+    `.claude/settings.json` gets the factory's entries. The add-to-board workflow and
+    the workflow that deletes branches are each replaced whole when they differ.
     """
     board = factory_config().board
     url = f"https://github.com/orgs/{board.owner}/projects/{board.number}"
@@ -147,16 +164,24 @@ def file_changes(repo: Path, templates: Path) -> list[FileChange]:
             " its test target does nothing until the project gives it its tests."
         )
         changes.append(FileChange(MAKEFILE, NEW_MAKEFILE, line))
+    if not (repo / SETTINGS_FILE).exists():
+        # Meets FR-690-3.
+        line = (
+            f"{SETTINGS_FILE} is missing. It gets added, with a list of protected"
+            " files. Add the project's other files that hold its checks or their"
+            " settings to the list, such as its linter's config."
+        )
+        changes.append(FileChange(SETTINGS_FILE, NEW_SETTINGS_FILE, line))
     return [change for change in changes if change is not None]
 
 
 def settings_change(repo: Path) -> FileChange | None:
-    """Sets the factory's entries in the settings file, and keeps every other one.
+    """Sets the factory's entries in `.claude/settings.json`, and keeps every other one.
 
     An entry of the factory's that has another value, such as a plugin that's `false`,
     is changed. One that's already right is left as it is (FR-56).
     """
-    settings = read_settings(repo / SETTINGS_FILE)
+    settings = read_settings(repo / CLAUDE_SETTINGS_FILE)
     # Each call changes `settings` in place, and returns what it lacked, in words that
     # follow "doesn't" in the line below.
     missing = [
@@ -168,8 +193,8 @@ def settings_change(repo: Path) -> FileChange | None:
         return None
     *others, last = missing
     listed = f"{', '.join(others)} or {last}" if others else last
-    line = f"{SETTINGS_FILE} doesn't {listed}. It gets added."
-    return FileChange(SETTINGS_FILE, json.dumps(settings, indent=2) + "\n", line)
+    line = f"{CLAUDE_SETTINGS_FILE} doesn't {listed}. It gets added."
+    return FileChange(CLAUDE_SETTINGS_FILE, json.dumps(settings, indent=2) + "\n", line)
 
 
 def set_up_marketplace(settings: dict[str, JsonValue]) -> list[str]:
@@ -217,26 +242,28 @@ def read_settings(path: Path) -> dict[str, JsonValue]:
     except FileNotFoundError:
         return {}
     except UnicodeDecodeError as error:
-        message = f"The repo's {SETTINGS_FILE} isn't UTF-8: {error}"
+        message = f"The repo's {CLAUDE_SETTINGS_FILE} isn't UTF-8: {error}"
         raise InitError(message) from error
     try:
         settings: JsonValue = json.loads(text)
     except json.JSONDecodeError as error:
-        message = f"The repo's {SETTINGS_FILE} isn't valid JSON: {error}"
+        message = f"The repo's {CLAUDE_SETTINGS_FILE} isn't valid JSON: {error}"
         raise InitError(message) from error
     return json_object(settings)
 
 
 def json_object(value: JsonValue) -> dict[str, JsonValue]:
     if not isinstance(value, dict):
-        message = f"The repo's {SETTINGS_FILE} has {value!r} where an object goes."
+        message = (
+            f"The repo's {CLAUDE_SETTINGS_FILE} has {value!r} where an object goes."
+        )
         raise InitError(message)
     return value
 
 
 def json_list(value: JsonValue) -> list[JsonValue]:
     if not isinstance(value, list):
-        message = f"The repo's {SETTINGS_FILE} has {value!r} where a list goes."
+        message = f"The repo's {CLAUDE_SETTINGS_FILE} has {value!r} where a list goes."
         raise InitError(message)
     return value
 

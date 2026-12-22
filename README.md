@@ -32,9 +32,12 @@ code or the check's config.
   `.claude/hooks/`. The PR also adds the workflow
   `.github/workflows/add-to-board.yml` that adds each new issue to the board, the checks workflow
   `.github/workflows/checks.yml` (FR-590-7), the workflow `.github/workflows/delete-branches.yml`
-  that deletes a closed issue's branches (FR-430-1), and the specs and `Makefile` the project contract
+  that deletes a closed issue's branches (FR-430-1), the settings file `software-factory.toml` with a
+  first list of protected files (FR-690-2), and the specs and `Makefile` the project contract
   needs, when the repo lacks them. It leaves a part that's already set up as it is (FR-56), and
-  tells the owner what a checks workflow that's already there lacks (FR-590-9). It has a public
+  tells the owner what a checks workflow that's already there lacks (FR-590-9). It warns about each
+  pre-commit and pre-push hook in `lefthook.yml` that doesn't skip acceptance branches (FR-690-1),
+  and never changes a hook. It has a public
   repo's default branch require the merge queue only once the checks workflow is on the default
   branch (FR-590-8), so on a new repo, run it again once its PR merges. It turns on the repo's
   "Allow auto-merge" setting once the default branch requires the merge queue (FR-623-1). While

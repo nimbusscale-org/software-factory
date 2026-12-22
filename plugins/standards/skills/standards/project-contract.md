@@ -1,11 +1,11 @@
 <!-- Restates FR-26, FR-35, FR-36, FR-37, FR-38, FR-65, FR-79, FR-80, FR-99, FR-162, FR-166,
-FR-360-1, FR-360-2, FR-430-1, FR-645-1, FR-647-1, FR-647-2, FR-647-3, TR-526-1, AD-13, TD-430-1 and TD-647-1 for projects, which can't read the factory's specs. -->
+FR-360-1, FR-360-2, FR-430-1, FR-645-1, FR-647-1, FR-647-2, FR-647-3, FR-690-1, FR-690-2, FR-690-3, TR-526-1, AD-13, TD-430-1 and TD-647-1 for projects, which can't read the factory's specs. -->
 
 # Project contract
 
 What a project's repo must hold for the software factory to run on it. When a run starts, the
 factory checks the contract, and refuses the run when the project doesn't meet it. It doesn't check
-for the workflow that deletes branches.
+for the workflow that deletes branches, and it doesn't check the project's git hooks.
 
 ## The specs
 
@@ -71,6 +71,20 @@ subfolders. The entries are plain paths, not `.gitignore` patterns, and none sta
 settings file isn't protected unless the project lists it. A run reads the list from the commit it
 started from, so its own work can't change it. When a run's work changes a protected file, the implementer has to give a reason
 for the change, and the run's PR lists each such file with its reason.
+
+The factory's init script adds a settings file to a repo that has none. It lists four protected
+files: `Makefile`, `.github/workflows/checks.yml`, `.claude/settings.json` and
+`software-factory.toml`. Add the project's other files that hold its checks or their settings, such
+as its linter's config.
+
+## Git hooks
+
+A project needs no git hooks. A pre-commit or pre-push hook that runs the project's tests has to skip
+branches named `acceptance/*`. Those branches hold issues' acceptance tests, which fail until the
+issue's work is done, so the hook would refuse the commit or the push that adds them. In Lefthook, a
+`skip` entry `ref: acceptance/*` on the hook, or on its command, script or job that runs the tests, does
+this. The factory's init script warns about a pre-commit or pre-push hook in `lefthook.yml` that
+doesn't skip them. It reads no other hook tool's config, and never changes a hook.
 
 ## The workflow that deletes branches
 
