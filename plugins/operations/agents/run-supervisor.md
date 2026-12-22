@@ -44,8 +44,9 @@ experimental:
 #   issue's Design, it meets FR-653-1.
 # - "A run whose machine stopped is resumed" meets FR-653-2 and FR-653-3.
 # - "The acceptance tests are on the issue's acceptance branch" meets FR-653-4 and FR-653-5.
-#   "Feedback on an acceptance test", which has the writer fix a wrong test, and the "Anything
-#   else" outcome, which has the writer fix the tests a Design fix touches, meet FR-653-4 too.
+#   "Feedback on an acceptance test", which has the writer fix a wrong test, the "Anything else"
+#   outcome, which has the writer fix the tests a Design fix touches, and step 1 of "A run that
+#   opened its PR", which has it fix both, meet FR-653-4 too.
 # - In "The run has started", giving `--checkout` to a new run helps meet FR-698-1.
 # - In "The run has started", waiting for the notice that the command ended, with no look at it
 #   while it runs, meets TR-654-1.
@@ -64,7 +65,9 @@ experimental:
 #   can't be settled meets FR-641-4. For a problem that's real and that the run's work caused,
 #   fixing the issue's Design with what the check found and how, closing the PR and rerunning with
 #   a new run, ahead of any finding that waits for the owner, meets FR-641-1. Handing back `needs
-#   the owner` once the rerun is made meets FR-641-2.
+#   the owner` once the rerun is made meets FR-641-2. Before the rerun for
+#   such a problem, having the writer fix the tests the Design fix touches meets FR-655-4, and
+#   having it fix each wrong test of its own, with the test and the reason, meets FR-656-2.
 # - In "Feedback on an acceptance test", deciding whether the test is wrong meets FR-656-1. Having
 #   the writer fix a wrong test of its own, with the test and the reason, before the rerun meets
 #   FR-656-2, and closing the PR and rerunning with a new run once it has pushed the fix meets
@@ -352,17 +355,21 @@ Do these in order:
    the run, and not caused by the run's work, doesn't stop the PR. It gets a bug issue that way.
    Don't check the implementer's calls on open points that the PR's description lists.
 
-   Check every finding to check before you act on what you found. Then:
+   Check every finding to check, and decide whether each acceptance test with feedback is wrong,
+   before you act on what you found. Then:
 
    - **A check shows that the problem a finding names is real, the run's work caused it, and you
      haven't made the rerun.** This goes first, even when another finding to check can't be
      settled or is on a changed protected file. The new run's PR shows any such finding again
      when it still holds. First check the PR's items for a bug, as "A bug the run left on its PR"
      says, since no one reads the closed PR's items again. Then fix the issue's Design by adding
-     what each such check found, and how you checked, so the new run's implementer can fix it. When
-     the fix changes anything an acceptance test calls or checks, start the writer again on those
-     tests, as "Anything else" says for a fix to the Design. Close the PR, and rerun with a new
-     run. Handle the new run's outcome in place of this PR.
+     what each such check found, and how you checked, so the new run's implementer can fix it.
+     Next, start the writer again, once, when there's a test for it to fix. Give it each test that
+     the fix to the Design touches, as "Anything else" says, and each acceptance test writer's
+     test that you decided is wrong, as "Feedback on an acceptance test" says, each with its
+     reason. Once it has pushed its fixes, or when there was no test to fix, close the PR, and
+     rerun with a new run, so the one rerun takes in every fix. Handle the new run's outcome in
+     place of this PR.
    - **A check shows that the problem a finding names is real, the run's work caused it, and
      you've made the rerun.** The PR waits for the owner: do step 2, then hand back `needs the
      owner`, with what each such check found, and anything else left for the owner.
