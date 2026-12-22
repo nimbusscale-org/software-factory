@@ -1,0 +1,501 @@
+"""A Claude Code PreToolUse hook that has the owner allow a `gh pr merge` when the PR changes
+a protected file, or when the hook can't tell whether it does (FR-664-1, FR-664-3).
+
+Run it with a Bash tool call's JSON on stdin: python3 ask-before-merge.py. To ask, it prints a
+`permissionDecision` of "ask", with the reason. Otherwise it prints nothing. It always exits
+with 0. It needs `gh`, logged in. With a Python older than 3.11, which can't read TOML, it asks
+about every merge in a repo that has a settings file.
+"""
+
+# A Python older than 3.10 can't evaluate `str | None`. The script would then fail before main
+# runs, and the merge would go ahead.
+from __future__ import annotations
+
+import base64
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from typing import NamedTuple
+
+SETTINGS_FILE = "software-factory.toml"
+
+# Claude Code lets the command run when a hook goes past its time limit, 600 seconds by default.
+# So the calls to gh end well before that, and the script asks.
+SECONDS_FOR_GH = 240
+
+# GitHub's API lists at most this many of a PR's files, with no sign that it left any out.
+MOST_FILES_LISTED = 3000
+
+RUN_BRANCH = re.compile(r"factory/issue-\d+-\d{8}-\d{6}")
+PROTECTED_FILES_HEADING = "## Changes to protected files"
+
+PR_URL = re.compile(r"https://github\.com/([^/]+/[^/]+)/pull/(\d+)")
+
+MERGE_TEXT = re.compile(r"\bgh[\s\\]+pr[\s\\]+merge\b")
+
+# The flags of `gh pr merge`, each long one with its short one.
+FLAGS_WITH_VALUE = {
+    "--author-email": "A",
+    "--body": "b",
+    "--body-file": "F",
+    "--match-head-commit": "",
+    "--repo": "R",
+    "--subject": "t",
+}
+FLAGS_WITHOUT_VALUE = {
+    "--admin": "",
+    "--auto": "",
+    "--delete-branch": "d",
+    "--disable-auto": "",
+    "--help": "h",
+    "--merge": "m",
+    "--rebase": "r",
+    "--squash": "s",
+}
+# With one of these, `gh pr merge` merges nothing.
+FLAGS_THAT_MERGE_NOTHING = ("--disable-auto", "--help")
+LONG_FLAGS = {
+    short: long
+    for long, short in {**FLAGS_WITH_VALUE, **FLAGS_WITHOUT_VALUE}.items()
+    if short
+}
+
+SHELLS = ("sh", "bash", "dash", "ksh", "zsh", "eval")
+
+# A `$(...)`, with at most one more pair of parentheses inside it.
+SUBSTITUTION = r"""\$\((?:[^()"'\\]|\\.|"(?:[^"\\]|\\.)*"|'[^']*'|\([^()]*\))*\)"""
+
+TOKEN = re.compile(
+    rf"""
+    (?P<continuation>\\\n)
+    | (?P<space>[^\S\n]+)
+    | (?P<comment>(?<![^\s;&|()])\#[^\n]*)
+    | (?P<redirect>\d*(?:&>>?|[<>]&|>>|>\||<>|<<<|>|<))
+    | (?P<backtick>`)
+    | (?P<separator>[\n;&|()])
+    | (?P<single>'[^']*')
+    | (?P<double>"(?:[^"\\$]|\\.|{SUBSTITUTION}|\$(?!\())*")
+    | (?P<escape>\\.)
+    | (?P<plain>[^\s'"\\;&|()<>`]+)
+    """,
+    re.VERBOSE | re.DOTALL,
+)
+
+HEREDOC = re.compile(
+    r"""(?<!<)<<(?!<)-?[ \t]*(?P<quote>['"\\]?)(?P<end>[\w.-]+)['"]?(?P<rest>[^\n]*)\n"""
+    r"""(?P<body>.*?)^[ \t]*(?P=end)[ \t]*$""",
+    re.DOTALL | re.MULTILINE,
+)
+SHELL_BEFORE_HEREDOC = re.compile(
+    r"(?<![\w./-])(?:/\S*/)?(?:ba|da|k|z)?sh(?=\s|$)[^\n]*\Z"
+)
+
+EXPANSION = re.compile(rf"\\.|(?P<run>{SUBSTITUTION}|`(?:\\.|[^`\\])*`)", re.DOTALL)
+
+
+class CannotTellError(Exception):
+    """The script can't tell which PR a command merges, or what the PR changes."""
+
+
+class Word(NamedTuple):
+    text: str
+    # The shell can turn an unquoted expansion into any number of words.
+    has_unquoted_expansion: bool
+
+
+class Merge(NamedTuple):
+    # The PR as the command gives it, or None when it names none.
+    pull_request: str | None
+    repo: str | None
+
+
+def runs_a_merge(text: str) -> bool:
+    """Whether a `$(...)` or a pair of backticks in `text` holds a merge."""
+    return any(
+        match["run"] and MERGE_TEXT.search(match["run"])
+        for match in EXPANSION.finditer(text)
+    )
+
+
+def without_heredoc(match: re.Match[str]) -> str:
+    before = match.string[: match.start()].rpartition("\n")[2]
+    if SHELL_BEFORE_HEREDOC.search(before):
+        return f"{match['rest']}\n{match['body']}"
+    if not match["quote"] and runs_a_merge(match["body"]):
+        raise CannotTellError("a heredoc in the command runs a merge")
+    return match["rest"]
+
+
+def split_commands(text: str) -> list[list[Word]]:
+    """The words of each simple command in `text`, in order, without its redirects,
+    comments and heredocs."""
+    while (shorter := HEREDOC.sub(without_heredoc, text)) != text:
+        text = shorter
+    commands: list[list[Word]] = [[]]
+    word: Word | None = None
+    is_redirect_target = False
+    position = 0
+    while position < len(text):
+        token = TOKEN.match(text, position)
+        if token is None:
+            raise CannotTellError("the script can't read the shell command")
+        position = token.end()
+        kind = token.lastgroup
+        part = token_text(token)
+        if part is not None:
+            unquoted = kind == "backtick" or (kind == "plain" and "$" in part)
+            word = Word(
+                (word.text if word else "") + part,
+                unquoted or (word is not None and word.has_unquoted_expansion),
+            )
+        if part is None or kind == "backtick":
+            if kind == "continuation":
+                continue
+            if word is not None and not is_redirect_target:
+                commands[-1].append(word)
+            if word is not None or kind != "space":
+                is_redirect_target = kind == "redirect"
+            word = None
+            if kind in ("separator", "backtick"):
+                commands.append([])
+    if word is not None and not is_redirect_target:
+        commands[-1].append(word)
+    return commands
+
+
+def token_text(token: re.Match[str]) -> str | None:
+    """What the token adds to the word it's in, or None when it's not part of a word."""
+    text = token[0]
+    kind = token.lastgroup
+    if kind == "single":
+        return text[1:-1]
+    if kind == "double":
+        if runs_a_merge(text):
+            raise CannotTellError("a quoted part of the command runs a merge")
+        return re.sub(r'\\(["\\])', r"\1", text[1:-1])
+    if kind == "escape":
+        return text[1:]
+    # The word a backtick ends or starts gets a `$`, so it reads as an expansion.
+    return {"plain": text, "backtick": "$"}.get(kind or "")
+
+
+def commands_in(command: str) -> list[list[Word]]:
+    try:
+        return split_commands(command)
+    except CannotTellError:
+        # Claude Code runs the hook on each command it can't match against the hook's `if`
+        # pattern, such as one with a `$(...)`, so most commands it runs on merge nothing.
+        if MERGE_TEXT.search(command):
+            raise
+        return []
+
+
+def program(word: Word) -> str:
+    return word.text.rpartition("/")[2]
+
+
+def split_at_merge(words: list[Word]) -> tuple[list[Word], list[Word]] | None:
+    """The words before `gh pr merge` and its arguments, or None when `words` holds no
+    merge. gh takes the repo flag before `merge` too."""
+    for index, word in enumerate(words):
+        if program(word) != "gh":
+            continue
+        rest = words[index + 1 :]
+        repo_flags: list[Word] = []
+        for subcommand in ("pr", "merge"):
+            while rest and re.match(r"-R|--repo(=|$)", rest[0].text):
+                size = 2 if rest[0].text in ("-R", "--repo") else 1
+                repo_flags += rest[:size]
+                rest = rest[size:]
+            if not rest or rest[0].text != subcommand:
+                break
+            rest = rest[1:]
+        else:
+            return words[:index], repo_flags + rest
+    return None
+
+
+def flags_in(argument: str) -> list[tuple[str, str | None]]:
+    """Each flag in `argument` by its long name, with the value given in the same word, or
+    None when there's none. `-sR=a/b` holds two flags."""
+    if argument.startswith("--"):
+        name, equals, value = argument.partition("=")
+        return [(name, value if equals else None)]
+    flags: list[tuple[str, str | None]] = []
+    letters = argument[1:]
+    while letters:
+        name = LONG_FLAGS.get(letters[0], f"-{letters[0]}")
+        letters = letters[1:]
+        if name in FLAGS_WITH_VALUE and letters:
+            value = letters[1:] if letters.startswith("=") else letters
+            return [*flags, (name, value)]
+        flags.append((name, None))
+    return flags
+
+
+def read_merge(arguments: list[Word]) -> Merge | None:
+    """The merge that the arguments of `gh pr merge` ask for, or None when they ask for
+    none."""
+    if any(word.has_unquoted_expansion for word in arguments):
+        raise CannotTellError("the shell fills in part of the command")
+    named: list[str] = []
+    repo = None
+    texts = iter([word.text for word in arguments])
+    for text in texts:
+        if text == "--":
+            named += texts
+        elif not text.startswith("-") or text == "-":
+            named.append(text)
+        else:
+            for name, value in flags_in(text):
+                if name in FLAGS_THAT_MERGE_NOTHING and value is None:
+                    return None
+                if name in FLAGS_WITH_VALUE:
+                    given = next(texts, "") if value is None else value
+                    repo = given if name == "--repo" else repo
+                elif name not in FLAGS_WITHOUT_VALUE:
+                    raise CannotTellError(f"the script doesn't know the flag {name}")
+    if len(named) > 1:
+        raise CannotTellError("the command names more than one PR")
+    pull_request = named[0] if named else None
+    for text in (pull_request or "", repo or ""):
+        if "$" in text or "`" in text or text.startswith("-"):
+            raise CannotTellError("the script can't read which PR the command names")
+    return Merge(pull_request, repo)
+
+
+def git_subcommand(texts: list[str]) -> str | None:
+    if "git" not in texts:
+        return None
+    rest = iter(texts[texts.index("git") + 1 :])
+    for text in rest:
+        if text in ("-C", "-c"):
+            next(rest, None)
+        elif not text.startswith("-"):
+            return text
+    return None
+
+
+def changes_folder_or_repo(texts: list[str], cwd: str) -> bool:
+    """Whether a command can make a later `gh` in the same shell look at another folder or
+    another repo."""
+    if any(text.startswith(("GH_REPO=", "GH_HOST=")) for text in texts):
+        return True
+    if texts[0] in ("eval", "source", ".") or {"pushd", "popd"} & set(texts):
+        return True
+    if "cd" not in texts:
+        return False
+    # Agents often start a command with a `cd` to the folder they're already in.
+    target = texts[texts.index("cd") + 1 :]
+    return len(target) != 1 or (
+        os.path.realpath(os.path.join(cwd, target[0])) != os.path.realpath(cwd)
+    )
+
+
+def changes_branch(texts: list[str]) -> bool:
+    return git_subcommand(texts) in ("switch", "checkout") or (
+        "gh" in texts and "checkout" in texts
+    )
+
+
+def refuse_earlier_changes(merge: Merge, earlier: list[list[Word]], cwd: str) -> None:
+    """Raises when what runs before the merge can change which PR it merges, or what that
+    PR changes, since the script looks at the PR before any of it runs."""
+    names_repo = merge.pull_request is not None and (
+        merge.repo is not None or PR_URL.match(merge.pull_request) is not None
+    )
+    for words in earlier:
+        texts = [word.text for word in words]
+        if not texts:
+            continue
+        if git_subcommand(texts) == "push":
+            raise CannotTellError("the command pushes commits before it merges")
+        if "xargs" in texts:
+            raise CannotTellError("xargs can fill in the PR")
+        if not names_repo and changes_folder_or_repo(texts, cwd):
+            raise CannotTellError("the command changes folder or repo before it merges")
+        if merge.pull_request is None and changes_branch(texts):
+            raise CannotTellError("the command changes branch before it merges")
+
+
+class GitHub:
+    def __init__(self, cwd: str) -> None:
+        self.cwd = cwd
+        self.ends_at = time.monotonic() + SECONDS_FOR_GH
+
+    def run(self, *arguments: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["gh", *arguments],
+            cwd=self.cwd,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=max(self.ends_at - time.monotonic(), 0),
+            check=False,
+        )
+
+    def pull_request(self, merge: Merge) -> dict:
+        named = [] if merge.pull_request is None else [merge.pull_request]
+        repo = [] if merge.repo is None else ["--repo", merge.repo]
+        fields = "number,url,body,headRefName,changedFiles"
+        return json.loads(
+            output(self.run("pr", "view", *named, *repo, "--json", fields))
+        )
+
+    def protected_paths(self, repo: str) -> list[str]:
+        # With no ref, GitHub gives the default branch's copy, so a PR can't change the list
+        # it's checked against.
+        reply = self.run("api", f"repos/{repo}/contents/{SETTINGS_FILE}")
+        if reply.returncode == 1 and "HTTP 404" in reply.stderr:
+            return []
+        content = json.loads(output(reply))
+        if content["encoding"] != "base64":
+            raise CannotTellError(f"GitHub didn't give the text of {SETTINGS_FILE}")
+        # Python has no tomllib before 3.11. An import at the top would then fail outside
+        # main's try, and the merge would go ahead.
+        import tomllib
+
+        settings = tomllib.loads(base64.b64decode(content["content"]).decode())
+        if "protected_files" not in settings:
+            return []
+        paths = settings["protected_files"].get("paths", [])
+        if not isinstance(paths, list) or not all(
+            isinstance(path, str) and path and not path.startswith("/")
+            for path in paths
+        ):
+            raise CannotTellError(
+                f"`paths` under [protected_files] in {SETTINGS_FILE} isn't valid"
+            )
+        return paths
+
+    def files(self, repo: str, number: int) -> list[dict]:
+        endpoint = f"repos/{repo}/pulls/{number}/files?per_page=100"
+        pages = json.loads(output(self.run("api", "--paginate", "--slurp", endpoint)))
+        return [file for page in pages for file in page]
+
+
+def output(reply: subprocess.CompletedProcess[str]) -> str:
+    if reply.returncode != 0:
+        raise CannotTellError(f"gh failed: {reply.stderr.strip()}")
+    return reply.stdout
+
+
+def is_protected(path: str, paths: list[str]) -> bool:
+    """Meets TD-647-1."""
+    return any(
+        path.startswith(entry) if entry.endswith("/") else path == entry
+        for entry in paths
+    )
+
+
+def is_run_pr_that_lists(pull_request: dict, files: list[str]) -> bool:
+    """Whether the PR is a run's, and its description lists each of `files` (FR-647-3)."""
+    if not RUN_BRANCH.fullmatch(pull_request["headRefName"]):
+        return False
+    listed: list[str] = []
+    in_list = False
+    for line in pull_request["body"].splitlines():
+        if line.startswith("## "):
+            in_list = line.rstrip() == PROTECTED_FILES_HEADING
+        elif in_list:
+            listed.append(line)
+    return all(
+        any(line.startswith(f"- `{file}`: ") for line in listed) for file in files
+    )
+
+
+def reason_to_ask(merge: Merge, github: GitHub) -> str | None:
+    """Why the owner has to allow `merge`, or None when they don't."""
+    pull_request = github.pull_request(merge)
+    url = PR_URL.fullmatch(pull_request["url"])
+    if url is None:
+        raise CannotTellError(f"{pull_request['url']} isn't a PR on github.com")
+    repo = url[1]
+    paths = github.protected_paths(repo)
+    if not paths:
+        return None
+    files = github.files(repo, pull_request["number"])
+    changed = {file["filename"] for file in files}
+    changed |= {
+        file["previous_filename"] for file in files if "previous_filename" in file
+    }
+    protected = sorted(path for path in changed if is_protected(path, paths))
+    name = f"PR #{pull_request['number']} ({pull_request['url']})"
+    names = ", ".join(protected)
+    if len(files) < pull_request["changedFiles"] or len(files) >= MOST_FILES_LISTED:
+        found = f" The protected files among those it lists: {names}." if names else ""
+        return (
+            f"GitHub doesn't list every file {name} changes, so the hook can't tell whether"
+            f" it changes a protected file.{found}"
+        )
+    if not protected or is_run_pr_that_lists(pull_request, protected):
+        return None
+    return (
+        f"{name} changes protected files: {names}. {SETTINGS_FILE} on the repo's default"
+        " branch lists them under [protected_files]."
+    )
+
+
+def reason_for(
+    words: list[Word], earlier: list[list[Word]], github: GitHub
+) -> str | None:
+    """Why the owner has to allow the simple command in `words`, or None when they
+    don't."""
+    parts = split_at_merge(words)
+    if parts is None:
+        if any(program(word) in SHELLS for word in words) and any(
+            MERGE_TEXT.search(word.text) for word in words
+        ):
+            raise CannotTellError("the command has another shell run the merge")
+        return None
+    before, arguments = parts
+    merge = read_merge(arguments)
+    if merge is None:
+        return None
+    refuse_earlier_changes(merge, [*earlier, before], github.cwd)
+    return reason_to_ask(merge, github)
+
+
+def reasons(tool_call: dict) -> list[str]:
+    """Why the owner has to allow each merge in the tool call that they have to allow."""
+    commands = commands_in(tool_call["tool_input"]["command"])
+    github = GitHub(tool_call["cwd"])
+    found: list[str] = []
+    for index, words in enumerate(commands):
+        # One merge the script can't read doesn't hide what another one changes.
+        try:
+            reason = reason_for(words, commands[:index], github)
+        except Exception as error:
+            text = " ".join(word.text for word in words)
+            reason = f"{cannot_tell(error)} The merge: {text}"
+        if reason is not None and reason not in found:
+            found.append(reason)
+    return found
+
+
+def cannot_tell(error: Exception) -> str:
+    return (
+        "The hook can't tell whether this merges a PR that changes a protected file:"
+        f" {error if isinstance(error, CannotTellError) else repr(error)}."
+    )
+
+
+def main() -> None:
+    try:
+        found = reasons(json.loads(sys.stdin.buffer.read()))
+    except Exception as error:
+        found = [cannot_tell(error)]
+    if found:
+        decision = {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "ask",
+            "permissionDecisionReason": "\n".join(found),
+        }
+        print(json.dumps({"hookSpecificOutput": decision}))
+
+
+if __name__ == "__main__":
+    main()

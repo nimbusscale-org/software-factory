@@ -1,0 +1,17 @@
+{
+  "description": "Asks the owner before a session merges a PR that changes a protected file.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(gh pr merge *)",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-before-merge.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

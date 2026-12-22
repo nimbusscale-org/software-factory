@@ -1,5 +1,6 @@
 <!-- Restates FR-26, FR-35, FR-36, FR-37, FR-38, FR-65, FR-79, FR-80, FR-99, FR-162, FR-166,
-FR-360-1, FR-360-2, FR-430-1, FR-645-1, FR-647-1, FR-647-2, FR-647-3, TR-526-1, AD-13, TD-430-1 and TD-647-1 for projects, which can't read the factory's specs. -->
+FR-360-1, FR-360-2, FR-430-1, FR-645-1, FR-647-1, FR-647-2, FR-647-3, FR-664-1,
+FR-664-3, TR-526-1, AD-13, TD-430-1 and TD-647-1 for projects, which can't read the factory's specs. -->
 
 # Project contract
 
@@ -71,6 +72,11 @@ subfolders. The entries are plain paths, not `.gitignore` patterns, and none sta
 settings file isn't protected unless the project lists it. A run reads the list from the commit it
 started from, so its own work can't change it. When a run's work changes a protected file, the implementer has to give a reason
 for the change, and the run's PR lists each such file with its reason.
+
+A Claude Code session with the factory's operations plugin asks the owner before it runs
+`gh pr merge` on a PR that changes a protected file, or on one where it can't tell. It doesn't ask
+about a run's PR whose description lists each protected file the PR changes. It reads the list from
+the repo's default branch, so a PR can't change the list it's checked against.
 
 ## The workflow that deletes branches
 

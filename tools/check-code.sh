@@ -5,8 +5,8 @@
 #
 # It leaves out the scripts in plugins/standards/, since they follow AD-16, not the code standards.
 #
-# Claude Code asks the owner before each edit to this file, so an agent can't weaken a check to
-# make it pass.
+# Claude Code asks the owner before a PR that changes this file merges, so an agent can't weaken a
+# check to make it pass.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
