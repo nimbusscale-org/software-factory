@@ -1237,11 +1237,36 @@ orchestrator shall show on the board that the issue needs the owner before work 
 **FR-652-7.** When a run supervisor hands back that its issue needs the owner, the issue
 orchestrator shall bring the owner the question or the failure report, with its evidence.
 
-**FR-657-1.** When no issue on its list can go on, the issue orchestrator shall give the owner a
-final report that lists each issue that merged, with its PR; each issue that waits on the owner,
-with why, and each issue those ones hold; each agent start or resume that went past its turn budget,
-with its issue and the turns it took; each rerun a run supervisor's summary names under FR-656-6,
-with its issue; and follow-up work the run supervisors found that no issue covers.
+**FR-691-1.** When no issue on its list can go on, the issue orchestrator shall retire each blueprint
+that an issue on its list follows and that meets the factory standards' conditions for retiring,
+without waiting for the owner to ask.
+
+**FR-691-2.** While every issue that follows a blueprint is closed, except the issue the blueprint is
+retired under, when the issue orchestrator finds that the default branch lacks something the factory
+standards' conditions for retiring the blueprint ask for, such as a thing the blueprint plans, the
+issue orchestrator shall add a new issue for it to its list, without asking the owner, if all of
+these hold: the docs and the owner's decisions make clear what to build, nothing suggests it was left
+out on purpose, and the issue orchestrator hasn't already added an issue for it.
+
+*Why:* asking the owner about work that clearly should be done only holds it up.
+
+**FR-691-3.** When every required check on the PR that retires a blueprint passes, the issue
+orchestrator shall merge the PR without waiting for the owner.
+
+**FR-691-6.** When every required check passes on a PR that only adds an issue the issue orchestrator
+opened (FR-691-2) to a blueprint's list of issues, the issue orchestrator shall merge the PR without
+waiting for the owner.
+
+**FR-691-5.** When no issue on its list can go on, and each blueprint that an issue on its list
+follows is retired or can't be retired yet (FR-691-1), the issue orchestrator shall give the owner a
+final report that lists each issue that merged, with its PR; each issue that waits on the owner, with
+why, and each issue those ones hold; each agent start or resume that went past its turn budget, with
+its issue and the turns it took; each rerun a run supervisor's summary names under FR-656-6, with its
+issue; and follow-up work the run supervisors found that no issue covers.
+
+**FR-691-4.** The issue orchestrator's final report (FR-691-5) shall list each blueprint that an issue
+on its list follows, with the PR that retired it, or with what keeps it active: each issue that's
+still open, and each thing the owner has to decide or do first.
 
 ## F-SEC-13. The run supervisor
 

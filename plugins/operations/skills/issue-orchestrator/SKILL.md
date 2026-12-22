@@ -10,7 +10,8 @@ description: See a list of GitHub issues through the factory to merge, starting 
 #   that fixes a known problem meets FR-652-4.
 # - In "Each run supervisor's summary is acted on", "Split" meets FR-652-5, and "Needs the owner"
 #   meets FR-652-6 and FR-652-7.
-# - "The owner has the final report" meets FR-657-1.
+# - "Each blueprint the list finished is retired" meets FR-691-1.
+# - "The owner has the final report" meets FR-691-5 and FR-691-4.
 #
 # Notes for whoever edits this skill:
 # - A run supervisor does each issue's work, because an issue's work, such as its tests, its run
@@ -45,6 +46,7 @@ Copy this checklist into your task list, and tick off each one once it holds:
 - [ ] The list and the factory's checkout are known
 - [ ] Each issue starts once the issues blocking it have merged
 - [ ] Each run supervisor's summary is acted on
+- [ ] Each blueprint the list finished is retired
 - [ ] The owner has the final report
 ```
 
@@ -155,15 +157,31 @@ status's name from `[statuses.needs_attention]`, in the factory checkout's
 
 When a summary doesn't say enough to act on, read that run supervisor's transcript.
 
+## Each blueprint the list finished is retired
+
+When no issue on the list can go on, fetch origin and find each blueprint in `docs/blueprints/` on
+the default branch of the issues' repo whose `status` is `active` and whose `issues` front matter
+field has an issue on the list. For each one, load this plugin's `retire-blueprint` skill and follow
+it, without asking the owner first.
+
+When that skill opens a new issue, add the issue to the list and start it like any other. Once no
+issue on the list can go on again, come back to this step.
+
+Keep what the skill has for the owner, such as a question or the issues that are still open, for the
+final report. A blueprint that stays active holds up nothing else.
+
 ## The owner has the final report
 
-When no issue on the list can go on, report to the owner:
+When no issue on the list can go on, and each blueprint the list finished is retired or can't be yet,
+report to the owner:
 
 - each issue that merged, with its PR
 - each start or resume that a run supervisor's summary names as past its turn budget, with its
   issue, the agent and the turns it took
 - each issue that waits on the owner, and why
 - each issue that the waiting ones hold
+- each blueprint an issue on the list follows, with the PR that retired it, or with what keeps it
+  active: each issue that's still open, and each thing the owner has to decide or do first
 - each new run that a run supervisor's summary names as made after a fix, with its issue, what the
   fix changed and why
 - follow-up work the run supervisors found that no issue covers
