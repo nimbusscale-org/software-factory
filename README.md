@@ -26,7 +26,10 @@ code or the check's config.
   needs the `project` scope. The settings it can't set are in `board/manual-settings.md`.
 - `uv run init-repo <owner/name>` sets up a project's repo for the factory. It links the repo to the
   board and sets its labels. It opens a PR, from a new branch named `factory/init-` and the time it
-  started, that adds the standards plugin to `.claude/settings.json`, the workflow
+  started, that adds the entries "The factory's plugins" below shows to `.claude/settings.json`: the
+  standards plugin, the operations plugin, their automatic updates, a rule that lets an agent merge
+  PRs, and rules that have Claude Code ask before an edit to that file or to one in
+  `.claude/hooks/`. The PR also adds the workflow
   `.github/workflows/add-to-board.yml` that adds each new issue to the board, the checks workflow
   `.github/workflows/checks.yml` (FR-590-7), the workflow `.github/workflows/delete-branches.yml`
   that deletes a closed issue's branches (FR-430-1), the settings file `software-factory.toml` with a
@@ -182,8 +185,10 @@ of the project's repo. When the SFE ends and `copies` is empty, `run-sfe.sh` rem
 A resume of a run whose folder is gone makes it again.
 The review command and the plan command get no such folder.
 
-The SFE's user has the user ID of whoever built the image, so the files in the run folder are
-yours. `run-sfe.sh` refuses an image built by another user.
+One image works for each owner, whoever built it (TR-689-1). As an SFE starts, its user takes on
+your user ID, so the files in the run folder are yours. The image's start script,
+`tools/start-sfe.sh`, does this. `run-sfe.sh` refuses an older image that has no start script, and
+says to build it again. `--resume` still takes one.
 
 ## Checks on a PR
 
@@ -218,7 +223,7 @@ ignore = ["tests/fixtures/"]
 paths = ["ruff.toml", "lint/"]
 ```
 
-## The standards plugin
+## The factory's plugins
 
 The factory's standards, their templates, the doc check script and the test check script are a
 Claude Code plugin, `software-factory-standards`, in `plugins/standards/`, with one skill,
@@ -229,19 +234,30 @@ plugin, so a session on any machine can install it from this repo on GitHub. A r
 marketplace's `renames` map moves a project that turns on the standards plugin's old ID,
 `software-factory@software-factory`, to the new one.
 
-A project asks for the standards plugin in its `.claude/settings.json`, so each person's session in
-the project offers to install it. `uv run init-repo` adds these entries:
+A project asks for the standards plugin and the operations plugin in its `.claude/settings.json`, so
+each person's session in the project offers to install them. `uv run init-repo` adds each of these
+entries the file lacks, and never removes or reorders an entry. It sets a plugin or an `autoUpdate`
+that's `false` to `true`. The permission rules apply to anyone who works in the repo with Claude
+Code.
 
 ```json
 {
   "extraKnownMarketplaces": {
     "software-factory": {
-      "source": { "source": "github", "repo": "nimbusscale-org/software-factory" }
+      "source": { "source": "github", "repo": "nimbusscale-org/software-factory" },
+      "autoUpdate": true
     }
   },
-  "enabledPlugins": { "software-factory-standards@software-factory": true }
+  "enabledPlugins": {
+    "software-factory-standards@software-factory": true,
+    "software-factory-operations@software-factory": true
+  },
+  "permissions": {
+    "allow": ["Bash(gh pr merge:*)"],
+    "ask": ["Edit(/.claude/settings.json)", "Edit(/.claude/hooks/**)"]
+  }
 }
 ```
 
-To install it by hand, run `/plugin install software-factory-standards --marketplace
-nimbusscale-org/software-factory` in Claude Code.
+To install the standards plugin by hand, run `/plugin install software-factory-standards
+--marketplace nimbusscale-org/software-factory` in Claude Code.

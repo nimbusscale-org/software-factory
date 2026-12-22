@@ -22,7 +22,6 @@ version="${full_commit:0:12}"
 git archive --format=tar "$full_commit" \
   | docker build \
       --build-arg "FACTORY_VERSION=$version" \
-      --build-arg "SFE_UID=$(id -u)" \
       --tag "software-factory-sfe:$version" \
       --tag software-factory-sfe:latest \
       -

@@ -99,13 +99,11 @@ while (($# > 0)); do
     --review | --plan)
       command_flag="$1"
       entrypoint="/opt/sfe/venv/bin/${1#--}"
-      docker_args+=(--entrypoint "$entrypoint")
       shift
       ;;
     --entrypoint)
       entrypoint="$2"
       other_entrypoint=1
-      docker_args+=(--entrypoint "$2")
       shift 2
       ;;
     --env)
@@ -144,6 +142,13 @@ if [[ -n "$resume" ]]; then
     echo "Give --resume the repo, as <owner/name>, and the issue number, and nothing else." >&2
     exit 1
   fi
+fi
+
+# The SFE can't start with root's user ID (TR-689-1). Checked before anything is made or recorded, so
+# a refusal here changes nothing.
+if [[ "$(id -u)" == 0 ]]; then
+  echo "Run this as your own user, not as root. The SFE can't take on root's user ID." >&2
+  exit 1
 fi
 
 # The repo and the issue of a run or a resume of the implementation loop, whose SFE slot
@@ -346,13 +351,22 @@ if [[ -z "$resume" ]]; then
   image_id="$(docker image inspect --format '{{.Id}}' "$image")"
 fi
 
-# Claude Code in the SFE writes each file as its user, so the files would belong to someone else
-# here, and could fail to be written, if the user IDs differed.
-image_uid="$(docker image inspect --format '{{ index .Config.Labels "software-factory.sfe-uid" }}' "$image_id")"
-if [[ "$image_uid" != "$(id -u)" ]]; then
-  echo "The SFE's user in $image has user ID $image_uid, and yours is $(id -u)." \
-    "Build the image as yourself with tools/build-sfe.sh." >&2
-  exit 1
+# An image with no start script keeps the user ID it was built with, and runs the implementation
+# loop's command whatever SFE_COMMAND says. A resume takes one, since it runs that command, and its
+# run already ran on that image.
+if [[ -z "$resume" ]]; then
+  image_entrypoint="$(docker image inspect --format '{{json .Config.Entrypoint}}' "$image_id")"
+  if [[ "$image_entrypoint" != *"/start-sfe.sh"* ]]; then
+    echo "The image $image has no start script, so it can't take on your user ID or run another" \
+      "command. Build it again with tools/build-sfe.sh." >&2
+    exit 1
+  fi
+fi
+# Meets TR-689-1.
+docker_args+=(--env "SFE_UID=$(id -u)")
+# Not Docker's own --entrypoint, which would skip the start script and run the command as root.
+if [[ -n "$entrypoint" ]]; then
+  docker_args+=(--env "SFE_COMMAND=$entrypoint")
 fi
 if [[ -z "$version" ]]; then
   version="$(docker image inspect --format '{{ index .Config.Labels "software-factory.version" }}' "$image_id")"
