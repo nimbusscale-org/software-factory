@@ -1190,6 +1190,7 @@ it ended, as one of the lines this table gives.
 | `check failed: <the check's name>` | A check failed again after TR-607-2's one more try. When several failed, their names are joined with `, `. When GitHub names no failed check, the name is `GitHub named no failed check`. |
 | `removed: <GitHub's reason>` | The merge queue removed the PR, in a removal TR-607-3 doesn't count as one for a failed check. |
 | `removed: GitHub gave no reason` | The same, when GitHub gave no reason for the removal. |
+| `waited 60 minutes` | The script ran out of time (TR-688-1). |
 
 *Why:* `checks passed` needs at least one check, since a PR whose checks haven't started yet has
 none, and hasn't passed them.
@@ -1221,12 +1222,24 @@ the PR was queued with.
 waiting script shall send it again at its next look, until 10 looks in a row have each had a request
 that failed, and then exit with that request's error.
 
-*Why:* GitHub can refuse a request every time, such as when the gh login has expired. With no end,
-the script would wait forever, and the run supervisor waiting for it to end would never go on.
+*Why:* GitHub can refuse a request every time, such as when the gh login has expired. Without this
+end, the script would go on until TR-688-1 ends it, and its last line wouldn't say that a request
+fails.
 
 **TR-607-5.** The waiting script shall exit with a status other than 0 only when its arguments don't
 name a repo and a PR number, its first look at the PR fails, or TR-607-4 has it exit with a
 request's error.
+
+**TR-688-1.** When the waiting script has run for 60 minutes without ending any other way, the
+waiting script shall end with exit status 0 and `waited 60 minutes` as its last line.
+
+*Why:* a PR can get stuck in a way the script doesn't know about, and the run supervisor looks at
+the PR only once the script ends (TR-657-1). So the time counts from the script's start, whatever
+happens to the PR meanwhile. A healthy PR merges in far less time, and a slow one that reaches the
+limit costs the run supervisor only one look.
+
+*Accepted gap:* the script can run past 60 minutes by the pause and the look under way. It checks
+the time only after a look, so a PR that has merged by that look still ends with `merged`.
 
 **TR-657-1.** The run supervisor shall learn that its run's PR has merged, or has stopped short of
 merging, without making model calls of its own to look at the PR.

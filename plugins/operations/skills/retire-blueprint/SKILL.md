@@ -110,7 +110,7 @@ the PR until the script ends:
 uv run wait-for-merge <owner/name> <PR number>
 ```
 
-The last line of its output says how the PR ended. On `checks passed`, which comes only on a branch
+The last line of its output says how the wait ended. On `checks passed`, which comes only on a branch
 that doesn't require the merge queue, merge the PR, then check that it merged:
 
 ```bash

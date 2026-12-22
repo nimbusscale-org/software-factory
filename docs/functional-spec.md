@@ -1429,6 +1429,12 @@ the cause within the limits its other requirements set.
 **FR-657-5.** When the run supervisor can't fix why its run's PR didn't merge, the run supervisor
 shall hand back that the issue needs the owner, with what it found.
 
+**FR-688-1.** When the run supervisor's wait on its run's PR ends because it ran out of time
+(TR-688-1), the run supervisor shall find out why the PR hasn't merged, and then either fix the
+cause within the limits its other requirements set, or, when nothing is wrong and the PR is still on
+its way to merge, such as in the merge queue with its checks running, wait again, at most once for
+each PR.
+
 **FR-658-1.** The run supervisor shall check each pre-existing finding that the comment on its run's
 PR (FR-89) lists for a bug, without holding up the PR's merge.
 
