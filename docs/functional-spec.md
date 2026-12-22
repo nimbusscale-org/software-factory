@@ -1268,6 +1268,17 @@ issue; and follow-up work the run supervisors found that no issue covers.
 on its list follows, with the PR that retired it, or with what keeps it active: each issue that's
 still open, and each thing the owner has to decide or do first.
 
+**FR-694-1.** Where the owner has a local checkout of the repo that holds the issues on the issue
+orchestrator's list, while that checkout is on the repo's default branch, has no uncommitted changes
+to tracked files, and has no commits on that branch that GitHub's copy of it lacks, when the issue
+orchestrator is about to give its final report (FR-691-5), the issue orchestrator shall bring that
+branch in the checkout up to date with GitHub's.
+
+**FR-694-2.** Where the owner has a local checkout of the repo that holds the issues on the issue
+orchestrator's list, when the issue orchestrator doesn't bring the checkout up to date before its
+final report (FR-691-5), such as because a condition in FR-694-1 doesn't hold or because the update
+fails, the final report shall say why.
+
 ## F-SEC-13. The run supervisor
 
 **FR-653-1.** When a comment on its issue changes what the run builds, such as a name that differs
