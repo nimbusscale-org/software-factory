@@ -32,14 +32,15 @@ from software_factory.repo_init.checks_workflow import (
 from software_factory.repo_init.files import InitError, file_changes, write
 from software_factory.repo_init.github import (
     RepoToSetUp,
+    base_branch,
     find_open_init_pull_request,
     github_changes,
     init_branch_name,
     open_pull_request,
     read_repo,
 )
+from software_factory.repo_init.lefthook import LEFTHOOK_FILE, lefthook_warnings
 from software_factory.repo_init.merge_queue import (
-    default_branch_checks_workflow,
     merge_queue_changes,
     private_repo_warnings,
 )
@@ -98,16 +99,18 @@ async def init_repo(
             request.remote, clone, branch, pr_is_open=bool(open_one)
         )
         files = file_changes(clone, request.templates)
-        on_default = await default_branch_checks_workflow(found, clone)
+        workflow = await file_on_default_branch(found, clone, CHECKS_WORKFLOW_FILE)
         # The default branch's copy when it has one, so the warning is about the copy
-        # the ruleset goes by. Otherwise the clone's, which can be on the init
-        # script's PR.
-        in_clone = clone / CHECKS_WORKFLOW_FILE
-        warned = on_default
-        if warned is None and in_clone.exists():
-            warned = in_clone.read_text(encoding="utf-8", errors="replace")
+        # the ruleset goes by.
+        warned = workflow
+        if warned is None:
+            warned = file_in_clone(clone, CHECKS_WORKFLOW_FILE)
         warnings.extend(checks_workflow_warnings(warned))
-        changes.extend(await merge_queue_changes(graphql, rest, found, on_default))
+        lefthook = await file_on_default_branch(found, clone, LEFTHOOK_FILE)
+        if lefthook is None:
+            lefthook = file_in_clone(clone, LEFTHOOK_FILE)
+        warnings.extend(lefthook_warnings(lefthook))
+        changes.extend(await merge_queue_changes(graphql, rest, found, workflow))
         lines = [line for change in changes for line in change.lines]
         lines.extend(change.line for change in files)
         if request.check:
@@ -161,6 +164,28 @@ async def clone_on_init_branch(
     )
     create = () if pr_is_open else ("--create",)
     await git("switch", "--quiet", *create, branch, cwd=clone)
+
+
+async def file_on_default_branch(
+    found: RepoToSetUp, clone: Path, file: str
+) -> str | None:
+    """The file's text on the default branch, or None when it has no such file."""
+    ref = f"origin/{base_branch(found)}"
+    if not await git("ls-tree", "--name-only", ref, "--", file, cwd=clone):
+        return None
+    try:
+        return await git("show", f"{ref}:{file}", cwd=clone)
+    except UnicodeDecodeError as error:
+        return error.object.decode(errors="replace")
+
+
+def file_in_clone(clone: Path, file: str) -> str | None:
+    """The file's text on the clone's branch, which can be the init script's PR's, or
+    None when it has no such file."""
+    path = clone / file
+    if not path.exists():
+        return None
+    return path.read_text(encoding="utf-8", errors="replace")
 
 
 async def github_remote(repo: Repo) -> Remote:

@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING
 
 from pydantic import Field
 
-from software_factory.git.command import git
 from software_factory.github.api import (
     GraphQL,
     Reply,
@@ -17,15 +16,13 @@ from software_factory.github.api import (
 from software_factory.github.board_settings import Change
 from software_factory.repo_init.checks_workflow import (
     CHECKS_JOB,
-    CHECKS_WORKFLOW_FILE,
     checks_workflow_gaps,
 )
-from software_factory.repo_init.github import RepoToSetUp, base_branch
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from pydantic import JsonValue
+
+    from software_factory.repo_init.github import RepoToSetUp
 
 # Ref.rules holds the rules of each active ruleset that applies to the branch.
 READ_DEFAULT_BRANCH_RULES = """
@@ -164,18 +161,6 @@ def auto_merge_change(rest: RestPatch, found: RepoToSetUp) -> Change:
         await patch(rest, f"repos/{found.name_with_owner}", fields, UpdatedRepo)
 
     return Change((line,), allow)
-
-
-async def default_branch_checks_workflow(found: RepoToSetUp, clone: Path) -> str | None:
-    """The checks workflow on the default branch (FR-590-8), or None when it has
-    none."""
-    ref = f"origin/{base_branch(found)}"
-    listed = await git(
-        "ls-tree", "--name-only", ref, "--", CHECKS_WORKFLOW_FILE, cwd=clone
-    )
-    if not listed:
-        return None
-    return await git("show", f"{ref}:{CHECKS_WORKFLOW_FILE}", cwd=clone)
 
 
 async def default_branch_rules(graphql: GraphQL, repo: Repo) -> list[BranchRule]:

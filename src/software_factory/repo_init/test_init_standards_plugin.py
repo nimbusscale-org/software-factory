@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from software_factory.repo_init.conftest import INIT_BRANCH, REPO_ROOT, file_on, init
 from software_factory.repo_init.fake_init_github import FakeInitGitHub
-from software_factory.repo_init.files import SETTINGS_FILE
+from software_factory.repo_init.files import CLAUDE_SETTINGS_FILE
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -17,7 +17,7 @@ MARKETPLACE = "software-factory"
 def test_init_turns_on_the_standards_plugin(remote: Path) -> None:
     init(FakeInitGitHub(), remote)
 
-    settings = json.loads(file_on(remote, INIT_BRANCH, SETTINGS_FILE) or "")
+    settings = json.loads(file_on(remote, INIT_BRANCH, CLAUDE_SETTINGS_FILE) or "")
     plugins = settings["enabledPlugins"]
     # FR-50: the plugin's ID is the standards plugin's name in the factory's
     # marketplace.
