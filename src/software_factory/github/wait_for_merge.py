@@ -2,10 +2,11 @@
 
 It asks GitHub about the PR every so often, with no model call, until the PR ends one of
 the ways TR-607-1 gives, and prints the line for it last. Its exit status is as TR-607-5
-says. It has no time limit of its own. In the merge queue, GitHub's own timeout removes
-a PR whose checks don't report. Before the PR joins the merge queue, or on a branch that
-doesn't require it, nothing ends a wait on checks that never start, so the PR's checks
-must have started before the script starts.
+says. When nothing else ends the wait, its time limit does (TR-688-1). In the merge
+queue, GitHub's own timeout removes a PR whose checks don't report. Before the PR joins
+the merge queue, or on a branch that doesn't require it, only the time limit ends a wait
+on checks that never start, so the PR's checks should have started before the script
+starts.
 
 A check can fail by chance, such as a test that calls a model. So the script gives a
 failed check one more try, with no model call, before it ends (TR-607-2). It doesn't
@@ -22,6 +23,7 @@ So the script also checks both (TR-607-3).
 import argparse
 import asyncio
 import sys
+import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -57,6 +59,10 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
 PAUSE_SECONDS = 60
+
+LIMIT_MINUTES = 60
+
+REQUEST_LIMIT_SECONDS = 60
 
 FAILED_LOOKS_TO_END = 10
 
@@ -209,11 +215,13 @@ async def wait_for_merge(
     pause: Callable[[], Awaitable[None]],
 ) -> str:
     """Waits until the PR merges or needs the run supervisor, and hands back the line
-    that says which (TR-607-1). `pause` is awaited between one look and the next.
+    that says which (TR-607-1), or that the time ran out (TR-688-1). `pause` is awaited
+    between one look and the next.
 
     It raises GitHubError when it can't read the PR at its first look (TR-607-5), and
     when a request fails at each of FAILED_LOOKS_TO_END looks in a row (TR-607-4).
     """
+    started = read_clock()
     waiter = Waiter(api, repo, number)
     repository: WaitedRepository | None = await read_pull_request(api, repo, number)
     failed_looks = 0
@@ -230,24 +238,40 @@ async def wait_for_merge(
             line = None
         if line is not None:
             return line
+        if read_clock() - started >= LIMIT_MINUTES * 60:
+            return f"waited {LIMIT_MINUTES} minutes"
         repository = None
         await pause()
 
 
 class GhApi:
-    """Sends each request with the GitHub CLI, logged in as the machine's user."""
+    """Sends each request with the GitHub CLI, logged in as the machine's user, and ends
+    one that takes too long (TR-688-2)."""
 
     async def __call__(
         self, query: str, variables: Mapping[str, JsonValue], /
     ) -> JsonValue:
-        return await gh_graphql(query, variables)
+        return await within_the_limit(gh_graphql(query, variables))
 
     async def post(self, path: str, /) -> JsonValue:
-        return await gh_rest_post(path)
+        return await within_the_limit(gh_rest_post(path))
+
+
+async def within_the_limit(request: Awaitable[JsonValue]) -> JsonValue:
+    try:
+        async with asyncio.timeout(REQUEST_LIMIT_SECONDS):
+            return await request
+    except TimeoutError as error:
+        message = f"A request to GitHub took over {REQUEST_LIMIT_SECONDS} seconds."
+        raise GitHubError(message) from error
 
 
 async def sleep() -> None:
     await asyncio.sleep(PAUSE_SECONDS)
+
+
+def read_clock() -> float:
+    return time.monotonic()
 
 
 def main() -> None:

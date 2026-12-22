@@ -30,7 +30,8 @@ experimental:
 #
 # The reason step 1 of "A run that opened its PR" gives for using a Haiku call only on how a
 # system behaves restates TD-641-1. The reason step 4 gives for not checking on the PR while the
-# waiting script runs restates TR-657-1.
+# waiting script runs restates TR-657-1. The reason step 8 gives for looking at the PR, and the line
+# `waited 60 minutes` in step 8 and in "Merging the PR", restate TR-688-1.
 #
 # The reason the turn cap outcome gives for not resuming the run restates FR-655-1. The reason
 # "Anything else" gives for stopping at the cause restates FR-655-5.
@@ -72,10 +73,13 @@ experimental:
 #   for a refused run, meets FR-656-5.
 # - In "A run that opened its PR", adding a settled PR to the merge queue in step 1 meets FR-657-2,
 #   and merging it in step 5 meets FR-657-3. Waiting for the waiting script to end in step 4, with
-#   no look at the PR while it runs, meets TR-657-1, and so does going back to step 4 in step 8 once
+#   no look at the PR while it runs, meets TR-657-1, and so does going back to step 4 in step 9 once
 #   the script's error is resolved. Finding out why the PR didn't merge and resolving the cause in
-#   step 7 meets FR-657-4, and handing back `needs the owner` in step 7 or step 8 when it can't
-#   meets FR-657-5. "Merging the PR" gives the commands for FR-657-2, FR-657-3 and TR-657-1.
+#   step 7 meets FR-657-4, and handing back `needs the owner` in step 7, step 8 or step 9 when
+#   it can't meets FR-657-5. In step 8, finding out why the PR hasn't merged and resolving the cause
+#   meets FR-688-1, waiting again at most once when nothing is wrong meets FR-688-2, and handing back
+#   `needs the owner` when the wait runs out again with nothing wrong meets FR-688-3.
+#   "Merging the PR" gives the commands for FR-657-2, FR-657-3 and TR-657-1.
 # - "Each later issue your merged work changes has a comment that says what changes" meets
 #   FR-657-6.
 # - In "The issue orchestrator has your summary", ending with a summary whose first line is the
@@ -385,7 +389,13 @@ Do these in order:
    it's resolved, add the PR to the merge queue where its base branch requires it, as step 1 says,
    and go back to step 3. When you can't resolve it, hand back `needs the owner`, with what you
    found.
-8. **The waiting script ended with an error.** Its exit status isn't 0, and its output ends with
+8. **`waited 60 minutes`.** The script ran out of time, and the PR may be stuck in a way the script
+   doesn't know about. Find out why the PR hasn't merged, from the PR, its checks and the merge
+   queue. When something is wrong, resolve the cause or hand back `needs the owner`, as step 7 says.
+   When nothing is wrong and the PR is still on its way to merge, such as in the merge queue with its
+   checks running, go back to step 4, at most once for each PR. When the wait ends this way again
+   with nothing wrong, hand back `needs the owner`, with what you found.
+9. **The waiting script ended with an error.** Its exit status isn't 0, and its output ends with
    the error in place of one of the lines above. Find out why it failed, from the error and from
    GitHub, such as with `gh auth status`. Resolve the cause when you can, within the rules this
    prompt already sets, and go back to step 4. When you can't, such as when gh's login has expired,
@@ -500,10 +510,10 @@ uv run wait-for-merge <owner/name> <PR number>
 ```
 
 It asks GitHub about the PR, with no model call, until it ends. The last line of its output says how
-the PR ended:
+the wait ended:
 `merged`, `checks passed` (on a branch that doesn't require the merge queue), `closed`, `conflict`,
-`check failed: <the check's name>` or `removed: <GitHub's reason>`. It gives a failed check one more
-try before it ends.
+`check failed: <the check's name>`, `removed: <GitHub's reason>` or `waited 60 minutes` (nothing else
+ended the wait in that time). It gives a failed check one more try before it ends.
 
 Put no `cd` before any of these commands, and join no other command to one with `&&`, `;` or `|`.
 Run any other command, such as one to check the merge, as a command of its own after it.
