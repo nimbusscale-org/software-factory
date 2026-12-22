@@ -25,10 +25,24 @@ MAKEFILE = "Makefile"
 
 MARKETPLACE = "software-factory"
 STANDARDS_PLUGIN = "software-factory-standards@software-factory"
-# The marketplace entry's `source`. The entry's other keys are the repo's own.
+OPERATIONS_PLUGIN = "software-factory-operations@software-factory"
 MARKETPLACE_SOURCE: JsonValue = {
     "source": "github",
     "repo": "nimbusscale-org/software-factory",
+}
+# Each plugin the init script turns on, with what the owner reads when it's off.
+PLUGINS = {
+    # Meets FR-50.
+    STANDARDS_PLUGIN: "turn on the standards plugin",
+    # Meets FR-689-8.
+    OPERATIONS_PLUGIN: "turn on the operations plugin",
+}
+# The rules for each list in the settings file's `permissions`.
+PERMISSION_RULES = {
+    # Meets FR-689-10.
+    "allow": ["Bash(gh pr merge:*)"],
+    # Meets FR-689-11.
+    "ask": ["Edit(/.claude/settings.json)", "Edit(/.claude/hooks/**)"],
 }
 
 # Meets FR-51. A GitHub Actions workflow in each repo, not the board's built-in
@@ -106,8 +120,8 @@ def file_changes(repo: Path, templates: Path) -> list[FileChange]:
     """The files that make the checkout at `repo` set up for the factory.
 
     A file the repo already has is left as it is (FR-56), apart from three. The
-    settings file gets the standards plugin's entries. The add-to-board workflow and
-    the workflow that deletes branches are each replaced whole when they differ.
+    settings file gets the entries it lacks. The add-to-board workflow and the workflow
+    that deletes branches are each replaced whole when they differ.
     """
     board = factory_config().board
     url = f"https://github.com/orgs/{board.owner}/projects/{board.number}"
@@ -138,25 +152,62 @@ def file_changes(repo: Path, templates: Path) -> list[FileChange]:
 
 
 def settings_change(repo: Path) -> FileChange | None:
-    """Meets FR-50. Keeps every other setting the file has (FR-56)."""
+    """Adds the entries the settings file lacks, and keeps every other one (FR-56)."""
     settings = read_settings(repo / SETTINGS_FILE)
+    missing = [
+        *set_up_marketplace(settings),
+        *turn_on_plugins(settings),
+        *add_permission_rules(settings),
+    ]
+    if not missing:
+        return None
+    *others, last = missing
+    listed = f"{', '.join(others)} or {last}" if others else last
+    line = f"{SETTINGS_FILE} doesn't {listed}. It gets added."
+    return FileChange(SETTINGS_FILE, json.dumps(settings, indent=2) + "\n", line)
+
+
+# Each of the three below changes `settings` in place, and returns what it lacked, in
+# words that follow "doesn't".
+
+
+def set_up_marketplace(settings: dict[str, JsonValue]) -> list[str]:
     marketplaces = json_object(settings.get("extraKnownMarketplaces", {}))
     marketplace = json_object(marketplaces.get(MARKETPLACE, {}))
-    plugins = json_object(settings.get("enabledPlugins", {}))
     missing = []
     if marketplace.get("source") != MARKETPLACE_SOURCE:
         missing.append("name the factory's marketplace")
-    if plugins.get(STANDARDS_PLUGIN) is not True:
-        missing.append("turn on the standards plugin")
-    if not missing:
-        return None
-    settings["extraKnownMarketplaces"] = {
-        **marketplaces,
-        MARKETPLACE: {**marketplace, "source": MARKETPLACE_SOURCE},
-    }
-    settings["enabledPlugins"] = {**plugins, STANDARDS_PLUGIN: True}
-    line = f"{SETTINGS_FILE} doesn't {' or '.join(missing)}. It gets added."
-    return FileChange(SETTINGS_FILE, json.dumps(settings, indent=2) + "\n", line)
+        marketplace["source"] = MARKETPLACE_SOURCE
+    # Meets FR-689-9.
+    if marketplace.get("autoUpdate") is not True:
+        missing.append("update the factory's plugins automatically")
+        marketplace["autoUpdate"] = True
+    if missing:
+        marketplaces[MARKETPLACE] = marketplace
+        settings["extraKnownMarketplaces"] = marketplaces
+    return missing
+
+
+def turn_on_plugins(settings: dict[str, JsonValue]) -> list[str]:
+    plugins = json_object(settings.get("enabledPlugins", {}))
+    off = [plugin for plugin in PLUGINS if plugins.get(plugin) is not True]
+    if off:
+        settings["enabledPlugins"] = {**plugins, **dict.fromkeys(off, True)}
+    return [PLUGINS[plugin] for plugin in off]
+
+
+def add_permission_rules(settings: dict[str, JsonValue]) -> list[str]:
+    permissions = json_object(settings.get("permissions", {}))
+    missing: list[str] = []
+    for name, rules in PERMISSION_RULES.items():
+        there = json_list(permissions.get(name, []))
+        lacking = [rule for rule in rules if rule not in there]
+        if lacking:
+            permissions[name] = [*there, *lacking]
+            missing.extend(f"have the {name} rule {rule}" for rule in lacking)
+    if missing:
+        settings["permissions"] = permissions
+    return missing
 
 
 def read_settings(path: Path) -> dict[str, JsonValue]:
@@ -178,6 +229,13 @@ def read_settings(path: Path) -> dict[str, JsonValue]:
 def json_object(value: JsonValue) -> dict[str, JsonValue]:
     if not isinstance(value, dict):
         message = f"The repo's {SETTINGS_FILE} has {value!r} where an object goes."
+        raise InitError(message)
+    return value
+
+
+def json_list(value: JsonValue) -> list[JsonValue]:
+    if not isinstance(value, list):
+        message = f"The repo's {SETTINGS_FILE} has {value!r} where a list goes."
         raise InitError(message)
     return value
 

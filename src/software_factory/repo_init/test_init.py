@@ -129,8 +129,11 @@ def test_check_lists_what_it_would_set_up_and_changes_nothing(remote: Path) -> N
     assert f"{REPO_NAME} isn't linked to the board. It gets linked." in result.lines
     assert f"{REPO_NAME} has no label 'factory'. It gets created." in result.lines
     expected = (
-        f"{SETTINGS_FILE} doesn't name the factory's marketplace or turn on the"
-        " standards plugin. It gets added."
+        f"{SETTINGS_FILE} doesn't name the factory's marketplace, update the factory's"
+        " plugins automatically, turn on the standards plugin, turn on the operations"
+        " plugin, have the allow rule Bash(gh pr merge:*), have the ask rule"
+        " Edit(/.claude/settings.json) or have the ask rule Edit(/.claude/hooks/**)."
+        " It gets added."
     )
     assert expected in result.lines
     assert f"{WORKFLOW_FILE} is missing. It gets added." in result.lines
@@ -171,7 +174,7 @@ def test_parts_already_set_up_are_left_as_they_are(remote: Path, author: Path) -
     assert not any("label" in line for line in result.lines)
     assert not {"CreateLabel", "UpdateLabel", "DeleteLabel"} & set(github.operations)
     settings = json.loads(file_on(remote, INIT_BRANCH, SETTINGS_FILE) or "")
-    assert settings["permissions"] == own_settings["permissions"]
+    assert "Edit(/Makefile)" in settings["permissions"]["ask"]
     assert settings["extraKnownMarketplaces"]["software-factory"]["autoUpdate"] is True
     # FR-54.
     assert file_on(remote, INIT_BRANCH, SPECS[1]) is not None
