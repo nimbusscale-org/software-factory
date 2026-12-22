@@ -1239,7 +1239,15 @@ happens to the PR meanwhile. A healthy PR merges in far less time, and a slow on
 limit costs the run supervisor only one look.
 
 *Accepted gap:* the script can run past 60 minutes by the pause and the look under way. It checks
-the time only after a look, so a PR that has merged by that look still ends with `merged`.
+the time only after a look, so a PR that has merged by that look still ends with `merged`. TR-688-2
+keeps a look from going on without end.
+
+**TR-688-2.** When a request the waiting script sends to GitHub hasn't ended after 60 seconds, the
+waiting script shall stop the request and count it as failed.
+
+*Why:* a request can hang, and the script checks its time limit (TR-688-1) only after a look. So
+one hung request would otherwise keep the script from ever ending. A request to GitHub normally ends
+within seconds, so 60 seconds stops only one that's stuck.
 
 **TR-657-1.** The run supervisor shall learn that its run's PR has merged, or has stopped short of
 merging, without making model calls of its own to look at the PR.

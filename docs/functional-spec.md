@@ -1257,6 +1257,18 @@ orchestrator shall merge the PR without waiting for the owner.
 opened (FR-691-2) to a blueprint's list of issues, the issue orchestrator shall merge the PR without
 waiting for the owner.
 
+**FR-688-4.** When the issue orchestrator finds, after its wait on a PR that FR-691-3 or FR-691-6 has
+it merge ran out of time (TR-688-1), that nothing is wrong with the PR and the PR is still on its
+way to merge, such as in the merge queue with its checks running, the issue orchestrator shall wait
+again, at most once for each PR.
+
+*Why:* the PR usually merges on its own soon after, so the owner has nothing to do yet.
+
+**FR-688-5.** When the issue orchestrator's wait on a PR runs out of time (TR-688-1) after it has
+already waited again for that PR (FR-688-4), and the issue orchestrator finds nothing wrong, the
+issue orchestrator shall leave the PR open and tell the owner that it hasn't merged yet, with what
+it found.
+
 **FR-691-5.** When no issue on its list can go on, and each blueprint that an issue on its list
 follows is retired or can't be retired yet (FR-691-1), the issue orchestrator shall give the owner a
 final report that lists each issue that merged, with its PR; each issue that waits on the owner, with

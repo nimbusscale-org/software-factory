@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 import shutil
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
@@ -144,7 +145,13 @@ async def gh_api(arguments: tuple[str, ...], request: str) -> JsonValue:
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
-    stdout, stderr = await process.communicate(request.encode())
+    try:
+        stdout, stderr = await process.communicate(request.encode())
+    finally:
+        # When a caller gives up on the request, asyncio leaves gh running.
+        if process.returncode is None:
+            with suppress(ProcessLookupError):
+                process.kill()
     if process.returncode != 0:
         message = f"A request to GitHub failed: {stderr.decode().strip()}"
         # gh exits with 1 when GitHub's reply holds errors, and still prints the reply.

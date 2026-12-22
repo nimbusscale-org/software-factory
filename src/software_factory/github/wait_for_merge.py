@@ -62,6 +62,8 @@ PAUSE_SECONDS = 60
 
 LIMIT_MINUTES = 60
 
+REQUEST_LIMIT_SECONDS = 60
+
 FAILED_LOOKS_TO_END = 10
 
 CLOSED_STATE_LINES = {"MERGED": "merged", "CLOSED": "closed"}
@@ -243,15 +245,25 @@ async def wait_for_merge(
 
 
 class GhApi:
-    """Sends each request with the GitHub CLI, logged in as the machine's user."""
+    """Sends each request with the GitHub CLI, logged in as the machine's user, and ends
+    one that takes too long (TR-688-2)."""
 
     async def __call__(
         self, query: str, variables: Mapping[str, JsonValue], /
     ) -> JsonValue:
-        return await gh_graphql(query, variables)
+        return await within_the_limit(gh_graphql(query, variables))
 
     async def post(self, path: str, /) -> JsonValue:
-        return await gh_rest_post(path)
+        return await within_the_limit(gh_rest_post(path))
+
+
+async def within_the_limit(request: Awaitable[JsonValue]) -> JsonValue:
+    try:
+        async with asyncio.timeout(REQUEST_LIMIT_SECONDS):
+            return await request
+    except TimeoutError as error:
+        message = f"A request to GitHub took over {REQUEST_LIMIT_SECONDS} seconds."
+        raise GitHubError(message) from error
 
 
 async def sleep() -> None:

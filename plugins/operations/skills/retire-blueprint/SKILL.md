@@ -4,7 +4,8 @@ description: Retire one blueprint, checking its plan against what was built. Use
 #
 # Which parts of the skill meet which items:
 # - "Each missing thing is settled" meets FR-691-2 and FR-691-6.
-# - "The PR is merged" meets FR-691-3.
+# - "The PR is merged" meets FR-691-3. Starting the waiting script again at most once when nothing is
+#   wrong meets FR-688-4, and telling the owner when the wait runs out again meets FR-688-5.
 #
 # The line `waited 60 minutes` in "The PR is merged" restates TR-688-1.
 #
@@ -121,7 +122,7 @@ gh pr merge <number> --merge --repo <owner/name>
 
 On `waited 60 minutes`, find out why the PR hasn't merged. When nothing is wrong and the PR is still
 on its way to merge, such as in the merge queue with its checks running, start the waiting script
-again, at most once. When the wait runs out again with nothing wrong, leave the PR open, and tell the
+again, at most once for each PR. When the wait runs out again with nothing wrong, leave the PR open, and tell the
 owner it hasn't merged yet, with what you found.
 
 On any other line but `merged`, when something is wrong after `waited 60 minutes`, or when the script
