@@ -22,6 +22,19 @@ pre-commit:
             skip:
               - ref: acceptance/*
 """
+SKIP_ON_A_SCRIPT = """\
+pre-commit:
+  scripts:
+    check.sh:
+      runner: bash
+      skip:
+        - ref: acceptance/*
+"""
+A_HOOK_THAT_HOLDS_ITSELF = """\
+pre-commit: &hook
+  commands:
+    check: *hook
+"""
 
 
 def warnings_for(remote: Path, author: Path, config: bytes) -> list[str]:
@@ -37,6 +50,7 @@ def warnings_for(remote: Path, author: Path, config: bytes) -> list[str]:
     "config",
     [
         pytest.param(SKIP_IN_A_GROUP, id="a skip on a job in a group"),
+        pytest.param(SKIP_ON_A_SCRIPT, id="a skip on a script"),
         pytest.param("pre-commit:\npre-push: {}\n", id="hooks that run nothing"),
         pytest.param("# No hooks.\n", id="an empty config"),
     ],
@@ -48,19 +62,28 @@ def test_a_config_that_cant_refuse_acceptance_tests_gets_no_warning(
     assert warnings_for(remote, author, config.encode()) == []
 
 
+def test_a_hook_in_a_config_that_isnt_utf_8_is_warned_about(
+    remote: Path, author: Path
+) -> None:
+    config = b"# Pr\xfcfung\npre-commit:\n  jobs:\n    - run: make check\n"
+
+    # FR-690-1.
+    [warning] = warnings_for(remote, author, config)
+    assert "pre-commit hook doesn't skip" in warning
+
+
 @pytest.mark.parametrize(
     "config",
     [
-        pytest.param(b"- pre-commit\n", id="a list"),
-        pytest.param(
-            b"# Pr\xfcfung\npre-commit:\n  jobs:\n    - run: make check\n",
-            id="a hook with no skip in a file that isn't UTF-8",
-        ),
+        pytest.param("- pre-commit\n", id="a list"),
+        pytest.param("note: 2026-02-30\n", id="a date that doesn't exist"),
+        pytest.param(A_HOOK_THAT_HOLDS_ITSELF, id="a hook that holds itself"),
     ],
 )
-def test_an_odd_config_is_warned_about(
-    remote: Path, author: Path, config: bytes
+def test_a_config_the_init_script_cant_read_is_warned_about(
+    remote: Path, author: Path, config: str
 ) -> None:
-    # FR-690-1.
-    [warning] = warnings_for(remote, author, config)
-    assert "pre-commit" in warning
+    # FR-690-4.
+    [warning] = warnings_for(remote, author, config.encode())
+    assert "can't tell whether" in warning
+    assert "pre-commit and pre-push" in warning

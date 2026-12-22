@@ -82,9 +82,9 @@ as its linter's config.
 A project needs no git hooks. A pre-commit or pre-push hook that runs the project's tests has to skip
 branches named `acceptance/*`. Those branches hold issues' acceptance tests, which fail until the
 issue's work is done, so the hook would refuse the commit or the push that adds them. In Lefthook, a
-`skip` entry `ref: acceptance/*` on the hook, or on its command or job that runs the tests, does this.
-The factory's init script warns about a pre-commit or pre-push hook in `lefthook.yml` that doesn't
-skip them. It reads no other hook tool's config, and never changes a hook.
+`skip` entry `ref: acceptance/*` on the hook, or on its command, script or job that runs the tests, does
+this. The factory's init script warns about a pre-commit or pre-push hook in `lefthook.yml` that
+doesn't skip them. It reads no other hook tool's config, and never changes a hook.
 
 ## The workflow that deletes branches
 

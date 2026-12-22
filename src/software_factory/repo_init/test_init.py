@@ -213,7 +213,8 @@ def test_settings_that_arent_utf_8_stop_the_script_with_a_reason(
     run_git("push", "--quiet", "origin", "main", cwd=author)
     github = FakeInitGitHub()
 
-    # Bug: a settings file that wasn't UTF-8 crashed the script with a traceback.
+    # Bug: a `.claude/settings.json` that wasn't UTF-8 crashed the script with a
+    # traceback.
     with pytest.raises(InitError, match="isn't UTF-8"):
         init(github, remote)
     assert not set(github.operations) - READS

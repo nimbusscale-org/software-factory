@@ -193,7 +193,7 @@ def test_a_lefthook_config_that_isnt_valid_yaml_is_warned_about(
 
     result = init(FakeInitGitHub(), remote)
 
-    # FR-690-1: the init script can't tell whether the hooks skip acceptance branches.
+    # FR-690-4.
     warnings = lefthook_warnings(result.warnings)
     assert warnings
     assert all("acceptance/*" in x for x in warnings)

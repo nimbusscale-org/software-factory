@@ -10,29 +10,32 @@ HOOKS = {"pre-commit": "commit", "pre-push": "push"}
 
 
 def lefthook_warnings(text: str | None) -> list[str]:
-    """Meets FR-690-1, for the Lefthook config's `text`, or None when there's none."""
+    """Meets FR-690-1 and FR-690-4, for the Lefthook config's `text`, or None when
+    there's none."""
     if text is None:
         return []
     try:
         config: object = yaml.safe_load(text)
-    except yaml.YAMLError:
+        # An empty file, which sets no hook.
+        if config is None:
+            return []
+        if not isinstance(config, dict):
+            return [unreadable_warning()]
+        return [
+            hook_warning(name, refused)
+            for name, refused in HOOKS.items()
+            # A hook with nothing under its name runs nothing, so it refuses nothing.
+            if config.get(name) and not skips_acceptance_branches(config[name])
+        ]
+    # PyYAML raises ValueError for a date that doesn't exist, such as 2026-02-30. It
+    # loads an alias to a step's own parent as a loop, which ends in RecursionError.
+    except yaml.YAMLError, ValueError, RecursionError:
         return [unreadable_warning()]
-    # An empty file, which sets no hook.
-    if config is None:
-        return []
-    if not isinstance(config, dict):
-        return [unreadable_warning()]
-    return [
-        hook_warning(name, refused)
-        for name, refused in HOOKS.items()
-        # A hook with nothing under its name runs nothing, so it refuses nothing.
-        if config.get(name) and not skips_acceptance_branches(config[name])
-    ]
 
 
 def skips_acceptance_branches(step: object) -> bool:
-    """Whether a hook, or any command or job in it, skips acceptance branches. `step` is
-    the hook, or one of its commands, jobs or job groups.
+    """Whether a hook, or any step in it, skips acceptance branches. `step` is the hook,
+    or one of its commands, scripts, jobs or job groups.
 
     One skip in the hook is enough, since its other steps can be ones that should run
     on an acceptance branch, such as a formatter.
@@ -47,11 +50,11 @@ def skips_acceptance_branches(step: object) -> bool:
         for entry in skip
     ):
         return True
-    commands: object = step.get("commands")
     jobs: object = step.get("jobs")
     inner: list[object] = [step.get("group")]
-    if isinstance(commands, dict):
-        inner.extend(commands.values())
+    for named in (step.get("commands"), step.get("scripts")):
+        if isinstance(named, dict):
+            inner.extend(named.values())
     if isinstance(jobs, list):
         inner.extend(jobs)
     return any(skips_acceptance_branches(each) for each in inner)
@@ -63,7 +66,7 @@ def hook_warning(hook: str, refused: str) -> str:
         f" {ACCEPTANCE_BRANCHES}. A hook that runs the project's tests refuses the"
         f" {refused} of an issue's acceptance tests, since they fail until the issue's"
         f" work is done. If this hook runs them, add `- ref: {ACCEPTANCE_BRANCHES}` to"
-        " the `skip` list of the hook, or of its command or job that runs them."
+        " the `skip` list of the hook, or of its command, script or job that runs them."
     )
 
 

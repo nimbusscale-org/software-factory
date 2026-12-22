@@ -1208,6 +1208,10 @@ owner that the hook can refuse an issue's acceptance tests.
 project tests refuses to commit or push them to their acceptance branch. The init script only tells
 the owner, and changes no hook, since not every project uses Lefthook.
 
+**FR-690-4.** When the init script can't read a project's Lefthook config, the init script shall
+tell the owner that it can't tell whether the config's pre-commit and pre-push hooks skip acceptance
+branches.
+
 **FR-690-2.** When the init script runs on a project's repo that has no settings file, the init
 script shall add one that sets the `Makefile`, the checks workflow, `.claude/settings.json` and the
 settings file itself as protected files.
