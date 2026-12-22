@@ -30,7 +30,7 @@ MARKETPLACE_SOURCE: JsonValue = {
     "source": "github",
     "repo": "nimbusscale-org/software-factory",
 }
-# Each plugin the init script turns on, with what the owner reads when it's off.
+# Each plugin's ID, with words that follow "doesn't" in the line for the owner.
 PLUGINS = {
     # Meets FR-50.
     STANDARDS_PLUGIN: "turn on the standards plugin",
