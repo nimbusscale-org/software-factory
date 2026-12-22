@@ -6,6 +6,7 @@ import re
 import zlib
 from typing import TYPE_CHECKING
 
+from software_factory.github.api import GitHubError
 from software_factory.github.fake_requests import (
     BadRequestError,
     expect,
@@ -22,7 +23,20 @@ if TYPE_CHECKING:
         FakeCheck,
         FakeGitHub,
         FakePullRequest,
+        Handler,
     )
+
+
+def merge_queue_handlers(github: FakeGitHub) -> dict[str, Handler]:
+    return {
+        "ReadPullRequestMergeQueue": lambda v: read_pull_request_merge_queue(github, v),
+        "EnablePullRequestAutoMerge": lambda v: enable_pull_request_auto_merge(
+            github, v
+        ),
+        "EnqueuePullRequest": lambda v: enqueue_pull_request(github, v),
+        "ReadPullRequestToWaitFor": lambda v: read_pr_to_wait_for(github, v),
+        "ReadCommit": lambda v: read_commit(github, v),
+    }
 
 
 def read_pull_request_merge_queue(
@@ -37,11 +51,7 @@ def read_pull_request_merge_queue(
 def enable_pull_request_auto_merge(
     github: FakeGitHub, variables: Mapping[str, JsonValue]
 ) -> JsonValue:
-    node_id = text(variables, "pullRequestId")
-    pull_request = next((p for p in github.pull_requests if p.id == node_id), None)
-    if pull_request is None:
-        message = f"pullRequestId isn't a PR's node ID: {node_id!r}"
-        raise BadRequestError(message)
+    pull_request = pull_request_by_id(github, variables)
     if base_requires_merge_queue(github, pull_request) and pull_request.checks_passed:
         pull_request.in_merge_queue = True
         event = "AddedToMergeQueueEvent"
@@ -51,6 +61,29 @@ def enable_pull_request_auto_merge(
     node_id = f"{event}_{len(pull_request.timeline)}"
     pull_request.timeline.append({"__typename": event, "id": node_id})
     return {"enablePullRequestAutoMerge": {"clientMutationId": None}}
+
+
+def enqueue_pull_request(
+    github: FakeGitHub, variables: Mapping[str, JsonValue]
+) -> JsonValue:
+    pull_request = pull_request_by_id(github, variables)
+    if pull_request.blocked:
+        message = "A request to GitHub failed: the PR can't join the merge queue"
+        raise GitHubError(message)
+    pull_request.in_merge_queue = True
+    pull_request.timeline.append({"__typename": "AddedToMergeQueueEvent"})
+    return {"enqueuePullRequest": {"clientMutationId": None}}
+
+
+def pull_request_by_id(
+    github: FakeGitHub, variables: Mapping[str, JsonValue]
+) -> FakePullRequest:
+    node_id = text(variables, "pullRequestId")
+    pull_request = next((p for p in github.pull_requests if p.id == node_id), None)
+    if pull_request is None:
+        message = f"pullRequestId isn't a PR's node ID: {node_id!r}"
+        raise BadRequestError(message)
+    return pull_request
 
 
 def base_requires_merge_queue(
@@ -74,6 +107,7 @@ def read_pr_to_wait_for(
         "state": pull_request.state,
         "headRefOid": pull_request.head_oid,
         "mergeable": pull_request.mergeable,
+        "mergeStateStatus": "BLOCKED" if pull_request.blocked else "CLEAN",
         "isInMergeQueue": pull_request.in_merge_queue,
         "isMergeQueueEnabled": base_requires_merge_queue(github, pull_request),
         "autoMergeRequest": auto_merge,

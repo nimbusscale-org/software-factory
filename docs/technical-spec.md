@@ -1231,14 +1231,18 @@ as the head the PR was queued with. GitHub places a pushed commit in the PR's ti
 commit's own date, so the push shows before the join, and nothing else GitHub gives names the head
 the PR was queued with.
 
-**TR-687-1.** Where the PR's base branch requires the merge queue, when auto-merge is on for the PR,
-each of its checks passed (TR-607-6), and the PR isn't in the merge queue 5 minutes after its last
-check finished, the waiting script shall add the PR to the merge queue.
+**TR-687-1.** Where the PR's base branch requires the merge queue, while GitHub doesn't give the
+PR's merge state as `BLOCKED`, when auto-merge is on for the PR, each of its checks passed
+(TR-607-6), and the PR isn't in the merge queue 5 minutes after its last check finished, the waiting
+script shall add the PR to the merge queue.
 
-*Why:* GitHub can leave a PR out of the merge queue though auto-merge is on and its checks passed,
-and the PR FR-590-1 has GitHub add would then never merge. GitHub normally adds a PR within seconds
-of its last check, so 5 minutes is a wide margin, and costs little next to a wait with no end. No
-check failed here, so this add isn't TR-607-2's one more try.
+*Why:* GitHub can leave a PR out of the merge queue though auto-merge is on and its checks passed.
+The PR FR-590-1 has GitHub add would then sit unmerged until the script runs out of time (TR-688-1).
+GitHub normally adds a PR within seconds of its last check, so 5 minutes is a wide margin, and it's
+short next to that time limit. A `BLOCKED` PR still lacks something the branch requires, such as a
+review or a commit status, which TR-607-6 doesn't count as a check. GitHub would refuse to add it,
+and the refusals would end the script with an error (TR-607-4), though auto-merge can still add the
+PR later. No check failed here, so this add isn't TR-607-2's one more try.
 
 **TR-607-4.** When a request to GitHub fails after the waiting script's first look at the PR, the
 waiting script shall send it again at its next look, until 10 looks in a row have each had a request

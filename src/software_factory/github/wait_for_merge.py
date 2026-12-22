@@ -205,6 +205,8 @@ def left_out_of_queue(pull_request: WaitedPullRequest, passed: list[Check]) -> b
     `passed` is the PR's checks, on a PR that isn't in the merge queue."""
     if pull_request.auto_merge_request is None:
         return False
+    if pull_request.merge_state_status == "BLOCKED":
+        return False
     finished = [c.completed_at for c in passed if c.completed_at is not None]
     if len(finished) < len(passed):
         return False

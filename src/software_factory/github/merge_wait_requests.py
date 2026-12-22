@@ -39,6 +39,7 @@ query ReadPullRequestToWaitFor($owner: String!, $name: String!, $number: Int!) {
       state
       headRefOid
       mergeable
+      mergeStateStatus
       isInMergeQueue
       isMergeQueueEnabled
       autoMergeRequest { enabledAt }
@@ -169,6 +170,8 @@ class WaitedPullRequest(Reply):
     state: str
     head_ref_oid: str
     mergeable: str
+    # BLOCKED while something the base branch requires is missing, such as a review.
+    merge_state_status: str
     is_in_merge_queue: bool
     is_merge_queue_enabled: bool
     # None when auto-merge is off. The timeline doesn't show that, since it keeps its
