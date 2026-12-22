@@ -17,8 +17,8 @@ if TYPE_CHECKING:
     from software_factory.github.api import GraphQL
 
 
-# It leaves out the default branch READ_REPO also asks for, since GitHub gives null for
-# it in a repo with no commits, and such a repo can still get a label.
+# It has no field for the default branch, since GitHub gives null for it in a repo with
+# no commits, and such a repo can still get a label.
 class RepoId(Reply):
     id: str
 
