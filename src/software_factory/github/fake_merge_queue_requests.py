@@ -66,6 +66,9 @@ def read_pr_to_wait_for(
     commit: dict[str, JsonValue] = {
         "statusCheckRollup": check_rollup(pull_request.id, pull_request.checks)
     }
+    auto_merge: JsonValue = (
+        {"enabledAt": "2026-12-08T11:40:00Z"} if pull_request.auto_merge else None
+    )
     node: dict[str, JsonValue] = {
         "id": pull_request.id,
         "state": pull_request.state,
@@ -73,6 +76,7 @@ def read_pr_to_wait_for(
         "mergeable": pull_request.mergeable,
         "isInMergeQueue": pull_request.in_merge_queue,
         "isMergeQueueEnabled": base_requires_merge_queue(github, pull_request),
+        "autoMergeRequest": auto_merge,
         "commits": {"nodes": [{"commit": commit}]},
         "timelineItems": {"nodes": list(pull_request.timeline)},
     }
@@ -119,6 +123,7 @@ def check_rollup(holder: str, checks: list[FakeCheck]) -> JsonValue:
             "__typename": "CheckRun",
             "name": check.name,
             "conclusion": check.conclusion,
+            "completedAt": None if check.conclusion is None else "2026-12-08T11:45:00Z",
             "checkSuite": {"workflowRun": {"databaseId": run_id(holder, index)}},
         }
         for index, check in enumerate(checks)

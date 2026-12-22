@@ -28,6 +28,16 @@ mutation EnablePullRequestAutoMerge($pullRequestId: ID!) {
 }
 """
 
+# While a PR's auto-merge is already on, ENABLE_AUTO_MERGE does nothing new, even when
+# the PR's checks have passed. This request adds such a PR to the merge queue.
+ENQUEUE = """
+mutation EnqueuePullRequest($pullRequestId: ID!) {
+  enqueuePullRequest(input: {pullRequestId: $pullRequestId}) {
+    clientMutationId
+  }
+}
+"""
+
 
 class MergeQueuePullRequest(Reply):
     is_merge_queue_enabled: bool
@@ -47,6 +57,14 @@ class EnabledAutoMerge(Reply):
 
 class EnableAutoMergeReply(Reply):
     enable_pull_request_auto_merge: EnabledAutoMerge
+
+
+class Enqueued(Reply):
+    client_mutation_id: str | None
+
+
+class EnqueueReply(Reply):
+    enqueue_pull_request: Enqueued
 
 
 async def join_merge_queue(
@@ -69,3 +87,8 @@ async def join_merge_queue(
         return
     variables = {"pullRequestId": node_id}
     await ask(graphql, ENABLE_AUTO_MERGE, variables, EnableAutoMergeReply)
+
+
+async def add_to_merge_queue(graphql: GraphQL, node_id: str) -> None:
+    """Adds the PR to the merge queue at once. `node_id` is its GraphQL node ID."""
+    await ask(graphql, ENQUEUE, {"pullRequestId": node_id}, EnqueueReply)

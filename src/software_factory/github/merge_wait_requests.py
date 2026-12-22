@@ -4,11 +4,13 @@ parents and checks, and that run a workflow run's failed jobs again."""
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
-from pydantic import Field
+from pydantic import AwareDatetime, Field
 
 from software_factory.github.api import GraphQL, Reply, Repo, ask
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from pydantic import JsonValue
 
 CHECKS_FRAGMENT = """
@@ -16,7 +18,12 @@ fragment Checks on StatusCheckRollup {
   contexts(first: 100) {
     nodes {
       __typename
-      ... on CheckRun { name conclusion checkSuite { workflowRun { databaseId } } }
+      ... on CheckRun {
+        name
+        conclusion
+        completedAt
+        checkSuite { workflowRun { databaseId } }
+      }
     }
   }
 }
@@ -34,6 +41,7 @@ query ReadPullRequestToWaitFor($owner: String!, $name: String!, $number: Int!) {
       mergeable
       isInMergeQueue
       isMergeQueueEnabled
+      autoMergeRequest { enabledAt }
       commits(last: 1) { nodes { commit { statusCheckRollup { ...Checks } } } }
       timelineItems(
         last: 100
@@ -105,6 +113,8 @@ class CheckContext(Reply):
     name: str | None = None
     # None while the check runs.
     conclusion: str | None = None
+    # Not strict, since GitHub gives a time as text.
+    completed_at: AwareDatetime | None = Field(default=None, strict=False)
     check_suite: CheckSuite | None = None
 
 
@@ -150,6 +160,10 @@ class Timeline(Reply):
     nodes: list[TimelineItem]
 
 
+class AutoMergeRequest(Reply):
+    enabled_at: str | None
+
+
 class WaitedPullRequest(Reply):
     id: str
     state: str
@@ -157,6 +171,9 @@ class WaitedPullRequest(Reply):
     mergeable: str
     is_in_merge_queue: bool
     is_merge_queue_enabled: bool
+    # None when auto-merge is off. The timeline doesn't show that, since it keeps its
+    # AutoMergeEnabledEvent after auto-merge is turned off.
+    auto_merge_request: AutoMergeRequest | None
     # The PR's head commit.
     commits: Commits
     timeline_items: Timeline
@@ -183,6 +200,7 @@ class ReadCommitReply(Reply):
 class Check:
     name: str
     conclusion: str | None
+    completed_at: datetime | None
     # The GitHub Actions workflow run the check is a job of, or None for a check from
     # elsewhere, which the script can't run again.
     run_id: int | None
@@ -229,6 +247,7 @@ def checks_of(commit: Commit) -> list[Check]:
         Check(
             name=node.name,
             conclusion=node.conclusion,
+            completed_at=node.completed_at,
             run_id=None
             if node.check_suite.workflow_run is None
             else node.check_suite.workflow_run.database_id,
