@@ -640,18 +640,19 @@ for signal in INT TERM HUP; do
 done
 
 # Meets FR-630-2. The reservation is deleted within a second of the SFE's container starting, not
-# when it ends, so the SFE doesn't count twice while it runs. It runs alongside the wait for Docker, and ends with Docker, since
-# kill -0 fails once this shell has reaped Docker's process.
+# when it ends, so the SFE doesn't count twice while it runs. The loop runs alongside the wait for
+# Docker, and ends with Docker, since kill -0 fails once this shell has reaped Docker's process. It
+# sleeps before each look, since Docker takes a moment to start a container, and a run that Docker
+# refuses at once then needs no look.
 slot_releaser=""
 if [[ -n "$slot_repo" ]]; then
   (
-    while kill -0 "$docker_pid" 2>/dev/null; do
+    while sleep 1 && kill -0 "$docker_pid" 2>/dev/null; do
       if [[ -n "$(docker ps --quiet --filter "label=software-factory.run-folder=$run_name" \
         2>/dev/null)" ]]; then
         bash "$repo_root/tools/wait-and-reserve-sfe-slot.sh" --release "$slot_repo" "$slot_issue"
         break
       fi
-      sleep 1
     done
   ) &
   slot_releaser=$!
