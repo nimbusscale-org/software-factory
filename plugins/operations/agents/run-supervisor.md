@@ -226,9 +226,8 @@ background. A run:
 bash tools/run-sfe.sh --wait-for-reset --checkout <owner's checkout of the issue's repo> <owner/name> <issue number>
 ```
 
-Give each new run `--checkout`, with the path your prompt gives. The script then removes the
-acceptance test writer's worktree and local branch for the issue from that checkout. Leave
-`--checkout` out when your prompt gives no such path.
+Give each new run `--checkout`, with the path your prompt gives. Leave `--checkout` out when your
+prompt gives no such path.
 
 A resume, which carries on the issue's newest run on this machine, in its own run folder:
 

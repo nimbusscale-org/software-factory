@@ -74,7 +74,11 @@ while (($# > 0)); do
       continue
       ;;
     --checkout)
-      checkout="$2"
+      checkout="${2:-}"
+      if [[ -z "$checkout" ]]; then
+        echo "Give --checkout the path of your checkout of the issue's repo." >&2
+        exit 1
+      fi
       shift 2
       continue
       ;;
@@ -458,7 +462,7 @@ fi
 # checkout. It fails when it leaves either in place, once it has printed why.
 clean_up_after_writer() {
   local branch="acceptance/issue-$slot_issue"
-  local origin message error status line path worktree=""
+  local origin message error status line path main_checkout="" worktree=""
 
   # Meets FR-698-2, on one line, though git's errors can have several.
   leave() {
@@ -487,16 +491,23 @@ clean_up_after_writer() {
     return
   fi
 
-  # Without these settings, git could wait with no limit for a login, or for a server that went
-  # silent, and the run would never start (FR-698-3).
+  # git can wait with no limit for a login, or for a server that went silent, and the run would then
+  # never start (FR-698-3). timeout also stops what git started, such as ssh, which would otherwise
+  # hold the pipe that $(...) reads open.
   local git_remote=(
-    env GIT_TERMINAL_PROMPT=0
-    git -C "$checkout" -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60
+    env GIT_TERMINAL_PROMPT=0 timeout --kill-after=10 120 git -C "$checkout"
   )
   # The refspec names the remote-tracking branch, since a clone of one other branch wouldn't
   # update it.
-  if ! error="$("${git_remote[@]}" fetch --quiet origin \
-    "+refs/heads/$branch:refs/remotes/origin/$branch" 2>&1)"; then
+  status=0
+  error="$("${git_remote[@]}" fetch --quiet origin \
+    "+refs/heads/$branch:refs/remotes/origin/$branch" 2>&1)" || status=$?
+  # timeout exits with 124 when it stopped git, and with 137 when it had to kill it.
+  if ((status == 124 || status == 137)); then
+    leave "git can't fetch the branch from origin, which didn't answer in time."
+    return
+  fi
+  if ((status != 0)); then
     # git fetch exits with the same status for a missing branch as for any other failure.
     # ls-remote exits with 2 only when the branch is missing.
     status=0
@@ -517,7 +528,11 @@ clean_up_after_writer() {
 
   while IFS= read -r line; do
     case "$line" in
-      "worktree "*) path="${line#worktree }" ;;
+      "worktree "*)
+        path="${line#worktree }"
+        # git lists the main worktree first.
+        main_checkout="${main_checkout:-$path}"
+        ;;
       "branch refs/heads/$branch") worktree="$path" ;;
     esac
   done < <(git -C "$checkout" worktree list --porcelain)
@@ -536,14 +551,15 @@ clean_up_after_writer() {
         return
       fi
     fi
-    if ! error="$(git -C "$checkout" worktree remove "$worktree" 2>&1)"; then
+    # Run from the main worktree, since $checkout can be the worktree that goes.
+    if ! error="$(git -C "$main_checkout" worktree remove "$worktree" 2>&1)"; then
       leave "git can't remove its worktree, $worktree: $error"
       return
     fi
   fi
   # -D, since -d compares with the branch's upstream or HEAD, not with the acceptance branch on
   # GitHub.
-  if ! error="$(git -C "$checkout" branch -D "$branch" 2>&1)"; then
+  if ! error="$(git -C "$main_checkout" branch -D "$branch" 2>&1)"; then
     leave "git can't delete the local branch: $error"
   fi
 }

@@ -1,6 +1,7 @@
 """Tests of what `tools/run-sfe.sh --checkout` leaves in the owner's checkout, with
 stand-ins for docker and gh on the PATH."""
 
+import shutil
 from typing import TYPE_CHECKING
 
 from software_factory import test_run_sfe_checkout, test_run_sfe_resume
@@ -104,3 +105,51 @@ def test_checkout_is_refused_with_another_entrypoint(
     assert ended.docker_args is None
     assert "--entrypoint" in ended.stderr
     assert worktree.exists()
+
+
+def test_starts_the_run_when_origin_never_answers(
+    tmp_path: Path, checkout: Path
+) -> None:
+    worktree = add_worktree(checkout)
+    run_git("remote", "set-url", "origin", f"git@github.com:{REPO}.git", cwd=checkout)
+    # A stand-in for timeout, with a limit of 1 second in place of the script's.
+    (tmp_path / "bin").mkdir()
+    stand_in = tmp_path / "bin" / "timeout"
+    stand_in.write_text(
+        f'#!/usr/bin/env bash\nexec {shutil.which("timeout")} "$1" 1 "${{@:3}}"\n'
+    )
+    stand_in.chmod(0o755)
+    silent_ssh = tmp_path / "silent-ssh"
+    silent_ssh.write_text("#!/usr/bin/env bash\nsleep 300\n")
+    silent_ssh.chmod(0o755)
+
+    ended = run_sfe(
+        tmp_path,
+        "--checkout",
+        str(checkout),
+        REPO,
+        "1",
+        GIT_SSH=str(silent_ssh),
+        GIT_SSH_VARIANT="ssh",
+    )
+
+    # FR-698-3.
+    assert ended.returncode == 0, ended.stderr
+    assert ended.docker_args is not None
+    # FR-698-1: nothing shows that the work is on GitHub.
+    assert worktree.exists()
+    assert has_branch(checkout)
+    # FR-698-2.
+    assert "didn't answer" in lines_about_the_branch(ended)
+
+
+def test_cleans_up_when_the_checkout_is_the_writers_worktree(
+    tmp_path: Path, checkout: Path
+) -> None:
+    worktree = add_worktree(checkout)
+
+    start(tmp_path, worktree)
+
+    # FR-698-1.
+    assert not worktree.exists()
+    assert not has_branch(checkout)
