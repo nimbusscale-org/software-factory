@@ -1,5 +1,5 @@
 <!-- Restates FR-26, FR-35, FR-36, FR-37, FR-38, FR-65, FR-79, FR-80, FR-99, FR-162, FR-166,
-FR-360-1, FR-360-2, FR-645-1, FR-647-1, FR-647-2, FR-647-3, TR-526-1, AD-13 and TD-647-1 for projects, which can't read the factory's specs. -->
+FR-360-1, FR-360-2, FR-430-1, FR-645-1, FR-647-1, FR-647-2, FR-647-3, TR-526-1, AD-13 and TD-647-1 for projects, which can't read the factory's specs. -->
 
 # Project contract
 
@@ -70,6 +70,13 @@ subfolders. The entries are plain paths, not `.gitignore` patterns, and none sta
 settings file isn't protected unless the project lists it. A run reads the list from the commit it
 started from, so its own work can't change it. When a run's work changes a protected file, the implementer has to give a reason
 for the change, and the run's PR lists each such file with its reason.
+
+## The workflow that deletes branches
+
+The GitHub Actions workflow `.github/workflows/delete-branches.yml` runs when an issue closes, and
+deletes on GitHub each run branch of the issue's runs and the issue's acceptance branch. The
+factory's init script adds it. A run doesn't check for it, so a repo that lacks it isn't refused,
+but its closed issues' branches stay on GitHub.
 
 ## What a run doesn't read
 

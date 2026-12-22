@@ -620,6 +620,13 @@ run's copy for a job is at the same path as before. This meets FR-381-2.
 *Why:* Claude Code files an agent's session under the folder the agent ran in. At any other path it
 wouldn't find the session, and the agent couldn't be resumed.
 
+**TD-430-1.** A GitHub Actions workflow in each project's repo, which runs when an issue closes,
+deletes the closed issue's branches. This meets FR-430-1.
+
+*Why:* it covers every way an issue closes, such as with no merged PR, which deleting the branches
+when a PR merges wouldn't. An agent doesn't delete them, since GitHub holds the only copy of work that
+isn't merged, and a mistake there can't be undone.
+
 ## T-SEC-15. Resuming a run
 
 **TD-381-3.** The workflow resumes each agent that a resumed run carries on from the agent's

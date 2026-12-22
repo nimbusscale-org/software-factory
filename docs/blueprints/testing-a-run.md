@@ -137,8 +137,8 @@ writes the tests: what they call is settled in the issue first, which items get 
 go only in new files. "An issue's acceptance tests" in `github.md` says how it pushes them, to a
 branch named `acceptance/issue-<number>`.
 
-*Accepted gap:* the acceptance branch stays after the issue's PR merges, until a person deletes it.
-A second run on the issue needs it until then, and nothing in the loop acts on a merge.
+The acceptance branch stays until the issue closes (FR-430-1), since a second run on the issue needs
+it until then.
 
 *Accepted gap:* an acceptance branch holds only test files, so a test keeps the data it needs in
 its own file. A test that needs a lot of data can run into a project's limit on a file's length,

@@ -93,8 +93,8 @@ watches the board, each start a run the same way, with these inputs.
 
 **The working copy.** The SFE clones the project's repo for each run, outside `/factory`, and
 makes the run branch in that clone. It keeps no clone from one run to the next. The review copies
-go beside the working copy. TR-524-1 holds once the SFE is thrown away. FR-88 applies when an issue is
-closed, when no run is going, so whatever starts runs deletes the branches, not the SFE.
+go beside the working copy. TR-524-1 holds once the SFE is thrown away. The SFE
+doesn't delete the branches FR-430-1 names, since an issue can close when no run is going (TD-430-1).
 
 Nothing in an SFE outlasts the run, branches included. Whatever has to outlast it goes to GitHub.
 So when a run ends without a PR, the workflow pushes the run branch to GitHub, where the owner can
@@ -347,5 +347,4 @@ This phase adds TD-32 and TD-33, and deletes AD-7's accepted gap.
 ## Outside this blueprint
 
 - Issue shapes, board statuses and labels, and what the board shows for a refused run.
-- What starts runs, such as a service that watches the board for Ready issues. That service also
-  deletes a closed issue's run branches on GitHub (FR-88).
+- What starts runs, such as a service that watches the board for Ready issues.

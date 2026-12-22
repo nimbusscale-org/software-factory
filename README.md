@@ -28,7 +28,8 @@ code or the check's config.
   board and sets its labels. It opens a PR, from a new branch named `factory/init-` and the time it
   started, that adds the standards plugin to `.claude/settings.json`, the workflow
   `.github/workflows/add-to-board.yml` that adds each new issue to the board, the checks workflow
-  `.github/workflows/checks.yml` (FR-590-7), and the specs and `Makefile` the project contract
+  `.github/workflows/checks.yml` (FR-590-7), the workflow `.github/workflows/delete-branches.yml`
+  that deletes a closed issue's branches (FR-430-1), and the specs and `Makefile` the project contract
   needs, when the repo lacks them. It leaves a part that's already set up as it is (FR-56), and
   tells the owner what a checks workflow that's already there lacks (FR-590-9). It has a public
   repo's default branch require the merge queue only once the checks workflow is on the default
@@ -42,8 +43,8 @@ code or the check's config.
   the organization variable `SFE_BOARD_APP_CLIENT_ID`, and its private key from the organization
   secret `SFE_BOARD_APP_PRIVATE_KEY`. Don't run it on this repo, since it would turn on the
   standards plugin here, and sessions in this repo read the standards from the repo's own files. The
-  standards plugin would give them a second copy, from `main`. This repo's add-to-board workflow is
-  kept up by hand.
+  standards plugin would give them a second copy, from `main`. This repo's add-to-board workflow
+  and its workflow that deletes branches are kept up by hand.
 
 ## Running the factory
 

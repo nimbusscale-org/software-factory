@@ -11,6 +11,10 @@ from software_factory.repo_init.checks_workflow import (
     CHECKS_WORKFLOW,
     CHECKS_WORKFLOW_FILE,
 )
+from software_factory.repo_init.delete_branches_workflow import (
+    DELETE_BRANCHES_WORKFLOW,
+    DELETE_BRANCHES_WORKFLOW_FILE,
+)
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -101,11 +105,17 @@ class FileChange:
 def file_changes(repo: Path, templates: Path) -> list[FileChange]:
     """The files that make the checkout at `repo` set up for the factory.
 
-    A file the repo already has is left as it is (FR-56), apart from two. The settings
-    file gets the standards plugin's entries, and the add-to-board workflow is replaced
-    whole when it differs.
+    A file the repo already has is left as it is (FR-56), apart from three. The
+    settings file gets the standards plugin's entries. The add-to-board workflow and
+    the workflow that deletes branches are each replaced whole when they differ.
     """
-    changes = [settings_change(repo), workflow_change(repo)]
+    board = factory_config().board
+    url = f"https://github.com/orgs/{board.owner}/projects/{board.number}"
+    changes = [
+        settings_change(repo),
+        workflow_change(repo, WORKFLOW_FILE, WORKFLOW.replace("BOARD_URL", url)),
+        workflow_change(repo, DELETE_BRANCHES_WORKFLOW_FILE, DELETE_BRANCHES_WORKFLOW),
+    ]
     # A project changes its checks workflow to fit its own setup, so one that's there
     # is never replaced.
     if not (repo / CHECKS_WORKFLOW_FILE).exists():
@@ -172,19 +182,16 @@ def json_object(value: JsonValue) -> dict[str, JsonValue]:
     return value
 
 
-def workflow_change(repo: Path) -> FileChange | None:
-    board = factory_config().board
-    url = f"https://github.com/orgs/{board.owner}/projects/{board.number}"
-    text = WORKFLOW.replace("BOARD_URL", url)
-    path = repo / WORKFLOW_FILE
+def workflow_change(repo: Path, file: str, text: str) -> FileChange | None:
+    path = repo / file
     if not path.exists():
-        line = f"{WORKFLOW_FILE} is missing. It gets added."
+        line = f"{file} is missing. It gets added."
     # As bytes, so a file that isn't UTF-8 differs, rather than stopping the script.
     elif path.read_bytes() != text.encode():
-        line = f"{WORKFLOW_FILE} differs from the init script's. It gets replaced."
+        line = f"{file} differs from the init script's. It gets replaced."
     else:
         return None
-    return FileChange(WORKFLOW_FILE, text, line)
+    return FileChange(file, text, line)
 
 
 def read_template(path: Path) -> str:

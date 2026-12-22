@@ -625,8 +625,8 @@ board what FR-13 calls for, the reason that FR-160 calls for shall say so, and w
 
 *Why:* whoever started the run would otherwise look for a comment or a status that isn't there.
 
-**FR-88.** When an issue is closed, the factory shall delete each run branch of the issue's runs on
-GitHub.
+**FR-430-1.** When an issue is closed, the factory shall delete on GitHub each run branch of the
+issue's runs and the issue's acceptance branch.
 
 *Why:* the owner closes an issue on purpose. A status can change by mistake, such as an issue moved
 out of its status and back, and a branch deleted on that could still be needed.
