@@ -41,6 +41,7 @@ from software_factory.loop.rounds import work_and_rounds
 from software_factory.loop.run_context import RunContext
 from software_factory.loop.run_end import (
     record_ended_without_pr,
+    record_last_update,
     record_opened_pr,
     record_refused,
 )
@@ -157,13 +158,16 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
             # An error the workflow doesn't handle kept the run from starting, so the
             # record counts the run as refused.
             record_refused(services.run_end, unhandled_reason(outcome))
-        await progress.run_ended(how_it_ended(outcome))
+        update = await progress.run_ended(how_it_ended(outcome))
+        record_last_update(services.run_end, update)
         raise
     except asyncio.CancelledError:
         # Ctrl-C cancels the run. Meets FR-745-12.
-        await progress.run_ended("**Run stopped before it ended.**")
+        update = await progress.run_ended("**Run stopped before it ended.**")
+        record_last_update(services.run_end, update)
         raise
-    await progress.run_ended(how_it_ended(pull_request))
+    update = await progress.run_ended(how_it_ended(pull_request))
+    record_last_update(services.run_end, update)
     return pull_request
 
 

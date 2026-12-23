@@ -851,8 +851,7 @@ ends early.
 
 **FR-429-2.** When a run ends, the factory shall record in its run folder how it ended: refused,
 ended without a PR, or opened its PR, with the reason if it was refused or ended without a PR, and
-whether each change the run's end made on GitHub outside the progress comment, such as a status or
-another comment, got through.
+whether each change the run's end made on GitHub, such as a comment or a status, got through.
 
 *Why:* whoever started the run, such as an agent that sees the run through to merge, then learns
 from one place what happened to it.

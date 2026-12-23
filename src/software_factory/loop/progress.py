@@ -13,6 +13,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationErro
 
 from software_factory.config import TimeZoneName, factory_config
 from software_factory.github.api import GitHubError
+from software_factory.github.changes import GitHubChange
 from software_factory.github.issue import edit_comment, find_comment, post_comment
 
 if TYPE_CHECKING:
@@ -77,8 +78,9 @@ class Progress:
     issue_id: str | None = None
     # Whether something changed since the last update was sent.
     unsent: bool = False
-    # Sends the updates, one at a time.
-    sender: asyncio.Task[None] | None = None
+    # Sends the updates, one at a time, and hands back why the last one failed, or None
+    # when it got through.
+    sender: asyncio.Task[GitHubError | None] | None = None
 
     def admitted(self, issue_id: str, time_zone: str) -> None:
         """Meets FR-745-1."""
@@ -113,14 +115,15 @@ class Progress:
             end(when_it_fails)
             raise
 
-    async def run_ended(self, how: str) -> None:
-        """Meets FR-745-4. Waits until the last update is sent, or has failed."""
+    async def run_ended(self, how: str) -> GitHubChange | None:
+        """Meets FR-745-4. Waits until the last update is sent, or has failed, and hands
+        it back, or None when the run has no progress comment."""
         if not self.has_comment():
-            return
+            return None
         self.kept.run_ended = how
         self.changed()
-        if self.sender is not None:
-            await self.sender
+        error = None if self.sender is None else await self.sender
+        return GitHubChange("Update the progress comment", error)
 
     def has_comment(self) -> bool:
         """Whether the run has a progress comment, or its next update posts one."""
@@ -161,10 +164,12 @@ class Progress:
         except OSError as error:
             warn(f"The run's progress couldn't be kept: {error}")
 
-    async def send_updates(self) -> None:
+    async def send_updates(self) -> GitHubError | None:
         """Sends the whole comment as it stands, until nothing has changed since. Only
         one request goes at a time, so an older update never overwrites a newer one, and
-        each one makes up for one that failed."""
+        each one makes up for one that failed. Hands back why the last one failed, or
+        None when it got through."""
+        error = None
         while self.unsent:
             self.unsent = False
             # Meets FR-745-6: whatever keeps an update from getting through is handed
@@ -172,6 +177,9 @@ class Progress:
             [error] = await asyncio.gather(self.send(), return_exceptions=True)
             if error is not None:
                 warn(f"The progress comment couldn't be updated: {error}")
+        if error is None or isinstance(error, GitHubError):
+            return error
+        return GitHubError(repr(error))
 
     async def send(self) -> None:
         kept = self.kept

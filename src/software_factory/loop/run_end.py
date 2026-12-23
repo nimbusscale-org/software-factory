@@ -4,6 +4,8 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict
 
+from software_factory.loop.progress import warn
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
@@ -91,6 +93,24 @@ def record_opened_pr(
             usage_limit_resets_at=None,
         ),
     )
+
+
+def record_last_update(path: Path | None, update: GitHubChange | None) -> None:
+    """Adds the progress comment's last update to the record at `path`. Does nothing
+    when there's no update, or no record, as for a run stopped before it ended.
+
+    A failure to write leaves the record as it was, and the run's outcome too."""
+    if path is None or update is None or not path.exists():
+        return
+    # Written whole, then moved into place, so a failure never leaves half a record.
+    whole = path.with_name(f"{path.name}.new")
+    try:
+        run_end = RunEnd.model_validate_json(path.read_bytes())
+        changes = [*run_end.github_changes, *recorded([update])]
+        write(whole, run_end.model_copy(update={"github_changes": changes}))
+        whole.replace(path)
+    except OSError as error:
+        warn(f"The progress comment's last update couldn't be recorded: {error}")
 
 
 def recorded(changes: Sequence[GitHubChange]) -> list[RecordedChange]:
