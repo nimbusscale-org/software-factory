@@ -22,7 +22,8 @@ SLOT_WAIT_SECONDS = 15
 # or LATEST_IMAGE_ID for an image's name. With another format it prints the start
 # script's entrypoint or the version in IMAGE_VERSION_FILE.
 # `docker ps` prints RUNNING_ID, for any filter, while `docker run` runs, and
-# SFES_RUNNING more IDs when it filters on the label software-factory.version.
+# SFES_RUNNING more IDs when it filters on the label software-factory.run-folder with no
+# value.
 # `docker run` waits up to SLOT_WAIT_SECONDS for the folder RESERVATIONS names to have
 # no file, then writes "freed" or "held" to SLOT_AT_RUN, and exits with 0.
 FAKE_DOCKER = """#!/usr/bin/env bash
@@ -36,12 +37,9 @@ case "$1" in
     elif [[ "$*" == *Entrypoint* ]]; then echo '["bash","/factory/tools/start-sfe.sh"]'
     else cat "$IMAGE_VERSION_FILE"; fi
     ;;
-  build)
-    cat > /dev/null
-    ;;
   ps)
     if [[ -e "$DOCKER_RUNNING" ]]; then echo "$RUNNING_ID"; fi
-    if [[ "$*" == *label=software-factory.version* ]]; then
+    if [[ "$*" == *label=software-factory.run-folder ]]; then
       for ((i = 0; i < ${SFES_RUNNING:-0}; i++)); do printf 'beef%08d\\n' "$i"; done
     fi
     ;;
@@ -61,16 +59,15 @@ esac
 
 @pytest.fixture(autouse=True)
 def factory_repo(tmp_path: Path) -> Path:
-    """Makes a clone of the factory's repo that holds the scripts in tools, with a bare
-    repo as its origin, and an image built from main."""
+    """Makes a clone of the factory's repo that holds the scripts in tools, and an image
+    built from main."""
     seed = tmp_path / "factory-seed"
     (seed / "tools").mkdir(parents=True)
     run_git("init", "--quiet", cwd=seed)
     for script in TOOLS.glob("*.sh"):
         shutil.copy(script, seed / "tools" / script.name)
     commit_file(seed, "README.md", "The factory.\n")
-    run_git("clone", "--quiet", "--bare", str(seed), "origin.git", cwd=tmp_path)
-    run_git("clone", "--quiet", "origin.git", "factory-repo", cwd=tmp_path)
+    run_git("clone", "--quiet", str(seed), "factory-repo", cwd=tmp_path)
     clone = tmp_path / "factory-repo"
     version = run_git("rev-parse", "--short=12", "HEAD", cwd=clone)
     (tmp_path / "image-version").write_text(f"{version}\n")

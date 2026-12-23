@@ -20,11 +20,11 @@ STILL_WAITING_AFTER = 4.0
 MINUTE = 60
 
 # Each call's arguments go on a line of the file DOCKER_CALLS names. `docker ps` that
-# filters on the label software-factory.version prints SFES_RUNNING container IDs,
+# filters on the label software-factory.run-folder prints SFES_RUNNING container IDs,
 # after PS_DELAY seconds, so two scripts that count at once overlap.
 FAKE_DOCKER = """#!/usr/bin/env bash
 echo "$*" >> "$DOCKER_CALLS"
-if [[ "$1" == ps && "$*" == *label=software-factory.version* ]]; then
+if [[ "$1" == ps && "$*" == *label=software-factory.run-folder* ]]; then
   sleep "${PS_DELAY:-0}"
   for ((i = 0; i < ${SFES_RUNNING:-0}; i++)); do printf 'c0ffee%06d\\n' "$i"; done
 fi

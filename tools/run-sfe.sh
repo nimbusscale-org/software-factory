@@ -8,11 +8,12 @@
 #   bash tools/run-sfe.sh --resume <owner/name> <issue number>
 #
 # --factory mounts the checkout of the factory's repo at PATH at /factory, in place of the image's
-# copy, to try a change before building an image. --image picks the image. Without either, the SFE
-# runs software-factory-sfe:latest, which the script first builds from origin/main when the image
-# is from another commit. --review runs the review command, and --plan the plan command, in place
-# of the implementation loop's command. --entrypoint runs another command in the SFE, such as
-# pytest.
+# copy, to try a change before building an image. It runs software-factory-sfe:latest, the image
+# tools/build-sfe.sh makes. --image picks the image. Without either, the script pulls the newest
+# published image, and the SFE runs that. When SFE_PULLED_IMAGE holds the ID of an image that's
+# already pulled, the SFE runs that one, and the script pulls nothing.
+# --review runs the review command, and --plan the plan command, in place of the implementation
+# loop's command. --entrypoint runs another command in the SFE, such as pytest.
 # --env NAME passes the variable NAME from this command's environment into the SFE, when it's set.
 # The other arguments go to the command the SFE runs.
 #
@@ -31,10 +32,11 @@
 # --wait-for-reset, for a run or a resume, waits once the SFE has ended, when the run ended on the
 # 5-hour usage limit, until a minute after the limit resets (TR-525-1).
 #
-# The Claude Code token comes from FACTORY_CLAUDE_CODE_OAUTH_TOKEN in the .env file at the repo's
-# root, or in the file FACTORY_ENV_FILE names. The GitHub token comes from `gh auth token`.
-# The name in .env isn't the CLAUDE_CODE_OAUTH_TOKEN that Claude Code reads, so a shell that sources
-# .env never hands the token to an interactive Claude Code session.
+# The Claude Code token comes from FACTORY_CLAUDE_CODE_OAUTH_TOKEN in the machine's settings file,
+# ${XDG_CONFIG_HOME:-~/.config}/software-factory/.env, or in the file FACTORY_ENV_FILE names. The
+# GitHub token comes from `gh auth token`.
+# The name in the machine's settings file isn't the CLAUDE_CODE_OAUTH_TOKEN that Claude Code reads,
+# so a shell that sources the file never hands the token to an interactive Claude Code session.
 #
 # Each run gets a run folder, which holds its transcripts, the list of its roles, run.json with
 # what the run used, and the --factory checkout's changes not committed (FR-39). It's made in the
@@ -45,8 +47,10 @@
 # folder empty.
 set -euo pipefail
 
-repo_root="$(cd "$(dirname "$0")/.." && pwd)"
-image=software-factory-sfe:latest
+tools="$(cd "$(dirname "$0")" && pwd)"
+local_image=software-factory-sfe
+published_image=ghcr.io/nimbusscale-org/software-factory-sfe:latest
+image="$local_image:latest"
 chosen_image=""
 entrypoint=""
 other_entrypoint=""
@@ -161,19 +165,30 @@ then
   slot_issue="$2"
 fi
 
+# Meets FR-689-2.
+env_file="${FACTORY_ENV_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/software-factory/.env}"
+if [[ "$env_file" != /* ]]; then
+  env_file="$PWD/$env_file"
+fi
 # Read, not sourced, so no other line of the file runs or reaches this shell.
-env_file="${FACTORY_ENV_FILE:-$repo_root/.env}"
-claude_token="$(sed -n 's/^FACTORY_CLAUDE_CODE_OAUTH_TOKEN=//p' "$env_file" | tail -n 1)"
+claude_token=""
+if [[ -e "$env_file" ]]; then
+  claude_token="$(sed -n 's/^FACTORY_CLAUDE_CODE_OAUTH_TOKEN=//p' "$env_file" | tail -n 1)"
+fi
 claude_token="${claude_token%\"}"
 claude_token="${claude_token#\"}"
+# Meets FR-689-3.
 if [[ -z "$claude_token" ]]; then
-  echo "$env_file has no FACTORY_CLAUDE_CODE_OAUTH_TOKEN." >&2
+  echo "There's no Claude Code token in $env_file. Make one with: claude setup-token" >&2
+  echo "Then add this line to that file, and make the file first if it doesn't exist:" >&2
+  echo "FACTORY_CLAUDE_CODE_OAUTH_TOKEN=<token>" >&2
   exit 1
 fi
 github_token="$(gh auth token)"
 
 # The folder that holds the run folders is a setting of this machine, not of a project, so it's in
-# .env. A project's software-factory.toml is read in the SFE, after the run folder has to exist.
+# the machine's settings file. A project's software-factory.toml is read in the SFE, after the run
+# folder has to exist.
 runs_folder="$(sed -n 's/^FACTORY_RUNS_FOLDER=//p' "$env_file" | tail -n 1)"
 runs_folder="${runs_folder%\"}"
 runs_folder="${runs_folder#\"}"
@@ -327,26 +342,24 @@ print(image_id)
   run_name="$(basename "$run_folder")"
 fi
 
-# With --factory or --image, the owner chose the factory code, so the image is left as it is
-# (FR-101). With --factory, the image can be one built from the checkout's own branch, and a build
-# from main would replace it. A resume uses the run's own image (TD-381-5).
+# Meets FR-709-1. With --factory or --image, the owner chose the factory code. A resume uses the
+# run's own image (TD-381-5).
+published=""
 if [[ -z "$resume" && -z "$factory" && -z "$chosen_image" ]]; then
-  # The refspec names origin/main, since a clone of one other branch wouldn't update it.
-  git -C "$repo_root" fetch --quiet origin +refs/heads/main:refs/remotes/origin/main
-  main_commit="$(git -C "$repo_root" rev-parse origin/main)"
-  main_version="${main_commit:0:12}"
-  image_version="$(docker image inspect --format '{{ index .Config.Labels "software-factory.version" }}' "$image" 2>/dev/null || true)"
-  if [[ "$image_version" != "$main_version" ]]; then
-    echo "Building the SFE's image from origin/main, at $main_version." >&2
+  published=1
+  image="${SFE_PULLED_IMAGE:-$published_image}"
+  if [[ -z "${SFE_PULLED_IMAGE:-}" ]]; then
     # To stderr, so what the SFE prints, such as the review command's findings, is all that's on
     # stdout.
-    bash "$repo_root/tools/build-sfe.sh" origin/main >&2
+    if ! docker pull "$image" >&2; then
+      echo "Couldn't pull the image $image, so no SFE was started." >&2
+      exit 1
+    fi
   fi
 fi
 
 # Meets TR-381-6. Everything below reads the image by its ID, and the SFE starts from it, so the
-# image that runs is the one run.json records, even when another call of this script builds a new
-# image under the same name meanwhile.
+# image that runs is the one run.json records, even when the name moves to a new image meanwhile.
 if [[ -z "$resume" ]]; then
   image_id="$(docker image inspect --format '{{.Id}}' "$image")"
 fi
@@ -357,8 +370,13 @@ fi
 if [[ -z "$resume" ]]; then
   image_entrypoint="$(docker image inspect --format '{{json .Config.Entrypoint}}' "$image_id")"
   if [[ "$image_entrypoint" != *"/start-sfe.sh"* ]]; then
+    advice="Build it again with tools/build-sfe.sh."
+    # The machine may have no checkout to build a published image from.
+    if [[ -n "$published" ]]; then
+      advice="Pull another published image with docker pull, and give its name with --image."
+    fi
     echo "The image $image has no start script, so it can't take on your user ID or run another" \
-      "command. Build it again with tools/build-sfe.sh." >&2
+      "command. $advice" >&2
     exit 1
   fi
 fi
@@ -370,6 +388,12 @@ if [[ -n "$entrypoint" ]]; then
 fi
 if [[ -z "$version" ]]; then
   version="$(docker image inspect --format '{{ index .Config.Labels "software-factory.version" }}' "$image_id")"
+fi
+# So the image keeps a name once `latest` moves to a new one. `docker image prune` removes an image
+# with no name, and a resume needs the run's own image (FR-381-8).
+if [[ -n "$published" ]]; then
+  image="$local_image:$version"
+  docker tag "$image_id" "$image"
 fi
 
 # The commits the workflow makes carry the owner's git identity. Checked before the run folder is
@@ -619,7 +643,7 @@ if [[ -n "$slot_repo" ]]; then
     while kill -0 "$docker_pid" 2>/dev/null; do
       if [[ -n "$(docker ps --quiet --filter "label=software-factory.run-folder=$run_name" \
         2>/dev/null)" ]]; then
-        bash "$repo_root/tools/wait-and-reserve-sfe-slot.sh" --release "$slot_repo" "$slot_issue"
+        bash "$tools/wait-and-reserve-sfe-slot.sh" --release "$slot_repo" "$slot_issue"
         break
       fi
       sleep 1

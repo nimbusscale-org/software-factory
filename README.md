@@ -67,15 +67,17 @@ Each run happens in its own SFE, a Docker container that holds the factory at `/
 thrown away when the run ends.
 
 - `bash tools/build-sfe.sh [<commit>]` builds the SFE's image from a commit, `HEAD` by default.
-  It tags the image with its factory version, which is the commit's short ID, and as `latest`.
-  Building `HEAD` refuses a checkout with changes not committed. `--publish <image>` before the
-  commit pushes the image to a registry under that name instead. The top of the script says what it
-  needs. Leave the factory's own published image to the workflow "The published image" below
+  A run needs no build, since it pulls the published image. Build one to try a change to the image,
+  or to use `--factory` below. The script tags the image with its factory version, which is the
+  commit's short ID, and as `latest`. Building `HEAD` refuses a checkout with changes not committed.
+  `--publish <image>` before the commit pushes the image to a registry under that name instead. The
+  top of the script says what it needs. Leave the factory's own published image to the workflow "The published image" below
   describes, since publishing an older commit by hand would move `latest` back (TR-689-2).
 - `bash tools/run-sfe.sh <owner/name> <issue number>` runs the implementation loop on one issue of
   a project in a new SFE, and opens a PR for its work. `--factory <path>` before the repo mounts a
   checkout of this repo at `/factory` in place of the image's copy, to try a change before building
-  an image.
+  an image. It uses the image `software-factory-sfe:latest` on this machine, which
+  `tools/build-sfe.sh` makes, and pulls nothing.
   A change to the Python packages still needs a new image. `--image <image>` before the repo runs
   another image, such as `software-factory-sfe:<version>`.
 - `bash tools/run-sfe.sh --review <owner/name> <PR number>` runs the quality reviewer and the doc
@@ -118,20 +120,27 @@ thrown away when the run ends.
   mounted at `/factory`. `tools/check-code.sh` leaves those tests out. The tests of a whole run use
   Opus, or the model `FACTORY_TEST_MODEL` names, such as `claude-haiku-5-5`.
 
-Without `--factory` or `--image`, `run-sfe.sh` fetches `origin/main` and runs
-`software-factory-sfe:latest`. When that image is from another commit, or there's none, it first
-builds the image from `origin/main`. So a run always uses the factory as it is on main.
+Without `--factory` or `--image`, `run-sfe.sh` pulls the newest published image,
+`ghcr.io/nimbusscale-org/software-factory-sfe:latest`, and starts the SFE from it (FR-709-1). The
+pull needs no login, and downloads only what changed. When it fails, the run doesn't start. When the
+environment variable `SFE_PULLED_IMAGE` holds the ID of an image that's already pulled, the script
+uses that image and pulls nothing. Either way, it also tags the image as
+`software-factory-sfe:<version>` on this machine, so `docker image prune` leaves it for a resume.
 
 `run-sfe.sh` gives the SFE two tokens. It reads the Claude Code token from the line
-`FACTORY_CLAUDE_CODE_OAUTH_TOKEN=<token>` in `.env` at the repo's root, which git ignores, and
-reads no other line of that file. Make the token with `claude setup-token`. Set `FACTORY_ENV_FILE`
-to read another file, such as the `.env` of another checkout. The GitHub token comes from
-`gh auth token`, so it's the GitHub CLI's login. The commits a run makes carry the git identity in
-your git config.
+`FACTORY_CLAUDE_CODE_OAUTH_TOKEN=<token>` in the machine's settings file. Make the token with
+`claude setup-token`. The GitHub token comes from `gh auth token`, so it's the GitHub CLI's login.
+The commits a run makes carry the git identity in your git config.
+
+The machine's settings file is `software-factory/.env` in `$XDG_CONFIG_HOME`, or in `~/.config` when
+`XDG_CONFIG_HOME` isn't set. It's outside any checkout, so the scripts read the same settings
+whatever folder they're started from (FR-689-2). Make it readable only by you, since it holds the
+token. Set `FACTORY_ENV_FILE` to read another file. `run-sfe.sh` and `wait-and-reserve-sfe-slot.sh`
+read only the lines for the token and the runs folder.
 
 Each `run-sfe.sh` call other than `--resume` makes a run folder, named for when it started and for
 the repo and issue, such as `20261127T143000Z-nimbusscale-dust-law-1`. The run folder is made in
-the folder that the line `FACTORY_RUNS_FOLDER=<path>` in `.env` names, else in
+the folder that the line `FACTORY_RUNS_FOLDER=<path>` in the machine's settings file names, else in
 `~/.local/share/software-factory/runs`. A resume carries on in the run's own run folder. The
 script prints its path, and the run's PR or the issue's comment names it. It holds:
 
@@ -199,8 +208,8 @@ The review command and the plan command get no such folder.
 
 One image works for each owner, whoever built it (TR-689-1). As an SFE starts, its user takes on
 your user ID, so the files in the run folder are yours. The image's start script,
-`tools/start-sfe.sh`, does this. `run-sfe.sh` refuses an older image that has no start script, and
-says to build it again. `--resume` still takes one.
+`tools/start-sfe.sh`, does this. `run-sfe.sh` refuses an older image that has no start script.
+`--resume` still takes one.
 
 ## Checks on a PR
 

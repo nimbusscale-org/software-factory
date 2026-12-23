@@ -46,17 +46,6 @@ These hold for every phase.
 These wait for the phase that builds them, since the code and the docs cite the items they replace,
 and those citations move in the same change as the code. Each gets its ID from its phase's issue.
 
-- **Phase 3** puts this item, in F-SEC-6, in place of FR-101:
-
-  > Where the owner doesn't choose the factory code that a run or the review command uses, the
-  > factory shall use the newest published version of the factory when the run or the review command
-  > starts.
-  >
-  > *Why:* otherwise a run uses whatever factory code is on the machine, which can be old without
-  > anyone noticing. Every published version is good to use, so a run never waits for a newer one.
-
-  FR-406-26 cites the new item in its place. TR-630-3's Why, which leaves room for building the
-  image, says it leaves room for pulling it.
 - **Phase 8** puts this item, in F-SEC-12, in place of FR-652-3:
 
   > When every issue on its list that blocks an issue has merged, and the newest published version
