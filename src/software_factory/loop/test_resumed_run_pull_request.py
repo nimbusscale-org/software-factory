@@ -83,6 +83,8 @@ def test_run_resumed_after_its_pr_opened_records_each_change_and_leaves_the_stat
         False
     ) == 1
     assert len(record["github_changes"]) > 1
-    # FR-603-2: the issue keeps the status that opening the PR gave it.
+    # FR-603-2.
     assert status == "In review"
+    # FR-381-9: the run had opened its PR and has no continuation, so the resume leaves
+    # the issue's status.
     assert board_status(github) == status

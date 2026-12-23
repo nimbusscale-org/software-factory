@@ -217,7 +217,6 @@ class JobList:
         return self.fix_request, kind, self.begun[self.fix_request, kind] + 1
 
     def _begin(self, kind: JobKind) -> JobKey:
-        """Counts the next job of `kind` as begun."""
         self.begun[self.fix_request, kind] += 1
         return self._last_begun(kind)
 

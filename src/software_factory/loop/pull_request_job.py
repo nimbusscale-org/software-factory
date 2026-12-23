@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING
 
-from software_factory.git.working_copy import head, push
+from software_factory.git.working_copy import push
 from software_factory.github.api import GitHubError
 from software_factory.github.changes import GitHubChange
 from software_factory.github.pull_request import (
@@ -37,12 +37,11 @@ async def pull_request_job(
     no OpenedPullRequestError for a change that failed, since the job is over, and each
     change says whether it got through.
     """
-    copy, jobs = context.working_copy, context.jobs
+    jobs = context.jobs
     job = jobs.next_job("pull_request")
     if job.handed_back is not None:
         return recorded_pull_request(job.handed_back)
-    await push(copy)
-    pushed = await head(copy)
+    pushed = await push(context.working_copy)
     try:
         opened = await open_pull_request(
             services.graphql, repo, record, services.factory_version

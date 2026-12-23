@@ -1,6 +1,6 @@
-"""How a run has the implementer answer findings and the fix validator check the
-answers, and gives the implementer back what it didn't accept, with the decision
-reviewer's important findings, whose answers it checks too."""
+"""How a run has the fix validator check the implementer's answers to findings, and
+gives the implementer back what it didn't accept, with the decision reviewer's
+important findings, whose answers it checks too."""
 
 import asyncio
 from dataclasses import dataclass, replace

@@ -255,8 +255,9 @@ async def reading_repo(working_copy: WorkingCopy) -> AsyncIterator[Path]:
         yield repo
 
 
-async def push(working_copy: WorkingCopy) -> None:
-    """Pushes the run branch to the remote from a repo of the workflow's own."""
+async def push(working_copy: WorkingCopy) -> CommitId:
+    """Pushes the run branch to the remote from a repo of the workflow's own, and hands
+    back the commit it pushed."""
     branch = f"refs/heads/{working_copy.run_branch}"
     tip = await in_copy(working_copy, "rev-parse", "--verify", f"{branch}^{{commit}}")
     async with reading_repo(working_copy) as repo:
@@ -266,3 +267,4 @@ async def push(working_copy: WorkingCopy) -> None:
             cwd=repo,
             token=working_copy.remote.token,
         )
+    return CommitId(tip)

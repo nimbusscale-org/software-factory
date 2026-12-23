@@ -285,8 +285,8 @@ async def run_in(
             jobs.finished("issue_move", {})
         if acceptance is not None:
             taken = await take_once(copy, acceptance, jobs)
-        # Once opening the PR has finished, no work is left, so the issue keeps the
-        # status it has.
+        # A run whose job of opening the PR has finished keeps the issue's status
+        # (FR-381-9).
         if resumed_in_phase and not jobs.holds_finish("pull_request"):
             await start_resume(services, admitted)
         context = RunContext(

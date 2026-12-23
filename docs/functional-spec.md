@@ -948,8 +948,11 @@ code recorded, and the run would fail or go wrong partway.
 **FR-381-14.** When the factory is asked to resume a run whose factory code isn't on the machine,
 the factory shall refuse the resume.
 
-**FR-381-9.** When the factory resumes a run whose admission phase had ended, the factory shall show
-on the board that the issue is being worked on.
+**FR-381-9.** While a run hasn't opened its PR, or has a continuation whose change isn't on its PR,
+when the factory resumes the run after its admission phase had ended, the factory shall show on the
+board that the issue is being worked on.
+
+*Why:* any other run has no work left, so nothing in its resume would move the issue on again.
 
 **FR-744-1.** When the factory is asked for a continuation, the factory shall give the run's
 implementer the fix request to answer.
