@@ -79,15 +79,18 @@ next call:
 
 These run in a new container, which takes up no SFE slot:
 
-- `wait-for-merge <owner/name> <PR number>` waits until a PR merges, or can't without help, and
-  prints which (TR-607-1).
+- `wait-for-merge <owner/name> <PR number>` waits until a PR merges, stops short of merging or the
+  command's time runs out (TR-688-1), and prints which (TR-607-1). On a branch that doesn't require
+  the merge queue, it ends once the PR's checks pass.
 - `init-repo`, `update-issue-status` and `add-issue-label` do what "Commands" above says.
 
 The machine needs:
 
-- Docker, on x86-64 (AD-6)
-- the GitHub CLI, `gh`, logged in. `init-repo` and `update-issue-status` need the login to have the
-  `project` scope.
+- an x86-64 processor (AD-6), bash 4 or newer and the GNU command line tools, as on a Linux machine.
+  The bash and the tools that come with macOS don't work.
+- Docker
+- the GitHub CLI, `gh`, logged in. A run, `init-repo` and `update-issue-status` need the login to
+  have the `project` scope, since each one uses the board.
 - git, with your name and email in `user.name` and `user.email`
 - Python 3
 - the machine's settings file, with the Claude Code token, which "Running the factory" below
