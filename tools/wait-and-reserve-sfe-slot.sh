@@ -7,11 +7,14 @@
 #
 # It counts at once, then once a minute, and exits with 0 once it has written the issue's
 # reservation. --release deletes the issue's reservation and no other, and exits with 0, also when
-# the issue has none. It exits with 1 when its arguments or the limit are wrong, or Docker can't
-# count the SFEs.
+# the issue has none. It exits with 1 when its arguments, the limit or the slot hold time are
+# wrong, or Docker can't count the SFEs.
 #
 # The limit is FACTORY_SFES_AT_ONCE in this script's environment, else 4 (FR-630-1). It only counts
 # and waits, and stops no container, since the limit is soft (FR-630-3).
+#
+# The slot hold time is FACTORY_SLOT_HOLD_MINUTES in this script's environment, in whole minutes,
+# else 20. A reservation older than that no longer counts (TR-630-3).
 #
 # A reservation is a file in the folder named for the runs folder with -sfe-slot-reservations
 # after it, next to it. The runs folder is FACTORY_RUNS_FOLDER in the file FACTORY_ENV_FILE names,
@@ -56,7 +59,7 @@ reservation_name="${repo%%/*}+${repo#*/}+$issue"
 reservation_name="${reservation_name,,}"
 reservation="$reservations/$reservation_name"
 
-# A release ignores the limit, so a limit set wrong never keeps a slot held.
+# A release ignores the limit and the slot hold time, so one set wrong never keeps a slot held.
 if [[ -n "$release" ]]; then
   rm -f "$reservation"
   exit 0
@@ -68,6 +71,14 @@ if [[ ! "$limit" =~ ^[0-9]+$ ]] || ((10#$limit < 1)); then
   exit 1
 fi
 limit=$((10#$limit))
+# The longest a run supervisor has taken to get to its run is under half the default, so the rest
+# leaves room for run-sfe.sh to pull the image first.
+hold_minutes="${FACTORY_SLOT_HOLD_MINUTES:-20}"
+# Meets TR-743-1.
+if [[ ! "$hold_minutes" =~ ^0*[1-9][0-9]*$ ]]; then
+  echo "FACTORY_SLOT_HOLD_MINUTES is $hold_minutes. Give a whole number of 1 or more." >&2
+  exit 1
+fi
 
 mkdir -p "$reservations"
 # Meets TR-630-2. The lock is held from the count to the write, so two scripts never both see the
@@ -78,7 +89,7 @@ exec {lock}>"$reservations.lock"
 while :; do
   flock "$lock"
   # Meets TR-630-3.
-  find "$reservations" -maxdepth 1 -type f -mmin +20 -delete
+  find "$reservations" -maxdepth 1 -type f -mmin "+$hold_minutes" -delete
   # Not by a label of the image, such as software-factory.version. Docker gives an image's labels to
   # each of its containers, so that would count the ones that aren't SFEs too (FR-630-2).
   if ! sfes="$(docker ps --quiet --filter label=software-factory.run-folder)"; then
