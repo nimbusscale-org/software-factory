@@ -19,7 +19,7 @@ from software_factory.loop.code_comments import (
     find_comments,
     has_comments,
 )
-from software_factory.roles.definition import read_prompt
+from software_factory.roles.definition import MAX_MESSAGE_BYTES, read_prompt
 from software_factory.roles.usage_limit import UsageLimit, UsageLimits, with_limit
 
 if TYPE_CHECKING:
@@ -308,6 +308,7 @@ def call_options() -> ClaudeAgentOptions:
         verbatim_prompts=True,
         # Otherwise Claude Code puts its memory in the system prompt.
         env={"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"},
+        max_buffer_size=MAX_MESSAGE_BYTES,
     )
 
 

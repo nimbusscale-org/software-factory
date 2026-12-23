@@ -21,6 +21,9 @@ if TYPE_CHECKING:
 
 OPUS = "claude-opus-5-6"
 
+# Meets TR-734-1.
+MAX_MESSAGE_BYTES = 10 * 1024 * 1024
+
 # The standards plugin in the SFE (AD-14).
 STANDARDS_PLUGIN = Path("/factory/plugins/standards")
 STANDARDS_SKILL = "software-factory-standards:standards"
@@ -188,6 +191,7 @@ def role_options[ResultT: ResultModel](
         },
         cwd=cwd,
         resume=session_id,
+        max_buffer_size=MAX_MESSAGE_BYTES,
     )
 
 
