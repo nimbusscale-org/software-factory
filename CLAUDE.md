@@ -56,6 +56,12 @@ The factory's specs and code comments don't name the projects it runs on, such a
 the general point instead, such as "the projects the factory runs on need Node 24". The spec notes,
 blueprints and research docs can name them.
 
+## The factory overview
+
+It isn't an issue when `docs/factory-overview.html` is out of date. The owner has it updated with
+`/factory-overview` before they view it. So in any other work, don't update it, check it against the
+code or the specs, or report that it differs from them.
+
 ## The board
 
 When the labels or the board differ from `factory.toml` or `board/board.toml`, such as after a PR
