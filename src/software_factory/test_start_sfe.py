@@ -108,8 +108,8 @@ def test_a_role_cant_read_the_tokens_in_the_first_process(role_user: str) -> Non
 def test_the_start_script_runs_each_command_the_image_holds(
     tmp_path: Path, command: str
 ) -> None:
-    # Only root can run these two, and the test runs as the workflow's user. So the
-    # stand-ins change no user, and the one for setpriv runs what follows its options.
+    # Only root can change a user with these two, so the stand-ins change none. The one
+    # for setpriv runs what follows its options.
     stand_ins = {
         "usermod": "#!/bin/sh\n",
         "setpriv": '#!/bin/sh\nuntil [ "$1" = -- ]; do shift; done\nshift\n"$@"\n',
