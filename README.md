@@ -61,6 +61,40 @@ code or the check's config.
   in upper or lower case, it changes nothing (FR-689-6). For a label that isn't the factory's, it
   changes nothing, lists the factory's labels and fails (FR-689-7). It uses the GitHub CLI's login.
 
+## Running the factory with no checkout
+
+On a machine with the operations plugin, a Claude Code session runs the factory with the plugin's
+commands, by name and from any folder (FR-689-1). Each one pulls the newest published image and runs
+the script or the command that the image holds (AD-689-2). When the pull fails, nothing starts. Each
+takes the same arguments as what it runs, and ends with the same output and exit status. A signal
+that stops one stops its container.
+
+These run a script on the machine, copied from the image into `software-factory/<image ID>/` in
+`$XDG_CACHE_HOME`, or in `~/.cache` when `XDG_CACHE_HOME` isn't set. The copy stays there for the
+next call:
+
+- `run-sfe` runs `run-sfe.sh`, which "Running the factory" below describes. It starts a run, or the
+  review command with `--review`, or the plan command with `--plan`.
+- `wait-and-reserve-sfe-slot` runs `wait-and-reserve-sfe-slot.sh`, which the same section describes.
+
+These run in a new container, which takes up no SFE slot:
+
+- `wait-for-merge <owner/name> <PR number>` waits until a PR merges, or can't without help, and
+  prints which (TR-607-1).
+- `init-repo`, `update-issue-status` and `add-issue-label` do what "Commands" above says.
+
+The machine needs:
+
+- Docker, on x86-64 (AD-6)
+- the GitHub CLI, `gh`, logged in. `init-repo` and `update-issue-status` need the login to have the
+  `project` scope.
+- git, with your name and email in `user.name` and `user.email`
+- Python 3
+- the machine's settings file, with the Claude Code token, which "Running the factory" below
+  describes. Only `run-sfe` needs the token.
+
+It needs no uv.
+
 ## Running the factory
 
 Each run happens in its own SFE, a Docker container that holds the factory at `/factory` and is

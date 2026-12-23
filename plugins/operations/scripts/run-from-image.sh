@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Pulls the newest published image, and runs a script or a command that it holds (AD-689-2), with
+# its arguments, output and exit status:
+#
+#   run-from-image.sh script <name> [arguments]   runs the image's tools/<name>.sh on this machine
+#   run-from-image.sh command <name> [arguments]  runs the image's command <name> in a new container
+#
+# Keep it small, since anything here can be older than the image.
+set -euo pipefail
+
+kind="$1"
+name="$2"
+shift 2
+
+# What Docker prints goes to stderr, so stdout holds only what the script or the command prints.
+published_image=ghcr.io/nimbusscale-org/software-factory-sfe:latest
+if ! docker pull "$published_image" >&2; then
+  echo "Couldn't pull the image $published_image, so $name wasn't started." >&2
+  exit 1
+fi
+# The name can move to a newer image at any time, so everything below uses the ID.
+image_id="$(docker image inspect --format '{{.Id}}' "$published_image")"
+
+if [[ "$kind" == script ]]; then
+  cache="${XDG_CACHE_HOME:-$HOME/.cache}/software-factory"
+  # It's never removed here, since bash reads a script from its file while it runs.
+  folder="$cache/$image_id"
+  if [[ ! -d "$folder" ]]; then
+    mkdir -p "$cache"
+    (
+      container=""
+      # In the same folder as the final one, since a rename is one step only within a file system.
+      copy="$(mktemp --directory "$cache/copy-XXXXXXXXXX")"
+      clean_up() {
+        rm -rf "$copy"
+        [[ -z "$container" ]] || docker rm "$container" >/dev/null || true
+      }
+      trap clean_up EXIT
+      container="$(docker create "$image_id")"
+      docker cp "$container:/factory/tools" "$copy/tools" >&2
+      # The rename fails when another command made the folder meanwhile, and its copy is as good.
+      if ! error="$(mv --no-target-directory "$copy" "$folder" 2>&1)" && [[ ! -d "$folder" ]]; then
+        echo "$error" >&2
+        exit 1
+      fi
+    )
+  fi
+  SFE_PULLED_IMAGE="$image_id" exec bash "$folder/tools/$name.sh" "$@"
+fi
+
+docker_args=()
+for part in name email; do
+  if ! value="$(git config --get "user.$part")"; then
+    echo "git has no user.$part set. Set it with: git config --global user.$part <$part>" >&2
+    exit 1
+  fi
+  docker_args+=(--env "GIT_AUTHOR_${part^^}=$value" --env "GIT_COMMITTER_${part^^}=$value")
+done
+# On its own line, since a failure inside export wouldn't stop this script.
+GH_TOKEN="$(gh auth token)"
+export GH_TOKEN
+# --env with a name and no value keeps the token off the command line, where other users of the
+# machine could see it.
+#
+# Docker takes this shell's place, so it gets each signal itself and passes it to the container.
+# --init is needed too, since a container's first process ignores a signal it has no handler for.
+exec docker run --rm --init \
+  --workdir=/factory \
+  --env "SFE_UID=$(id -u)" \
+  --env "SFE_COMMAND=/opt/sfe/venv/bin/$name" \
+  --env GH_TOKEN \
+  "${docker_args[@]}" \
+  "$image_id" \
+  "$@"
