@@ -103,8 +103,10 @@ time_limit_minutes = 60
 # The request time limit (TR-688-2). A request to GitHub normally ends within seconds, so this stops
 # only one that's stuck.
 request_time_limit_seconds = 60
-# The failed look limit (TR-607-4).
-failed_look_limit = 10
+# The failed look limit (TR-607-4). GitHub refuses to run a failed check again while another check of
+# the same workflow run is still going, so this many looks have to last longer than a project's
+# slowest check. The slowest in the factory's own repo took under 7 minutes in December 2026.
+failed_look_limit = 15
 # The merge queue wait (TR-687-1). GitHub normally adds a PR within seconds of its last check, so
 # this is a wide margin, and it's short next to the time limit.
 merge_queue_wait_minutes = 5
