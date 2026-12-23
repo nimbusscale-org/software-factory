@@ -40,7 +40,12 @@ type JobKind = Literal[
     "fact_checker",
     "fix_validator",
     "decision_reviewer",
+    "pull_request",
 ]
+
+# A job's fix request (`StartLine.fix_request`), its kind and its count, which name one
+# job only because no two jobs of a kind run at once (TD-527-3).
+type JobKey = tuple[str | None, JobKind, int]
 
 ROLE_JOB_KINDS: dict[str, JobKind] = {
     IMPLEMENTER.name: "implementer",
@@ -71,9 +76,10 @@ class RunBranchLine(JobLine):
 class StartLine(JobLine):
     line: Literal["start"] = "start"
     kind: JobKind
-    # The job's place among the run's jobs of its kind, counted from 1. It names one job
-    # only because no two jobs of a kind run at once (TD-527-3).
+    # The job's place among the jobs of its kind for its fix request, counted from 1.
     count: int
+    # The ID of the fix request the job is for, or None for the issue's work.
+    fix_request: str | None
     # The ID the workflow gave the session.
     session_id: str
     # The folder the role runs in. Written as `copy`, a name BaseModel's own `copy`
@@ -85,6 +91,7 @@ class FinishLine(JobLine):
     line: Literal["finish"] = "finish"
     kind: JobKind
     count: int
+    fix_request: str | None
     handed_back: dict[str, JsonValue]
 
 
@@ -98,9 +105,9 @@ class Recorded:
     """The lines a resumed run's job list held as the resume started."""
 
     run_branch: str
-    # The last start of each job, by its kind and count.
-    starts: dict[tuple[JobKind, int], StartLine]
-    finishes: dict[tuple[JobKind, int], FinishLine]
+    # The last start of each job.
+    starts: dict[JobKey, StartLine]
+    finishes: dict[JobKey, FinishLine]
 
 
 @dataclass(frozen=True)
@@ -126,10 +133,14 @@ class JobList:
 
     path: Path | None
     recorded: Recorded | None = None
-    # How many jobs of each kind the run has begun, a resumed run's finished ones too.
-    begun: Counter[JobKind] = field(default_factory=Counter)
-    # The kinds of the jobs that have a start and no finish.
-    unfinished_starts: set[JobKind] = field(default_factory=set)
+    # The ID of the fix request the jobs that come next are for, or None for the issue's
+    # work.
+    fix_request: str | None = None
+    # How many jobs of each kind the run has begun for each fix request, a resumed run's
+    # finished ones too.
+    begun: Counter[tuple[str | None, JobKind]] = field(default_factory=Counter)
+    # The jobs that have a start and no finish.
+    unfinished_starts: set[JobKey] = field(default_factory=set)
     # Whether the resumed run has come to a job with no finish.
     passed_the_stop: bool = False
 
@@ -144,32 +155,33 @@ class JobList:
         """
         if self.recorded is None:
             return NextJob()
-        count = self.begun[kind] + 1
-        finish = self.recorded.finishes.get((kind, count))
+        key = self._next_key(kind)
+        finish = self.recorded.finishes.get(key)
         if finish is not None:
-            self.begun[kind] = count
+            self._begin(kind)
             return NextJob(handed_back=finish.handed_back)
         first = not self.passed_the_stop
         self.passed_the_stop = True
-        return NextJob(
-            start=self.recorded.starts.get((kind, count)), first_unfinished=first
-        )
+        return NextJob(start=self.recorded.starts.get(key), first_unfinished=first)
 
     def holds_finish(self, kind: JobKind) -> bool:
         """Whether the list held the finish of the next job of `kind` as the resumed
         run started."""
-        count = self.begun[kind] + 1
-        return self.recorded is not None and (kind, count) in self.recorded.finishes
+        return (
+            self.recorded is not None and self._next_key(kind) in self.recorded.finishes
+        )
 
     def started(self, role: str, session_id: str, cwd: Path) -> None:
         """Adds the start of a job of the role named `role`, in a new session."""
         kind = ROLE_JOB_KINDS[role]
-        self.begun[kind] += 1
-        self.unfinished_starts.add(kind)
+        key = self._begin(kind)
+        self.unfinished_starts.add(key)
+        _, _, count = key
         self._add(
             StartLine(
                 kind=kind,
-                count=self.begun[kind],
+                count=count,
+                fix_request=self.fix_request,
                 session_id=session_id,
                 copy_path=str(cwd),
             )
@@ -178,19 +190,35 @@ class JobList:
     def carried_on(self, kind: JobKind) -> None:
         """Counts the next job of `kind`, whose start the list already holds, as begun.
         It carries on the session its start names, so it adds no start of its own."""
-        self.begun[kind] += 1
-        self.unfinished_starts.add(kind)
+        self.unfinished_starts.add(self._begin(kind))
 
     def finished(self, kind: JobKind, handed_back: dict[str, JsonValue]) -> None:
         """Adds the finish of the job of `kind` that has a start, or else of the next
         job of `kind`, which resumed a session or started none."""
-        if kind in self.unfinished_starts:
-            self.unfinished_starts.remove(kind)
+        key = self._last_begun(kind)
+        if key in self.unfinished_starts:
+            self.unfinished_starts.remove(key)
         else:
-            self.begun[kind] += 1
+            key = self._begin(kind)
+        _, _, count = key
         self._add(
-            FinishLine(kind=kind, count=self.begun[kind], handed_back=handed_back)
+            FinishLine(
+                kind=kind,
+                count=count,
+                fix_request=self.fix_request,
+                handed_back=handed_back,
+            )
         )
+
+    def _last_begun(self, kind: JobKind) -> JobKey:
+        return self.fix_request, kind, self.begun[self.fix_request, kind]
+
+    def _next_key(self, kind: JobKind) -> JobKey:
+        return self.fix_request, kind, self.begun[self.fix_request, kind] + 1
+
+    def _begin(self, kind: JobKind) -> JobKey:
+        self.begun[self.fix_request, kind] += 1
+        return self._last_begun(kind)
 
     def _add(self, line: JobLine) -> None:
         if self.path is None:
@@ -234,12 +262,12 @@ def recorded_from(lines: list[RunBranchLine | StartLine | FinishLine]) -> Record
     return Recorded(
         run_branch=branches[0],
         starts={
-            (line.kind, line.count): line
+            (line.fix_request, line.kind, line.count): line
             for line in lines
             if isinstance(line, StartLine)
         },
         finishes={
-            (line.kind, line.count): line
+            (line.fix_request, line.kind, line.count): line
             for line in lines
             if isinstance(line, FinishLine)
         },

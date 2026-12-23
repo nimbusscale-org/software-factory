@@ -135,7 +135,7 @@ class OpenedPullRequestError(GitHubError):
 @dataclass(frozen=True)
 class OpenedPullRequest:
     pull_request: PullRequest
-    # Each change made on GitHub after the PR opened, each of which got through.
+    # Each change made on GitHub after the PR opened, with whether it got through.
     changes: Sequence[GitHubChange]
 
 

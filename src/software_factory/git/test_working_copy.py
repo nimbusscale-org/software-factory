@@ -11,6 +11,7 @@ from software_factory.git.working_copy import (
     WorkingCopy,
     commit,
     head,
+    in_copy,
     push,
     run_branch_name,
     working_copy,
@@ -167,6 +168,22 @@ def test_push_puts_the_run_branch_on_the_remote(remote: Path, tmp_path: Path) ->
 
     # FR-15.
     assert tip(remote, RUN_BRANCH) == committed
+
+
+def test_push_hands_back_the_run_branchs_commit_when_another_branch_is_checked_out(
+    remote: Path, tmp_path: Path
+) -> None:
+    async def run() -> tuple[CommitId | None, CommitId]:
+        async with started(remote, tmp_path / "work") as copy:
+            await in_copy(copy, "switch", "--quiet", "-c", "other")
+            (copy.path / "TILES.md").write_text("Tiles\n")
+            return await commit(copy, "Add the tiles"), await push(copy)
+
+    other, pushed = asyncio.run(run())
+
+    # Bug: the job list named the checked-out branch's last commit as the pushed one.
+    assert pushed == tip(remote, RUN_BRANCH)
+    assert pushed != other
 
 
 def test_push_uses_none_of_the_working_copys_git_config(

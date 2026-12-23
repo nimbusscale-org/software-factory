@@ -3,10 +3,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from software_factory.git.working_copy import (
-    Remote,
-    push,
-)
+from software_factory.git.working_copy import Remote
 from software_factory.github.board import (
     Moment,
     end_without_pr,
@@ -16,7 +13,6 @@ from software_factory.github.changes import GitHubChangesError
 from software_factory.github.pull_request import (
     OpenedPullRequestError,
     PullRequest,
-    open_pull_request,
     transcripts_line,
 )
 from software_factory.loop.acceptance import take_once
@@ -37,6 +33,7 @@ from software_factory.loop.progress import (
     new_progress,
     resumed_progress,
 )
+from software_factory.loop.pull_request_job import pull_request_job
 from software_factory.loop.rounds import work_and_rounds
 from software_factory.loop.run_context import RunContext
 from software_factory.loop.run_end import (
@@ -288,33 +285,30 @@ async def run_in(
             jobs.finished("issue_move", {})
         if acceptance is not None:
             taken = await take_once(copy, acceptance, jobs)
-        if resumed_in_phase:
+        # A run whose job of opening the PR has finished keeps the issue's status
+        # (FR-381-9).
+        if resumed_in_phase and not jobs.holds_finish("pull_request"):
             await start_resume(services, admitted)
-        record = await work_and_rounds(
-            RunContext(
-                issue,
-                copy,
-                settings,
-                services.runner.telling(jobs),
-                services.role_users,
-                services.run_folder_name,
-                services.review_list,
-                taken,
-                github_issue_tool(services.graphql, request.repo),
-                services.standards_plugin,
-                services.comment_check_query,
-                services.flagged_comments,
-                services.model_call_list,
-                jobs,
-                services.copies,
-                records.progress,
-            )
+        context = RunContext(
+            issue,
+            copy,
+            settings,
+            services.runner.telling(jobs),
+            services.role_users,
+            services.run_folder_name,
+            services.review_list,
+            taken,
+            github_issue_tool(services.graphql, request.repo),
+            services.standards_plugin,
+            services.comment_check_query,
+            services.flagged_comments,
+            services.model_call_list,
+            jobs,
+            services.copies,
+            records.progress,
         )
-        await push(copy)
-        # Meets FR-15.
-        opened = await open_pull_request(
-            services.graphql, request.repo, record, services.factory_version
-        )
+        record = await work_and_rounds(context)
+        opened = await pull_request_job(services, request.repo, context, record)
     except OpenedPullRequestError as error:
         record_opened_pr(services.run_end, error.pull_request.url, error.changes)
         raise

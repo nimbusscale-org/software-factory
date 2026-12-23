@@ -152,7 +152,7 @@ def resume(github: ProgressGitHub, remote: Path, tmp_path: Path) -> None:
     reviews = [quality_reviewer_turn([])]
     recorded = resumed_job_list(tmp_path / "jobs.jsonl").recorded
     assert recorded is not None
-    if ("doc_reviewer", 1) not in recorded.finishes:
+    if (None, "doc_reviewer", 1) not in recorded.finishes:
         reviews.append(doc_reviewer_turn())
     services = progress_services(github, ScriptedQuery(reviews), remote, tmp_path)
     run_to_its_end(services, resume=True)

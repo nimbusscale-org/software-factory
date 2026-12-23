@@ -18,6 +18,7 @@ from software_factory.loop.conftest import (
     services,
     start_run,
 )
+from software_factory.loop.job_list import JobList, resumed_job_list
 from software_factory.loop.run import RunEndedError
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fake_agent_sdk import (
@@ -173,3 +174,26 @@ def test_job_list_of_a_job_that_stops_has_its_start_and_no_finish(
     # TD-381-4: only a job that finishes gets a finish.
     assert lines_of(lines, "finish", "implementer") == []
     assert lines_of(lines, "finish", "check_step") == []
+
+
+def test_each_fix_requests_jobs_are_counted_and_found_apart(tmp_path: Path) -> None:
+    path = tmp_path / JOB_LIST
+    jobs = JobList(path)
+    jobs.run_branch(RUN_BRANCH)
+    fix_requests = [None, "fix-request-1", "fix-request-2"]
+    for fix_request in fix_requests:
+        jobs.fix_request = fix_request
+        jobs.finished("check_step", {"for": fix_request})
+
+    finishes = lines_of(job_lines(tmp_path), "finish", "check_step")
+    # TD-527-3: a job's place is among the jobs of its kind in its continuation, which
+    # the line names by its fix request.
+    assert [(f["fix_request"], f["count"]) for f in finishes] == [
+        (fix_request, 1) for fix_request in fix_requests
+    ]
+    resumed = resumed_job_list(path)
+    for fix_request in fix_requests:
+        resumed.fix_request = fix_request
+        # TD-527-3: a job's record is found by the continuation it's part of, if any.
+        assert resumed.next_job("check_step").handed_back == {"for": fix_request}
+        assert resumed.next_job("check_step").handed_back is None
