@@ -9,7 +9,9 @@ from software_factory.loop.comment_check import FlaggedComment, check_comments
 from software_factory.loop.job_list import as_json, from_json
 from software_factory.loop.messages import flagged_comments_message
 from software_factory.loop.model_call_list import ModelCalls, add_model_calls
+from software_factory.loop.progress import COMMENT_CHECK, counted
 from software_factory.loop.run_context import (
+    ImplementerPrompt,
     ImplementerSession,
     checked,
     implementer_job,
@@ -38,7 +40,10 @@ async def answer_comment_check(
     if not flagged:
         return session.outcome
     outcome, made = await implementer_job(
-        context, kept, session, flagged_comments_message(flagged)
+        context,
+        kept,
+        session,
+        ImplementerPrompt(flagged_comments_message(flagged), "the comment check"),
     )
     return await checked(
         context,
@@ -57,13 +62,17 @@ async def comment_check(
     if job.handed_back is not None:
         return from_json(list[FlaggedComment], job.handed_back.get("flagged"))
     calls = ModelCalls(context.comment_check_query)
-    try:
-        async with reading_repo(context.working_copy) as repo:
-            flagged = await check_comments(calls, repo, work_start, work_end)
-    finally:
-        # A check that fails has still been billed for each call that sent a result.
-        add_model_calls(context.model_call_list, "comment_check", calls)
-    keep_flagged(context.flagged_comments, flagged)
+    with context.progress.job(COMMENT_CHECK) as end:
+        try:
+            async with reading_repo(context.working_copy) as repo:
+                flagged = await check_comments(calls, repo, work_start, work_end)
+        finally:
+            # A check that fails has still been billed for each call that sent a
+            # result.
+            add_model_calls(context.model_call_list, "comment_check", calls)
+        keep_flagged(context.flagged_comments, flagged)
+        count = f"{counted(len(flagged), 'comment')} flagged."
+        end(count if flagged else "Nothing flagged.")
     context.jobs.finished("comment_check", {"flagged": [as_json(f) for f in flagged]})
     return flagged
 

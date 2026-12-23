@@ -64,6 +64,7 @@ async def review_listed(
             has_parent_issue=context.issue.parent is not None,
             copies=decision_review_copies(context.copies),
             resumed=resumed,
+            progress=context.progress,
         )
         review = await run_decision_reviewer(
             review_context, reviewed_work(context), listed, context.issue_tool

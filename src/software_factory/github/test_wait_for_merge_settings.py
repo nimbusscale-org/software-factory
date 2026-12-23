@@ -62,9 +62,12 @@ class NeverEndedError(BaseException):
 
 def set_line(text: str, key: str, value: float) -> str:
     changed, count = re.subn(
-        rf"^{key} = .*$", f"{key} = {value}", text, flags=re.MULTILINE
+        rf"^(\[waiting_script\]\n(?:[^\[].*\n|\n)*?{key} = ).*$",
+        rf"\g<1>{value}",
+        text,
+        flags=re.MULTILINE,
     )
-    assert count == 1, f"factory.toml doesn't set {key} on one line."
+    assert count == 1, f"[waiting_script] doesn't set {key} on one line."
     return changed
 
 

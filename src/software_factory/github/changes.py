@@ -25,7 +25,7 @@ class GitHubChangesError(GitHubError):
         self.changes = changes
 
 
-async def make_change(change: str, step: Awaitable[None]) -> GitHubChange:
+async def make_change(change: str, step: Awaitable[object]) -> GitHubChange:
     """Hands back the change with the GitHubError that kept it from getting through,
     rather than raising it."""
     try:

@@ -162,7 +162,7 @@ async def open_pull_request(
     pull_request = reply.create_pull_request.pull_request
     moment = board_moment(record)
     status = factory_config().statuses[STATUS_AT[moment]]
-    steps: list[tuple[str, Callable[[], Awaitable[None]]]] = [
+    steps: list[tuple[str, Callable[[], Awaitable[object]]]] = [
         (
             "Post the comment on the PR",
             lambda: post_comment(graphql, pull_request.id, review_comment(record)),

@@ -17,6 +17,7 @@ from software_factory.github.fake_board_requests import (
     read_parent_status,
     set_item_status,
 )
+from software_factory.github.fake_comment_requests import read_last_comments
 from software_factory.github.fake_label_requests import label_handlers
 from software_factory.github.fake_merge_queue_requests import (
     merge_queue_handlers,
@@ -151,6 +152,7 @@ class FakeGitHub:
             "ReadIssueDetails": self.read_issue_details,
             "ReadIssueComments": self.read_issue_comments,
             "AddComment": self.add_comment,
+            "ReadLastComments": lambda v: read_last_comments(self.comments, v),
             "ReadLabel": self.read_label,
             "AddLabels": self.add_labels,
             "ReadBoard": lambda v: read_board(self.boards, v),

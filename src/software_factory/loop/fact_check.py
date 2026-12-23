@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from software_factory.github.review_findings import FactCheck
 from software_factory.loop.contract import TargetFolder, make
 from software_factory.loop.messages import fact_checker_message
+from software_factory.loop.progress import counted, role_job
 from software_factory.loop.reviewers import job_copy
 from software_factory.roles.fact_checker import FACT_CHECKER, fact_checker
 
@@ -40,20 +41,28 @@ async def run_fact_checker(
     diff (TD-59, TD-601-2), and hands back its result."""
     user = review_context.role_users.fact_checker
     session = review_context.resumed.sessions.get(FACT_CHECKER)
-    # A check copy is made the way a review copy is, since TD-601-2 asks the same of it.
-    async with job_copy(review_context, user, session) as path:
-        # Meets TR-526-1 and FR-645-1.
-        await make("setup", TargetFolder(path, "the fact checker's check copy", user))
-        definition = replace(
-            fact_checker([n.finding_id for n in findings], issue_tool),
-            turn_budget=review_context.turn_budgets.fact_checker,
-        )
-        message = fact_checker_message(work, findings)
-        runner = review_context.runner
-        if session is None:
-            outcome = await runner.start(definition, message, path, user)
-        else:
-            outcome = await runner.carry_on(definition, message, path, user, session)
+    with role_job(review_context.progress, FACT_CHECKER) as end:
+        # A check copy is made the way a review copy is, since TD-601-2 asks the same of
+        # it.
+        async with job_copy(review_context, user, session) as path:
+            # Meets TR-526-1 and FR-645-1.
+            await make(
+                "setup", TargetFolder(path, "the fact checker's check copy", user)
+            )
+            definition = replace(
+                fact_checker([n.finding_id for n in findings], issue_tool),
+                turn_budget=review_context.turn_budgets.fact_checker,
+            )
+            message = fact_checker_message(work, findings)
+            runner = review_context.runner
+            if session is None:
+                outcome = await runner.start(definition, message, path, user)
+            else:
+                outcome = await runner.carry_on(
+                    definition, message, path, user, session
+                )
+        settled = len(outcome.result.settled)
+        end(f"{settled} of {counted(len(findings), 'finding')} settled.")
     return outcome.result
 
 

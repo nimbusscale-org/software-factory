@@ -11,6 +11,7 @@ from software_factory.loop.findings import (
     quality_reviewer_findings,
 )
 from software_factory.loop.job_list import from_json
+from software_factory.loop.progress import counted, role_job
 from software_factory.roles.doc_reviewer import (
     DOC_REVIEWER,
     DocReviewerResult,
@@ -33,6 +34,7 @@ if TYPE_CHECKING:
     from software_factory.config import TurnBudgets
     from software_factory.git.review_copy import ReviewDiff
     from software_factory.github.review_findings import ReviewerFinding
+    from software_factory.loop.progress import Progress
     from software_factory.role_users import RoleUser, RoleUsers
     from software_factory.roles.definition import ResultModel, RoleDefinition
     from software_factory.roles.run import RoleOutcome, RoleRunner
@@ -46,6 +48,10 @@ class Review:
     # What the reviewer handed back.
     result: ResultModel
     findings: list[ReviewerFinding]
+
+    def how_it_ended(self) -> str:
+        """A count of the findings, for the progress comment (FR-745-2)."""
+        return f"{counted(len(self.findings), 'finding')}."
 
 
 @dataclass(frozen=True)
@@ -77,6 +83,8 @@ class ReviewContext:
     copies: Path | None = None
     # What a resumed run's job list holds for the jobs.
     resumed: ResumedJobs = field(default_factory=ResumedJobs)
+    # Lists each job as it starts and ends, or None to list none.
+    progress: Progress | None = None
 
 
 def job_copy(
@@ -235,17 +243,20 @@ async def review_in_copy(
     """Runs the reviewer, and adds its review to `ended` by the reviewer's name."""
     user = reviewer.user(review_context.role_users)
     session = review_context.resumed.sessions.get(reviewer.name)
-    async with job_copy(review_context, user, session) as path:
-        # Added before the review copy is removed, since the task group can stop the
-        # task while it's being removed.
-        ended[reviewer.name] = await reviewer.review(
-            ReviewerStart(
-                review_context.runner,
-                message(reviewer.name),
-                path,
-                user,
-                review_context.turn_budgets,
-                review_context.has_parent_issue,
-                session,
+    with role_job(review_context.progress, reviewer.name) as end:
+        async with job_copy(review_context, user, session) as path:
+            review = await reviewer.review(
+                ReviewerStart(
+                    review_context.runner,
+                    message(reviewer.name),
+                    path,
+                    user,
+                    review_context.turn_budgets,
+                    review_context.has_parent_issue,
+                    session,
+                )
             )
-        )
+            # Added before the review copy is removed, since the task group can stop
+            # the task while it's being removed.
+            ended[reviewer.name] = review
+            end(review.how_it_ended())

@@ -29,6 +29,22 @@ mutation AddComment($subjectId: ID!, $body: String!) {
 }
 """
 
+UPDATE_COMMENT = """
+mutation UpdateComment($id: ID!, $body: String!) {
+  updateIssueComment(input: {id: $id, body: $body}) {
+    issueComment { id }
+  }
+}
+"""
+
+READ_LAST_COMMENTS = """
+query ReadLastComments($id: ID!) {
+  node(id: $id) {
+    ... on Issue { comments(last: 100) { nodes { id body } } }
+  }
+}
+"""
+
 READ_LABEL = """
 query ReadLabel($owner: String!, $name: String!, $label: String!) {
   repository(owner: $owner, name: $name) { label(name: $label) { id } }
@@ -92,6 +108,31 @@ class AddCommentReply(Reply):
     add_comment: AddedComment
 
 
+class UpdatedComment(Reply):
+    issue_comment: CommentNode
+
+
+class UpdateCommentReply(Reply):
+    update_issue_comment: UpdatedComment
+
+
+class PostedComment(Reply):
+    id: str
+    body: str
+
+
+class LastComments(Reply):
+    nodes: list[PostedComment]
+
+
+class CommentedIssue(Reply):
+    comments: LastComments
+
+
+class ReadLastCommentsReply(Reply):
+    node: CommentedIssue
+
+
 class LabelId(Reply):
     id: str
 
@@ -123,10 +164,29 @@ async def read_issue(graphql: GraphQL, repo: Repo, number: int) -> Issue:
     return reply.repository.issue
 
 
-async def post_comment(graphql: GraphQL, subject_id: str, body: str) -> None:
-    """Posts a comment on the issue or PR whose node ID is `subject_id`."""
+async def post_comment(graphql: GraphQL, subject_id: str, body: str) -> str:
+    """Posts a comment on the issue or PR whose node ID is `subject_id`, and hands back
+    the comment's node ID."""
     variables: dict[str, JsonValue] = {"subjectId": subject_id, "body": body}
-    await ask(graphql, ADD_COMMENT, variables, AddCommentReply)
+    reply = await ask(graphql, ADD_COMMENT, variables, AddCommentReply)
+    return reply.add_comment.comment_edge.node.id
+
+
+async def edit_comment(graphql: GraphQL, comment_id: str, body: str) -> None:
+    """Puts `body` in place of the text of the comment whose node ID is `comment_id`."""
+    variables: dict[str, JsonValue] = {"id": comment_id, "body": body}
+    await ask(graphql, UPDATE_COMMENT, variables, UpdateCommentReply)
+
+
+async def find_comment(graphql: GraphQL, issue_id: str, ending: str) -> str | None:
+    """The node ID of the issue's comment whose text ends with `ending`, among its last
+    100 comments, or None when none does."""
+    variables: dict[str, JsonValue] = {"id": issue_id}
+    reply = await ask(graphql, READ_LAST_COMMENTS, variables, ReadLastCommentsReply)
+    return next(
+        (c.id for c in reply.node.comments.nodes if c.body.rstrip().endswith(ending)),
+        None,
+    )
 
 
 async def read_label(graphql: GraphQL, repo: Repo, label: str) -> LabelId | None:

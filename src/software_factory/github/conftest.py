@@ -38,10 +38,13 @@ def set_waiting_script(
         text = SHIPPED.read_text(encoding="utf-8")
         for key, value in {**VALUES, **changed}.items():
             text, count = re.subn(
-                rf"^{key} = .*$", f"{key} = {value}", text, flags=re.MULTILINE
+                rf"^(\[waiting_script\]\n(?:[^\[].*\n|\n)*?{key} = ).*$",
+                rf"\g<1>{value}",
+                text,
+                flags=re.MULTILINE,
             )
             if count != 1:
-                message = f"factory.toml doesn't set {key} on one line."
+                message = f"[waiting_script] doesn't set {key} on one line."
                 raise ValueError(message)
         config = tmp_path_factory.mktemp("config") / "factory.toml"
         config.write_text(text, encoding="utf-8")

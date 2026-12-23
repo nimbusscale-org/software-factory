@@ -697,7 +697,7 @@ to find where the run stopped, and no tests of its own to keep that code right.
 
 **TD-527-1.** A job's record in the run folder (TD-381-4) is the last thing the job writes, after
 its commit and after its lines in the run folder's other lists (FR-46, FR-63, FR-444-7, FR-448-2,
-FR-591-1). This meets FR-381-2.
+FR-591-1), and after its end in the run's progress file (TD-745-1). This meets FR-381-2.
 
 *Why:* a resumed run doesn't run a job that has a record again (TD-381-6). A record written first
 would let a stop after it lose whatever the job hadn't written yet.
@@ -718,6 +718,19 @@ later job can have changed the copy, such as the working copy's last commit.
 *Why:* a job's record (TD-381-4) is found by its kind and its place among the run's jobs of that
 kind. Two jobs of one kind that ran at once would take their places in whichever order they began,
 so a resumed run could match a record to the wrong job.
+
+**TD-745-1.** The workflow keeps the jobs that FR-745-2 lists, their times and the progress
+comment's ID in a progress file of its own in the run folder, apart from the jobs' records
+(TD-381-4). This meets FR-745-5.
+
+*Why:* the jobs' records can't supply the times. They hold none, a resumed implementer's job adds
+no start, and both reviewers' records are written only once both reviews have ended.
+
+**TR-745-2.** When the workflow can't read or write a run's progress file (TD-745-1), the workflow
+shall carry on with the run, without the progress it couldn't read or write.
+
+*Why:* the progress file only feeds the progress comment, and a run's work is worth more than the
+comment.
 
 **TD-523-1.** The record of how a run ended (FR-429-2) holds the type of the usage limit the run
 ended on, and the limit's reset time, as fields of their own. Both are empty when the run didn't end
@@ -822,6 +835,20 @@ gives it back (FR-440-4) has a fix as its last answer, even when it was declined
 
 *Why:* the operations plugin's hook has no access to the factory's code, so it finds the listed
 files by this format.
+
+**TR-745-1.** When a request to post or update the progress comment hasn't ended after its time
+limit, the workflow shall stop the request and count it as failed.
+
+**TR-745-3.** When the workflow can't print a line that FR-745-7 calls for, the workflow shall carry
+on with the run.
+
+*Why:* the line only shows how far the run has got, and a run's work is worth more than the line.
+
+**TR-745-4.** When a request to post the progress comment fails, the workflow shall look for the
+comment on the issue before it posts the comment again.
+
+*Why:* GitHub can post the comment and its reply still get lost. A second post would then leave the
+issue with two progress comments, the first of which would never change again.
 
 ## T-SEC-6. Outside data
 
