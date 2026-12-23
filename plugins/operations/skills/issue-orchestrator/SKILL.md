@@ -26,8 +26,8 @@ description: See a list of GitHub issues through the factory to merge, starting 
 #   list. Issues with no parent are standalone, so their run supervisors don't need to know about
 #   each other. Issues whose work does need that are a parent's sub-issues.
 # - The factory's checkout's main is brought up to date before each run supervisor starts, because
-#   the run supervisor runs the factory's scripts from the factory's checkout. A checkout behind
-#   origin/main runs old scripts, which can lack options the run supervisor uses.
+#   the issue orchestrator runs the script that reserves and releases slots, and reads
+#   `factory.toml`, from the factory's checkout. A checkout behind origin/main has old ones.
 # - "A free slot is reserved before each run supervisor starts" carries out FR-630-2, FR-630-3 and
 #   TR-630-1.
 ---
@@ -60,8 +60,8 @@ Copy this checklist into your task list, and tick off each one once it holds:
 Read each issue on the list. For a parent issue, the list is its open sub-issues, and the parent
 is read too. Note each blocked-by link between them.
 
-Runs start from a checkout of the factory's repo. If the session isn't in one, ask the owner for
-its path.
+You run the script that reserves a slot, and read `factory.toml`, from a checkout of the factory's
+repo. If the session isn't in one, ask the owner for its path.
 
 Find the owner's checkout of the issues' repo too. Each run supervisor gets its path, and its
 default branch is brought up to date at the end. For the factory's own issues, it's the factory's
