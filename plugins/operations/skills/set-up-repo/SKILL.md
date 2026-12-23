@@ -1,0 +1,216 @@
+---
+name: set-up-repo
+description: Set up a project's GitHub repo for the software factory, and check that this machine can run the factory. Use when the owner asks to set up a repo, add a project to the factory, or run the init script on a repo.
+#
+# Which parts of the skill meet which items:
+# - "The machine has what the factory needs" meets FR-689-14.
+# - "The owner has agreed to the changes" meets FR-689-12.
+# - "The PR has merged" and "The init script has run again" meet FR-689-13.
+#
+# What "The machine has what the factory needs" checks restates the list under "Running the factory
+# with no checkout" in README.md, and its command finds the settings file as tools/run-sfe.sh does.
+# What "The owner has agreed to the changes" says the second run does restates FR-590-8 and
+# FR-623-1. The lines that wait-for-merge ends with, in "The PR has merged", restate TR-607-1 and
+# TR-688-1.
+#
+# Notes for whoever edits this skill:
+# - The machine is checked before the first init-repo, `--check` included, because init-repo itself
+#   needs Docker, git's name and email, and gh's login.
+# - "The PR has merged" watches the PR's state as well as running wait-for-merge, because
+#   wait-for-merge can end before the PR merges, such as with `checks passed`.
+---
+
+# Setting up a project's repo
+
+This skill sets up one repo on GitHub for the software factory, with this plugin's `init-repo` and
+`wait-for-merge` commands. Run each by its name, from any folder. `init-repo` runs the factory's
+init script, which changes the repo's settings on GitHub and opens a PR with the files it adds.
+
+The repo is the one the owner names, as `<owner/name>`. When the owner names none, take the repo of
+the checkout this session is in, and say which repo that is. When there's no such checkout, ask.
+Never run `init-repo` on the factory's own repo, `nimbusscale-org/software-factory`. It would turn
+on the standards plugin there, which gives that repo's sessions a second copy of the standards. Tell
+the owner so, and stop.
+
+Copy this checklist into your task list, and tick off each one once it holds:
+
+```
+- [ ] The machine has what the factory needs
+- [ ] The owner has agreed to the changes
+- [ ] The init script has run
+- [ ] The PR has merged
+- [ ] The init script has run again
+- [ ] The owner has the final report
+```
+
+## The machine has what the factory needs
+
+Never ask the owner for the Claude Code token, and never read or print it. Don't open the machine's
+settings file, or print any line of it. The command below checks only that the token's line is
+there.
+
+Run this:
+
+```bash
+uname -m
+bash --version | head -n 1
+for tool in mv sed grep find; do "$tool" --version 2>&1 | head -n 1; done
+docker ps --quiet >/dev/null && echo "Docker works"
+gh auth status --hostname github.com
+echo "git name: $(git config --get user.name)"
+echo "git email: $(git config --get user.email)"
+python3 --version
+settings="${FACTORY_ENV_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/software-factory/.env}"
+if grep -qE '^FACTORY_CLAUDE_CODE_OAUTH_TOKEN="?[^"]' "$settings"; then
+  echo "$settings has the token's line"
+else
+  echo "$settings doesn't have the token's line"
+fi
+```
+
+Go through the whole table, then tell the owner everything the machine lacks in one message, with
+how to add each thing. When it lacks nothing, say so.
+
+| What the machine needs | How to add it |
+|---|---|
+| An x86-64 processor: `uname -m` prints `x86_64` | Nothing adds it. The owner needs another machine. |
+| bash 4 or newer | Install a newer bash, and put it first on the PATH. |
+| The GNU command line tools: each tool prints a version. macOS's own tools don't work. | Use a Linux machine, or install the GNU tools and put them first on the PATH. |
+| Docker, which this user can run | Install Docker and start it. When Docker refuses this user, let the user run it, such as by adding them to the `docker` group and logging in again. |
+| `gh`, logged in to github.com | Install the GitHub CLI, then run `gh auth login --scopes project`. |
+| The `project` scope on the active login. `read:project` isn't enough. | `gh auth refresh --hostname github.com --scopes project`. When the login comes from the variable `GH_TOKEN` or `GITHUB_TOKEN`, the owner gives that token the scope on GitHub's site. |
+| git, with a name and an email | Install git, then run `git config --global user.name "<name>"` and `git config --global user.email "<email>"`. |
+| Python 3 | Install Python 3. |
+| The machine's settings file, with the token's line | The steps below. |
+
+The owner does the steps for the token in a terminal of their own, since what runs in this session
+reaches you, with `!` too. Give the owner these steps, with the path the command printed:
+
+1. Make the file, readable only by them:
+   `mkdir -p "<the file's folder>" && touch "<file>" && chmod 600 "<file>"`
+2. Make a token with `claude setup-token`.
+3. Open the file in an editor, and add the line `FACTORY_CLAUDE_CODE_OAUTH_TOKEN=<token>`.
+
+`init-repo` runs without the GNU tools, Python 3 and the token. When the machine lacks only some of
+those, go on, and leave them for the final report. When it lacks anything else, wait until the owner
+says it's there, then run the check again before you go on.
+
+## The owner has agreed to the changes
+
+See what the init script would change. It changes nothing with `--check`:
+
+```bash
+init-repo <owner/name> --check
+```
+
+Give each `init-repo` call a time limit of 10 minutes, since it first downloads the factory's image.
+
+It prints a line for each thing it would change, then its warnings. It exits with 1 when there's
+something to change, so that status alone isn't a failure. It failed when it printed an error in
+place of those lines. Then tell the owner the error and how to fix it, and stop until it's fixed.
+
+Act on what it printed:
+
+- **Something to change:** show the owner every change and every warning, and leave none out. When
+  it also names an open PR, that's the init script's own from an earlier run, and new files go into
+  it. Say that you'll run the init script a second time once its PR merges, and that on a public
+  repo, the second run has the default branch require the merge queue, with the checks job as a
+  required check, and turns on auto-merge. Ask whether to go ahead, and wait for the answer. The
+  owner asking you to set up the repo isn't that answer, since the owner hadn't seen the changes yet.
+- **Nothing to change, but an open PR of the init script's:** give the owner the PR and each
+  warning. Say what the second run does once the PR merges, as above, and ask whether to go ahead.
+  Once the owner agrees, go on to "The PR has merged".
+- **The repo is set up already:** go on to the final report, with each warning.
+
+When the owner says no, stop, and change nothing.
+
+## The init script has run
+
+Once the owner agrees, run it:
+
+```bash
+init-repo <owner/name>
+```
+
+Give the owner the link to the PR, each warning, and each thing the output says is left for the
+project to do, such as giving the `Makefile`'s targets their commands.
+
+When it fails, tell the owner the error and how to fix it. Once it's fixed, run it again. That's
+safe, since it leaves what's already set up as it is. When GitHub refuses the push because the login
+lacks the `workflow` scope, which a push of a GitHub Actions workflow needs, the owner adds it with
+`gh auth refresh --hostname github.com --scopes workflow`.
+
+When the output names no PR, there's nothing to merge. Go on to the final report.
+
+## The PR has merged
+
+Ask the owner to look at the PR, and to merge it or tell you to. Don't merge it before the owner
+says so.
+
+Meanwhile, start both of these with the Bash tool in the background, each in a call of its own. Wait
+for Claude Code's notice that one ended, and don't check on them while they run.
+
+This one ends once the PR is merged or closed, whoever does it, and prints which:
+
+```bash
+until gh pr view <PR number> --repo <owner/name> --json state --jq .state | grep -E 'MERGED|CLOSED'; do sleep 60; done
+```
+
+This one watches the PR's checks too:
+
+```bash
+wait-for-merge <owner/name> <PR number>
+```
+
+The last line of its output says how it ended. Leave the first command running, whatever this one
+says:
+
+- **`merged` or `closed`:** the first command ends too. Act on that one.
+- **`checks passed`:** the PR hasn't merged yet. Tell the owner it's ready to merge.
+- **`waited 60 minutes`:** look at the PR. Tell the owner what it waits on, such as the owner's
+  merge or a check that never started.
+- **Anything else, or an error:** find out why, and tell the owner, with how to fix it. Once it's
+  fixed, start `wait-for-merge` again.
+
+When the owner tells you to merge the PR, first wait until its checks pass:
+
+```bash
+gh pr checks <PR number> --repo <owner/name> --watch
+```
+
+Run it in the background. When it fails, or the PR has no checks, don't merge. Tell the owner, and
+ask what to do. When it passes, merge the PR. Where the branch requires the merge queue, this adds
+the PR to the queue:
+
+```bash
+gh pr merge <PR number> --repo <owner/name> --merge
+```
+
+Once the first command prints `MERGED`, go on to the next step. When it prints `CLOSED`, the owner
+turned the PR down. Go on to the final report, and say the repo isn't fully set up.
+
+## The init script has run again
+
+As soon as the PR has merged, run the init script again, without asking the owner again:
+
+```bash
+init-repo <owner/name>
+```
+
+The first run couldn't have the default branch require the merge queue when the checks workflow
+wasn't on that branch yet.
+
+Give the owner what it changed, and each warning. When it fails, act as "The init script has run"
+says. When it names an open PR, go back to "The PR has merged" with that one. When a warning says
+what the repo's checks workflow lacks, the default branch won't require the merge queue until the
+workflow on it is fixed and the init script runs once more. Tell the owner that, and offer to do
+both.
+
+## The owner has the final report
+
+Tell the owner:
+
+- whether the repo is set up, with its PR
+- what the last run of the init script changed, such as the default branch requiring the merge queue
+- each warning that still holds, and each thing left for the project to do
+- each thing the machine still lacks to run the factory, and how to add it

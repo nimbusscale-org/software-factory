@@ -98,7 +98,29 @@ The machine needs:
 
 It needs no uv.
 
+## Setting up a machine and a project
+
+1. Install the operations plugin with this command in Claude Code. Choose the user scope if it asks,
+   so each session on the machine has the plugin, whatever folder it's in.
+
+   ```text
+   /plugin install software-factory-operations --marketplace nimbusscale-org/software-factory
+   ```
+
+2. In a new session, ask it to set up the project's repo, such as "set up `<owner/name>` for the
+   software factory". The plugin's `set-up-repo` skill then does the rest.
+
+The skill first checks the machine for each thing "Running the factory with no checkout" above
+lists, and says how to add what's missing (FR-689-14). You type the Claude Code token into the
+machine's settings file yourself, so it never goes through the session. The skill shows you what
+`init-repo` would change, and runs it once you agree (FR-689-12). You merge the PR it opens, or tell
+the session to. Once the PR merges, the session runs `init-repo` again (FR-689-13).
+
 ## Running the factory
+
+The scripts in `tools/` are for the factory's own development, from a checkout of this repo. To work
+on a project, use the operations plugin's commands, which "Running the factory with no checkout"
+above lists.
 
 Each run happens in its own SFE, a Docker container that holds the factory at `/factory` and is
 thrown away when the run ends.
