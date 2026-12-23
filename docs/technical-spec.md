@@ -328,8 +328,8 @@ gives a model.
 *Why:* the comment lists the spec items the prompt restates, for whoever changes one of them. It
 isn't an instruction for the model.
 
-**TR-741-1.** When the factory starts a Claude Code session, the factory shall apply its message
-limit to the session.
+**TR-741-1.** When the factory starts a Claude Code session, whether for an agent or for a single
+model call such as a judge's, the factory shall apply its message limit to the session.
 
 *Why:* the Agent SDK ends a session when a message is over the session's limit, and the Agent SDK's
 own limit is too low for a turn that reads a few pictures. The transcript lines Claude Code sends
