@@ -3,6 +3,8 @@ import copy
 import json
 from typing import TYPE_CHECKING
 
+import pytest
+
 from software_factory.github.fake_github import (
     REPO,
     FakeCheck,
@@ -13,6 +15,10 @@ from software_factory.github.wait_for_merge import wait_for_merge
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from software_factory.github.conftest import SetWaitingScript
+
+pytestmark = pytest.mark.usefixtures("set_waiting_script")
 
 # GitHub's response for a real removal from the merge queue for a failed check, of a
 # test PR on another repo whose make-check failed only in the merge queue. The
@@ -110,7 +116,10 @@ def fail_the_rerun(pull_request: FakePullRequest) -> None:
         check.conclusion = "FAILURE"
 
 
-def test_a_removal_for_a_failed_check_queues_the_pr_once_more() -> None:
+def test_a_removal_for_a_failed_check_queues_the_pr_once_more(
+    set_waiting_script: SetWaitingScript,
+) -> None:
+    set_waiting_script(retry_limit=1)
     github = FakeGitHub(
         requires_merge_queue=True, pull_requests=[queued_pull_request()]
     )
@@ -132,7 +141,10 @@ def test_a_removal_for_a_failed_check_queues_the_pr_once_more() -> None:
     assert line.startswith("check failed")
 
 
-def test_a_check_that_fails_before_the_merge_queue_runs_once_more() -> None:
+def test_a_check_that_fails_before_the_merge_queue_runs_once_more(
+    set_waiting_script: SetWaitingScript,
+) -> None:
+    set_waiting_script(retry_limit=1)
     pull_request = failing_pull_request()
     pull_request.auto_merge = True
     github = FakeGitHub(requires_merge_queue=True, pull_requests=[pull_request])
@@ -145,7 +157,10 @@ def test_a_check_that_fails_before_the_merge_queue_runs_once_more() -> None:
     assert line == "check failed: make-check"
 
 
-def test_a_check_that_fails_with_no_merge_queue_runs_once_more() -> None:
+def test_a_check_that_fails_with_no_merge_queue_runs_once_more(
+    set_waiting_script: SetWaitingScript,
+) -> None:
+    set_waiting_script(retry_limit=1)
     pull_request = failing_pull_request()
     github = FakeGitHub(requires_merge_queue=False, pull_requests=[pull_request])
 
@@ -155,6 +170,27 @@ def test_a_check_that_fails_with_no_merge_queue_runs_once_more() -> None:
     assert pull_request.checks[0].reruns == 1
     # TR-607-1, TR-607-2.
     assert line == "check failed: make-check"
+
+
+def test_checks_that_failed_at_one_look_run_again_in_one_try(
+    set_waiting_script: SetWaitingScript,
+) -> None:
+    set_waiting_script(retry_limit=1)
+    pull_request = failing_pull_request()
+    pull_request.checks.append(FakeCheck(name="docs", conclusion="FAILURE"))
+    github = FakeGitHub(requires_merge_queue=False, pull_requests=[pull_request])
+
+    def pass_the_reruns(pull_request: FakePullRequest) -> None:
+        for check in pull_request.checks:
+            if check.reruns:
+                check.conclusion = "SUCCESS"
+
+    line = wait(github, pass_the_reruns)
+
+    # TR-607-2.
+    assert [check.reruns for check in pull_request.checks] == [1, 1]
+    # TR-607-1.
+    assert line == "checks passed"
 
 
 def test_a_failed_check_removal_of_a_pr_that_conflicts_isnt_counted() -> None:

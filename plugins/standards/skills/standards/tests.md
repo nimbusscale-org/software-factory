@@ -95,6 +95,14 @@ the whole system with fakes and checks each call it makes.
 
 *Why:* a test that lists today's members still passes when a member added later breaks the rule.
 
+## A requirement that names a setting
+
+A test of a requirement that names a setting gives the setting a value of its own, and checks that
+the code applies it. It never depends on the value the project ships with.
+
+*Why:* the project can change the value for many reasons, such as what it costs, and still meet the
+requirement. A test that depends on the value would then fail with nothing broken.
+
 ## How an acceptance test is written
 
 An acceptance test checks one of an issue's acceptance criteria. It's written from them before the

@@ -30,7 +30,9 @@
 # no jobs.jsonl, and when it can't ask GitHub or Docker. It takes --env, and
 # no other option that picks the factory code or the command.
 # --wait-for-reset, for a run or a resume, waits once the SFE has ended, when the run ended on the
-# 5-hour usage limit, until a minute after the limit resets (TR-525-1).
+# 5-hour usage limit, until the reset margin has passed since the limit reset (TR-525-1). The reset
+# margin is FACTORY_RESET_MARGIN_SECONDS in this script's environment, in whole seconds, else 60.
+# Without --wait-for-reset, the script ignores it.
 #
 # The Claude Code token comes from FACTORY_CLAUDE_CODE_OAUTH_TOKEN in the machine's settings file,
 # ${XDG_CONFIG_HOME:-~/.config}/software-factory/.env, or in the file FACTORY_ENV_FILE names. The
@@ -146,6 +148,13 @@ if [[ -n "$resume" ]]; then
     echo "Give --resume the repo, as <owner/name>, and the issue number, and nothing else." >&2
     exit 1
   fi
+fi
+
+# Meets TR-743-1.
+reset_margin="${FACTORY_RESET_MARGIN_SECONDS:-60}"
+if [[ -n "$wait_for_reset" && ! "$reset_margin" =~ ^0*[1-9][0-9]*$ ]]; then
+  echo "FACTORY_RESET_MARGIN_SECONDS is $reset_margin. Give a whole number of 1 or more." >&2
+  exit 1
 fi
 
 # The SFE can't start with root's user ID (TR-689-1). Checked before anything is made or recorded, so
@@ -684,12 +693,12 @@ if isinstance(run_end, dict) and run_end.get("usage_limit") == "five_hour":
     resets_at = datetime.datetime.strptime(
         run_end["usage_limit_resets_at"], "%Y-%m-%dT%H:%M:%SZ"
     ).replace(tzinfo=datetime.timezone.utc)
-    wait = resets_at.timestamp() + 60 - time.time()
+    wait = resets_at.timestamp() + int(sys.argv[2]) - time.time()
 print(f"{wait:.3f}" if wait > 0 else "")
-' "$run_folder/run-end.json")"
+' "$run_folder/run-end.json" "$reset_margin")"
   if [[ -n "$wait_seconds" ]]; then
-    echo "The run ended on the 5-hour usage limit. Waiting $wait_seconds seconds, until a minute" \
-      "after it resets." >&2
+    echo "The run ended on the 5-hour usage limit. Waiting $wait_seconds seconds, until" \
+      "$reset_margin seconds after it resets." >&2
     sleep "$wait_seconds"
   fi
 fi

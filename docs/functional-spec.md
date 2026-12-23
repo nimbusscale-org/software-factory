@@ -1554,8 +1554,8 @@ run's work caused and nothing on it waits for the owner, when every check on the
 supervisor shall merge the PR.
 
 **FR-657-4.** When its run's PR doesn't merge, such as a PR that's closed, conflicts with its base
-branch, or fails a check again after one more try, the run supervisor shall find out why, and fix
-the cause within the limits its other requirements set.
+branch, or fails a check with none of TR-607-2's tries left, the run supervisor shall find out why,
+and fix the cause within the limits its other requirements set.
 
 **FR-657-5.** When the run supervisor can't fix why its run's PR didn't merge, the run supervisor
 shall hand back that the issue needs the owner, with what it found.

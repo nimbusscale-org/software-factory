@@ -170,6 +170,7 @@ class Machine:
             *REPO_ENV_VARS,
             "FACTORY_ENV_FILE",
             "FACTORY_SFES_AT_ONCE",
+            "FACTORY_SLOT_HOLD_MINUTES",
             "SFE_PULLED_IMAGE",
             "XDG_CONFIG_HOME",
         }
@@ -201,11 +202,7 @@ class Machine:
         settings = {"FACTORY_ENV_FILE": str(env_file)}
         if pulled_image is not None:
             settings["SFE_PULLED_IMAGE"] = pulled_image
-        return self.call(
-            self.tools / "run-sfe.sh",
-            *args,
-            settings=settings,
-        )
+        return self.call(self.tools / "run-sfe.sh", *args, settings=settings)
 
 
 def image_of(version: str, entrypoint: tuple[str, ...]) -> dict[str, str | list[str]]:

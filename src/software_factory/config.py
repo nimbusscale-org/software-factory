@@ -1,10 +1,12 @@
 import tomllib
 from functools import cache
-from importlib.resources import files
+from pathlib import Path
 from typing import Annotated, Literal, get_args
 from zoneinfo import ZoneInfo
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
+
+CONFIG_FILE = Path(__file__).with_name("factory.toml")
 
 type StatusKey = Literal[
     "backlog",
@@ -45,6 +47,18 @@ class RepoLabel(ConfigModel):
     # Six hex digits, lowercase, as GitHub's API hands a label's color back.
     color: str = Field(pattern=r"^[0-9a-f]{6}$")
     description: str
+
+
+class ClaudeCode(ConfigModel):
+    message_limit_bytes: int = Field(ge=1)
+
+
+class WaitingScript(ConfigModel):
+    time_limit_minutes: float = Field(gt=0, allow_inf_nan=False)
+    request_time_limit_seconds: float = Field(gt=0, allow_inf_nan=False)
+    failed_look_limit: int = Field(ge=1)
+    merge_queue_wait_minutes: float = Field(gt=0, allow_inf_nan=False)
+    retry_limit: int = Field(ge=0)
 
 
 class TurnBudgets(ConfigModel):
@@ -128,6 +142,8 @@ class FactoryConfig(ConfigModel):
     issue_types: dict[str, IssueType]
     # Each label by its name.
     labels: dict[str, RepoLabel]
+    claude_code: ClaudeCode
+    waiting_script: WaitingScript
     # The factory's default for each setting, such as each turn budget (FR-528-2).
     settings: Settings
     progress_comment: ProgressCommentConfig
@@ -145,7 +161,12 @@ class FactoryConfig(ConfigModel):
         return statuses
 
 
-@cache
 def factory_config() -> FactoryConfig:
-    text = (files("software_factory") / "factory.toml").read_text(encoding="utf-8")
-    return FactoryConfig.model_validate(tomllib.loads(text))
+    return read_config(CONFIG_FILE)
+
+
+# Takes the path so the cache is kept by path. Otherwise a change to `CONFIG_FILE` would
+# have no effect after the first read.
+@cache
+def read_config(path: Path) -> FactoryConfig:
+    return FactoryConfig.model_validate(tomllib.loads(path.read_text(encoding="utf-8")))

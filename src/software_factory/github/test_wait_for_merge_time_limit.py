@@ -17,11 +17,15 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from software_factory.github.conftest import SetWaitingScript
+
 NUMBER = 39
 
 MINUTE = 60.0
 
-LIMIT = 60 * MINUTE
+LIMIT_MINUTES = 45
+
+LIMIT = LIMIT_MINUTES * MINUTE
 
 # Long past the limit, so a command that never ends fails the test rather than hanging
 # it.
@@ -30,6 +34,11 @@ LONGEST_WAIT = 3 * LIMIT
 
 class NeverEndedError(BaseException):
     """Raised from the pause, past any `except Exception` in the command."""
+
+
+@pytest.fixture(autouse=True)
+def time_limit(set_waiting_script: SetWaitingScript) -> None:
+    set_waiting_script(time_limit_minutes=LIMIT_MINUTES)
 
 
 @dataclass
@@ -101,7 +110,7 @@ def run_command(
         pytest.param(False, None, id="check-never-ends"),
     ],
 )
-def test_the_command_ends_after_60_minutes_on_a_stuck_pr(
+def test_the_command_ends_at_its_time_limit_on_a_stuck_pr(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     *,
@@ -116,28 +125,28 @@ def test_the_command_ends_after_60_minutes_on_a_stuck_pr(
     ran_for = run_command(monkeypatch, pull_request)
 
     # TR-688-1.
-    assert capsys.readouterr().out.splitlines()[-1] == "waited 60 minutes"
+    assert capsys.readouterr().out.splitlines()[-1] == "ran out of time"
     assert ran_for == LIMIT
 
 
-def test_a_change_to_the_pr_doesnt_start_the_60_minutes_again(
+def test_a_change_to_the_pr_doesnt_start_the_time_limit_again(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     pull_request = open_pull_request(in_merge_queue=False, conclusion=None)
 
-    def pass_the_check_after_40_minutes(passed: float) -> None:
-        if passed >= 40 * MINUTE:
+    def pass_the_check_partway(passed: float) -> None:
+        if passed >= LIMIT - 20 * MINUTE:
             pull_request.checks[0].conclusion = "SUCCESS"
             pull_request.checks_passed = True
 
-    ran_for = run_command(monkeypatch, pull_request, pass_the_check_after_40_minutes)
+    ran_for = run_command(monkeypatch, pull_request, pass_the_check_partway)
 
     # TR-688-1.
-    assert capsys.readouterr().out.splitlines()[-1] == "waited 60 minutes"
+    assert capsys.readouterr().out.splitlines()[-1] == "ran out of time"
     assert ran_for == LIMIT
 
 
-def test_the_60_minutes_count_the_time_the_looks_take(
+def test_the_time_limit_counts_the_time_the_looks_take(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     pull_request = open_pull_request(in_merge_queue=True, conclusion="SUCCESS")
@@ -146,7 +155,7 @@ def test_the_60_minutes_count_the_time_the_looks_take(
 
     # TR-688-1: the limit is on the time the script has run, not on its pauses. It can
     # pass the limit by the one pause and look under way.
-    assert capsys.readouterr().out.splitlines()[-1] == "waited 60 minutes"
+    assert capsys.readouterr().out.splitlines()[-1] == "ran out of time"
     assert LIMIT <= ran_for <= LIMIT + 2 * MINUTE
 
 
@@ -155,13 +164,13 @@ def test_the_command_doesnt_end_early_on_a_pr_that_merges(
 ) -> None:
     pull_request = open_pull_request(in_merge_queue=True, conclusion="SUCCESS")
 
-    def merge_after_59_minutes(passed: float) -> None:
-        if passed >= 59 * MINUTE:
+    def merge_just_before_the_limit(passed: float) -> None:
+        if passed >= LIMIT - MINUTE:
             pull_request.in_merge_queue = False
             pull_request.state = "MERGED"
 
-    ran_for = run_command(monkeypatch, pull_request, merge_after_59_minutes)
+    ran_for = run_command(monkeypatch, pull_request, merge_just_before_the_limit)
 
     # TR-688-1, TR-607-1.
     assert capsys.readouterr().out.splitlines()[-1] == "merged"
-    assert ran_for == 59 * MINUTE
+    assert ran_for == LIMIT - MINUTE

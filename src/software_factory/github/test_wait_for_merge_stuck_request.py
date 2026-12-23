@@ -19,15 +19,18 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from software_factory.github.conftest import SetWaitingScript
+
 NUMBER = 39
 
 # So a request that's never stopped fails the test rather than hanging it.
 LONGEST_TEST_SECONDS = 30
 
 
-def test_a_wait_whose_request_hangs_still_ends_at_60_minutes(
-    monkeypatch: pytest.MonkeyPatch,
+def test_a_wait_whose_request_hangs_still_ends_at_the_time_limit(
+    monkeypatch: pytest.MonkeyPatch, set_waiting_script: SetWaitingScript
 ) -> None:
+    set_waiting_script(time_limit_minutes=7, request_time_limit_seconds=0.05)
     pull_request = FakePullRequest(
         number=NUMBER,
         base="main",
@@ -52,28 +55,30 @@ def test_a_wait_whose_request_hangs_still_ends_at_60_minutes(
         pass
 
     monkeypatch.setattr(command, "gh_graphql", hang_after_the_first_look)
-    monkeypatch.setattr(command, "read_clock", lambda: next(readings, 3600.0))
-    monkeypatch.setattr(command, "REQUEST_LIMIT_SECONDS", 0.05)
+    monkeypatch.setattr(command, "read_clock", lambda: next(readings, 7 * 60.0))
 
     async def wait() -> str:
         async with asyncio.timeout(LONGEST_TEST_SECONDS):
             return await command.wait_for_merge(command.GhApi(), REPO, NUMBER, pause)
 
     # TR-688-1, TR-688-2.
-    assert asyncio.run(wait()) == "waited 60 minutes"
+    assert asyncio.run(wait()) == "ran out of time"
 
 
 @pytest.mark.parametrize("kind", ["graphql", "post"])
 def test_a_request_that_hangs_is_stopped_and_fails(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, kind: str
+    monkeypatch: pytest.MonkeyPatch,
+    set_waiting_script: SetWaitingScript,
+    tmp_path: Path,
+    kind: str,
 ) -> None:
+    set_waiting_script(request_time_limit_seconds=2)
     held_open = tmp_path / "held-open"
     os.mkfifo(held_open)
     gh = tmp_path / "gh"
     gh.write_text(f"#!/bin/sh\nexec sleep 40 > '{held_open}'\n")
     gh.chmod(0o755)
     monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
-    monkeypatch.setattr(command, "REQUEST_LIMIT_SECONDS", 2)
 
     async def request() -> None:
         api = command.GhApi()

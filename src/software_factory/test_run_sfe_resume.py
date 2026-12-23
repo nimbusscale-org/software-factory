@@ -224,7 +224,7 @@ def run_sfe(tmp_path: Path, *args: str, **settings: str) -> Ended:
         **{
             name: value
             for name, value in os.environ.items()
-            if name not in REPO_ENV_VARS
+            if name not in REPO_ENV_VARS and name != "FACTORY_RESET_MARGIN_SECONDS"
         },
         "PATH": f"{bin_folder}:{os.environ['PATH']}",
         "FACTORY_ENV_FILE": str(env_file),

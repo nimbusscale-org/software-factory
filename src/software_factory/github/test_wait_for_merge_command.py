@@ -21,7 +21,10 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from software_factory.github.conftest import SetWaitingScript
     from software_factory.github.merge_wait_requests import WaitingApi
+
+pytestmark = pytest.mark.usefixtures("set_waiting_script")
 
 NUMBER = 39
 
@@ -158,7 +161,10 @@ def test_a_head_that_isnt_a_parent_of_the_merge_commit_isnt_counted() -> None:
     assert line == "removed: failed_checks"
 
 
-def test_a_removal_for_a_timed_out_check_queues_the_pr_once_more() -> None:
+def test_a_removal_for_a_timed_out_check_queues_the_pr_once_more(
+    set_waiting_script: SetWaitingScript,
+) -> None:
+    set_waiting_script(retry_limit=1)
     github = FakeGitHub(
         requires_merge_queue=True, pull_requests=[queued_pull_request()]
     )
@@ -170,7 +176,10 @@ def test_a_removal_for_a_timed_out_check_queues_the_pr_once_more() -> None:
     assert line.startswith("check failed")
 
 
-def test_a_removal_before_the_first_look_queues_the_pr_once_more() -> None:
+def test_a_removal_before_the_first_look_queues_the_pr_once_more(
+    set_waiting_script: SetWaitingScript,
+) -> None:
+    set_waiting_script(retry_limit=1)
     pull_request = queued_pull_request()
     pull_request.in_merge_queue = False
     pull_request.timeline.append(removal("failed_checks"))
@@ -219,7 +228,10 @@ def test_skipped_and_neutral_checks_count_as_passed() -> None:
     assert wait(github, lambda _: None) == "checks passed"
 
 
-def test_a_cancelled_check_counts_as_failed_and_runs_once_more() -> None:
+def test_a_cancelled_check_counts_as_failed_and_runs_once_more(
+    set_waiting_script: SetWaitingScript,
+) -> None:
+    set_waiting_script(retry_limit=1)
     pull_request = queued_pull_request()
     pull_request.in_merge_queue = False
     pull_request.checks = [FakeCheck(name="make-check", conclusion="CANCELLED")]
@@ -289,7 +301,10 @@ def test_a_failed_request_after_the_first_look_is_sent_again() -> None:
     assert not failures
 
 
-def test_a_failed_action_at_10_looks_in_a_row_ends_the_command() -> None:
+def test_an_action_that_fails_up_to_the_failed_look_limit_ends_the_command(
+    set_waiting_script: SetWaitingScript,
+) -> None:
+    set_waiting_script(failed_look_limit=4)
     pull_request = queued_pull_request()
     pull_request.in_merge_queue = False
     pull_request.checks = [FakeCheck(name="make-check", conclusion="FAILURE")]
@@ -300,23 +315,26 @@ def test_a_failed_action_at_10_looks_in_a_row_ends_the_command() -> None:
     with pytest.raises(GitHubError) as error:
         wait(github, lambda _: None, refusing)
 
-    # TR-607-4: each look asks again to run the failed check, and the tenth refusal
-    # ends the command with its error.
+    # TR-607-4: each look asks again to run the failed check, and the
+    # refusal at the limit ends the command with its error.
     assert str(error.value) == REFUSAL
-    assert refusing.posts == 10
+    assert refusing.posts == 4
     assert pull_request.checks[0].reruns == 0
 
 
-def test_a_look_with_no_failed_request_starts_the_count_again() -> None:
+def test_a_look_with_no_failed_request_starts_the_count_again(
+    set_waiting_script: SetWaitingScript,
+) -> None:
+    set_waiting_script(failed_look_limit=4)
     github = FakeGitHub(
         requires_merge_queue=True, pull_requests=[queued_pull_request()]
     )
-    # After the first look, 9 failed reads, a good one, and 9 more failed reads.
-    refused = set(range(2, 11)) | set(range(12, 21))
+    # After the first look, 3 failed reads, a good one, and 3 more failed reads.
+    refused = set(range(2, 5)) | set(range(6, 9))
     refusing = Refusing(github, refused_reads=refused)
 
     def merge_after_the_refusals(pull_request: FakePullRequest) -> None:
-        if refusing.reads == 20:
+        if refusing.reads == 8:
             pull_request.in_merge_queue = False
             pull_request.state = "MERGED"
 
@@ -324,7 +342,7 @@ def test_a_look_with_no_failed_request_starts_the_count_again() -> None:
 
     # TR-607-4.
     assert line == "merged"
-    assert refusing.reads == 21
+    assert refusing.reads == 9
 
 
 def run_main(
@@ -357,9 +375,10 @@ def test_the_command_fails_on_a_pr_that_isnt_there(
     assert f"number of {NUMBER + 1}" in str(error.value.code)
 
 
-def test_failed_reads_at_10_looks_in_a_row_end_the_command_with_the_error(
-    monkeypatch: pytest.MonkeyPatch,
+def test_reads_that_fail_up_to_the_failed_look_limit_end_the_command_with_the_error(
+    monkeypatch: pytest.MonkeyPatch, set_waiting_script: SetWaitingScript
 ) -> None:
+    set_waiting_script(failed_look_limit=4)
     github = FakeGitHub(
         requires_merge_queue=True, pull_requests=[queued_pull_request()]
     )
@@ -368,8 +387,8 @@ def test_failed_reads_at_10_looks_in_a_row_end_the_command_with_the_error(
     with pytest.raises(SystemExit) as error:
         run_main(github, monkeypatch, str(REPO), str(NUMBER), graphql=refusing)
 
-    # TR-607-4, TR-607-5: the first look and 10 failed ones.
-    assert refusing.reads == 11
+    # TR-607-4, TR-607-5: the first look and 4 failed ones.
+    assert refusing.reads == 5
     assert error.value.code == REFUSAL
 
 
