@@ -18,6 +18,8 @@ if TYPE_CHECKING:
     import pytest
     from pydantic import JsonValue
 
+    from software_factory.github.conftest import SetWaitingScript
+
 NUMBER = 39
 
 STARTED = datetime(2026, 12, 8, 12, 0, tzinfo=UTC)
@@ -140,9 +142,10 @@ def merge_once_queued(pull_request: FakePullRequest) -> None:
         pull_request.state = "MERGED"
 
 
-def test_a_pr_left_out_of_the_queue_is_added_5_minutes_after_its_last_check(
-    monkeypatch: pytest.MonkeyPatch,
+def test_a_pr_left_out_of_the_queue_is_added_once_the_merge_queue_wait_passes(
+    monkeypatch: pytest.MonkeyPatch, set_waiting_script: SetWaitingScript
 ) -> None:
+    set_waiting_script(merge_queue_wait_minutes=9)
     api = left_out(auto_merge=True, checks={"doc-check": -10, "make-check": 7.5})
     slow_check = api.pull_request.checks[1]
     slow_check.conclusion = None
@@ -156,16 +159,16 @@ def test_a_pr_left_out_of_the_queue_is_added_5_minutes_after_its_last_check(
 
     line = wait(monkeypatch, api, finish_the_slow_check_then_merge)
 
-    # TR-687-1.
-    assert len(api.added_at) == 1
-    assert 12.5 <= api.added_at[0] <= 15
+    # TR-687-1: the first look at least 9 minutes after 7.5, when the last check ended.
+    assert api.added_at == [17]
     # TR-607-1.
     assert line == "merged"
 
 
 def test_a_pr_whose_auto_merge_is_off_isnt_added_while_its_off(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, set_waiting_script: SetWaitingScript
 ) -> None:
+    set_waiting_script(merge_queue_wait_minutes=9)
     api = left_out(auto_merge=False, checks={"make-check": -10})
 
     def turn_on_auto_merge_after_20_minutes() -> None:
@@ -180,9 +183,10 @@ def test_a_pr_whose_auto_merge_is_off_isnt_added_while_its_off(
     assert api.added_at[0] >= 20
 
 
-def test_adding_a_left_out_pr_doesnt_use_up_the_one_more_try(
-    monkeypatch: pytest.MonkeyPatch,
+def test_adding_a_left_out_pr_doesnt_use_up_a_try(
+    monkeypatch: pytest.MonkeyPatch, set_waiting_script: SetWaitingScript
 ) -> None:
+    set_waiting_script(merge_queue_wait_minutes=9, retry_limit=1)
     api = left_out(auto_merge=True, checks={"make-check": -10})
     removals: list[JsonValue] = [
         {"__typename": "RemovedFromMergeQueueEvent", "reason": "failed_checks"}

@@ -52,6 +52,14 @@ class ClaudeCode(ConfigModel):
     message_limit_bytes: int = Field(ge=1)
 
 
+class WaitingScript(ConfigModel):
+    time_limit_minutes: float = Field(gt=0, allow_inf_nan=False)
+    request_time_limit_seconds: float = Field(gt=0, allow_inf_nan=False)
+    failed_look_limit: int = Field(ge=1)
+    merge_queue_wait_minutes: float = Field(gt=0, allow_inf_nan=False)
+    retry_limit: int = Field(ge=0)
+
+
 class TurnBudgets(ConfigModel):
     implementer: int = Field(ge=1)
     quality_reviewer: int = Field(ge=1)
@@ -111,6 +119,7 @@ class FactoryConfig(ConfigModel):
     # Each label by its name.
     labels: dict[str, RepoLabel]
     claude_code: ClaudeCode
+    waiting_script: WaitingScript
     # The factory's default for each setting, such as each turn budget (FR-528-2).
     settings: Settings
 

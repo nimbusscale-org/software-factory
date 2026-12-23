@@ -89,6 +89,21 @@ description = "This bug came from a finding to check, left on a run's PR."
 # matters when a message is that big.
 message_limit_bytes = 10485760
 
+[waiting_script]
+# The time limit (TR-688-1). A healthy PR merges in far less time, and a slow one that reaches the
+# limit costs an agent only one look at the PR.
+time_limit_minutes = 60
+# The request time limit (TR-688-2). A request to GitHub normally ends within seconds, so this stops
+# only one that's stuck.
+request_time_limit_seconds = 60
+# The failed look limit (TR-607-4).
+failed_look_limit = 10
+# The merge queue wait (TR-687-1). GitHub normally adds a PR within seconds of its last check, so
+# this is a wide margin, and it's short next to the time limit.
+merge_queue_wait_minutes = 5
+# The retry limit (TR-607-2).
+retry_limit = 1
+
 # The factory's default for each setting. A project's settings file can set any of them.
 
 [settings]

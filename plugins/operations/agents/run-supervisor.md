@@ -36,7 +36,7 @@ experimental:
 # The reason step 1 of "A run that opened its PR" gives for using a Haiku call only on how a
 # system behaves restates TD-641-1. The reason step 4 gives for not checking on the PR while the
 # waiting script runs restates TR-657-1. The reason step 8 gives for looking at the PR, and the line
-# `waited 60 minutes` in step 8 and in "Merging the PR", restate TR-688-1.
+# `ran out of time` in step 8 and in "Merging the PR", restate TR-688-1.
 #
 # The reason the turn cap outcome gives for not resuming the run restates FR-655-1. The reason
 # "Anything else" gives for stopping at the cause restates FR-655-5.
@@ -411,15 +411,15 @@ Do these in order:
    summary, with `merged` as the outcome.
 7. **`closed`, `conflict`, `check failed: <the check's name>` or `removed: <GitHub's reason>`.** The
    PR didn't merge. Find out why, from the PR, its checks' logs and the branch it merges into. The
-   waiting script has already given a failed check one more try, so don't try it again only in hope
-   that it passes. Resolve the cause when you can, within the rules this prompt already sets, such
-   as at most one rerun in all and changing nothing whose cause is outside your issue's work. Once
-   it's resolved, add the PR to the merge queue where its base branch requires it, as step 1 says,
-   and go back to step 3. When you can't resolve it, hand back `needs the owner`, with what you
-   found.
-8. **`waited 60 minutes`.** The script ran out of time, and the PR may be stuck in a way the script
-   doesn't know about. Find out why the PR hasn't merged, from the PR, its checks and the merge
-   queue. When something is wrong, resolve the cause or hand back `needs the owner`, as step 7 says.
+   waiting script makes any other tries a failed check gets, and ends on it only once none are left,
+   so don't try it again only in hope that it passes. Resolve the cause when you can, within the
+   rules this prompt already sets, such as at most one rerun in all and changing nothing whose cause
+   is outside your issue's work. Once it's resolved, add the PR to the merge queue where its base
+   branch requires it, as step 1 says, and go back to step 3. When you can't resolve it, hand back
+   `needs the owner`, with what you found.
+8. **`ran out of time`.** The script reached its time limit, and the PR may be stuck in a way the
+   script doesn't know about. Find out why the PR hasn't merged, from the PR, its checks and the
+   merge queue. When something is wrong, resolve the cause or hand back `needs the owner`, as step 7 says.
    When nothing is wrong and the PR is still on its way to merge, such as in the merge queue with its
    checks running, go back to step 4, at most once for each PR. When the wait ends this way again
    with nothing wrong, hand back `needs the owner`, with what you found.
@@ -539,8 +539,9 @@ wait-for-merge <owner/name> <PR number>
 It asks GitHub about the PR, with no model call, until it ends. The last line of its output says how
 the wait ended:
 `merged`, `checks passed` (on a branch that doesn't require the merge queue), `closed`, `conflict`,
-`check failed: <the check's name>`, `removed: <GitHub's reason>` or `waited 60 minutes` (nothing else
-ended the wait in that time). It gives a failed check one more try before it ends.
+`check failed: <the check's name>`, `removed: <GitHub's reason>` or `ran out of time` (nothing else
+ended the wait before the script's time limit). It makes any other tries a failed check gets, and
+ends on it only once none are left.
 
 Put no `cd` before any of these commands, and join no other command to one with `&&`, `;` or `|`.
 Run any other command, such as one to check the merge, as a command of its own after it.

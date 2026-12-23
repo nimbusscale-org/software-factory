@@ -198,7 +198,7 @@ says:
 
 - **`merged` or `closed`:** the first command ends too. Act on that one.
 - **`checks passed`:** the PR hasn't merged yet. Merge it, as below.
-- **`waited 60 minutes`:** find out why the PR hasn't merged. When no check runs on the repo's PRs,
+- **`ran out of time`:** find out why the PR hasn't merged. When no check runs on the repo's PRs,
   such as when the checks workflow doesn't run on them, there's nothing to wait for, so merge the PR,
   as below. Otherwise tell the owner what it waits on, unless you've told them already, and start
   `wait-for-merge` again, so you hear of it when a check fails or the merge queue removes the PR.

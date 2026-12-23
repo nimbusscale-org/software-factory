@@ -2,6 +2,8 @@ import asyncio
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+import pytest
+
 from software_factory.github import wait_for_merge as command
 from software_factory.github.fake_github import (
     REPO,
@@ -14,8 +16,11 @@ from software_factory.github.wait_for_merge import wait_for_merge
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    import pytest
     from pydantic import JsonValue
+
+    from software_factory.github.conftest import SetWaitingScript
+
+pytestmark = pytest.mark.usefixtures("set_waiting_script")
 
 NUMBER = 39
 
@@ -152,8 +157,9 @@ def test_passed_checks_dont_end_the_command_on_a_merge_queue_branch() -> None:
 
 
 def test_a_blocked_pr_isnt_added_to_the_merge_queue_while_its_blocked(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, set_waiting_script: SetWaitingScript
 ) -> None:
+    set_waiting_script(merge_queue_wait_minutes=30, failed_look_limit=5)
     pull_request = queued_pull_request()
     pull_request.in_merge_queue = False
     pull_request.auto_merge = True
@@ -162,8 +168,7 @@ def test_a_blocked_pr_isnt_added_to_the_merge_queue_while_its_blocked(
     github = FakeGitHub(requires_merge_queue=True, pull_requests=[pull_request])
     long_after_the_checks = datetime(2026, 12, 8, 13, 0, tzinfo=UTC)
     monkeypatch.setattr(command, "read_wall_clock", lambda: long_after_the_checks)
-    # The looks at which the PR is blocked, more than the failed looks that would end
-    # the command.
+    # The looks at which the PR is blocked, more than the failed look limit (TR-607-4).
     looks_blocked = 15
 
     def unblock_then_merge(pull_request: FakePullRequest) -> None:
