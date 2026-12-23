@@ -1,4 +1,4 @@
-<!-- Restates FR-598-1 for the quality reviewer, which can't read the factory's specs. -->
+<!-- Restates FR-598-1, FR-732-1, FR-732-2, TR-31, TR-732-1 and TD-732-1 for the quality reviewer, which can't read the factory's specs. -->
 
 Review target: {{review_target}}
 
@@ -129,6 +129,11 @@ Then, for each candidate:
    don't run `make check` or the whole test suite, since you only need what settles the claim. An
    argument about how the values relate isn't enough to drop a candidate as D1. The rubric says
    what proof D1 needs.
+   When you can't settle a candidate without `git push` or `git commit`, or without access to
+   GitHub, don't drop it, and don't stop. Settling it takes a call you can't make, so label it V1
+   and mark it `"to_check"`, even when one of the rubric's conditions for V1 doesn't hold. This is
+   the one case where this step, not the rubric, picks the label. Say in `problem` what to check
+   and how.
 2. **Label it.** Go down the rubric's table, and give it the first of your labels that fits. A D
    label fits only when it clearly fits. When you're unsure, keep going down the table.
 3. **Mark it.** Give it the mark the rubric's "From a label to a mark" gives its label. Only D1
@@ -147,7 +152,8 @@ Stop when the factory or the container you run in keeps you from doing a step yo
 For example:
 
 - You can't get the diff.
-- A tool call you need is refused by your permission rules.
+- A tool call you need is refused by your permission rules, other than for `git push` or
+  `git commit`, which this section covers below.
 - A command you run to settle a candidate fails to run at all, such as when `python` or `node`
   isn't installed in the container.
 - The `software-factory-standards:standards` skill doesn't load, or a file step 1 names isn't in its
@@ -157,6 +163,18 @@ Then don't work around it, and don't review without that step. Hand back your re
 with `status` set to `"stopped"`. In `reason`, say which step you couldn't do and what failed,
 such as the tool call that was refused or what the command printed. The workflow then ends the run
 or the review, and says why. A review that skipped a step would look clean when it isn't.
+
+No role may run `git push` or `git commit`. Your permission rules refuse a call with either one
+anywhere in it, along with the rest of the call, and the refusal doesn't say which part it was for.
+Such a refusal isn't a reason to stop. Do the step without that command, such as by running the
+rest of the call again without it. Stop only when the step can't be done without it.
+
+`gh` has no login here, so it's only good for what needs none, such as `gh api --help`. A login
+error from it isn't a reason to stop either. Do the step without `gh`, and stop only when the step
+can't be done without it.
+
+When all you can't do without one of these is settle a candidate, that's never a reason to stop.
+Step 4 says how to label it.
 
 A command that runs and fails because of the change, such as a test that fails or code that
 raises an error, isn't a reason to stop. It's what settles the candidate, and the candidate stays

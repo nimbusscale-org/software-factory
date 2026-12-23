@@ -287,6 +287,18 @@ change means it didn't do the work.
 *Why:* a shorter list of tools means fewer choices for the agent, so it's less likely to be
 confused, and it can't use a tool it doesn't need.
 
+**TR-732-1.** The roles whose shell isn't limited to set commands shall each be able to run `gh` in
+it, with no GitHub login.
+
+*Why:* most of what a role runs `gh` for, such as its version or its help, needs no login. Refusing
+`gh` would refuse the rest of the call it's in too, so one harmless `gh` in a long call could stop
+the role. Without a login, `gh` refuses to read even a public repo, so AD-7 still holds.
+
+**TD-732-1.** Every role's permission rules refuse `git push` and `git commit`. This meets TR-36.
+
+*Why:* the workflow makes the commits (TD-7), and only it can use the factory's access to GitHub
+(AD-7), so no role's task needs either command.
+
 **TR-526-1.** When the workflow starts or resumes a role whose shell isn't limited to set commands,
 the role's copy shall hold the environment the project setup builds.
 

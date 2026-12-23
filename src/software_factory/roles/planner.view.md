@@ -70,7 +70,7 @@ Input schema:
 
 - Permission mode: `dontAsk`.
 - Allowed: `Read`, `Glob`, `Grep`, `Edit`, `Write`, `WebSearch`, `WebFetch`, `Bash(git log:*)`, `Bash(git show:*)`, `Bash(git blame:*)`, `Bash(git diff:*)`, `Bash(git status:*)`, `Bash(python3 /factory/plugins/standards/skills/standards/check_docs.py:*)`, `Skill(software-factory-standards:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`, `mcp__workflow__read_issue`, `mcp__workflow__read_pull_request`.
-- Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`.
+- Denied: `Bash(git push:*)`, `Bash(git commit:*)`.
 - Shell: a PreToolUse hook refuses every command but `git log`, `git show`, `git blame`, `git diff`, `git status`, `python3 /factory/plugins/standards/skills/standards/check_docs.py`; it also refuses a git command with `--output`, or with a backslash, brace or glob character outside quotes.
 
 ## Settings
@@ -263,10 +263,15 @@ Then check your changes again, as "Your changes" says, and hand back your result
 ## When the factory keeps you from a step
 
 When the factory or the container you run in keeps you from doing a step you need, such as a tool
-call your permission rules refuse, or the doc check script failing to run at all, don't work
-around it. Stop at once, and hand back your result with `status` `"stopped"`, and a `reason` that
-says which step you couldn't do and what failed, such as what the command printed. The workflow
-then ends the plan command, and the owner sees why.
+call your permission rules refuse for anything but `git push` or `git commit`, or the doc check
+script failing to run at all, don't work around it. Stop at once, and hand back your result with
+`status` `"stopped"`, and a `reason` that says which step you couldn't do and what failed, such as
+what the command printed. The workflow then ends the plan command, and the owner sees why.
+
+No role may run `git push` or `git commit`. Your permission rules refuse a call with either one
+anywhere in it, along with the rest of the call. Such a refusal isn't a reason to stop. Do the step
+without that command, such as by running the rest of the call again without it. Stop only when the
+step can't be done without it.
 
 A command that fails because of your own mistake isn't such a failure, such as a typo in it. Fix
 the command and run it again.

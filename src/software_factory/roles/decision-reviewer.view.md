@@ -43,7 +43,7 @@ Input schema:
 
 - Permission mode: `dontAsk`.
 - Allowed: `Read`, `Grep`, `Glob`, `Bash(git diff:*)`, `Skill(software-factory-standards:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`, `mcp__workflow__read_issue`.
-- Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`.
+- Denied: `Bash(git push:*)`, `Bash(git commit:*)`.
 - Shell: a PreToolUse hook refuses every command but `git diff`; it also refuses a git command with `--output`, or with a backslash, brace or glob character outside quotes.
 
 ## Settings
@@ -223,7 +223,8 @@ Stop when the factory or the container you run in keeps you from doing a step yo
 For example:
 
 - You can't get the diff.
-- A tool call you need is refused by your permission rules.
+- A tool call you need is refused by your permission rules, other than for `git push` or
+  `git commit`, which this section covers below.
 - The issue tool answers with an error.
 - The `software-factory-standards:standards` skill doesn't load, or a file step 1 names isn't in its
   folder.
@@ -232,6 +233,11 @@ Then don't work around it, and don't review without that step. Hand back your re
 with `status` set to `"stopped"`. In `reason`, say which step you couldn't do and what failed,
 such as the tool call that was refused or what the command printed. The workflow then ends the run
 or the review, and says why.
+
+No role may run `git push` or `git commit`. Your permission rules refuse a call with either one
+anywhere in it, along with the rest of the call. Such a refusal isn't a reason to stop. Do the step
+without that command, such as by running the rest of the call again without it. Stop only when the
+step can't be done without it.
 
 An answer from the issue tool that the repo has no such issue isn't a reason to stop. It's an
 answer. A command that fails because of your own mistake isn't a reason to stop either, such as a

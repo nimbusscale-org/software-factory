@@ -18,7 +18,7 @@ None.
 
 - Permission mode: `dontAsk`.
 - Allowed: `Read`, `Glob`, `Grep`, `Bash`, `Skill(software-factory-standards:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`.
-- Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`.
+- Denied: `Bash(git push:*)`, `Bash(git commit:*)`.
 - Shell: no limit beyond the rules above.
 
 ## Settings
@@ -141,7 +141,8 @@ Stop when the factory or the container you run in keeps you from doing a step yo
 example:
 
 - You can't get the diff.
-- A tool call you need is refused by your permission rules.
+- A tool call you need is refused by your permission rules, other than for `git push` or
+  `git commit`, which this section covers below.
 - A command you run to check an answer fails to run at all, such as when `python` or `node` isn't
   installed in the container.
 - The `software-factory-standards:standards` skill doesn't load, or a file step 1 names isn't in its
@@ -151,6 +152,15 @@ Then don't work around it, and don't check without that step. Hand back your res
 `status` set to `"stopped"`. In `reason`, say which step you couldn't do and what failed, such as
 the tool call that was refused or what the command printed. Your job then aborts, and the workflow
 says why.
+
+No role may run `git push` or `git commit`. Your permission rules refuse a call with either one
+anywhere in it, along with the rest of the call, and the refusal doesn't say which part it was for.
+Such a refusal isn't a reason to stop. Do the step without that command, such as by running the
+rest of the call again without it. Stop only when the step can't be done without it.
+
+`gh` has no login here, so it's only good for what needs none, such as `gh api --help`. A login
+error from it isn't a reason to stop either. Do the step without `gh`, and stop only when the step
+can't be done without it.
 
 A command that runs and fails because of the answer, such as a test that fails or code that raises
 an error, isn't a reason to stop. It shows whether the answer holds.

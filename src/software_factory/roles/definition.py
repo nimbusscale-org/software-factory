@@ -29,8 +29,8 @@ STANDARDS_PLUGIN = Path("/factory/plugins/standards")
 STANDARDS_SKILL = "software-factory-standards:standards"
 CHECK_DOCS_SCRIPT = STANDARDS_PLUGIN / "skills" / "standards" / "check_docs.py"
 
-# Meets AD-7 for the shell, and TD-7 for commits.
-DENIED_COMMANDS = ("Bash(gh:*)", "Bash(git push:*)", "Bash(git commit:*)")
+# Meets TD-732-1. `gh` isn't one of them (TR-732-1).
+DENIED_COMMANDS = ("Bash(git push:*)", "Bash(git commit:*)")
 
 # The factory standards tell whoever follows them to copy a checklist into their task
 # list. The Claude Code the Agent SDK comes with has no `TodoWrite`, so these are its
@@ -38,7 +38,8 @@ DENIED_COMMANDS = ("Bash(gh:*)", "Bash(git push:*)", "Bash(git commit:*)")
 TASK_LIST_TOOLS = ("TaskCreate", "TaskUpdate", "TaskList", "TaskGet")
 
 ROLE_ENVIRONMENT = {
-    # Empty, so the role's shell finds no GitHub token in its environment (AD-7).
+    # Empty, so the role's shell finds no GitHub token in its environment (AD-7,
+    # TR-732-1).
     "GH_TOKEN": "",
     "GITHUB_TOKEN": "",
     # Otherwise Claude Code puts its memory in the system prompt, and a role may read

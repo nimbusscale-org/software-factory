@@ -243,7 +243,8 @@ def test_fact_checker_has_only_the_tools_and_access_tr_601_1_gives_it(
     assert not {"Edit", "Write", "NotebookEdit"} & tools
     # TR-601-1: not the project's PRs and commits on GitHub.
     assert "WebFetch(domain:github.com)" in options.disallowed_tools
-    assert "Bash(gh:*)" in options.disallowed_tools
+    # TR-601-1: `gh` finds no GitHub token to read them with.
+    assert options.env["GH_TOKEN"] == options.env["GITHUB_TOKEN"] == ""
     # TR-601-1: no call to Claude.
     assert "Bash(claude:*)" in options.disallowed_tools
     # AD-8.
