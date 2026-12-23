@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
@@ -158,18 +159,22 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
             record_refused(services.run_end, unhandled_reason(outcome))
         await progress.run_ended(how_it_ended(outcome))
         raise
+    except asyncio.CancelledError:
+        # Ctrl-C cancels the run. Meets FR-745-12.
+        await progress.run_ended("**Run stopped before it ended.**")
+        raise
     await progress.run_ended(how_it_ended(pull_request))
     return pull_request
 
 
 def how_it_ended(outcome: PullRequest | BaseException) -> str:
-    """How a run past its admission phase ended, as its progress comment says it."""
+    """How the run ended, for its progress comment (FR-745-4)."""
     match outcome:
         case PullRequest():
             return f"**Run opened its PR:** {outcome.url}"
         case OpenedPullRequestError():
             return how_it_ended(outcome.pull_request)
-        case Exception() if not isinstance(outcome, RunEndedError):
+        case Exception() if not isinstance(outcome, (RunRefusedError, RunEndedError)):
             reason = unhandled_reason(outcome)
         case _:
             reason = str(outcome)
@@ -194,7 +199,9 @@ async def run_from_start(
             )
         except JobListError as error:
             raise await job_list_ended(request, services, error) from error
-        progress.admitted(admitted.issue.id, admitted.settings.time_zone)
+    # Only once the job list holds the phase's finish, since a run counts as refused
+    # until then.
+    progress.admitted(admitted.issue.id, admitted.settings.time_zone)
     try:
         pull_request = await run_in(
             request, services, admitted, RunRecords(jobs, progress)

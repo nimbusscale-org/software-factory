@@ -41,8 +41,8 @@ class RunRefusedError(Exception):
     """The run is refused. The message says why, in words for whoever started the run
     (FR-122).
 
-    `settings` is the project's settings, or None when the run was refused without
-    reading them.
+    `settings` is the project's settings, or None when the run was refused before it
+    read them, or because they couldn't be read or one of them isn't valid.
     """
 
     def __init__(self, message: str, settings: Settings | None = None) -> None:

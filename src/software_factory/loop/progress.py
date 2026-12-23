@@ -4,19 +4,19 @@ prints."""
 
 import asyncio
 import sys
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
 
-from software_factory.config import factory_config
+from software_factory.config import TimeZoneName, factory_config
 from software_factory.github.api import GitHubError
-from software_factory.github.issue import edit_comment, post_comment
+from software_factory.github.issue import edit_comment, find_comment, post_comment
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Awaitable, Callable, Iterator
     from datetime import datetime
     from pathlib import Path
 
@@ -55,10 +55,12 @@ class KeptProgress(BaseModel):
     # None when a resumed run couldn't read when the run started.
     started_at: AwareDatetime | None
     resumed_at: list[AwareDatetime] = Field(default_factory=list)
-    time_zone: str
+    time_zone: TimeZoneName
     jobs: list[ListedJob] = Field(default_factory=list)
-    # The progress comment's node ID, or None when none has been posted.
+    # The progress comment's node ID, or None while the run knows of none.
     comment_id: str | None = None
+    # Whether the run has sent a request to post the comment.
+    tried_to_post: bool = False
     # How the run ended, or None while it goes.
     run_ended: str | None = None
 
@@ -129,9 +131,13 @@ class Progress:
     def tell(self, at: datetime, what: str) -> None:
         """Meets FR-745-7."""
         zone = at.astimezone(ZoneInfo(self.kept.time_zone))
-        sys.stdout.write(f"{self.time(at)} {zone:%Z}: {what}\n")
-        # Python otherwise holds back output that doesn't go to a terminal.
-        sys.stdout.flush()
+        try:
+            sys.stdout.write(f"{self.time(at)} {zone:%Z}: {what}\n")
+            # Python otherwise holds back output that doesn't go to a terminal.
+            sys.stdout.flush()
+        except OSError as error:
+            # Meets TR-745-3.
+            warn(f"A line of the run's progress couldn't be printed: {error}")
 
     def changed(self) -> None:
         """Keeps the progress, and starts an update of the comment, which the run
@@ -144,6 +150,7 @@ class Progress:
             self.sender = asyncio.create_task(self.send_updates())
 
     def keep(self) -> None:
+        """Keeps the progress in the progress file. Meets TR-745-2."""
         if self.path is None:
             return
         # Written whole, then moved into place, so a stop never leaves half a file.
@@ -167,21 +174,30 @@ class Progress:
                 warn(f"The progress comment couldn't be updated: {error}")
 
     async def send(self) -> None:
-        # Meets TR-745-1.
-        seconds = factory_config().progress_comment.request_time_limit_seconds
-        try:
-            async with asyncio.timeout(seconds):
-                await self.post_or_edit(self.text())
-        except TimeoutError as error:
-            message = f"A request to GitHub took over {seconds} seconds."
-            raise GitHubError(message) from error
-
-    async def post_or_edit(self, text: str) -> None:
-        if self.kept.comment_id is not None:
-            await edit_comment(self.graphql, self.kept.comment_id, text)
-        elif self.issue_id is not None:
-            self.kept.comment_id = await post_comment(self.graphql, self.issue_id, text)
+        kept = self.kept
+        if kept.comment_id is None and self.issue_id is not None and kept.tried_to_post:
+            # Meets TR-745-4.
+            kept.comment_id = await within_the_limit(
+                find_comment(self.graphql, self.issue_id, self.mark())
+            )
             self.keep()
+        if kept.comment_id is not None:
+            await within_the_limit(
+                edit_comment(self.graphql, kept.comment_id, self.text())
+            )
+        elif self.issue_id is not None:
+            kept.tried_to_post = True
+            self.keep()
+            kept.comment_id = await within_the_limit(
+                post_comment(self.graphql, self.issue_id, self.text())
+            )
+            self.keep()
+
+    def mark(self) -> str:
+        """The comment's last line, which GitHub doesn't show. It tells this run's
+        progress comment from the issue's other comments."""
+        first = self.kept.started_at or self.kept.resumed_at[0]
+        return f"<!-- progress of the run of {first.isoformat()} -->"
 
     def text(self) -> str:
         """The whole progress comment."""
@@ -190,6 +206,7 @@ class Progress:
             parts.append(f"Run started {self.full_time(self.kept.started_at)}")
         parts += [f"Run resumed {self.full_time(at)}" for at in self.kept.resumed_at]
         parts.append("\n".join(self.line(job) for job in self.kept.jobs))
+        parts.append(self.mark())
         return "\n\n".join(parts) + "\n"
 
     def now(self) -> str:
@@ -207,11 +224,12 @@ class Progress:
         return line if job.ended is None else f"{line} {job.ended}"
 
     def time(self, at: datetime) -> str:
-        """The time, with its date when it's on a later day than the run's start."""
+        """The time. It has its date too when it's on a later day than the run's start
+        (FR-745-11), or when the run's start isn't known."""
         zone = ZoneInfo(self.kept.time_zone)
         local = at.astimezone(zone)
-        first = self.kept.started_at or self.kept.resumed_at[0]
-        if local.date() > first.astimezone(zone).date():
+        first = self.kept.started_at
+        if first is None or local.date() > first.astimezone(zone).date():
             return f"{local:%b %-d, %-I:%M %p}"
         return f"{local:%-I:%M %p}"
 
@@ -230,8 +248,8 @@ def resumed_progress(path: Path | None, resumed_at: datetime) -> KeptProgress:
     """Meets FR-745-5. The progress at `path`, for a run resumed at `resumed_at`. A job
     that was going when the run stopped counts as stopped.
 
-    A progress file that's missing, or doesn't fit its schema (TR-14), gives a progress
-    with no jobs and no comment, so the next update posts a new comment.
+    Meets TR-745-2: a progress file that's missing, or doesn't fit its schema (TR-14),
+    gives a progress with no jobs and no comment, so the next update posts a new one.
     """
     kept = KeptProgress(started_at=None, time_zone=factory_config().settings.time_zone)
     if path is not None:
@@ -264,4 +282,17 @@ def counted(count: int, what: str) -> str:
 
 
 def warn(message: str) -> None:
-    sys.stderr.write(f"{message}\n")
+    # The run goes on when standard error can't be written to either.
+    with suppress(OSError):
+        sys.stderr.write(f"{message}\n")
+
+
+async def within_the_limit[T](request: Awaitable[T]) -> T:
+    """Meets TR-745-1."""
+    seconds = factory_config().progress_comment.request_time_limit_seconds
+    try:
+        async with asyncio.timeout(seconds):
+            return await request
+    except TimeoutError as error:
+        message = f"A request to GitHub took over {seconds} seconds."
+        raise GitHubError(message) from error

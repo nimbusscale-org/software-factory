@@ -726,6 +726,12 @@ comment's ID in a progress file of its own in the run folder, apart from the job
 *Why:* the jobs' records can't supply the times. They hold none, a resumed implementer's job adds
 no start, and both reviewers' records are written only once both reviews have ended.
 
+**TR-745-2.** When the workflow can't read or write a run's progress file (TD-745-1), the workflow
+shall carry on with the run, without the progress it couldn't read or write.
+
+*Why:* the progress file only feeds the progress comment, and a run's work is worth more than the
+comment.
+
 **TD-523-1.** The record of how a run ended (FR-429-2) holds the type of the usage limit the run
 ended on, and the limit's reset time, as fields of their own. Both are empty when the run didn't end
 on the usage limit. This meets FR-381-11.
@@ -832,6 +838,17 @@ files by this format.
 
 **TR-745-1.** When a request to post or update the progress comment hasn't ended after its time
 limit, the workflow shall stop the request and count it as failed.
+
+**TR-745-3.** When the workflow can't print a line that FR-745-7 calls for, the workflow shall carry
+on with the run.
+
+*Why:* the line only shows how far the run has got, and a run's work is worth more than the line.
+
+**TR-745-4.** When a request to post the progress comment fails, the workflow shall look for the
+comment on the issue before it posts the comment again.
+
+*Why:* GitHub can post the comment and its reply still get lost. A second post would then leave the
+issue with two progress comments, the first of which would never change again.
 
 ## T-SEC-6. Outside data
 

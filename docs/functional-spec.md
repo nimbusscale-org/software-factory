@@ -655,7 +655,18 @@ has got, with no model call.
 
 **FR-745-2.** The progress comment shall list the run's admission phase, and each check step,
 comment check and agent's job of the run that has started, in the order they started, with when
-each one started, when it ended and how it ended.
+each one started, when it ended and how it ended, as a few words or a count and never a finding's
+text.
+
+**FR-745-9.** The progress comment shall name each of the implementer's jobs by what the job
+answers: the issue's work, a failed check step, the comment check, the round's findings, or the
+findings of the fix validator and the decision reviewer.
+
+**FR-745-10.** While a job that FR-745-2 has the progress comment list is going, when the run stops,
+the progress comment shall show the job as stopped, at the latest once the run is resumed.
+
+**FR-745-11.** Where a time in the progress comment, or in a line FR-745-7 calls for, is on a later
+day than the run's start, the factory shall give its date too.
 
 **FR-745-3.** When a job that FR-745-2 has the progress comment list starts or ends, the factory
 shall update the progress comment.
@@ -663,6 +674,9 @@ shall update the progress comment.
 **FR-745-4.** When a run that has a progress comment ends, the factory shall update the progress
 comment to say how the run ended, with a link to the run's PR, or the first line of the reason the
 run ended without one.
+
+**FR-745-12.** When a run that has a progress comment is stopped with Ctrl-C, the factory shall
+update the progress comment to say that the run stopped.
 
 **FR-745-6.** When the factory can't post or update the progress comment, the factory shall carry
 on with the run.
@@ -672,7 +686,9 @@ starts or ends, the factory shall print a line that says so, with the time, for 
 run.
 
 **FR-745-8.** The factory shall give the times in the progress comment, and in the lines FR-745-7
-calls for, in the time zone the factory's settings give.
+calls for, in the time zone the project sets, else in the factory's default time zone, which a line
+printed before the factory has read the project's settings, or when one of them isn't valid, is in
+too.
 
 **FR-430-1.** When an issue is closed, the factory shall delete on GitHub each run branch of the
 issue's runs and the issue's acceptance branch.
@@ -835,8 +851,8 @@ ends early.
 
 **FR-429-2.** When a run ends, the factory shall record in its run folder how it ended: refused,
 ended without a PR, or opened its PR, with the reason if it was refused or ended without a PR, and
-whether each change the run's end made on GitHub, such as a comment or a status, got through, other
-than an update of the progress comment.
+whether each change the run's end made on GitHub outside the progress comment, such as a status or
+another comment, got through.
 
 *Why:* whoever started the run, such as an agent that sees the run through to merge, then learns
 from one place what happened to it.
@@ -931,7 +947,8 @@ on the board that the issue is being worked on.
 resumed the run.
 
 **FR-745-5.** When the factory resumes a run that has a progress comment, the factory shall carry on
-the same progress comment, with when it resumed the run.
+the same progress comment, with when it resumed the run, the line of each job from before the resume
+as it was when the run stopped, and a new line for each job the resume carries on.
 
 **FR-381-11.** When a run ends because a call the factory made to Claude reached the usage limit of
 the owner's Claude subscription, the reason the factory gives for the end shall say which limit it

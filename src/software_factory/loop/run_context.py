@@ -254,13 +254,16 @@ async def checked(
             context.settings.protected_files.paths,
         )
 
-    async def check() -> list[CheckFailure]:
+    async def check(*, changed_files: bool) -> list[CheckFailure]:
         job = context.jobs.next_job("check_step")
         if job.handed_back is not None:
             return from_json(list[CheckFailure], job.handed_back.get("failures"))
         with context.progress.job(CHECK_STEP) as end:
-            failures = await check_step(
-                copy, context.taken, context.standards_plugin, checked_result(outcome)
+            result = checked_result(outcome)
+            failures = (
+                await check_step(copy, context.taken, context.standards_plugin, result)
+                if changed_files
+                else await with_protected_files_checked_again(copy, [], result)
             )
             end(check_step_end(failures))
         context.jobs.finished(
@@ -268,24 +271,7 @@ async def checked(
         )
         return failures
 
-    async def check_result_only() -> list[CheckFailure]:
-        # This check adds no record to the job list, so a resumed run makes it again
-        # even when the run made it before it stopped. It's listed only the first time.
-        if context.jobs.replaying:
-            return await with_protected_files_checked_again(
-                copy, [], checked_result(outcome)
-            )
-        with context.progress.job(CHECK_STEP) as end:
-            failures = await with_protected_files_checked_again(
-                copy, [], checked_result(outcome)
-            )
-            end(check_step_end(failures))
-        return failures
-
-    if changed_files:
-        failures = await check()
-    else:
-        failures = await check_result_only()
+    failures = await check(changed_files=changed_files)
     for _ in range(CHECK_STEP_TRIES):
         if not failures:
             return outcome
@@ -297,7 +283,7 @@ async def checked(
         )
         # A try that changes no file is checked again too (FR-162), since a check can
         # fail by chance, such as a flaky test.
-        failures = await check()
+        failures = await check(changed_files=True)
     if failures:
         raise CheckStepError(ending_reason(failures, CHECK_STEP_TRIES))
     return outcome

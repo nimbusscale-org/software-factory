@@ -248,7 +248,8 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
 - `progress.json`, for a run, with what the progress comment on its issue shows (FR-745-2):
   `started_at`, `resumed_at` with the time of each resume, the `time_zone` the times are shown in,
   and `jobs`, each with its `name`, `started_at`, `ended_at` and how it `ended`. It also holds the
-  `comment_id`, the comment's ID on GitHub, and `run_ended`, how the run ended, or `null` while it
+  `comment_id`, the comment's ID on GitHub, `tried_to_post`, whether the run has sent a request to
+  post it, and `run_ended`, how the run ended, or `null` while it
   goes. The times in it are in UTC.
 - `planning.jsonl`, for the plan command, with a line for each result the planner, the plan
   reviewer and the doc reviewer hand back: the `role`, and the `result` it handed back. It holds a

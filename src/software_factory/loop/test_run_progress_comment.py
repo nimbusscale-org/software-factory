@@ -234,7 +234,7 @@ def test_progress_comment_lists_each_job_of_a_run(
 
     comment = github.progress()
     lines = job_lines(comment)
-    # FR-745-2, FR-745-3, FR-745-8.
+    # FR-745-2, FR-745-3, FR-745-8, FR-745-9.
     assert lines[:4] == [
         f"- **Admission phase:** 4:30 PM {DASH} 4:33 PM. Passed.",
         f"- **{THE_ISSUES_WORK}:** 4:33 PM {DASH} 5:07 PM. Done.",
@@ -315,7 +315,7 @@ def test_resumed_run_carries_on_its_progress_comment(
         run_to_its_end(progress_services(github, stops, remote, tmp_path))
     before = github.progress()
     [doc_review] = lines_of(before, "Doc reviewer")
-    # FR-745-2: a job that was going when the run stopped is marked as stopped.
+    # FR-745-10.
     assert doc_review.endswith(" Stopped.")
     github.clock.now = RESUMED
     roles = ScriptedQuery([quality_reviewer_turn([]), doc_reviewer_turn()])

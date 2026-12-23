@@ -51,7 +51,7 @@ async def admit(
                 # Meets FR-745-8 for the line that says the phase ended.
                 progress.kept.time_zone = outcome.settings.time_zone
             raise
-        progress.admitted(admitted.issue.id, admitted.settings.time_zone)
+        progress.kept.time_zone = admitted.settings.time_zone
         end("Passed.")
         jobs.finished("admission", admission_handed_back(admitted))
         return admitted

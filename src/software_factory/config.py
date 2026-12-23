@@ -1,10 +1,10 @@
 import tomllib
 from functools import cache
 from importlib.resources import files
-from typing import Literal, get_args
+from typing import Annotated, Literal, get_args
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
 type StatusKey = Literal[
     "backlog",
@@ -84,12 +84,28 @@ class ProtectedFiles(ConfigModel):
         return paths
 
 
+def names_a_time_zone(name: str) -> str:
+    try:
+        ZoneInfo(name)
+    # A name with no time zone raises a KeyError, one that isn't a path inside the time
+    # zone folder a ValueError, and one of a folder, such as `America`, can raise an
+    # OSError.
+    except (KeyError, ValueError, OSError) as error:
+        message = f"{name!r} isn't the name of a time zone."
+        raise ValueError(message) from error
+    return name
+
+
+# The name of a time zone, such as `America/New_York`.
+type TimeZoneName = Annotated[str, AfterValidator(names_a_time_zone)]
+
+
 class Settings(ConfigModel):
     """The settings a run and the review command use. A project can set each one in its
     settings file."""
 
-    # Meets FR-745-8. The name of a time zone, such as `America/New_York`.
-    time_zone: str
+    # Meets FR-745-8.
+    time_zone: TimeZoneName
     turn_budgets: TurnBudgets
     # The doc check script and the test check script read these from the settings file
     # themselves. They're here so the factory checks them, and doesn't treat them as
@@ -98,19 +114,6 @@ class Settings(ConfigModel):
     check_tests: CheckTests
     # Meets FR-647-1.
     protected_files: ProtectedFiles
-
-    @field_validator("time_zone")
-    @classmethod
-    def names_a_time_zone(cls, time_zone: str) -> str:
-        try:
-            ZoneInfo(time_zone)
-        # A name with no time zone raises a KeyError, one that isn't a path inside the
-        # time zone folder a ValueError, and one of a folder, such as `America`, can
-        # raise an OSError.
-        except (KeyError, ValueError, OSError) as error:
-            message = f"{time_zone!r} isn't the name of a time zone."
-            raise ValueError(message) from error
-        return time_zone
 
 
 class ProgressCommentConfig(ConfigModel):

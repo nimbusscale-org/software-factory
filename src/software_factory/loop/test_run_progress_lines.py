@@ -83,7 +83,7 @@ def test_times_are_in_the_time_zone_the_settings_give(
 
     comment = github.progress()
     [work] = lines_of(comment, THE_ISSUES_WORK)
-    # FR-745-8, FR-745-2: a time on a later day than the run's start gives its date.
+    # FR-745-8, FR-745-11.
     assert work == (f"- **{THE_ISSUES_WORK}:** 10:33 PM {DASH} Nov 25, 12:13 AM. Done.")
     assert "Run started Nov 24, 2026, 10:30 PM CET" in comment
     printed = capsys.readouterr().out.splitlines()

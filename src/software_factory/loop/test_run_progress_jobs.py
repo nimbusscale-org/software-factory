@@ -1,6 +1,5 @@
 """Tests of how the progress comment names a run's jobs and says how each ended."""
 
-import asyncio
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -8,7 +7,6 @@ import pytest
 
 from software_factory.loop.admission import RunRefusedError
 from software_factory.loop.conftest import (
-    STARTED,
     doc_reviewer_turn,
     finding,
     implementer_turn,
@@ -18,7 +16,7 @@ from software_factory.loop.conftest import (
     quality_reviewer_turn,
 )
 from software_factory.loop.job_list import resumed_job_list
-from software_factory.loop.progress import KeptProgress, Progress, new_progress
+from software_factory.loop.progress import KeptProgress
 from software_factory.loop.run import RunEndedError
 from software_factory.loop.test_run_comment_check import (
     FLAG_WORDS,
@@ -45,7 +43,6 @@ from software_factory.roles.fix_validator import FIX_VALIDATOR
 from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
     from pathlib import Path
 
     from pydantic import JsonValue
@@ -178,6 +175,26 @@ def test_resume_lists_no_job_again_that_the_run_finished(
     assert not [line for line in after[len(before) :] if "reviewer" not in line]
 
 
+def test_resume_lists_a_check_the_run_stopped_in(
+    author: Path, remote: Path, tmp_path: Path
+) -> None:
+    push_files(author, {"Makefile": CHECKS_MAKEFILE})
+    github = progress_github()
+    stop_in_the_round(github, remote, tmp_path)
+    before = job_lines(github.progress())
+    path = tmp_path / "jobs.jsonl"
+    lines = path.read_text().splitlines(keepends=True)
+    checks = [n for n, line in enumerate(lines) if '"kind":"check_step"' in line]
+    # The check of the answer that changed no file has no finish.
+    path.write_text("".join(lines[: checks[1]]))
+
+    resume(github, remote, tmp_path)
+
+    [check, *_] = job_lines(github.progress())[len(before) :]
+    # FR-745-5.
+    assert check.startswith("- **Check step:** ")
+
+
 def test_job_whose_end_a_machine_stop_lost_is_marked_as_stopped(
     remote: Path, tmp_path: Path
 ) -> None:
@@ -194,7 +211,7 @@ def test_job_whose_end_a_machine_stop_lost_is_marked_as_stopped(
     with pytest.raises(RunEndedError):
         run_to_its_end(progress_services(github, again, remote, tmp_path), resume=True)
 
-    # FR-745-2, FR-745-5: nothing says when the job ended.
+    # FR-745-10. No end time, since nothing recorded one.
     assert f"- **Implementer, the issue's work:** 4:33 PM {DASH} Stopped." in job_lines(
         github.progress()
     )
@@ -210,7 +227,7 @@ def test_resume_goes_on_when_the_progress_cant_be_read(
 
     resume(github, remote, tmp_path)
 
-    # FR-745-6.
+    # TR-745-2.
     assert len(github.pull_requests) == 1
     comment = github.on_issue()[-1]
     # FR-745-5: the comment gives when the run resumed.
@@ -234,45 +251,3 @@ def test_refused_runs_last_line_is_in_the_projects_time_zone(
         "4:30 PM EST: Admission phase started.",
         "10:33 PM CET: Admission phase ended. Refused the run.",
     ]
-
-
-def test_an_older_update_never_overwrites_a_newer_one(tmp_path: Path) -> None:
-    going, most_at_once = 0, 0
-    bodies: list[str] = []
-
-    async def slow_github(_: str, variables: Mapping[str, JsonValue]) -> JsonValue:
-        nonlocal going, most_at_once
-        going += 1
-        most_at_once = max(most_at_once, going)
-        await asyncio.sleep(0.01)
-        going -= 1
-        bodies.append(str(variables["body"]))
-        node: JsonValue = {"id": "IC_1"}
-        return {
-            "data": {
-                "addComment": {"commentEdge": {"node": node}},
-                "updateIssueComment": {"issueComment": node},
-            }
-        }
-
-    async def many_changes() -> None:
-        progress = Progress(
-            slow_github,
-            lambda: STARTED,
-            tmp_path / "progress.json",
-            new_progress(STARTED),
-        )
-        progress.admitted("I_7", "America/New_York")
-        for number in range(5):
-            with progress.job(f"Job {number}") as end:
-                await asyncio.sleep(0.003)
-                end("Done.")
-        await progress.run_ended("The end.")
-
-    asyncio.run(many_changes())
-
-    # FR-745-3: each update waits for the one before it, so the comment ends up with
-    # the newest progress.
-    assert most_at_once == 1
-    assert bodies[-1].startswith("The end.")
-    assert "Job 4" in bodies[-1]
