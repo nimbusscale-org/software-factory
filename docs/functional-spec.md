@@ -1268,8 +1268,10 @@ the issue orchestrator, the run would follow the issue orchestrator's instructio
 back-and-forth with the owner instead. A run supervisor also keeps each issue's work out of the
 issue orchestrator's context.
 
-**FR-652-3.** When every issue on its list that blocks an issue has merged, the issue orchestrator
-shall start that issue's run supervisor as soon as its machine has a free slot (FR-630-2).
+**FR-714-1.** When every issue on its list that blocks an issue has merged, and the newest published
+version of the factory has each merged change to the factory that the issue orchestrator knows the
+issue's run would fail without, the issue orchestrator shall start that issue's run supervisor as
+soon as its machine has a free slot (FR-630-2).
 
 **FR-652-4.** When an issue on its list fixes a problem that the issue orchestrator knows could fail
 the run or the checks of another issue on its list, the issue orchestrator shall mark that other

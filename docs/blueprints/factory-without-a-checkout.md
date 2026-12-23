@@ -38,20 +38,7 @@ These hold for every phase.
 - **Every published image is good to use.** So a run takes the newest one, and never compares it
   with `main` or waits for a build. The issue orchestrator decides when an issue has to wait for
   one.
-- **The new spec items are in the specs already.** An item that replaces one the code cites waits
-  for its phase, as "Spec changes the build makes" says.
-
-## Spec changes the build makes
-
-These wait for the phase that builds them, since the code and the docs cite the items they replace,
-and those citations move in the same change as the code. Each gets its ID from its phase's issue.
-
-- **Phase 8** puts this item, in F-SEC-12, in place of FR-652-3:
-
-  > When every issue on its list that blocks an issue has merged, and the newest published version
-  > of the factory has each merged change to the factory that the issue orchestrator knows the
-  > issue's run would fail without, the issue orchestrator shall start that issue's run supervisor
-  > as soon as its machine has a free slot (FR-630-2).
+- **The new spec items are in the specs already.**
 
 ## The order of the phases
 
