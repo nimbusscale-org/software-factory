@@ -93,14 +93,15 @@ class Kept:
     """What a run keeps from the implementer's results, its round and the
     implementer's answers to it."""
 
-    # The commit the implementer's last job's changes end at, or the one its first job
-    # starts from. The implementer's next job starts from it.
+    # The commit the implementer's next job starts from: the one its last job's changes
+    # end at, the one its first job starts from, or the one that a working copy made
+    # again starts from (TD-744-2), which can be a commit the run didn't make.
     work_end: CommitId
     # As `FactChecked.findings` holds them, with the fix validator's last verdict on
     # each one it checked, and the mark FR-440-6 or FR-590-12 gives.
     findings: list[NumberedFinding] = field(default_factory=list)
     # Each finding whose last answer from the implementer is a decline, by its ID
-    # (TD-5).
+    # (TD-5), and each fix request it declined a problem of, by the fix request's ID.
     declined: dict[str, DeclinedFinding] = field(default_factory=dict)
     # The IDs of the findings the workflow gave the implementer.
     given: set[str] = field(default_factory=set)
@@ -196,16 +197,8 @@ async def run_implementer(
     runner = context.runner
     if isinstance(session, ImplementerSession):
         role, last = session.role, session.outcome
-        if (
-            job.first_unfinished
-            and runner.has_transcript(last.session_id)
-            # The first job of a new fix request has no finish either, though it didn't
-            # stop (TR-524-4). Only a job that stopped gave the session its message.
-            and (
-                context.jobs.fix_request is None
-                or runner.was_given(last.session_id, prompt)
-            )
-        ):
+        if session_to_carry_on(runner, job) is not None:
+            context.jobs.carried_on("implementer")
             return await runner.carry_on(
                 role, prompt, copy.path, last.user, last.session_id
             )

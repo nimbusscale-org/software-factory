@@ -76,6 +76,8 @@ class Progress:
     # The node ID of the run's issue, once the admission phase has ended without
     # refusing the run.
     issue_id: str | None = None
+    # The URL of the run's PR while a continuation goes, or None in any other run.
+    continued_pull_request: str | None = None
     # Whether something changed since the last update was sent.
     unsent: bool = False
     # Sends the updates, one at a time, and hands back why the last one failed, or None

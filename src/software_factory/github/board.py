@@ -284,15 +284,24 @@ async def move_on_board(
 
 
 async def end_without_pr(
-    graphql: GraphQL, issue: Issue, reason: str
+    graphql: GraphQL, issue: Issue, reason: str, pull_request: str | None = None
 ) -> Sequence[GitHubChange]:
     """Meets FR-14 and FR-13. `reason` says why the run ended, for the owner.
+
+    `pull_request` is the URL of the run's PR when a continuation ended before its
+    change was on it (FR-744-10), or None when the run opened none.
 
     Tries the comment and the move each, even when the other fails, and hands back
     both. When either fails, raises a `GitHubChangesError` that says which failed, and
     why (FR-161).
     """
-    body = f"The factory's run on this issue ended without a PR.\n\n{reason}"
+    ended = (
+        "The factory's run on this issue ended without a PR."
+        if pull_request is None
+        else "The continuation of the factory's run on this issue ended before its"
+        f" change was on the run's PR: {pull_request}"
+    )
+    body = f"{ended}\n\n{reason}"
     status = factory_config().statuses[STATUS_AT[Moment.RUN_ENDED_WITHOUT_PR]]
     comment = await make_change(
         "Post the comment on the issue that says why the run ended",

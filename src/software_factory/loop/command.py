@@ -136,6 +136,11 @@ def outcome_message(outcome: PullRequest | BaseException | None) -> str:
             return f"The run opened its PR: {outcome.url}"
         case RunRefusedError():
             return f"The run didn't start. {outcome}"
+        case RunEndedError(pull_request=str() as url):
+            return (
+                "The continuation ended before its change was on the run's PR:"
+                f" {url}\n\n{outcome}"
+            )
         case RunEndedError():
             return f"The run ended without a PR. {outcome}"
         case OpenedPullRequestError():

@@ -237,13 +237,13 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   `cost_usd`, the calls' total cost. A job that fails still gets a line, for each call that sent
   its result. A call whose model use Claude Code gave in a shape the factory doesn't read counts
   only in `cost_usd`. A run whose code made no model call has no such file.
-- `jobs.jsonl`, the job list: the run branch, each new session a role's job started, and what each
-  job that finished handed back. Each line's `line` says which kind of line it is. The first line, a
-  `run_branch` line, names the run branch. A `start` line comes as a role's job starts a new
-  session, with the job's `kind`, its `count`, its `fix_request`, the `session_id` the workflow gave
-  the session, and the `copy` the role works in. A `finish` line comes as a job finishes, with its
-  `kind`, its `count`, its `fix_request`, and what it `handed_back`, such as an implementer's result
-  and the commit of its changes. The `kind` is one of `admission`, `factory_label`,
+- `jobs.jsonl`, the job list: the run branch, each session a role's job started or resumed, and what
+  each job that finished handed back. Each line's `line` says which kind of line it is. The first
+  line, a `run_branch` line, names the run branch. A `start` line comes as a role's job starts a
+  session, or resumes one for a new job, with the job's `kind`, its `count`, its `fix_request`, the
+  `session_id` of the session, and the `copy` the role works in. A `finish` line comes as a job
+  finishes, with its `kind`, its `count`, its `fix_request`, and what it `handed_back`, such as an
+  implementer's result and the commit of its changes. The `kind` is one of `admission`, `factory_label`,
   `parent_issue_move`, `issue_move`, `acceptance_commit`, `implementer`, `check_step`,
   `comment_check`, `quality_reviewer`, `doc_reviewer`, `fact_checker`, `fix_validator`,
   `decision_reviewer` and `pull_request`. The `fix_request` is the ID of the fix request the job is
@@ -252,9 +252,8 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   count. The `pull_request` job opens the run's PR. It has no start line, and its finish comes once
   each of its requests to GitHub was tried. The finish's `handed_back` holds the `pull_request`, with
   its `id`, `number` and `url`, the `commit` the job pushed, and `changes`, each change the job made
-  on GitHub after the PR opened, with whether it got through. A job that didn't
-  finish has no finish line. If it's a role's job that started a new session, its start is there. A
-  role's job that resumed a session and didn't finish leaves no line at all.
+  on GitHub after the PR opened, with whether it got through. A job that didn't finish has no
+  finish line. If it's a role's job, its start is there.
 - `progress.json`, for a run, with what the progress comment on its issue shows (FR-745-2):
   `started_at`, `resumed_at` with the time of each resume, the `time_zone` the times are shown in,
   and `jobs`, each with its `name`, `started_at`, `ended_at` and how it `ended`. It also holds the

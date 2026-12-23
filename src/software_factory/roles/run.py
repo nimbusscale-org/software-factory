@@ -29,7 +29,6 @@ from software_factory.roles.transcripts import (
     kept_transcript,
     put_back_session,
     transcripts_of,
-    whole_lines,
 )
 from software_factory.roles.usage_limit import with_limit
 
@@ -60,6 +59,7 @@ COPY_MADE_AGAIN_NOTICE = (
 )
 # Meets TR-524-3.
 CARRY_ON = "Carry on with your task from where it stopped, and hand back your result."
+CARRY_ON_MESSAGE = f"{RESUMED_RUN_NOTICE}\n\n{CARRY_ON}"
 
 
 class Query(Protocol):
@@ -77,8 +77,8 @@ class NewSessions(Protocol):
         work."""
 
     def started(self, role: str, session_id: str, cwd: Path) -> None:
-        """Called as the role `role` starts a new session in `cwd`, before the role
-        gets its prompt."""
+        """Called as the role `role` starts a session in `cwd`, or resumes one for a new
+        job, before the role gets its prompt."""
 
 
 @dataclass(frozen=True)
@@ -110,8 +110,8 @@ class RoleRunner:
     ) -> None:
         """`agent_list` is the run folder's list of roles, or None to keep no list.
         `transcripts` is the run folder's folder of transcripts. `new_sessions` is told
-        of each new session the runner starts, and names the fix request that each
-        start and resume is for. It's None when nothing is told.
+        of each job the runner starts, in a new session or a resumed one, and names the
+        fix request that each start and resume is for. It's None when nothing is told.
         """
         self._query = query
         self._agent_list = agent_list
@@ -125,13 +125,13 @@ class RoleRunner:
         # that made it, started or resumed. `resume` takes a session not among them for
         # one from another SFE.
         self._sessions_here: set[str] = set()
-        # Whether this resume of the run made again the copy of each session that
-        # `resume` puts back from the run folder.
+        # Whether the copy of each session that `resume` puts back from the run folder
+        # was made again since the session last ran.
         self.copy_made_again = False
 
     def telling(self, new_sessions: NewSessions) -> RoleRunner:
-        """A runner that tells `new_sessions` of each new session it starts, and keeps
-        its starts and its sessions with this runner's."""
+        """A runner that tells `new_sessions` of each job it starts, and keeps its
+        starts and its sessions with this runner's."""
         runner = RoleRunner(
             self._query, self._agent_list, self._transcripts, new_sessions
         )
@@ -168,7 +168,7 @@ class RoleRunner:
         prompt: str,
         cwd: Path,
     ) -> RoleOutcome[ResultT]:
-        """Resumes the role's session in `cwd`, as the user it started as.
+        """Resumes the role's session in `cwd` for a new job, as the user it started as.
 
         A session from another SFE is first put back from its files in the run folder
         (TD-381-3), when the run folder holds them.
@@ -187,6 +187,10 @@ class RoleRunner:
                 )
                 prompt = f"{notice}\n\n{prompt}"
         self._sessions_here.add(session_id)
+        if self._new_sessions is not None:
+            # Only once the session is put back, so a job that the role can't be given
+            # has no start.
+            self._new_sessions.started(definition.name, session_id, cwd)
         options = role_options(definition, cwd, session_id=session_id)
         call = RoleCall(definition, prompt, outcome.user, resumed=True)
         return await self._run(call, options)
@@ -210,7 +214,7 @@ class RoleRunner:
             message = f"The run folder holds no transcript of the session {session_id}."
             raise TranscriptError(message)
         # Meets TR-381-4 and TR-524-3.
-        message = f"{RESUMED_RUN_NOTICE}\n\n{CARRY_ON}"
+        message = CARRY_ON_MESSAGE
         if not holds_message(transcript, given_as(prompt)):
             message = f"{message}\n\n{prompt}"
         self._sessions_here.add(session_id)
@@ -223,17 +227,6 @@ class RoleRunner:
         it."""
         return any(
             path.stat().st_size > 0
-            for path in transcripts_of(self._transcripts, session_id)
-        )
-
-    def was_given(self, session_id: str, prompt: str) -> bool:
-        """Whether a transcript of the session in the run folder holds `prompt` as a
-        message the session was given."""
-        return any(
-            holds_message(
-                whole_lines(path.read_bytes()).decode(),
-                given_as(prompt),
-            )
             for path in transcripts_of(self._transcripts, session_id)
         )
 
@@ -305,9 +298,9 @@ class RoleRunner:
 
 def given_as(prompt: str) -> set[str]:
     """Each text that gives a session the job's message `prompt`: the message alone, or
-    after a notice."""
-    notices = (RESUMED_RUN_NOTICE, COPY_MADE_AGAIN_NOTICE)
-    return {prompt, *(f"{notice}\n\n{prompt}" for notice in notices)}
+    after a notice or the request to carry on."""
+    before = (RESUMED_RUN_NOTICE, COPY_MADE_AGAIN_NOTICE, CARRY_ON_MESSAGE)
+    return {prompt, *(f"{text}\n\n{prompt}" for text in before)}
 
 
 def agent_list_entry[ResultT: ResultModel](

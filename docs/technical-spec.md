@@ -776,8 +776,8 @@ places in whichever order they began, so a resumed run could match a record to t
 comment's ID in a progress file of its own in the run folder, apart from the jobs' records
 (TD-381-4). This meets FR-745-5.
 
-*Why:* the jobs' records can't supply the times. They hold none, a resumed implementer's job adds
-no start, and both reviewers' records are written only once both reviews have ended.
+*Why:* the jobs' records can't supply the times. They hold none, and both reviewers'
+records are written only once both reviews have ended.
 
 **TR-745-2.** When the workflow can't read or write a run's progress file (TD-745-1), the workflow
 shall carry on with the run, without the progress it couldn't read or write.

@@ -1,3 +1,4 @@
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from software_factory.git.command import GitError
@@ -7,21 +8,27 @@ from software_factory.loop.acceptance import put_back, put_back_text
 if TYPE_CHECKING:
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.loop.acceptance import TakenTests
+    from software_factory.loop.run_end import Ending
 
 LEFT_WHEN_THE_RUN_ENDED = "Changes not yet committed when the run ended"
 
 
 async def with_work_on_github(
-    copy: WorkingCopy, reason: str, taken: TakenTests | None, *, continued: bool
-) -> str:
-    """Pushes the run branch of a run that ends without a PR (FR-34).
+    copy: WorkingCopy, ending: Ending, taken: TakenTests | None
+) -> Ending:
+    """Pushes the run branch of a run that ends without a PR (FR-34). For a
+    continuation, commits and pushes nothing (FR-744-11).
 
-    Hands back `reason`, with each acceptance test file the run put back, and where
-    the work is or why it isn't on GitHub. When the run is `continued`, commits and
-    pushes nothing (FR-744-11), and hands back `reason` as it is.
+    Hands back `ending`, whose reason then gives each acceptance test file the run put
+    back too, and where a run with no PR has its work, or why it isn't on GitHub.
     """
-    if continued:
-        return reason
+    where = await put_work_on_github(copy, taken) if ending.pull_request is None else ""
+    return replace(ending, reason=f"{ending.reason}{put_back_text(taken)}{where}")
+
+
+async def put_work_on_github(copy: WorkingCopy, taken: TakenTests | None) -> str:
+    """Commits and pushes the run's work. Hands back where it is, or why it isn't on
+    GitHub, as the end of the run's reason."""
     try:
         # Meets FR-597-1 for changes no result holds.
         if taken is not None:
@@ -32,12 +39,6 @@ async def with_work_on_github(
         await push(copy)
     except GitError as error:
         # Meets FR-100.
-        return (
-            f"{reason}{put_back_text(taken)}\n\nThe run branch couldn't be put on"
-            f" GitHub: {error}"
-        )
+        return f"\n\nThe run branch couldn't be put on GitHub: {error}"
     # Meets FR-86.
-    return (
-        f"{reason}{put_back_text(taken)}\n\nThe run's work is on the branch"
-        f" `{copy.run_branch}`."
-    )
+    return f"\n\nThe run's work is on the branch `{copy.run_branch}`."

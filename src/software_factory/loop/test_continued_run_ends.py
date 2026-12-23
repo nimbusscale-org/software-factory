@@ -3,19 +3,30 @@ run then does."""
 
 import asyncio
 import json
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
 
 from software_factory.conftest import run_git
 from software_factory.github.fake_github import REPO
+from software_factory.loop.command import outcome_message
 from software_factory.loop.conftest import (
     IMPLEMENTER_SESSION,
     ISSUE_NUMBER,
+    MAKEFILE_WITH_TEST,
     RUN_BRANCH,
     board_status,
+    doc_reviewer_turn,
     fake_github,
+    implementer_turn,
+    issue_comments,
+    push_acceptance_branch,
+    push_files,
+    push_files_to,
     push_settings,
+    quality_reviewer_turn,
+    start_run,
 )
 from software_factory.loop.run import RunEndedError, RunRequest, run
 from software_factory.loop.test_continued_run import (
@@ -24,6 +35,7 @@ from software_factory.loop.test_continued_run import (
     FIRST_ID,
     FIX_REQUESTS,
     JOB_LIST,
+    MARKS_MAKEFILE,
     answer_turn,
     ask_for_a_fix,
     finish_a_run,
@@ -37,6 +49,7 @@ from software_factory.loop.test_continued_run_stopped import (
     SECOND_FIX,
     stop_in_the_answer,
 )
+from software_factory.loop.test_run_progress_comment import progress_github
 from software_factory.loop.test_run_protected_files import (
     RUFF_REASON,
     SETTINGS,
@@ -48,12 +61,20 @@ from software_factory.roles.fake_agent_sdk import (
     result_message,
 )
 from software_factory.roles.implementer import IMPLEMENTER
-from software_factory.roles.run import CARRY_ON, RESUMED_RUN_NOTICE
+from software_factory.roles.run import (
+    CARRY_ON,
+    COPY_MADE_AGAIN_NOTICE,
+    RESUMED_RUN_NOTICE,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from pydantic import JsonValue
+
     from software_factory.loop.run import Services
+
+RUN_END = "run-end.json"
 
 
 def test_continuation_that_stops_leaves_its_change_only_in_the_kept_copy(
@@ -187,9 +208,100 @@ def test_fix_request_that_doesnt_fit_its_schema_ends_the_resume(
     with pytest.raises(RunEndedError) as ended:
         start_resume(run_services(github, roles, remote, tmp_path))
 
+    # FR-160: whoever asked for the continuation gets the link to the run's PR.
+    url = pull_request_url(tmp_path)
+    assert ended.value.pull_request == url
     # TR-14.
     assert "Line 1 of the fix requests doesn't fit its schema" in str(ended.value)
     assert roles.calls == []
+
+
+def test_continuation_that_ends_early_says_so_with_the_runs_pr(
+    author: Path, remote: Path, tmp_path: Path
+) -> None:
+    github = progress_github()
+    finish_a_run(github, author, remote, tmp_path)
+    ask_for_a_fix(tmp_path, FIRST_FIX)
+    roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"})])
+    services = replace(
+        run_services(github, roles, remote, tmp_path), run_end=tmp_path / RUN_END
+    )
+
+    with pytest.raises(RunEndedError) as ended:
+        start_resume(services)
+
+    url = pull_request_url(tmp_path)
+    record = json.loads((tmp_path / RUN_END).read_text())
+    # FR-429-2.
+    assert record["outcome"] == "ended_before_pr_update"
+    assert record["pull_request"] == url
+    told = [github.progress(), github.on_issue()[-1], outcome_message(ended.value)]
+    # FR-745-4, FR-744-10, FR-160.
+    assert [str(url) in text for text in told] == [True] * 3
+    # Bug: a continuation's end said the run ended without a PR, while its PR was open.
+    assert [text for text in told if "without a PR" in text] == []
+
+
+def test_copy_made_by_a_resume_whose_setup_failed_is_told_of_by_the_next_one(
+    author: Path, remote: Path, tmp_path: Path
+) -> None:
+    github = fake_github()
+    finish_a_run(github, author, remote, tmp_path)
+    ask_for_a_fix(tmp_path, FIRST_FIX)
+    first = ScriptedQuery([])
+    services = run_services(github, first, remote, tmp_path)
+    fails = tmp_path / "setup-fails"
+    fails.touch()
+    run_git("fetch", "--quiet", "origin", RUN_BRANCH, cwd=author)
+    run_git("switch", "--quiet", "--create", RUN_BRANCH, "FETCH_HEAD", cwd=author)
+    makefile = MARKS_MAKEFILE.replace("@touch", f"@test ! -e {fails}\n\t@touch")
+    push_files_to(author, {"Makefile": makefile}, RUN_BRANCH)
+    resume(services)
+    assert first.calls == []
+    fails.unlink()
+    roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"})])
+
+    resume(run_services(github, roles, remote, tmp_path))
+
+    [prompt] = roles.prompts_of(IMPLEMENTER.name)
+    # TR-381-4.
+    assert prompt.startswith(COPY_MADE_AGAIN_NOTICE)
+
+
+def test_continuation_that_ends_names_the_acceptance_test_files_put_back(
+    author: Path, remote: Path, tmp_path: Path
+) -> None:
+    test_file = "tests/needs.sh"
+    push_files(author, {"Makefile": MAKEFILE_WITH_TEST})
+    push_acceptance_branch(author, {test_file: "test -e TILES.md\n"})
+    github = fake_github()
+    whole_run = ScriptedQuery(
+        [
+            implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
+            quality_reviewer_turn([]),
+            doc_reviewer_turn(),
+        ]
+    )
+    start_run(run_services(github, whole_run, remote, tmp_path))
+    ask_for_a_fix(tmp_path, FIRST_FIX)
+    roles = ScriptedQuery([answer_turn({test_file: "true\n"})])
+
+    resume(run_services(github, roles, remote, tmp_path))
+
+    # FR-597-4.
+    assert "put each one back" in issue_comments(github)[-1]
+    assert test_file in issue_comments(github)[-1]
+
+
+def pull_request_url(tmp_path: Path) -> JsonValue:
+    """The URL of the run's PR, as the finish of opening it holds it."""
+    [opening] = [
+        line for line in job_lines(tmp_path) if line.get("kind") == "pull_request"
+    ]
+    assert isinstance(opening["handed_back"], dict)
+    opened = opening["handed_back"]["pull_request"]
+    assert isinstance(opened, dict)
+    return opened["url"]
 
 
 def start_resume(services: Services) -> None:
