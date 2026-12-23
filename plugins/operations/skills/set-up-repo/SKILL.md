@@ -10,11 +10,12 @@ description: Set up a project's GitHub repo for the software factory, and check 
 # What "The machine has what the factory needs" checks restates the list under "Running the factory
 # with no checkout" in README.md, and its command finds the settings file as tools/run-sfe.sh does.
 # Each other place that restates items:
-# - The opening, on what the init script does: FR-58.
+# - The opening, on what the init script does: FR-58. On the standards plugin: FR-50.
 # - "The owner has agreed to the changes", on `--check`: FR-57. On what the second run does, and when
 #   it doesn't: FR-590-8, FR-590-9, FR-590-10 and FR-623-1.
 # - "The init script has run", on running it again: FR-56. On the `Makefile`'s targets: FR-102.
-# - "The PR has merged", on the lines wait-for-merge ends with: TR-607-1 and TR-688-1.
+# - "The PR has merged", on the lines wait-for-merge ends with: TR-607-1 and TR-688-1. On when the
+#   owner is asked at the merge: FR-664-1, and FR-664-3 for a machine with no Python 3.
 # - "The init script has run again", on when the default branch requires the merge queue: FR-590-8 and
 #   FR-590-9.
 #
