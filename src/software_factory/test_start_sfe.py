@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from software_factory.role_users import RoleUsers
+from software_factory.test_operations_commands import CONTAINER_COMMANDS
 from software_factory.test_role_users import as_role
 from software_factory.test_run_sfe_resume import run_script
 
@@ -100,3 +101,35 @@ def test_a_role_cant_read_the_tokens_in_the_first_process(role_user: str) -> Non
     # root, and no role can read it.
     assert Path("/proc/1").stat().st_uid == 0
     assert read.exit_code != 0
+
+
+@pytest.mark.container
+@pytest.mark.parametrize("command", CONTAINER_COMMANDS)
+def test_the_start_script_runs_each_command_the_image_holds(
+    tmp_path: Path, command: str
+) -> None:
+    # Only root can change a user with these two, so the stand-ins change none. The one
+    # for setpriv runs what follows its options.
+    stand_ins = {
+        "usermod": "#!/bin/sh\n",
+        "setpriv": '#!/bin/sh\nuntil [ "$1" = -- ]; do shift; done\nshift\n"$@"\n',
+    }
+    for name, text in stand_ins.items():
+        (tmp_path / name).write_text(text)
+        (tmp_path / name).chmod(0o755)
+    environment = {
+        "PATH": f"{tmp_path}:{os.environ['PATH']}",
+        "SFE_UID": str(os.getuid()),
+        "SFE_COMMAND": f"/opt/sfe/venv/bin/{command}",
+    }
+    bash = shutil.which("bash")
+    assert bash is not None
+
+    returncode, stderr = asyncio.run(
+        run_script(bash, [str(START_SCRIPT)], environment, Path("/factory"))
+    )
+
+    # AD-689-2: the image holds the code each command runs. With no arguments, a command
+    # prints its usage, and argparse exits with 2.
+    assert returncode == 2
+    assert f"usage: {command}" in stderr
