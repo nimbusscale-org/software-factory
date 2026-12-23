@@ -35,8 +35,8 @@
 # The Claude Code token comes from FACTORY_CLAUDE_CODE_OAUTH_TOKEN in the machine's settings file,
 # ${XDG_CONFIG_HOME:-~/.config}/software-factory/.env, or in the file FACTORY_ENV_FILE names. The
 # GitHub token comes from `gh auth token`.
-# The name in the settings file isn't the CLAUDE_CODE_OAUTH_TOKEN that Claude Code reads, so a
-# shell that sources the file never hands the token to an interactive Claude Code session.
+# The name in the machine's settings file isn't the CLAUDE_CODE_OAUTH_TOKEN that Claude Code reads,
+# so a shell that sources the file never hands the token to an interactive Claude Code session.
 #
 # Each run gets a run folder, which holds its transcripts, the list of its roles, run.json with
 # what the run used, and the --factory checkout's changes not committed (FR-39). It's made in the
@@ -373,7 +373,7 @@ if [[ -z "$resume" ]]; then
     advice="Build it again with tools/build-sfe.sh."
     # The machine may have no checkout to build a published image from.
     if [[ -n "$published" ]]; then
-      advice="Choose another published image with --image."
+      advice="Pull another published image with docker pull, and give its name with --image."
     fi
     echo "The image $image has no start script, so it can't take on your user ID or run another" \
       "command. $advice" >&2

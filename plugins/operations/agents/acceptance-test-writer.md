@@ -55,8 +55,7 @@ Work through this checklist, in order. You're done when each one holds:
 - Work in a worktree of your own, not in a checkout another session uses. Fetch origin, then start
   the worktree on a local branch named for the acceptance branch, from the acceptance branch when
   it's there, else from the default branch on origin, such as
-  `git worktree add -b acceptance/issue-<number> <path> origin/main`. In a worktree of the
-  factory's repo, set `FACTORY_ENV_FILE` to the `.env` of the checkout your prompt gives.
+  `git worktree add -b acceptance/issue-<number> <path> origin/main`.
 - In a worktree started from the acceptance branch, merge the default branch on origin into it,
   since the acceptance branch can start from an old commit of the default branch. If the merge
   conflicts, push nothing: your outcome is `needs the owner`, with the conflict.

@@ -158,8 +158,6 @@ Copy this checklist into your task list, and tick off each one once it holds:
   its image or the project's setup. When it's the cause of a failed run, hand back `needs the
   owner`, as "Anything else" in "The run's outcome is handled" says. Otherwise report it.
 - Work in a worktree of your own for each repo you change, not in a checkout another session uses.
-  In a worktree of the factory's repo, set `FACTORY_ENV_FILE` to the `.env` of the checkout the
-  issue orchestrator gave you.
 
 ## You know how your issue fits the rest
 
@@ -181,8 +179,8 @@ in a power outage. Look at the issue's newest run folder on this machine:
 
 - Run folders are in the folder that the line `FACTORY_RUNS_FOLDER=<path>` in the machine's
   settings file names, else in `software-factory/runs` in `$XDG_DATA_HOME`, or in `~/.local/share`
-  when `XDG_DATA_HOME` isn't set. The settings file is `software-factory/.env` in
-  `$XDG_CONFIG_HOME`, or in `~/.config` when `XDG_CONFIG_HOME` isn't set.
+  when `XDG_DATA_HOME` isn't set. The machine's settings file is
+  `software-factory/.env` in `$XDG_CONFIG_HOME`, or in `~/.config` when `XDG_CONFIG_HOME` isn't set.
 - The issue's run folders are those whose `run.json` has no `entrypoint`, and whose `arguments` are
   the repo and the issue number. The newest is the one with the latest `started_at`.
 - An SFE runs a run folder when
