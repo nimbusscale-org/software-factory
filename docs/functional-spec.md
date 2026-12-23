@@ -34,6 +34,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Comment line.** A line of a file that holds a comment and nothing else. A line that changes how
   the file is built or run, such as `//go:build ignore`, isn't one, though it starts with a comment
   marker.
+- **Continuation.** A resume of a run that opened its PR, to change the run's work as a fix request
+  asks.
 - **Decision reviewer.** The agent that checks the decisions listed with the work it reviews, and
   the work's changes to protected files.
 - **Declined finding.** A finding that the implementer chose not to fix.
@@ -52,6 +54,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Finding.** A problem that a reviewer or the plan reviewer reports in a review.
 - **Finding label.** The factory's name for the kind of problem a finding is.
 - **Finding to check.** A finding marked as one to check (FR-596-1).
+- **Fix request.** A problem in a run's work that whoever asks for a continuation wants fixed.
 - **Fix validator.** The agent that checks the implementer's answers to important findings.
 - **Fluke.** A passing failure of a call to an outside service, such as an API error or a network
   drop, other than a usage limit.
@@ -910,8 +913,9 @@ the factory shall refuse the resume.
 new run does its work again. This is accepted because a resume on another machine isn't expected to
 be needed.
 
-**FR-381-13.** When the factory is asked to resume a run on an issue whose newest run on the machine
-opened its PR, the factory shall refuse the resume.
+**FR-381-13.** While the issue's newest run on the machine has opened its PR and has no continuation
+that stopped partway, when the factory is asked to resume a run on the issue with no fix request, the
+factory shall refuse the resume.
 
 **FR-381-5.** While the issue's newest run on the machine is still going, when the factory is asked
 to resume a run on the issue, the factory shall refuse the resume.
@@ -941,6 +945,36 @@ the factory shall refuse the resume.
 
 **FR-381-9.** When the factory resumes a run whose admission phase had ended, the factory shall show
 on the board that the issue is being worked on.
+
+**FR-744-1.** When the factory is asked for a continuation, the factory shall have the run's
+implementer fix the problem the fix request gives.
+
+*Why:* a new run for a small fix pays for the whole issue's work again, and loses what the run's
+reviews already had fixed.
+
+**FR-744-2.** When a continuation starts, the factory shall take the issue's acceptance test files
+into the run's work as the acceptance branch then has them.
+
+*Why:* a wrong acceptance test can be what the continuation is for, and its fix is on the acceptance
+branch.
+
+**FR-744-3.** The factory shall handle the implementer's answer to a fix request as it handles the
+implementer's answer to an important finding of the run's round (FR-163, FR-440-1, FR-440-4,
+FR-440-5, FR-440-6).
+
+**FR-744-4.** When the last check of the implementer's answer to a fix request ends, the factory
+shall bring the description of the run's PR up to date with the implementer's last result.
+
+**FR-744-5.** When the last check of the implementer's answer to a fix request ends, the factory
+shall post a new comment on the run's PR that gives the fix request, how the implementer answered
+it, and whether the fix validator accepted the answer.
+
+**FR-744-6.** When a continuation has brought the run's PR up to date, the factory shall do what
+FR-29, FR-76, FR-120, FR-590-1, FR-590-5, FR-597-2, FR-603-2 and FR-603-3 have it do when a run opens
+its PR, by what the run's PR then holds.
+
+**FR-744-7.** While the run's PR isn't open, when the factory is asked for a continuation, the
+factory shall refuse it.
 
 **FR-381-10.** When the factory resumes a run, the factory shall record in its run folder when it
 resumed the run.

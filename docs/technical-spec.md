@@ -695,6 +695,20 @@ again. This meets FR-381-2.
 *Why:* a new run and a resumed run then go through the same code. A resume needs no code of its own
 to find where the run stopped, and no tests of its own to keep that code right.
 
+**TD-744-1.** Every resume goes through the same code, whatever it's for, from the command that asks
+for it to the end of the run. What it's for decides only whether the factory refuses it, and whether
+the run gets a fix request. This meets FR-381-2 and FR-744-1.
+
+*Why:* with separate ways to carry on a run, each change to how a run is carried on would have to be
+made in each of them. With one, a continuation that stops partway, such as on the usage limit, is
+resumed like any other run.
+
+**TD-744-2.** A continuation makes the run's working copy again from the run branch on GitHub, at the
+path the run's working copy had (TD-381-2). This meets FR-744-1.
+
+*Why:* a run pushes all its work before it opens its PR, so the run branch holds every change the
+implementer's session made. No copies of a finished run then have to be kept on the machine.
+
 **TD-527-1.** A job's record in the run folder (TD-381-4) is the last thing the job writes, after
 its commit and after its lines in the run folder's other lists (FR-46, FR-63, FR-444-7, FR-448-2,
 FR-591-1), and after its end in the run's progress file (TD-745-1). This meets FR-381-2.
@@ -761,7 +775,8 @@ after the resume, the workflow shall give the job's own message after the notice
 with no request to carry on a task.
 
 **TR-381-5.** When the factory is asked to resume a run, and a copy that an agent the resume would
-carry on worked in isn't on the machine, the factory shall refuse the resume.
+carry on worked in is missing from the machine for any reason but TR-524-1, the factory shall refuse
+the resume.
 
 *Why:* a resumed agent's session holds the changes it made to its copy's files. Without the copy,
 the agent would carry on from changes its files don't have.
