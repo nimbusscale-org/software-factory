@@ -15,6 +15,7 @@ from software_factory.github.listed_calls import (
 from software_factory.loop.findings import decision_reviewer_findings
 from software_factory.loop.job_list import from_json
 from software_factory.loop.messages import decision_reviewer_message
+from software_factory.loop.progress import role_job
 from software_factory.loop.reviewers import Review, Reviewer, ReviewerStart, job_copy
 from software_factory.roles.decision_reviewer import (
     DECISION_REVIEWER,
@@ -71,19 +72,22 @@ async def run_decision_reviewer(
         return finished
     user = review_context.role_users.decision_reviewer
     session = review_context.resumed.sessions.get(DECISION_REVIEWER)
-    async with job_copy(review_context, user, session) as path:
-        start = ReviewerStart(
-            review_context.runner,
-            # Meets TR-648-1, which gives it which checks passed, as TR-21 does the doc
-            # reviewer.
-            decision_reviewer_message(work, listed, checks_passed=True),
-            path,
-            user,
-            review_context.turn_budgets,
-            review_context.has_parent_issue,
-            session,
-        )
-        return await decision_review(start, issue_tool)
+    with role_job(review_context.progress, DECISION_REVIEWER) as end:
+        async with job_copy(review_context, user, session) as path:
+            start = ReviewerStart(
+                review_context.runner,
+                # Meets TR-648-1, which gives it which checks passed, as TR-21 does the
+                # doc reviewer.
+                decision_reviewer_message(work, listed, checks_passed=True),
+                path,
+                user,
+                review_context.turn_budgets,
+                review_context.has_parent_issue,
+                session,
+            )
+            review = await decision_review(start, issue_tool)
+            end(review.how_it_ended())
+            return review
 
 
 async def decision_review(start: ReviewerStart, issue_tool: WorkflowTool) -> Review:

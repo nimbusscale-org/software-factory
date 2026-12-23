@@ -26,6 +26,7 @@ from software_factory.loop.reviewers import (
     run_reviewers,
 )
 from software_factory.loop.run_context import (
+    ImplementerPrompt,
     ImplementerSession,
     Kept,
     checked,
@@ -75,7 +76,10 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     work_start = implementer_work_start(context)
     kept = Kept(work_end=work_start)
     outcome, made = await implementer_job(
-        context, kept, implementer_role, implementer_message(task_issue(context))
+        context,
+        kept,
+        implementer_role,
+        ImplementerPrompt(implementer_message(task_issue(context)), "the issue's work"),
     )
     # Meets TR-35.
     if made is None:
@@ -102,7 +106,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
             context,
             kept,
             ImplementerSession(implementer_role, outcome),
-            findings_message(given),
+            ImplementerPrompt(findings_message(given), "the round's findings"),
         )
         outcome = await checked(
             context,
@@ -242,6 +246,7 @@ async def review(
             has_parent_issue=context.issue.parent is not None,
             copies=round_copies(context.copies, round_number),
             resumed=resumed,
+            progress=context.progress,
         )
         # Each review whose finish the round writes.
         written: list[Review] = []

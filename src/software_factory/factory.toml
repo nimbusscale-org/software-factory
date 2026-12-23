@@ -83,9 +83,18 @@ description = "This bug came from a pre-existing finding, left on a run's PR."
 color = "fbca04"
 description = "This bug came from a finding to check, left on a run's PR."
 
+# How the factory keeps a run's progress comment up to date. It's outside [settings], so a project
+# can't set it.
+
+[progress_comment]
+# How long a request to post or update the comment can take (TR-745-1).
+request_time_limit_seconds = 30
+
 # The factory's default for each setting. A project's settings file can set any of them.
 
 [settings]
+# The time zone of the times in a run's progress comment and in the lines a run prints (FR-745-8).
+time_zone = "America/New_York"
 
 # Each role's turn budget, which its turn cap is set from (FR-528-1).
 [settings.turn_budgets]

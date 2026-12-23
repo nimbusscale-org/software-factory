@@ -39,7 +39,15 @@ if TYPE_CHECKING:
 
 class RunRefusedError(Exception):
     """The run is refused. The message says why, in words for whoever started the run
-    (FR-122)."""
+    (FR-122).
+
+    `settings` is the project's settings, or None when the run was refused without
+    reading them.
+    """
+
+    def __init__(self, message: str, settings: Settings | None = None) -> None:
+        super().__init__(message)
+        self.settings = settings
 
 
 @dataclass(frozen=True)
@@ -153,7 +161,11 @@ async def admission(
         or settings is Refused.REFUSED
         or acceptance is Refused.REFUSED
     ):
-        raise refused(services, checks.reasons)
+        raise refused(
+            services,
+            checks.reasons,
+            None if settings is Refused.REFUSED else settings,
+        )
     return AdmittedRun(issue, settings, acceptance, copy)
 
 
@@ -170,11 +182,13 @@ async def read_settings_file(copy: WorkingCopy) -> str | None:
     return await settings_file_at(copy.path, copy.start, copy.user)
 
 
-def refused(services: Services, reasons: Sequence[str]) -> RunRefusedError:
+def refused(
+    services: Services, reasons: Sequence[str], settings: Settings | None = None
+) -> RunRefusedError:
     """The error that refuses the run, which gives each of `reasons` (FR-428-1).
 
     Records the refusal in the run folder.
     """
-    error = RunRefusedError("\n\n".join(reasons))
+    error = RunRefusedError("\n\n".join(reasons), settings)
     record_refused(services.run_end, str(error))
     return error

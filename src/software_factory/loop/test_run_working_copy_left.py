@@ -4,6 +4,7 @@ import pytest
 
 from software_factory.github.pull_request import PullRequest
 from software_factory.loop import copies
+from software_factory.loop.admission_phase import CopiesLeftError
 from software_factory.loop.conftest import (
     board_status,
     doc_reviewer_turn,
@@ -13,7 +14,6 @@ from software_factory.loop.conftest import (
     services,
     start_run,
 )
-from software_factory.loop.run import CopiesLeftError
 from software_factory.role_users import RoleCommandError
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
 

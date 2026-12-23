@@ -3,9 +3,9 @@
 FROM debian:trixie-slim
 
 # python3 runs the doc check script in the standards plugin. The factory's own Python, below,
-# isn't on the PATH.
+# isn't on the PATH. The factory's Python reads the time zones it gives a run's times in from tzdata.
 RUN apt-get update \
-    && apt-get install --yes --no-install-recommends ca-certificates curl git make python3 sudo \
+    && apt-get install --yes --no-install-recommends ca-certificates curl git make python3 sudo tzdata \
     && curl --fail --silent --show-error --location \
         --output /usr/share/keyrings/githubcli-archive-keyring.gpg \
         https://cli.github.com/packages/githubcli-archive-keyring.gpg \

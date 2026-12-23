@@ -18,6 +18,7 @@ from software_factory.loop.messages import FindingAnswers, given_back_message
 from software_factory.loop.review_list import add_entry, fix_check_entry
 from software_factory.loop.reviewers import ResumedJobs, ReviewContext
 from software_factory.loop.run_context import (
+    ImplementerPrompt,
     ImplementerSession,
     checked,
     implementer_job,
@@ -81,7 +82,12 @@ async def validate_fixes(
     kept.give(to_answer)
     answer_start = kept.work_end
     outcome, made = await implementer_job(
-        context, kept, ImplementerSession(session.role, outcome), message
+        context,
+        kept,
+        ImplementerSession(session.role, outcome),
+        ImplementerPrompt(
+            message, "the fix validator's and decision reviewer's findings"
+        ),
     )
     outcome = await checked(
         context,
@@ -203,6 +209,7 @@ async def fix_check(context: RunContext, kept: Kept, check: FixCheck) -> FixVali
                 context.copies, check.round_number, check.check_number
             ),
             resumed=ResumedJobs(sessions=sessions),
+            progress=context.progress,
         )
         result = await run_fix_validator(
             review_context, task_issue(context), check.findings, check.answers

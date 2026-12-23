@@ -155,6 +155,11 @@ class JobList:
             start=self.recorded.starts.get((kind, count)), first_unfinished=first
         )
 
+    @property
+    def replaying(self) -> bool:
+        """Whether a resumed run has yet to come to a job with no finish."""
+        return self.recorded is not None and not self.passed_the_stop
+
     def holds_finish(self, kind: JobKind) -> bool:
         """Whether the list held the finish of the next job of `kind` as the resumed
         run started."""

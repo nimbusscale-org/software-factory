@@ -245,6 +245,11 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   jobs of its kind, from 1, so a job's start and its finish have the same count. A job that didn't
   finish has no finish line. If it's a role's job that started a new session, its start is there. A
   role's job that resumed a session and didn't finish leaves no line at all.
+- `progress.json`, for a run, with what the progress comment on its issue shows (FR-745-2):
+  `started_at`, `resumed_at` with the time of each resume, the `time_zone` the times are shown in,
+  and `jobs`, each with its `name`, `started_at`, `ended_at` and how it `ended`. It also holds the
+  `comment_id`, the comment's ID on GitHub, and `run_ended`, how the run ended, or `null` while it
+  goes. The times in it are in UTC.
 - `planning.jsonl`, for the plan command, with a line for each result the planner, the plan
   reviewer and the doc reviewer hand back: the `role`, and the `result` it handed back. It holds a
   planner's result with the status `stopped` too, but not a plan reviewer's or a doc reviewer's
@@ -296,11 +301,13 @@ the build's cache, and isn't an image to run. The workflow is `.github/workflows
 ## A project's settings
 
 A project can set each role's turn budget, the paths the doc check and the test check leave out,
-and its protected files (FR-647-1), in `software-factory.toml`, at the root of its repo. The `[settings]` table in
+its protected files (FR-647-1), and the time zone of the times a run shows (FR-745-8), in `software-factory.toml`, at the root of its repo. The `[settings]` table in
 `src/software_factory/factory.toml` lists each setting and the factory's default for it. A run reads the file from the project's default branch,
 and uses the default for each setting the file leaves out. For example:
 
 ```toml
+time_zone = "Europe/Madrid"
+
 [turn_budgets]
 implementer = 60
 
