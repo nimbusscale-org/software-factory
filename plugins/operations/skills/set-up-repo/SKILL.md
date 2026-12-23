@@ -9,16 +9,22 @@ description: Set up a project's GitHub repo for the software factory, and check 
 #
 # What "The machine has what the factory needs" checks restates the list under "Running the factory
 # with no checkout" in README.md, and its command finds the settings file as tools/run-sfe.sh does.
-# What "The owner has agreed to the changes" says the second run does restates FR-590-8 and
-# FR-623-1. What "The init script has run again" says about when the default branch requires the
-# merge queue restates FR-590-8 and FR-590-9. The lines that wait-for-merge ends with, in "The PR
-# has merged", restate TR-607-1 and TR-688-1.
+# Each other place that restates items:
+# - The opening, on what the init script does: FR-58.
+# - "The owner has agreed to the changes", on `--check`: FR-57. On what the second run does, and when
+#   it doesn't: FR-590-8, FR-590-9, FR-590-10 and FR-623-1.
+# - "The init script has run", on running it again: FR-56. On the `Makefile`'s targets: FR-102.
+# - "The PR has merged", on the lines wait-for-merge ends with: TR-607-1 and TR-688-1.
+# - "The init script has run again", on when the default branch requires the merge queue: FR-590-8 and
+#   FR-590-9.
 #
 # Notes for whoever edits this skill:
 # - The machine is checked before the first init-repo, `--check` included. The end of "The machine
 #   has what the factory needs" says which missing things init-repo can run without.
 # - "The PR has merged" watches the PR's state as well as running wait-for-merge, because the wait
 #   can end with the PR still open (TR-607-1, TR-688-1).
+# - The session merges the PR without asking the owner (FR-664-4). With no Python 3, the hook can't
+#   tell whether the PR changes a protected file, so the owner merges it (FR-664-3).
 ---
 
 # Setting up a project's repo
@@ -118,11 +124,12 @@ Act on what it printed:
   where the repo is public and the checks workflow on its default branch runs the checks job on each
   PR and in the merge queue: it has the default branch require the merge queue, with the checks job
   as a required check, and turns on auto-merge. When a warning says the repo is private, or what its
-  checks workflow lacks, say that the second run won't do that for this repo as it is. Ask whether
-  to go ahead, and wait for the answer. The owner asking you to set up the repo isn't that answer,
-  since the owner hadn't seen the changes yet.
+  checks workflow lacks, say that the second run won't do that for this repo as it is. Say too that
+  you'll merge the PR once its checks pass. Ask whether to go ahead, and wait for the answer. The
+  owner asking you to set up the repo isn't that answer, since the owner hadn't seen the changes yet.
 - **Nothing to change, but an open PR of the init script's:** give the owner the PR and each
-  warning. Say what the second run does once the PR merges, as above, and ask whether to go ahead.
+  warning. Say that you'll merge it once its checks pass, and what the second run then does, as
+  above. Ask whether to go ahead.
   Once the owner agrees, go on to "The PR has merged".
 - **The repo is set up already:** go on to the final report, with each warning.
 
@@ -148,11 +155,18 @@ When the output names no PR, there's nothing to merge. Go on to the final report
 
 ## The PR has merged
 
-Ask the owner to look at the PR, and to merge it or tell you to. Don't merge it before the owner
-says so.
+Merge the PR yourself, without asking the owner again. When the PR changes a protected file, this
+plugin's hook has Claude Code ask the owner at the merge command.
 
-Meanwhile, start both of these with the Bash tool in the background, each in a call of its own. Wait
-for Claude Code's notice that one ended, and don't check on them while they run.
+Leave the merge to the owner in two cases. Tell the owner the PR waits for them, and keep the
+commands below running, so you know when it merges:
+
+- **The machine has no Python 3.** The hook needs it, so ask the owner to merge the PR on GitHub's
+  site.
+- **The owner turns the merge down** when the hook has Claude Code ask.
+
+Start both of these with the Bash tool in the background, each in a call of its own. Wait for Claude
+Code's notice that one ended, and don't check on them while they run.
 
 This one ends once the PR is merged or closed, whoever does it, and prints which. It also ends when
 `gh` fails 10 times in a row, and prints `gh failed`:
@@ -182,26 +196,29 @@ The last line of its output says how it ended. Leave the first command running, 
 says:
 
 - **`merged` or `closed`:** the first command ends too. Act on that one.
-- **`checks passed`:** the PR hasn't merged yet. Tell the owner it's ready to merge.
-- **`waited 60 minutes`:** look at the PR. Tell the owner what it waits on, such as the owner's
-  merge or a check that never started, unless you've told them already. Then start `wait-for-merge`
-  again, so you hear of it when a check fails or the merge queue removes the PR.
+- **`checks passed`:** the PR hasn't merged yet. Merge it, as below.
+- **`waited 60 minutes`:** find out why the PR hasn't merged. When no check runs on the repo's PRs,
+  such as when the checks workflow doesn't run on them, there's nothing to wait for, so merge the PR,
+  as below. Otherwise tell the owner what it waits on, unless you've told them already, and start
+  `wait-for-merge` again, so you hear of it when a check fails or the merge queue removes the PR.
 - **Anything else, or an error:** find out why, and tell the owner, with how to fix it. Once it's
   fixed, start `wait-for-merge` again. When the merge queue removed the PR, add the PR to the queue
-  again first, as below, once the owner says to. Otherwise the wait ends on the old removal.
+  again first, as below. Otherwise the wait ends on the old removal.
 
-When the machine has no Python 3, don't merge the PR yourself. Ask the owner to merge it on GitHub's
-site, since the hook that asks the owner about a PR that changes a protected file needs Python 3.
-
-Otherwise, when the owner tells you to merge the PR, first wait until its checks pass:
+Whether the PR's base branch requires the merge queue is the PR's `isMergeQueueEnabled`:
 
 ```bash
-gh pr checks <PR number> --repo <owner/name> --watch
+gh api graphql -f query='query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { isMergeQueueEnabled } } }' -F owner=<owner> -F name=<name> -F number=<PR number>
 ```
 
-Run it in the background. When it fails, or the PR has no checks, don't merge. Tell the owner, and
-ask what to do. When it passes, merge the PR. Where the branch requires the merge queue, this adds
-the PR to the queue:
+When it's `true`, add the PR to the merge queue as soon as both commands above run. GitHub merges it
+once its checks pass:
+
+```bash
+gh pr merge <PR number> --repo <owner/name>
+```
+
+When it's `false`, wait for `checks passed`, then merge the PR:
 
 ```bash
 gh pr merge <PR number> --repo <owner/name> --merge

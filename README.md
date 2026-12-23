@@ -113,8 +113,10 @@ It needs no uv.
 The skill first checks the machine for each thing "Running the factory with no checkout" above
 lists, and says how to add what's missing (FR-689-14). You type the Claude Code token into the
 machine's settings file yourself, so it never goes through the session. The skill shows you what
-`init-repo` would change, and runs it once you agree (FR-689-12). You merge the PR it opens, or tell
-the session to. Once the PR merges, the session runs `init-repo` again (FR-689-13).
+`init-repo` would change, and runs it once you agree (FR-689-12). The session merges the PR that
+`init-repo` opens once its checks pass, and you're asked first only when the PR changes a protected
+file (FR-664-1) or the session can't tell (FR-664-3). Once the PR merges, the session runs
+`init-repo` again (FR-689-13).
 
 ## Running the factory
 
