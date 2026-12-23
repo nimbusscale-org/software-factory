@@ -17,15 +17,24 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from software_factory.github.conftest import SetWaitingScript
+
 NUMBER = 39
+
+LIMIT_MINUTES = 7
 
 
 @pytest.fixture
-def github(monkeypatch: pytest.MonkeyPatch) -> FakeGitHub:
+def github(
+    monkeypatch: pytest.MonkeyPatch, set_waiting_script: SetWaitingScript
+) -> FakeGitHub:
     """A PR in the merge queue, with a clock that reads 0 at the start and after the
-    first look, then 60 minutes."""
+    first look, then the time limit."""
+    set_waiting_script(time_limit_minutes=LIMIT_MINUTES)
     readings = iter([0.0, 0.0])
-    monkeypatch.setattr(command, "read_clock", lambda: next(readings, 3600.0))
+    monkeypatch.setattr(
+        command, "read_clock", lambda: next(readings, LIMIT_MINUTES * 60.0)
+    )
     pull_request = FakePullRequest(
         number=NUMBER,
         base="main",
@@ -39,7 +48,7 @@ def github(monkeypatch: pytest.MonkeyPatch) -> FakeGitHub:
     return FakeGitHub(requires_merge_queue=True, pull_requests=[pull_request])
 
 
-def test_a_pr_that_merged_by_the_look_at_60_minutes_ends_with_merged(
+def test_a_pr_that_merged_by_the_look_at_the_time_limit_ends_with_merged(
     github: FakeGitHub,
 ) -> None:
     async def merge() -> None:
@@ -52,7 +61,9 @@ def test_a_pr_that_merged_by_the_look_at_60_minutes_ends_with_merged(
     assert line == "merged"
 
 
-def test_a_failed_look_at_60_minutes_ends_the_wait_too(github: FakeGitHub) -> None:
+def test_a_failed_look_at_the_time_limit_ends_the_wait_too(
+    github: FakeGitHub,
+) -> None:
     class RefusingAfterTheFirstLook:
         async def __call__(
             self, query: str, variables: Mapping[str, JsonValue], /
@@ -72,4 +83,4 @@ def test_a_failed_look_at_60_minutes_ends_the_wait_too(github: FakeGitHub) -> No
     line = asyncio.run(command.wait_for_merge(api, REPO, NUMBER, pause))
 
     # TR-688-1.
-    assert line == "waited 60 minutes"
+    assert line == "ran out of time"

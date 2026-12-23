@@ -1258,21 +1258,22 @@ it ended, as one of the lines this table gives.
 | `checks passed` | The PR has at least one check, and each passed (TR-607-6), on a branch that doesn't require the merge queue. |
 | `closed` | The PR closed without merging. |
 | `conflict` | The PR conflicts with the branch it merges into. |
-| `check failed: <the check's name>` | A check failed again after TR-607-2's one more try. When several failed, their names are joined with `, `. When GitHub names no failed check, the name is `GitHub named no failed check`. |
+| `check failed: <the check's name>` | A check failed, and none of TR-607-2's tries are left. When several failed, their names are joined with `, `. When GitHub names no failed check, the name is `GitHub named no failed check`. |
 | `removed: <GitHub's reason>` | The merge queue removed the PR, in a removal TR-607-3 doesn't count as one for a failed check. |
 | `removed: GitHub gave no reason` | The same, when GitHub gave no reason for the removal. |
-| `waited 60 minutes` | The script ran out of time (TR-688-1). |
+| `ran out of time` | The script reached its time limit (TR-688-1). |
 
 *Why:* `checks passed` needs at least one check, since a PR whose checks haven't started yet has
 none, and hasn't passed them.
 
 **TR-607-2.** When the merge queue removes the PR in a removal TR-607-3 counts as one for a failed
 check, or a check on the PR fails before the PR joins the merge queue or on a branch that doesn't
-require the merge queue, the waiting script shall give the check one more try, at most once in each
-start: it adds the PR to the merge queue again, or runs the failed check again.
+require the merge queue, the waiting script shall give the check another try, at most as many times
+in each start, for all the PR's checks together, as its retry limit: it adds the PR to the merge
+queue again, or runs the failed check again.
 
-*Why:* a check can fail by chance. The script's try makes no model call, so the run supervisor wakes
-only for a failure that one more try doesn't clear.
+*Why:* a check can fail by chance. The script's tries make no model call, so the run supervisor
+wakes only for a failure that they don't clear.
 
 **TR-607-3.** The waiting script shall count a removal of the PR from the merge queue as one for a
 failed check only when the PR doesn't conflict, its head commit is the one it was queued with, and
@@ -1291,20 +1292,19 @@ the PR was queued with.
 
 **TR-687-1.** Where the PR's base branch requires the merge queue, while GitHub doesn't give the
 PR's merge state as `BLOCKED`, when auto-merge is on for the PR, each of its checks passed
-(TR-607-6), and the PR isn't in the merge queue 5 minutes after its last check finished, the waiting
-script shall add the PR to the merge queue.
+(TR-607-6), and the PR isn't in the merge queue once the script's merge queue wait has passed since
+its last check finished, the waiting script shall add the PR to the merge queue.
 
 *Why:* GitHub can leave a PR out of the merge queue though auto-merge is on and its checks passed.
 The PR FR-590-1 has GitHub add would then sit unmerged until the script runs out of time (TR-688-1).
-GitHub normally adds a PR within seconds of its last check, so 5 minutes is a wide margin, and it's
-short next to that time limit. A `BLOCKED` PR still lacks something the branch requires, such as a
-review or a commit status, which TR-607-6 doesn't count as a check. GitHub would refuse to add it,
-and the refusals would end the script with an error (TR-607-4), though auto-merge can still add the
-PR later. No check failed here, so this add isn't TR-607-2's one more try.
+A `BLOCKED` PR still lacks something the branch requires, such as a review or a commit status, which
+TR-607-6 doesn't count as a check. GitHub would refuse to add it, and the refusals would end the
+script with an error (TR-607-4), though auto-merge can still add the PR later. No check failed here,
+so this add isn't one of TR-607-2's tries.
 
 **TR-607-4.** When a request to GitHub fails after the waiting script's first look at the PR, the
-waiting script shall send it again at its next look, until 10 looks in a row have each had a request
-that failed, and then exit with that request's error.
+waiting script shall send it again at its next look, until as many looks in a row as its failed look
+limit have each had a request that failed, and then exit with that request's error.
 
 *Why:* GitHub can refuse a request every time, such as when the gh login has expired. Without this
 end, the script would go on until TR-688-1 ends it, and its last line wouldn't say that a request
@@ -1314,24 +1314,22 @@ fails.
 name a repo and a PR number, its first look at the PR fails, or TR-607-4 has it exit with a
 request's error.
 
-**TR-688-1.** When the waiting script has run for 60 minutes without ending any other way, the
-waiting script shall end with exit status 0 and `waited 60 minutes` as its last line.
+**TR-688-1.** When the waiting script has run for its time limit without ending any other way, the
+waiting script shall end with exit status 0 and `ran out of time` as its last line.
 
 *Why:* a PR can get stuck in a way the script doesn't know about, and the run supervisor looks at
 the PR only once the script ends (TR-657-1). So the time counts from the script's start, whatever
-happens to the PR meanwhile. A healthy PR merges in far less time, and a slow one that reaches the
-limit costs the run supervisor only one look.
+happens to the PR meanwhile.
 
-*Accepted gap:* the script can run past 60 minutes by the pause and the look under way. It checks
-the time only after a look, so a PR that has merged by that look still ends with `merged`. TR-688-2
-keeps a look from going on without end.
+*Accepted gap:* the script can run past its time limit by the pause and the look under way. It
+checks the time only after a look, so a PR that has merged by that look still ends with `merged`.
+TR-688-2 keeps a look from going on without end.
 
-**TR-688-2.** When a request the waiting script sends to GitHub hasn't ended after 60 seconds, the
-waiting script shall stop the request and count it as failed.
+**TR-688-2.** When a request the waiting script sends to GitHub hasn't ended after the script's
+request time limit, the waiting script shall stop the request and count it as failed.
 
 *Why:* a request can hang, and the script checks its time limit (TR-688-1) only after a look. So
-one hung request would otherwise keep the script from ever ending. A request to GitHub normally ends
-within seconds, so 60 seconds stops only one that's stuck.
+one hung request would otherwise keep the script from ever ending.
 
 **TR-657-1.** The run supervisor shall learn that its run's PR has merged, or has stopped short of
 merging, without making model calls of its own to look at the PR.

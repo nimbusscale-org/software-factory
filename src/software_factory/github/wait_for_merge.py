@@ -8,11 +8,11 @@ the merge queue, or on a branch that doesn't require it, only the time limit end
 on checks that never start, so the PR's checks should have started before the script
 starts.
 
-A check can fail by chance, such as a test that calls a model. So the script gives a
-failed check one more try, with no model call, before it ends (TR-607-2). It doesn't
-bring the PR's branch up to date with the branch it merges into. On a branch that
-requires the merge queue, that wouldn't help, since the merge queue already tests each
-PR with that branch's latest commits.
+A check can fail by chance, such as a test that calls a model. So the script tries a
+failed check again, with no model call, up to its retry limit, before it ends
+(TR-607-2). It doesn't bring the PR's branch up to date with the branch it merges into.
+On a branch that requires the merge queue, that wouldn't help, since the merge queue
+already tests each PR with that branch's latest commits.
 
 GitHub doesn't document its reasons for a removal from the merge queue as a fixed list,
 so the reason text alone doesn't show that a check failed by chance. A PR that conflicts
@@ -20,8 +20,8 @@ can't merge as it is, and a PR with a new head commit isn't the code whose check
 So the script also checks both (TR-607-3).
 
 Where the branch requires the merge queue, a PR whose checks passed waits for GitHub to
-queue it. GitHub can leave out a PR whose auto-merge is on, so after a few minutes the
-script adds that PR itself (TR-687-1).
+queue it. GitHub can leave out a PR whose auto-merge is on, so after its merge queue
+wait the script adds that PR itself (TR-687-1).
 """
 
 import argparse
@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
+from software_factory.config import factory_config
 from software_factory.github.api import (
     GitHubError,
     Repo,
@@ -63,15 +64,9 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from software_factory.config import WaitingScript
+
 PAUSE_SECONDS = 60
-
-LIMIT_MINUTES = 60
-
-REQUEST_LIMIT_SECONDS = 60
-
-FAILED_LOOKS_TO_END = 10
-
-LEFT_OUT_AFTER = timedelta(minutes=5)
 
 CLOSED_STATE_LINES = {"MERGED": "merged", "CLOSED": "closed"}
 
@@ -88,8 +83,9 @@ class Waiter:
     api: WaitingApi
     repo: Repo
     number: int
-    # Whether this start has given a failed check its one more try (TR-607-2).
-    tried: bool = False
+    settings: WaitingScript
+    # The tries this start has made, for all the PR's checks together (TR-607-2).
+    tries: int = 0
     # The PR's head commit at the last look, or None before the first.
     last_head: str | None = None
 
@@ -122,7 +118,8 @@ class Waiter:
         passed = bool(checks) and all(check.conclusion in PASSED for check in checks)
         if passed and not pull_request.is_merge_queue_enabled:
             return "checks passed"
-        if passed and left_out_of_queue(pull_request, checks):
+        wait = timedelta(minutes=self.settings.merge_queue_wait_minutes)
+        if passed and left_out_of_queue(pull_request, checks, wait):
             await add_to_merge_queue(self.api, pull_request.id)
         return None
 
@@ -142,11 +139,11 @@ class Waiter:
         )
         if self.has_new_head(pull_request, merge_commit):
             return removed_line(removal)
-        if self.tried:
+        if self.tries >= self.settings.retry_limit:
             checks = [] if merge_commit is None else checks_of(merge_commit)
             return check_failed_line([c for c in checks if has_failed(c)])
         await join_merge_queue(self.api, self.repo, self.number, pull_request.id)
-        self.tried = True
+        self.tries += 1
         return None
 
     def has_new_head(
@@ -167,12 +164,12 @@ class Waiter:
         )
 
     async def after_failure(self, failed: list[Check]) -> str | None:
-        if self.tried:
+        if self.tries >= self.settings.retry_limit:
             return check_failed_line(failed)
         for run_id in dict.fromkeys(check.run_id for check in failed):
             if run_id is not None:
                 await rerun_failed_jobs(self.api, self.repo, run_id)
-        self.tried = True
+        self.tries += 1
         return None
 
 
@@ -200,9 +197,12 @@ def for_failed_check(removal: TimelineItem) -> bool:
     return reason == FAILED_CHECK_REASON or any(w in reason for w in TIMEOUT_WORDS)
 
 
-def left_out_of_queue(pull_request: WaitedPullRequest, passed: list[Check]) -> bool:
+def left_out_of_queue(
+    pull_request: WaitedPullRequest, passed: list[Check], wait: timedelta
+) -> bool:
     """Whether GitHub should have added the PR to the merge queue by now (TR-687-1).
-    `passed` is the PR's checks, on a PR that isn't in the merge queue."""
+    `passed` is the PR's checks, on a PR that isn't in the merge queue. `wait` is the
+    merge queue wait."""
     if pull_request.auto_merge_request is None:
         return False
     if pull_request.merge_state_status == "BLOCKED":
@@ -210,7 +210,7 @@ def left_out_of_queue(pull_request: WaitedPullRequest, passed: list[Check]) -> b
     finished = [c.completed_at for c in passed if c.completed_at is not None]
     if len(finished) < len(passed):
         return False
-    return read_wall_clock() - max(finished) >= LEFT_OUT_AFTER
+    return read_wall_clock() - max(finished) >= wait
 
 
 def has_failed(check: Check) -> bool:
@@ -241,10 +241,12 @@ async def wait_for_merge(
     between one look and the next.
 
     It raises GitHubError when it can't read the PR at its first look (TR-607-5), and
-    when a request fails at each of FAILED_LOOKS_TO_END looks in a row (TR-607-4).
+    when the looks in a row with a failed request reach the failed look limit
+    (TR-607-4).
     """
+    settings = factory_config().waiting_script
     started = read_clock()
-    waiter = Waiter(api, repo, number)
+    waiter = Waiter(api, repo, number, settings)
     repository: WaitedRepository | None = await read_pull_request(api, repo, number)
     failed_looks = 0
     while True:
@@ -255,13 +257,13 @@ async def wait_for_merge(
             failed_looks = 0
         except GitHubError:
             failed_looks += 1
-            if failed_looks == FAILED_LOOKS_TO_END:
+            if failed_looks == settings.failed_look_limit:
                 raise
             line = None
         if line is not None:
             return line
-        if read_clock() - started >= LIMIT_MINUTES * 60:
-            return f"waited {LIMIT_MINUTES} minutes"
+        if read_clock() - started >= settings.time_limit_minutes * 60:
+            return "ran out of time"
         repository = None
         await pause()
 
@@ -280,11 +282,12 @@ class GhApi:
 
 
 async def within_the_limit(request: Awaitable[JsonValue]) -> JsonValue:
+    limit = factory_config().waiting_script.request_time_limit_seconds
     try:
-        async with asyncio.timeout(REQUEST_LIMIT_SECONDS):
+        async with asyncio.timeout(limit):
             return await request
     except TimeoutError as error:
-        message = f"A request to GitHub took over {REQUEST_LIMIT_SECONDS} seconds."
+        message = f"A request to GitHub took over {limit:g} seconds."
         raise GitHubError(message) from error
 
 
