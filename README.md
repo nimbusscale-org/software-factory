@@ -170,12 +170,14 @@ thrown away when the run ends.
   acceptance test writer made for the issue (FR-698-1). When it leaves either in place, it prints
   why, and the run starts all the same. It never deletes a branch on GitHub.
 - `--wait-for-reset`, before the repo of a run or a resume, makes `run-sfe.sh` wait once the SFE
-  ends, when the run ended on the 5-hour usage limit, until a minute after the limit resets. It
-  then exits with the SFE's exit code.
+  ends, when the run ended on the 5-hour usage limit, until the reset margin has passed since the
+  limit reset (TR-525-1). It then exits with the SFE's exit code. Set `FACTORY_RESET_MARGIN_SECONDS`
+  in its environment to change the reset margin.
 - `bash tools/wait-and-reserve-sfe-slot.sh <owner/name> <issue number>` waits until this machine
   has a free slot for one more SFE, and reserves it for the issue (FR-630-2). The issue
   orchestrator runs it before it starts each run supervisor. Set `FACTORY_SFES_AT_ONCE` in its
   environment to change how many SFEs may run on this machine at once (FR-630-1).
+  Set `FACTORY_SLOT_HOLD_MINUTES` there to change how long a slot it reserved counts (TR-630-3).
   `--release` before the repo deletes the issue's reservation.
 - `bash tools/test-in-sfe.sh` runs the tests that call Claude in an SFE, with this checkout
   mounted at `/factory`. `tools/check-code.sh` leaves those tests out. The tests of a whole run use

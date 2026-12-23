@@ -87,7 +87,8 @@ def environment(tmp_path: Path, sfes_running: int) -> dict[str, str]:
         **{
             name: value
             for name, value in os.environ.items()
-            if name not in REPO_ENV_VARS and name != "FACTORY_SFES_AT_ONCE"
+            if name not in REPO_ENV_VARS
+            and name not in {"FACTORY_SFES_AT_ONCE", "FACTORY_SLOT_HOLD_MINUTES"}
         },
         "PATH": f"{bin_folder}:{os.environ['PATH']}",
         "FACTORY_ENV_FILE": str(env_file),

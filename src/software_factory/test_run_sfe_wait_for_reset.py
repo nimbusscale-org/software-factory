@@ -12,10 +12,11 @@ if TYPE_CHECKING:
 # The autouse fixture that makes the clone of the factory's repo the script runs in.
 main_version = test_run_sfe_resume.main_version
 
-# The stand-in for Docker records an end on a limit that reset 54 seconds before the SFE
-# ended. A minute after the reset is then 5 to 6 seconds after the SFE ended, since the
+# The stand-in for Docker records an end on a limit that reset 200 seconds before the
+# SFE ended. The reset margin then ends 5 to 6 seconds after the SFE ended, since the
 # reset time is in whole seconds.
-RESET_54_SECONDS_AGO = "-54"
+RESET_200_SECONDS_AGO = "-200"
+RESET_MARGIN = "206"
 # The script doesn't wait for the limit when it ends this soon after the SFE.
 NO_WAIT = 3.0
 # The SFE ends with this, as a run that ends without a PR does.
@@ -32,14 +33,17 @@ def after_docker(ended: Ended) -> float:
     return ended.after_docker
 
 
-def test_waits_until_a_minute_after_the_5_hour_limit_resets(tmp_path: Path) -> None:
+def test_waits_until_the_reset_margin_has_passed_since_the_5_hour_limit_reset(
+    tmp_path: Path,
+) -> None:
     ended = run_sfe(
         tmp_path,
         "--wait-for-reset",
         REPO,
         "1",
         USAGE_LIMIT="five_hour",
-        RESETS_IN=RESET_54_SECONDS_AGO,
+        RESETS_IN=RESET_200_SECONDS_AGO,
+        FACTORY_RESET_MARGIN_SECONDS=RESET_MARGIN,
         DOCKER_EXIT=DOCKER_EXIT,
     )
 
@@ -57,7 +61,8 @@ def test_waits_after_a_resume_that_ends_on_the_5_hour_limit(tmp_path: Path) -> N
         REPO,
         "1",
         USAGE_LIMIT="five_hour",
-        RESETS_IN=RESET_54_SECONDS_AGO,
+        RESETS_IN=RESET_200_SECONDS_AGO,
+        FACTORY_RESET_MARGIN_SECONDS=RESET_MARGIN,
         DOCKER_EXIT=DOCKER_EXIT,
     )
 
@@ -72,7 +77,8 @@ def test_doesnt_wait_for_another_limit(tmp_path: Path) -> None:
         REPO,
         "1",
         USAGE_LIMIT="seven_day",
-        RESETS_IN=RESET_54_SECONDS_AGO,
+        RESETS_IN=RESET_200_SECONDS_AGO,
+        FACTORY_RESET_MARGIN_SECONDS=RESET_MARGIN,
         DOCKER_EXIT=DOCKER_EXIT,
     )
 
@@ -80,16 +86,17 @@ def test_doesnt_wait_for_another_limit(tmp_path: Path) -> None:
     assert after_docker(ended) < NO_WAIT
 
 
-def test_doesnt_wait_once_a_minute_has_passed_since_the_reset(tmp_path: Path) -> None:
+def test_doesnt_wait_once_the_reset_margin_has_passed(tmp_path: Path) -> None:
     ended = run_sfe(
         tmp_path,
         "--wait-for-reset",
         REPO,
         "1",
         USAGE_LIMIT="five_hour",
-        RESETS_IN="-120",
+        RESETS_IN=RESET_200_SECONDS_AGO,
+        FACTORY_RESET_MARGIN_SECONDS="150",
         DOCKER_EXIT=DOCKER_EXIT,
     )
 
-    # TR-525-1: it waits until a minute after the reset, and no longer.
+    # TR-525-1: it waits until the reset margin has passed, and no longer.
     assert after_docker(ended) < NO_WAIT

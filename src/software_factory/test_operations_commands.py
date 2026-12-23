@@ -256,6 +256,7 @@ class Machine:
             "CLAUDE_CODE_OAUTH_TOKEN",
             "FACTORY_ENV_FILE",
             "FACTORY_SFES_AT_ONCE",
+            "FACTORY_SLOT_HOLD_MINUTES",
             "GH_TOKEN",
             "GITHUB_TOKEN",
             "SFE_PULLED_IMAGE",

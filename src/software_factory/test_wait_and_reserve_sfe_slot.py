@@ -55,7 +55,8 @@ def make_slots(tmp_path: Path, sfes_running: int, **settings: str) -> Slots:
         **{
             name: value
             for name, value in os.environ.items()
-            if name not in REPO_ENV_VARS and name != "FACTORY_SFES_AT_ONCE"
+            if name not in REPO_ENV_VARS
+            and name not in {"FACTORY_SFES_AT_ONCE", "FACTORY_SLOT_HOLD_MINUTES"}
         },
         "PATH": f"{bin_folder}:{os.environ['PATH']}",
         "FACTORY_ENV_FILE": str(env_file),
@@ -168,35 +169,37 @@ def test_counts_the_slots_given_to_run_supervisors(tmp_path: Path) -> None:
     assert len(reservation_files(slots)) == 2
 
 
-def test_counts_a_slot_given_19_minutes_ago(tmp_path: Path) -> None:
-    slots = make_slots(tmp_path, sfes_running=1)
+def test_counts_a_slot_given_within_the_slot_hold_time(tmp_path: Path) -> None:
+    slots = make_slots(tmp_path, sfes_running=1, FACTORY_SLOT_HOLD_MINUTES="40")
     for issue in ("2", "3", "4"):
         assert run_to_end(slots, REPO, issue) == 0
-    given_at = time.time() - 19 * MINUTE
+    given_at = time.time() - 39 * MINUTE
     for path in reservation_files(slots):
         os.utime(path, (given_at, given_at))
 
-    # FR-630-2, TR-630-3: a run supervisor given a slot 19 minutes ago may not have
-    # started its SFE yet.
+    # FR-630-2, TR-630-3: a run supervisor given a slot within the slot hold time
+    # may not have started its SFE yet.
     assert still_waits(slots, REPO, "1")
     assert len(reservation_files(slots)) == 3
 
 
-def test_ignores_and_deletes_a_slot_given_over_20_minutes_ago(tmp_path: Path) -> None:
-    slots = make_slots(tmp_path, sfes_running=1)
+def test_ignores_and_deletes_a_slot_older_than_the_slot_hold_time(
+    tmp_path: Path,
+) -> None:
+    slots = make_slots(tmp_path, sfes_running=1, FACTORY_SLOT_HOLD_MINUTES="40")
     for issue in ("2", "3", "4"):
         assert run_to_end(slots, REPO, issue) == 0
-    given_at = time.time() - 21 * MINUTE
+    given_at = time.time() - 41 * MINUTE
     for path in reservation_files(slots):
         os.utime(path, (given_at, given_at))
 
     code = run_to_end(slots, REPO, "1")
 
-    # TR-630-3: a slot given over 20 minutes ago isn't counted, so only the one given
-    # now is left.
+    # TR-630-3: a slot older than the slot hold time isn't counted, so only the one
+    # given now is left.
     assert code == 0
     [path] = reservation_files(slots)
-    assert path.stat().st_mtime > given_at + 20 * MINUTE
+    assert path.stat().st_mtime > given_at + 40 * MINUTE
 
 
 def test_release_frees_only_the_issues_slot(tmp_path: Path) -> None:

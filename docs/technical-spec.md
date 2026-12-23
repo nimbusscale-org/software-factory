@@ -27,6 +27,7 @@ in the how-to doc for that setting.
 - **PR tool.** The tool the workflow gives a role to read the project's PRs, with their comments.
 - **Prompt file.** A file of the factory's own that holds a prompt the workflow gives a model, or a
   part of one.
+- **Reset margin.** How long the factory waits past the usage limit's reset.
 - **Result schema.** The shape of a role's result.
 - **Review copy.** The copy of the reviewed work that a reviewer works in.
 - **Review diff.** The part of the reviewed work that the quality reviewer and the doc reviewer
@@ -36,6 +37,7 @@ in the how-to doc for that setting.
 - **Role run.** One time an eval has a role do an eval case's task.
 - **Skill run.** One time an eval starts a Claude Code session on an eval case's prompt, in the
   eval case's repo.
+- **Slot hold time.** How long a slot given to a run supervisor (FR-630-2) counts.
 - **Validation copy.** The copy of the implementer's answered work that the fix validator works
   in.
 - **Waiting script.** The command the run supervisor starts to wait, with no model call, until a
@@ -772,7 +774,7 @@ the machine, since a run is resumed only on the machine it ran on (FR-381-1).
 
 **TR-525-1.** Where the factory is asked to wait for the usage limit's reset, when a run or a resume
 of a run ends on the 5-hour usage limit of the owner's Claude subscription, the factory shall wait
-until a minute after the limit resets before it exits.
+until its reset margin has passed since the limit reset before it exits.
 
 *Why:* the run supervisor that started the run then makes no model call before the limit resets
 (TR-654-1). It waits for no other limit, since another limit can reset days later.
@@ -1344,11 +1346,12 @@ free slot (FR-630-2).
 **TR-630-2.** The factory shall never give a machine's last free slot (FR-630-2) to two issue
 orchestrators on it at once.
 
-**TR-630-3.** The factory shall count a slot given to a run supervisor (FR-630-2) for at most 20
-minutes after it gave the slot.
+**TR-630-3.** The factory shall count a slot given to a run supervisor (FR-630-2) only until
+its slot hold time has passed since it gave the slot.
 
-*Why:* the longest a run supervisor has taken to get to its run is under half this limit, so
-the rest leaves room for `run-sfe.sh` to pull the image first.
+**TR-743-1.** When the reset margin (TR-525-1) or the slot hold time (TR-630-3) that a script is
+about to use isn't a whole number of 1 or more, the script shall exit with an error that names the
+setting, before it starts an SFE or reserves a slot.
 
 **TD-641-1.** An agent outside a run may make a cheap call to Claude Haiku to confirm how a system
 behaves, such as GitHub, Claude Code or the factory, but not how a model behaves. It meets FR-641-3.
