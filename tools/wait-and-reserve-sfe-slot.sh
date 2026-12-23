@@ -15,13 +15,13 @@
 #
 # A reservation is a file in the folder named for the runs folder with -sfe-slot-reservations
 # after it, next to it. The runs folder is FACTORY_RUNS_FOLDER in the file FACTORY_ENV_FILE names,
-# else in the .env at the repo's root, else ${XDG_DATA_HOME:-~/.local/share}/software-factory/runs.
+# else in the machine's settings file, ${XDG_CONFIG_HOME:-~/.config}/software-factory/.env. When the
+# file doesn't set it, it's ${XDG_DATA_HOME:-~/.local/share}/software-factory/runs.
 # It reads nothing from src, since it may run on a machine that has only the operations plugin and
 # an SFE image built elsewhere.
 set -euo pipefail
 
 usage="Give [--release] <owner/name> <issue number>."
-repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 
 release=""
 if [[ "${1:-}" == --release ]]; then
@@ -35,8 +35,9 @@ fi
 repo="$1"
 issue="$2"
 
+# Meets FR-689-2.
+env_file="${FACTORY_ENV_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/software-factory/.env}"
 # Read, not sourced, so no other line of the file runs or reaches this shell.
-env_file="${FACTORY_ENV_FILE:-$repo_root/.env}"
 runs_folder=""
 if [[ -f "$env_file" ]]; then
   runs_folder="$(sed -n 's/^FACTORY_RUNS_FOLDER=//p' "$env_file" | tail -n 1)"
@@ -78,7 +79,9 @@ while :; do
   flock "$lock"
   # Meets TR-630-3.
   find "$reservations" -maxdepth 1 -type f -mmin +20 -delete
-  if ! sfes="$(docker ps --quiet --filter label=software-factory.version)"; then
+  # Not by a label of the image, such as software-factory.version. Docker gives an image's labels to
+  # each of its containers, so that would count the ones that aren't SFEs too (FR-630-2).
+  if ! sfes="$(docker ps --quiet --filter label=software-factory.run-folder)"; then
     echo "Docker couldn't count the SFEs running." >&2
     exit 1
   fi

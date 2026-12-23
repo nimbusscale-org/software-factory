@@ -1327,7 +1327,7 @@ orchestrators on it at once.
 minutes after it gave the slot.
 
 *Why:* the longest a run supervisor has taken to get to its run is under half this limit, so
-the rest leaves room for `run-sfe.sh` to rebuild the image first.
+the rest leaves room for `run-sfe.sh` to pull the image first.
 
 **TD-641-1.** An agent outside a run may make a cheap call to Claude Haiku to confirm how a system
 behaves, such as GitHub, Claude Code or the factory, but not how a model behaves. It meets FR-641-3.

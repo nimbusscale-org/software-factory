@@ -14,26 +14,18 @@ from software_factory.git.command import REPO_ENV_VARS
 
 TOOLS = Path(__file__).parents[2] / "tools"
 
-# The image's factory version is in the file IMAGE_VERSION_FILE names, and there's no
-# image without the file. The image's entrypoint is the start script.
-# `docker build` writes the factory version it was given to that file, and adds it to
-# the file DOCKER_BUILDS names.
+# The image's factory version is in the file IMAGE_VERSION_FILE names. The image's
+# entrypoint is the start script.
+# `docker pull` adds the name it was given to the file DOCKER_PULLS names.
 # `docker run` writes its arguments to the file DOCKER_ARGS names, one a line.
 FAKE_DOCKER = """#!/usr/bin/env bash
 case "$1" in
   image)
-    [[ -f "$IMAGE_VERSION_FILE" ]] || exit 1
     if [[ "$4" == *Entrypoint* ]]; then echo '["bash","/factory/tools/start-sfe.sh"]'
     else cat "$IMAGE_VERSION_FILE"; fi
     ;;
-  build)
-    cat > /dev/null
-    for arg in "$@"; do
-      if [[ "$arg" == FACTORY_VERSION=* ]]; then
-        echo "${arg#FACTORY_VERSION=}" > "$IMAGE_VERSION_FILE"
-        echo "${arg#FACTORY_VERSION=}" >> "$DOCKER_BUILDS"
-      fi
-    done
+  pull)
+    echo "$2" >> "$DOCKER_PULLS"
     ;;
   run)
     shift
@@ -45,32 +37,18 @@ esac
 
 @pytest.fixture(autouse=True)
 def main_version(tmp_path: Path) -> str:
-    """Makes a clone of the factory's repo that holds the scripts, with a bare repo as
-    its origin, and an image built from main. Hands back main's factory version."""
+    """Makes a clone of the factory's repo that holds the scripts, and an image built
+    from main. Hands back main's factory version."""
     seed = tmp_path / "factory-seed"
     (seed / "tools").mkdir(parents=True)
     run_git("init", "--quiet", cwd=seed)
     for script in ("run-sfe.sh", "build-sfe.sh"):
         shutil.copy(TOOLS / script, seed / "tools" / script)
     commit_file(seed, "README.md", "The factory.\n")
-    run_git("clone", "--quiet", "--bare", str(seed), "origin.git", cwd=tmp_path)
-    run_git("clone", "--quiet", "origin.git", "factory-repo", cwd=tmp_path)
+    run_git("clone", "--quiet", str(seed), "factory-repo", cwd=tmp_path)
     version = run_git("rev-parse", "--short=12", "HEAD", cwd=tmp_path / "factory-repo")
     (tmp_path / "image-version").write_text(f"{version}\n")
     return version
-
-
-def push_to_main(tmp_path: Path) -> str:
-    """Pushes a commit to main on the origin, and hands back its factory version."""
-    run_git("clone", "--quiet", "origin.git", "pusher", cwd=tmp_path)
-    commit_file(tmp_path / "pusher", "CHANGES.md", "A change.\n")
-    run_git("push", "--quiet", "origin", "main", cwd=tmp_path / "pusher")
-    return run_git("rev-parse", "--short=12", "HEAD", cwd=tmp_path / "pusher")
-
-
-def built_versions(tmp_path: Path) -> list[str]:
-    builds = tmp_path / "docker-builds"
-    return builds.read_text().splitlines() if builds.exists() else []
 
 
 def run_sfe(tmp_path: Path, env_file_text: str, *args: str) -> list[str]:
@@ -96,7 +74,7 @@ def run_sfe(tmp_path: Path, env_file_text: str, *args: str) -> list[str]:
         "PATH": f"{bin_folder}:{os.environ['PATH']}",
         "FACTORY_ENV_FILE": str(env_file),
         "DOCKER_ARGS": str(docker_args),
-        "DOCKER_BUILDS": str(tmp_path / "docker-builds"),
+        "DOCKER_PULLS": str(tmp_path / "docker-pulls"),
         "IMAGE_VERSION_FILE": str(tmp_path / "image-version"),
         "XDG_DATA_HOME": str(tmp_path / "data"),
     }
@@ -253,45 +231,10 @@ def test_command_flag_with_another_entrypoint_is_refused(
     assert not (tmp_path / "data" / "software-factory" / "runs").exists()
 
 
-def test_builds_the_image_from_main_on_github_when_its_from_another_commit(
-    tmp_path: Path,
-) -> None:
-    new_version = push_to_main(tmp_path)
-    (tmp_path / "factory-repo" / "README.md").write_text("Changed, not committed.\n")
-
-    run_sfe(tmp_path, "", "example-org/example-repo", "1")
-
-    folder = run_folder(tmp_path / "data" / "software-factory" / "runs")
-    # FR-101.
-    assert built_versions(tmp_path) == [new_version]
-    assert json.loads((folder / "run.json").read_text())["factory_version"] == (
-        new_version
-    )
-
-
-def test_builds_the_image_from_main_when_theres_none(
-    tmp_path: Path, main_version: str
-) -> None:
-    (tmp_path / "image-version").unlink()
-
-    run_sfe(tmp_path, "", "example-org/example-repo", "1")
-
-    # FR-101.
-    assert built_versions(tmp_path) == [main_version]
-
-
-def test_leaves_an_image_from_main_as_it_is(tmp_path: Path) -> None:
-    run_sfe(tmp_path, "", "example-org/example-repo", "1")
-
-    # FR-101: an image built from main's commit isn't built again.
-    assert built_versions(tmp_path) == []
-
-
 @pytest.mark.parametrize("option", ["--factory", "--image"])
-def test_leaves_the_image_as_it_is_when_the_owner_chose_the_factory_code(
+def test_pulls_no_image_when_the_owner_chose_the_factory_code(
     tmp_path: Path, option: str
 ) -> None:
-    push_to_main(tmp_path)
     choice = {
         "--factory": str(tmp_path / "factory-repo"),
         "--image": "software-factory-sfe:0123456789ab",
@@ -299,5 +242,6 @@ def test_leaves_the_image_as_it_is_when_the_owner_chose_the_factory_code(
 
     run_sfe(tmp_path, "", option, choice, "example-org/example-repo", "1")
 
-    # FR-101.
-    assert built_versions(tmp_path) == []
+    # FR-709-1: the newest published version is used only when the owner chooses no
+    # factory code.
+    assert not (tmp_path / "docker-pulls").exists()

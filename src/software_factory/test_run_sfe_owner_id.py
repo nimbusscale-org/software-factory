@@ -177,11 +177,11 @@ def test_starts_the_same_image_for_each_owner(
 @pytest.mark.parametrize(
     "options",
     [
-        [],
         ["--image", "software-factory-sfe:0123456789ab"],
-        ["--review"],
-        ["--plan"],
-        ["--entrypoint", "/opt/sfe/venv/bin/pytest"],
+        ["--factory", "factory-repo"],
+        ["--factory", "factory-repo", "--review"],
+        ["--factory", "factory-repo", "--plan"],
+        ["--factory", "factory-repo", "--entrypoint", "/opt/sfe/venv/bin/pytest"],
     ],
 )
 def test_refuses_an_image_with_no_start_script(

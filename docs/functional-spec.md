@@ -768,12 +768,12 @@ run folder, for that job, the tokens its calls used with each model and what the
 such as the comment check, pays for itself. Without this list, what the job costs could only be
 estimated.
 
-**FR-101.** Where the owner doesn't choose the factory code that a run or the review command uses,
-the factory shall use the code at the head of the main branch of the factory's repo on GitHub when
-the run or the review command starts.
+**FR-709-1.** Where the owner doesn't choose the factory code that a run or the review command uses,
+the factory shall use the newest published version of the factory when the run or the review command
+starts.
 
-*Why:* otherwise a run uses whatever factory code was last built, which can be older than main
-without anyone noticing.
+*Why:* otherwise a run uses whatever factory code is on the machine, which can be old without anyone
+noticing. Every published version is good to use, so a run never waits for a newer one.
 
 **FR-92.** The factory shall give each run, and each use of the review command, a factory version
 that names the factory code it uses.
@@ -1085,7 +1085,7 @@ command shall print the comment, with the reason it couldn't be posted.
 ready, and why not when it isn't.
 
 **FR-406-26.** The factory shall do for each use of the plan command what FR-39, FR-40, FR-44,
-FR-45, FR-46, FR-91, FR-92, FR-99 and FR-101 call for in a run.
+FR-45, FR-46, FR-91, FR-92, FR-99 and FR-709-1 call for in a run.
 
 **FR-406-27.** The factory shall keep in the run folder of each use of the plan command what the
 planner, the plan reviewer and the doc reviewer each handed back.
