@@ -4,17 +4,20 @@ description: See a list of GitHub issues through the factory to merge, starting 
 #
 # Which parts of the skill meet which items:
 # - Its opening, which starts a run supervisor even for a list of one issue, meets FR-652-2.
-# - "The list and the checkouts are known", which takes a parent's open sub-issues as the list,
-#   meets FR-652-1.
+# - "The list and the owner's checkout are known", which takes a parent's open sub-issues as the
+#   list, meets FR-652-1.
 # - In "Each issue starts once the issues blocking it have merged", giving each run supervisor the
 #   path of the owner's checkout of the issues' repo helps meet FR-698-1.
-# - "Each issue starts once the issues blocking it have merged" meets FR-652-3. Its rule on an issue
-#   that fixes a known problem meets FR-652-4.
+# - "Each issue starts once the issues blocking it have merged" meets FR-714-1, with "The published
+#   image has each factory fix an issue needs". Its rule on an issue that fixes a known problem
+#   meets FR-652-4.
+# - Running the factory only with the operations plugin's commands, `wait-and-reserve-sfe-slot` and
+#   `update-issue-status`, helps meet FR-689-17.
 # - In "Each run supervisor's summary is acted on", "Split" meets FR-652-5, and "Needs the owner"
 #   meets FR-652-6 and FR-652-7.
 # - "Each blueprint the list finished is retired" meets FR-691-1.
-# - "The owner's checkout of the issues' repo is up to date" meets FR-694-1, with the checks in "A
-#   checkout is brought up to date". "The list and the checkouts are known" finds the checkout.
+# - "The owner's checkout of the issues' repo is up to date" meets FR-694-1. "The list and
+#   the owner's checkout are known" finds the checkout.
 # - "The owner has the final report" meets FR-691-5, FR-691-4 and FR-694-2.
 #
 # Notes for whoever edits this skill:
@@ -25,9 +28,15 @@ description: See a list of GitHub issues through the factory to merge, starting 
 # - A run supervisor's prompt gives its parent issue, for FR-652-8, but not the other issues on the
 #   list. Issues with no parent are standalone, so their run supervisors don't need to know about
 #   each other. Issues whose work does need that are a parent's sub-issues.
-# - The factory's checkout's main is brought up to date before each run supervisor starts, because
-#   the issue orchestrator runs the script that reserves and releases slots, and reads
-#   `factory.toml`, from the factory's checkout. A checkout behind origin/main has old ones.
+# - "The published image has each factory fix an issue needs" goes by the image's own factory
+#   version, not by the commit a workflow run started on. The publish workflow builds main's newest
+#   commit, which can be later than the one that started it, so an image can have a change that its
+#   workflow run's commit lacks.
+# - What "The published image has each factory fix an issue needs" says of the image's factory
+#   version restates TD-24. What it says of the publish workflow restates
+#   `.github/workflows/publish-image.yml`.
+# - It gives `gh run watch` no `--exit-status`, so the command fails only when the watch itself
+#   does, not when the build does.
 # - "A free slot is reserved before each run supervisor starts" carries out FR-630-2, FR-630-3 and
 #   TR-630-1.
 ---
@@ -44,10 +53,16 @@ through to merge, and hands back a short summary.
 The run supervisor is this plugin's `run-supervisor` agent. Start it with the Agent tool,
 in the background, even for a list of one issue.
 
+You run the factory with the commands `wait-and-reserve-sfe-slot` and `update-issue-status`. Each
+runs by its name, from any folder.
+
+`github.md` is a file of the factory standards, which this session gets from the path the repo's
+CLAUDE.md gives, else from the standards plugin's skill.
+
 Copy this checklist into your task list, and tick off each one once it holds:
 
 ```
-- [ ] The list and the checkouts are known
+- [ ] The list and the owner's checkout are known
 - [ ] Each issue starts once the issues blocking it have merged
 - [ ] Each run supervisor's summary is acted on
 - [ ] Each blueprint the list finished is retired
@@ -55,87 +70,125 @@ Copy this checklist into your task list, and tick off each one once it holds:
 - [ ] The owner has the final report
 ```
 
-## The list and the checkouts are known
+## The list and the owner's checkout are known
 
 Read each issue on the list. For a parent issue, the list is its open sub-issues, and the parent
 is read too. Note each blocked-by link between them.
 
-You run the script that reserves a slot, and read `factory.toml`, from a checkout of the factory's
-repo. If the session isn't in one, ask the owner for its path.
-
-Find the owner's checkout of the issues' repo too. Each run supervisor gets its path, and its
-default branch is brought up to date at the end. For the factory's own issues, it's the factory's
-checkout. Otherwise, look in the folder that holds the factory's checkout for one whose
-`git -C <path> remote get-url origin` is the issues' repo. If there's none, ask the owner for its
+Find the owner's checkout of the issues' repo. Each run supervisor gets its path, and its
+default branch is brought up to date at the end. When the session is in a checkout whose
+`git remote get-url origin` is the issues' repo, it's that one. Otherwise, ask the owner for its
 path, and go on without waiting for the answer. The owner may have no checkout of it.
 
-For either checkout, use the main checkout's path, not a worktree's. It's the first path that
+Use the main checkout's path, not a worktree's. It's the first path that
 `git -C <path> worktree list` prints.
 
 ## Each issue starts once the issues blocking it have merged
 
-Start a run supervisor for an issue once every issue that blocks it has merged and a slot is
-reserved for it, as "A free slot is reserved before each run supervisor starts" below says. Wait
-for a slot for each unblocked issue at the same time.
+Start a run supervisor for an issue once all of these hold:
+
+1. Every issue on the list that blocks it has merged.
+2. The newest published image has each merged change to the factory that you know the issue's run
+   would fail without, as "The published image has each factory fix an issue needs" below says. Most
+   issues need none.
+3. A slot is reserved for it, as "A free slot is reserved before each run supervisor starts" below
+   says.
+
+Do these waits for different issues at the same time, so no issue holds up another.
 
 When an issue on the list fixes a problem you know could fail the run or the checks of another issue
 on the list, the other issue waits for the fix. Mark it on GitHub as blocked by the fix, and post a comment on it saying which
-problem it waits on, as "Blocked-by links" in `github.md` says. It then starts once the fix merges,
-like any other blocked issue.
-
-Just before you start each run supervisor, bring the factory's checkout's `main` up to date, as "A
-checkout is brought up to date" below says. When a step there fails, don't start the run supervisor,
-and release its issue's slot, as below. Tell the owner which step failed, with its error.
+problem it waits on, as "Blocked-by links" in `github.md` says. It then starts like any other
+blocked issue.
 
 Give each run supervisor, in its prompt:
 
 - the repo, as `<owner/name>`, and the issue's number
 - the parent issue's number, if the issue has one
-- the path of the factory's checkout
-- the path of the owner's checkout of the issues' repo, if you know of one, even when it's the
-  factory's checkout
+- the path of the owner's checkout of the issues' repo, if you know of one
 
 Don't edit an issue while its run supervisor is working on it. The run supervisor may edit it.
 
-### A checkout is brought up to date
+### The published image has each factory fix an issue needs
 
-These steps bring a checkout's default branch, `<branch>`, up to date with origin's:
+A run uses the newest published image of the factory, and an image with a change to the factory comes
+out some minutes after the change merges. So when you know that an issue's run would fail without a
+change that merged in the factory's own repo, `nimbusscale-org/software-factory`, wait until an
+image has the change, before you wait for a slot. Wait for no other merged change. A run clones the
+issue's repo, so it has the work that merged there with no new image.
 
-1. Fetch origin: `git -C <checkout> fetch origin`.
-2. Check that the checkout is on `<branch>`, with `git -C <checkout> branch --show-current`. Check
-   that it has no local changes to tracked files, with
-   `git -C <checkout> status --porcelain --untracked-files=no`, which prints nothing then. An
-   untracked file doesn't count, since a fast-forward leaves it alone, and the merge refuses when
-   origin/<branch> adds a file at its path. Check that its `<branch>` has no commits
-   origin/<branch> lacks, with `git -C <checkout> rev-list --count origin/<branch>..<branch>`, which
-   prints `0` then.
-3. Move `<branch>` forward: `git -C <checkout> merge --ff-only origin/<branch>`.
+1. Get the commit the change merged as:
+   `gh pr view <PR number> --repo nimbusscale-org/software-factory --json mergeCommit --jq .mergeCommit.oid`.
+2. Pull the newest published image, and get its factory version, the start of the ID of the commit it
+   was built from:
 
-When the fetch, a check or the merge fails, stop there. Never switch the checkout to another branch,
-reset it, or change its files any other way, since other sessions work in it.
+   ```bash
+   docker pull --quiet ghcr.io/nimbusscale-org/software-factory-sfe:latest
+   docker image inspect --format '{{ index .Config.Labels "software-factory.version" }}' ghcr.io/nimbusscale-org/software-factory-sfe:latest
+   ```
+
+3. Compare the two commits:
+   `gh api repos/nimbusscale-org/software-factory/compare/<merge commit>...<factory version> --jq .status`.
+   When it prints `ahead` or `identical`, the image has the change, so go on to wait for a slot.
+4. Otherwise, get the newest run of the workflow that publishes the image:
+   `gh run list --repo nimbusscale-org/software-factory --workflow publish-image.yml --limit 1 --json databaseId,status,conclusion,url`.
+   - **It hasn't completed.** Wait for it with this command, with the Bash tool in the background.
+     Don't check on it while it runs, since each look is a model call. When Claude Code's notice says
+     it ended, go back to step 2, whatever the workflow run's conclusion. GitHub cancels a waiting
+     workflow run when a newer one starts to wait, and step 4 then finds the newer one.
+
+     ```bash
+     gh run watch <databaseId> --repo nimbusscale-org/software-factory --interval 30
+     ```
+
+   - **It completed.** It may have published the image since you looked, or GitHub may not have
+     started the workflow run for the change yet. Wait a minute, with `sleep 60` in the background,
+     and go back to step 2. When you come here a second time in a row, no image with the change is
+     on its way. Tell the owner, with the workflow run's `url` and its conclusion, such as `failure`.
+     Then wait for a newer image, as below.
+
+When a command in these steps fails, `gh run watch` included, wait a minute the same way, and run it
+once more. When it fails again, tell the owner, with its error. After `gh run watch`, then wait for a
+newer image, as below. After any other command, run it again until it works, with
+`until <the command>; do sleep 60; done` in the background, and go on from its step.
+
+To wait for a newer image, run this in the background, with the factory version step 2 last gave. It
+ends once a newer image is published, whichever change that image was built for. Then go back to
+step 2:
+
+```bash
+image=ghcr.io/nimbusscale-org/software-factory-sfe:latest
+until docker pull --quiet "$image" && [[ "$(docker image inspect --format '{{ index .Config.Labels "software-factory.version" }}' "$image")" != "<factory version>" ]]; do sleep 60; done
+```
+
+Once you've told the owner, the issue waits on the owner until the image has the change, and the
+other issues go on. Start its run supervisor as soon as the conditions above hold, whether or not the
+owner has answered. When no other issue on the list can go on, don't hold the later steps or the
+final report for it: the report lists it as waiting on the owner. Leave its wait running. When the
+issue starts after the report, do the later steps again once it's done, with a new report.
 
 ### A free slot is reserved before each run supervisor starts
 
-Only a few SFEs may run on this machine at once. A slot is room for one more. Before you bring
-`main` up to date for an issue's run supervisor, wait for a slot and reserve it. Run this
-command with the Bash tool in the background:
+Only a few SFEs may run on this machine at once. A slot is room for one more. Before you start an
+issue's run supervisor, wait for a slot and reserve it. Run this command with the Bash tool in the
+background:
 
 ```bash
-bash <checkout>/tools/wait-and-reserve-sfe-slot.sh <owner/name> <issue number>
+wait-and-reserve-sfe-slot <owner/name> <issue number>
 ```
 
 It counts the SFEs running on this machine, from any session, and the slots reserved for run
 supervisors that haven't started their SFE yet, once a minute, with no model call. It ends once it
 has reserved a slot for the issue. Wait for Claude Code's notice that it ended, and don't check on
-it while it runs, since each look is a model call. When it exits with 0, bring `main` up to date
-and start the run supervisor. When it exits with another status, don't start the run supervisor.
-Tell the owner, with the error it printed.
+it while it runs, since each look is a model call. When it exits with 0, start the run supervisor.
+When it exits with another status, don't start the run supervisor. Tell the owner, with the error it
+printed.
 
 The run supervisor's run frees its slot once its SFE starts. When a run supervisor hands back its
 summary, whatever its outcome, release its issue's slot, in case its SFE never started:
 
 ```bash
-bash <checkout>/tools/wait-and-reserve-sfe-slot.sh --release <owner/name> <issue number>
+wait-and-reserve-sfe-slot --release <owner/name> <issue number>
 ```
 
 The limit is soft. When more SFEs run than the limit, such as ones another session started, stop
@@ -153,28 +206,21 @@ reserved before each run supervisor starts" says.
 - **Merged:** start the issues it unblocks.
 - **Split:** add the new issues to the list, with their blocked-by links, and start the ones that
   are unblocked.
-- **Needs the owner:** move the issue to Needs attention on the board when it isn't there already,
-  as below. Bring the question or the report to the owner, with its evidence. Hold every issue that
-  the waiting issue blocks. The other issues go on.
+- **Needs the owner:** move the issue to Needs attention on the board, as below. Bring the
+  question or the report to the owner, with its evidence. Hold every issue that the waiting issue
+  blocks. The other issues go on.
 
 A merged summary can say the issue waits on the owner, for a PR that's part of its issue. The work
 is on the default branch, so start the issues it unblocks as for any merged summary. The run has
 already moved the issue to Needs attention, so the issue stays open there, and goes in the final
 report as waiting on the owner.
 
-To move an issue to Needs attention, read the board's owner and number from `[board]`, and the
-status's name from `[statuses.needs_attention]`, in the factory checkout's
-`src/software_factory/factory.toml`. See the issue's status with
-`gh issue view <number> --repo <owner/name> --json projectItems`. When it isn't already that status:
+To move an issue to Needs attention, run this command. It changes nothing when the issue is already
+there. When it fails, tell the owner, with the error it printed:
 
-1. Get the issue's item ID on the board with
-   `gh project item-add <board number> --owner <board owner> --url <issue URL> --format json`.
-   For an issue already on the board, it hands back the item it has.
-2. Get the board's ID with `gh project view <board number> --owner <board owner> --format json`,
-   and the Status field's ID and its option IDs with
-   `gh project field-list <board number> --owner <board owner> --format json`.
-3. Set the status:
-   `gh project item-edit --id <item ID> --project-id <board ID> --field-id <Status field ID> --single-select-option-id <Needs attention option ID>`.
+```bash
+update-issue-status <owner/name> <issue number> needs-attention
+```
 
 When a summary doesn't say enough to act on, read that run supervisor's transcript.
 
@@ -194,11 +240,25 @@ final report. A blueprint that stays active holds up nothing else.
 ## The owner's checkout of the issues' repo is up to date
 
 When no issue on the list can go on, and each blueprint the list finished is retired or can't be yet,
-bring the default branch of the owner's checkout of the issues' repo up to date, as "A checkout is
-brought up to date" above says. `gh repo view <owner/name> --json defaultBranchRef` gives the
-branch's name. Skip this step when the owner has no checkout of the repo. When a step fails, keep
-which one, with its error, for the final report. When the owner hasn't answered where the checkout
-is, keep that for the final report instead.
+bring the default branch of the owner's checkout of the issues' repo up to date with origin's. Skip
+this step when the owner has no checkout of the repo. When the owner hasn't answered where the
+checkout is, keep that for the final report instead.
+
+`gh repo view <owner/name> --json defaultBranchRef` gives the branch's name, `<branch>` below:
+
+1. Fetch origin: `git -C <checkout> fetch origin`.
+2. Check that the checkout is on `<branch>`, with `git -C <checkout> branch --show-current`. Check
+   that it has no local changes to tracked files, with
+   `git -C <checkout> status --porcelain --untracked-files=no`, which prints nothing then. An
+   untracked file doesn't count, since a fast-forward leaves it alone, and the merge refuses when
+   origin/<branch> adds a file at its path. Check that its `<branch>` has no commits
+   origin/<branch> lacks, with `git -C <checkout> rev-list --count origin/<branch>..<branch>`, which
+   prints `0` then.
+3. Move `<branch>` forward: `git -C <checkout> merge --ff-only origin/<branch>`.
+
+When the fetch, a check or the merge fails, stop there, and keep which one, with its error, for the
+final report. Never switch the checkout to another branch, reset it, or change its files any other
+way, since other sessions work in it.
 
 ## The owner has the final report
 

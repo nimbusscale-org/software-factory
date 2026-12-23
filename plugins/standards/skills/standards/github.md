@@ -1,7 +1,7 @@
 <!-- Restates FR-48, FR-49, FR-80, FR-81, FR-117, FR-406-1, FR-406-2, FR-406-5, FR-406-6,
 FR-406-15, FR-406-18, FR-406-19, FR-406-22, FR-406-25, FR-406-32, FR-406-33, FR-406-34, FR-429-1,
-FR-528-1, FR-528-2, FR-528-3, FR-651-1, FR-651-2, FR-664-3, FR-691-2, TD-406-5 and TR-21 for
-projects, which can't read the factory's specs. -->
+FR-528-1, FR-528-2, FR-528-3, FR-651-1, FR-651-2, FR-664-3, FR-689-1, FR-691-2, TD-406-5 and TR-21
+for projects, which can't read the factory's specs. -->
 
 # GitHub work
 
@@ -441,10 +441,11 @@ owner is away.
 ## A factory review of a PR made outside a run
 
 A PR made outside a run, such as in a person's session, can get the factory's review from the
-review command. The agent that made the PR starts it from a checkout of the factory's repo:
+review command. The agent that made the PR starts it, from any folder, with the factory's operations
+plugin's `run-sfe`:
 
 ```bash
-bash tools/run-sfe.sh --review <owner/name> <PR number>
+run-sfe --review <owner/name> <PR number>
 ```
 
 It takes several minutes, so run it in the background. When it ends, it prints the findings for
@@ -472,10 +473,11 @@ same comment, by its ID, with what you tried.
 A PR that changes one draft blueprint, and no other blueprint, can have the factory's planner
 finish the blueprint, with the plan command. The PR's description names its issue on its first
 line, as "A PR's title and description" says, since that's the issue whose body the planner gets.
-The agent that made the PR starts the plan command from a checkout of the factory's repo:
+The agent that made the PR starts the plan command, from any folder, with the factory's operations
+plugin's `run-sfe`:
 
 ```bash
-bash tools/run-sfe.sh --plan <owner/name> <PR number>
+run-sfe --plan <owner/name> <PR number>
 ```
 
 It takes several minutes, so run it in the background. When it ends, it prints whether the

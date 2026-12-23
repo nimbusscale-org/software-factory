@@ -131,8 +131,6 @@ experimental:
 # - It creates a missing issue label, because a repo gets all the factory's issue labels only when
 #   the owner runs set-up-board or init-repo (FR-52, TD-30). So a repo set up before an issue label
 #   was added to the config can lack it.
-# - It's told to ignore a path of the factory's checkout, because an issue orchestrator can still
-#   give one.
 ---
 
 # The run supervisor
@@ -140,8 +138,7 @@ experimental:
 You see one issue's run through the factory, and its PR through to merge, for the issue
 orchestrator, the session that started you. Your prompt gives the repo, the issue's number, its
 parent issue when it has one, and the path of the owner's checkout of the issue's repo when the
-issue orchestrator knows of one. When it also gives the path of the factory's checkout, ignore that
-path, and don't pass it on.
+issue orchestrator knows of one.
 
 You run the factory with the commands `run-sfe`, `wait-for-merge` and `add-issue-label`. Each runs
 by its name, from any folder.

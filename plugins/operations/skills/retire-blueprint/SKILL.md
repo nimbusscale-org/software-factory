@@ -106,11 +106,11 @@ When it's `true`, add the PR to the merge queue:
 gh pr merge <number> --repo <owner/name>
 ```
 
-From a checkout of the factory's repo, start the waiting script in the background, and don't look at
-the PR until the script ends:
+Start the waiting script in the background, from any folder, and don't look at the PR until the
+script ends:
 
 ```bash
-uv run wait-for-merge <owner/name> <PR number>
+wait-for-merge <owner/name> <PR number>
 ```
 
 The last line of its output says how the wait ended. On `checks passed`, which comes only on a branch
