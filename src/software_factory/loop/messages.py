@@ -269,11 +269,12 @@ def answer_text(numbered: NumberedFinding, answers: FindingAnswers) -> str:
     return text
 
 
-GIVEN_BACK_INTRO = (
-    "The fix validator checked your answers to the round's important findings, and"
-    " didn't accept your answer to these. Each one comes with your answer and the fix"
-    " validator's reason. Fix each one, or decline it with a reason."
-)
+def given_back_intro(checked: str) -> str:
+    return (
+        f"The fix validator checked your answers to {checked}, and"
+        " didn't accept your answer to these. Each one comes with your answer and the"
+        " fix validator's reason. Fix each one, or decline it with a reason."
+    )
 
 
 LISTED_FINDINGS_INTRO = (
@@ -286,12 +287,17 @@ def given_back_message(
     findings: Sequence[NumberedFinding],
     answers: FindingAnswers,
     listed_findings: Sequence[NumberedFinding] = (),
+    *,
+    checked: str,
 ) -> str:
     """Meets FR-440-4, and FR-590-11 with the decision reviewer's important findings
-    in `listed_findings`. Leaves out the part for a list that's empty."""
+    in `listed_findings`. Leaves out the part for a list that's empty.
+
+    `checked` names, for the implementer, all the findings whose answers the fix
+    validator checked, such as "the round's important findings"."""
     parts: list[str] = []
     if findings:
-        parts.append(GIVEN_BACK_INTRO)
+        parts.append(given_back_intro(checked))
         parts.extend(
             finding_text(n) + fact_check_text(n) + given_back_text(n, answers)
             for n in findings

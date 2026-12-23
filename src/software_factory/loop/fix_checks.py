@@ -1,6 +1,6 @@
-"""How a run has the fix validator check the implementer's answers to its last
-round's important findings, and gives the implementer back what it didn't accept,
-with the decision reviewer's important findings, whose answers it checks too."""
+"""How a run has the implementer answer findings and the fix validator check the
+answers, and gives the implementer back what it didn't accept, with the decision
+reviewer's important findings, whose answers it checks too."""
 
 import asyncio
 from dataclasses import dataclass, replace
@@ -8,20 +8,18 @@ from typing import TYPE_CHECKING
 
 from software_factory.git.review_copy import ReviewDiff, remove_job_copy
 from software_factory.git.working_copy import reading_repo
-from software_factory.loop.copies import fix_check_copies
 from software_factory.loop.fix_validation import (
     apply_fix_validation,
     run_fix_validator,
 )
 from software_factory.loop.job_list import as_json, from_json
 from software_factory.loop.messages import FindingAnswers, given_back_message
-from software_factory.loop.review_list import add_entry, fix_check_entry
+from software_factory.loop.review_list import add_entry
 from software_factory.loop.reviewers import ResumedJobs, ReviewContext
 from software_factory.loop.run_context import (
     ImplementerPrompt,
     ImplementerSession,
-    checked,
-    implementer_job,
+    checked_answer,
     session_to_carry_on,
     task_issue,
 )
@@ -29,10 +27,12 @@ from software_factory.roles.fix_validator import FIX_VALIDATOR, FixValidatorResu
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine
+    from pathlib import Path
 
     from software_factory.git.command import CommitId
     from software_factory.github.review_findings import NumberedFinding
     from software_factory.loop.fix_validation import FixValidated
+    from software_factory.loop.review_list import CheckListEntry
     from software_factory.loop.run_context import Kept, RunContext
     from software_factory.roles.implementer import ImplementerResult
     from software_factory.roles.run import RoleOutcome
@@ -41,16 +41,26 @@ if TYPE_CHECKING:
 # Runs the decision reviewer, and hands back its important findings.
 type ListedReview = Callable[[], Coroutine[None, None, list[NumberedFinding]]]
 
+# Makes the review list's entry for a check, from the check's result and the findings
+# the fix validator was given.
+type CheckEntry = Callable[[FixValidatorResult, list[NumberedFinding]], CheckListEntry]
+
 
 @dataclass(frozen=True)
-class AnsweredRound:
-    """A round, once the implementer answered its findings, when it gave it any."""
+class AnsweredFindings:
+    """Findings the implementer answered, whose answers the fix validator checks."""
 
-    round_number: int
-    # The work the round reviewed, which the answer starts from.
-    reviewed: CommitId
-    # Empty when the round gave the implementer nothing to answer.
-    important: list[NumberedFinding]
+    # Empty when there's no answer to check.
+    findings: list[NumberedFinding]
+    # What the findings are, in words for the implementer, such as "the round's
+    # important findings".
+    name: str
+    # The commit the answer starts from.
+    start: CommitId
+    # The folder of the validation copy for each check of the answers, by the check's
+    # place among them, from 1.
+    copies: Callable[[int], Path]
+    entry: CheckEntry
     # None when the decision reviewer doesn't start.
     listed_review: ListedReview | None = None
 
@@ -59,7 +69,7 @@ async def validate_fixes(
     context: RunContext,
     session: ImplementerSession,
     kept: Kept,
-    answered: AnsweredRound,
+    answered: AnsweredFindings,
 ) -> RoleOutcome[ImplementerResult]:
     """Meets FR-440-1, FR-440-4, FR-440-5, FR-590-11 and FR-590-12. Hands back the
     implementer's last outcome."""
@@ -77,30 +87,25 @@ async def validate_fixes(
             declined=kept.decline_reasons(given_back), earlier_reasons=rejected
         ),
         listed,
+        checked=answered.name,
     )
     to_answer = [*given_back, *listed]
     kept.give(to_answer)
     answer_start = kept.work_end
-    outcome, made = await implementer_job(
+    outcome = await checked_answer(
         context,
+        session,
         kept,
-        ImplementerSession(session.role, outcome),
         ImplementerPrompt(
             message, "the fix validator's and decision reviewer's findings"
         ),
-    )
-    outcome = await checked(
-        context,
-        ImplementerSession(session.role, outcome),
-        kept,
-        changed_files=made is not None,
     )
     last = await fix_check(
         context,
         kept,
         FixCheck(
-            answered.round_number,
-            1 if first is None else 2,
+            answered.copies(1 if first is None else 2),
+            answered.entry,
             to_answer,
             answer_start,
             FindingAnswers(
@@ -124,13 +129,13 @@ async def validate_fixes(
 async def first_checks(
     context: RunContext,
     kept: Kept,
-    answered: AnsweredRound,
+    answered: AnsweredFindings,
 ) -> tuple[FixValidated | None, list[NumberedFinding]]:
-    """Runs the fix validator's first check of the answers to the round's important
-    findings, when the round has any, and the decision reviewer, when it starts.
+    """Runs the fix validator's first check of the answers, when there's one to check,
+    and the decision reviewer, when it starts.
     Hands back the check, or None when it didn't run, and the decision reviewer's
     important findings."""
-    important, listed_review = answered.important, answered.listed_review
+    findings, listed_review = answered.findings, answered.listed_review
     try:
         # The two run at the same time, since both start once the answer passes the
         # check step (FR-440-1, FR-590-3). A job that aborts ends the run (FR-80), so
@@ -142,15 +147,15 @@ async def first_checks(
                         context,
                         kept,
                         FixCheck(
-                            answered.round_number,
-                            1,
-                            important,
-                            answered.reviewed,
-                            FindingAnswers(declined=kept.decline_reasons(important)),
+                            answered.copies(1),
+                            answered.entry,
+                            findings,
+                            answered.start,
+                            FindingAnswers(declined=kept.decline_reasons(findings)),
                         ),
                     )
                 )
-                if important
+                if findings
                 else None
             )
             review = (
@@ -172,10 +177,9 @@ async def first_checks(
 class FixCheck:
     """One check of the fix validator on the implementer's `answers` to `findings`."""
 
-    round_number: int
-    # Its place among the fix validator's checks of the answers after the round, from
-    # 1.
-    check_number: int
+    # The folder of its validation copy.
+    copies: Path
+    entry: CheckEntry
     findings: list[NumberedFinding]
     # The commit the answer starts from.
     start: CommitId
@@ -205,18 +209,14 @@ async def fix_check(context: RunContext, kept: Kept, check: FixCheck) -> FixVali
             context.settings.turn_budgets,
             context.role_users,
             has_parent_issue=context.issue.parent is not None,
-            copies=fix_check_copies(
-                context.copies, check.round_number, check.check_number
-            ),
+            copies=check.copies,
             resumed=ResumedJobs(sessions=sessions),
             progress=context.progress,
         )
         result = await run_fix_validator(
             review_context, task_issue(context), check.findings, check.answers
         )
-    add_entry(
-        context.review_list, fix_check_entry(check.round_number, result, check.findings)
-    )
+    add_entry(context.review_list, check.entry(result, check.findings))
     context.jobs.finished("fix_validator", {"result": as_json(result)})
     await remove_job_copy(review_context.copies, context.role_users.fix_validator)
     validated = apply_fix_validation(check.findings, result)

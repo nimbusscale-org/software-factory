@@ -74,7 +74,8 @@ def test_jobs_of_the_issues_work_name_no_fix_request(
         line for line in job_lines(tmp_path) if line["line"] in {"start", "finish"}
     ]
     assert {line["line"] for line in lines} == {"start", "finish"}
-    # TD-381-4: each job's start and finish say which fix request it's for, or none.
+    # TD-527-3: each job's start and finish name the fix request they're found by, or
+    # none.
     assert [line for line in lines if line.get("fix_request", "missing")] == []
 
 

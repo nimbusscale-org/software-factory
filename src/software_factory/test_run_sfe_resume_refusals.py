@@ -173,6 +173,26 @@ def test_refuses_a_run_whose_unfinished_jobs_copy_is_gone(tmp_path: Path) -> Non
     assert REVIEW_COPY.rsplit("/", 1)[1] in ended.stderr
 
 
+def test_refuses_a_run_whose_unfinished_fix_request_jobs_copy_is_gone(
+    tmp_path: Path,
+) -> None:
+    issues_finish = {
+        "line": "finish",
+        "kind": "quality_reviewer",
+        "count": 1,
+        "fix_request": None,
+        "handed_back": {"findings": []},
+    }
+    start = {**REVIEWER_START, "fix_request": "fix-request-1"}
+    make_run(tmp_path, Run(jobs=[*admitted_jobs(), issues_finish, start]))
+
+    ended = resume_refused(tmp_path)
+
+    # TR-381-5: the finish is of the issue's own first job of the kind, so the fix
+    # request's first job of the kind still carries on in its copy.
+    assert REVIEW_COPY.rsplit("/", 1)[1] in ended.stderr
+
+
 def test_resumes_a_run_whose_finished_jobs_copy_is_gone(tmp_path: Path) -> None:
     reviewer_finish = {
         "line": "finish",

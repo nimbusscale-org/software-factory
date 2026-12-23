@@ -289,6 +289,23 @@ async def checked(
     return outcome
 
 
+async def checked_answer(
+    context: RunContext,
+    session: ImplementerSession,
+    kept: Kept,
+    prompt: ImplementerPrompt,
+) -> RoleOutcome[ImplementerResult]:
+    """Resumes the implementer with `prompt`, which gives it something to answer, and
+    hands back its outcome once the answer passes the check step."""
+    outcome, made = await implementer_job(context, kept, session, prompt)
+    return await checked(
+        context,
+        ImplementerSession(session.role, outcome),
+        kept,
+        changed_files=made is not None,
+    )
+
+
 def check_step_end(failures: Sequence[CheckFailure]) -> str:
     """How a check step with `failures` ended, for the progress comment (FR-745-2)."""
     return f"{counted(len(failures), 'check')} failed." if failures else "Passed."

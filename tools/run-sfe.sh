@@ -309,16 +309,18 @@ if factory_version.endswith("-local"):
         f"It used a checkout of the factory'\''s repo, at the factory version {factory_version}."
     )
 
+def job_key(job):
+    return job.get("fix_request"), job.get("kind"), job.get("count")
+
+
 # Meets TR-381-5, for the working copy once the admission phase has finished, and for the copy of
 # each job that started and didn'\''t finish.
-finished = {
-    (job.get("kind"), job.get("count")) for job in jobs or [] if job.get("line") == "finish"
-}
+finished = {job_key(job) for job in jobs or [] if job.get("line") == "finish"}
 carried_on = []
 for job in jobs or []:
     if job.get("line") == "finish" and job.get("kind") == "admission":
         carried_on.append((job.get("handed_back") or {}).get("working_copy"))
-    elif job.get("line") == "start" and (job.get("kind"), job.get("count")) not in finished:
+    elif job.get("line") == "start" and job_key(job) not in finished:
         carried_on.append(job.get("copy"))
 for copy in dict.fromkeys(carried_on):
     relative = str(copy or "").removeprefix(f"{copies_mount}/")

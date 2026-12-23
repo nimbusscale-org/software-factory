@@ -210,7 +210,9 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
 - `transcripts/`, where Claude Code writes each role's transcript as the role works, as
   `<session ID>.jsonl` in a folder for the copy the role ran in.
 - `agents.jsonl`, with a line for each time the workflow started or resumed a role: the role, its
-  session ID, how it ended, its replies, its turn budget, its cost and its result. `replies` is how
+  session ID, how it ended, its replies, its turn budget, its cost and its result. `fix_request`
+  holds the ID of the fix request the role worked on, such as `fix-request-1`, or `null` for the
+  issue's work. The review command and the plan command always write `null`. `replies` is how
   many replies the role's model made that time, which is what its turn cap counts, and what the
   run's PR comment compares with its `turn_budget`. `turns` is Claude Code's own count, which
   isn't, and is often higher. Its `models` holds each model the role used, with its
@@ -238,13 +240,19 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
 - `jobs.jsonl`, the job list: the run branch, each new session a role's job started, and what each
   job that finished handed back. Each line's `line` says which kind of line it is. The first line, a
   `run_branch` line, names the run branch. A `start` line comes as a role's job starts a new
-  session, with the job's `kind`, its `count`, the `session_id` the workflow gave the session, and
-  the `copy` the role works in. A `finish` line comes as a job finishes, with its `kind`, its
-  `count`, and what it `handed_back`, such as an implementer's result and the commit of its changes.
-  The `kind` is one of `admission`, `factory_label`, `parent_issue_move`, `issue_move`,
-  `acceptance_commit`, `implementer`, `check_step`, `comment_check`, `quality_reviewer`,
-  `doc_reviewer`, `fact_checker` and `fix_validator`. The `count` is the job's place among the run's
-  jobs of its kind, from 1, so a job's start and its finish have the same count. A job that didn't
+  session, with the job's `kind`, its `count`, its `fix_request`, the `session_id` the workflow gave
+  the session, and the `copy` the role works in. A `finish` line comes as a job finishes, with its
+  `kind`, its `count`, its `fix_request`, and what it `handed_back`, such as an implementer's result
+  and the commit of its changes. The `kind` is one of `admission`, `factory_label`,
+  `parent_issue_move`, `issue_move`, `acceptance_commit`, `implementer`, `check_step`,
+  `comment_check`, `quality_reviewer`, `doc_reviewer`, `fact_checker`, `fix_validator`,
+  `decision_reviewer` and `pull_request`. The `fix_request` is the ID of the fix request the job is
+  for, such as `fix-request-1`, or `null` for the issue's work. The `count` is the job's place among
+  the jobs of its kind for its fix request, from 1, so a job's start and its finish have the same
+  count. The `pull_request` job opens the run's PR. It has no start line, and its finish comes once
+  each of its requests to GitHub was tried. The finish's `handed_back` holds the `pull_request`, with
+  its `id`, `number` and `url`, the `commit` the job pushed, and `changes`, each change the job made
+  on GitHub after the PR opened, with whether it got through. A job that didn't
   finish has no finish line. If it's a role's job that started a new session, its start is there. A
   role's job that resumed a session and didn't finish leaves no line at all.
 - `progress.json`, for a run, with what the progress comment on its issue shows (FR-745-2):

@@ -12,9 +12,7 @@ from software_factory.loop.model_call_list import ModelCalls, add_model_calls
 from software_factory.loop.progress import COMMENT_CHECK, counted
 from software_factory.loop.run_context import (
     ImplementerPrompt,
-    ImplementerSession,
-    checked,
-    implementer_job,
+    checked_answer,
 )
 
 if TYPE_CHECKING:
@@ -22,7 +20,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from software_factory.git.command import CommitId
-    from software_factory.loop.run_context import Kept, RunContext
+    from software_factory.loop.run_context import ImplementerSession, Kept, RunContext
     from software_factory.roles.implementer import ImplementerResult
     from software_factory.roles.run import RoleOutcome
 
@@ -39,17 +37,11 @@ async def answer_comment_check(
     flagged = await comment_check(context, work_start, kept.work_end)
     if not flagged:
         return session.outcome
-    outcome, made = await implementer_job(
+    return await checked_answer(
         context,
-        kept,
         session,
-        ImplementerPrompt(flagged_comments_message(flagged), "the comment check"),
-    )
-    return await checked(
-        context,
-        ImplementerSession(session.role, outcome),
         kept,
-        changed_files=made is not None,
+        ImplementerPrompt(flagged_comments_message(flagged), "the comment check"),
     )
 
 

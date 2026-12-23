@@ -68,6 +68,11 @@ class Query(Protocol):
 
 
 class NewSessions(Protocol):
+    @property
+    def fix_request(self) -> str | None:
+        """The ID of the fix request the roles work on, or None for the issue's
+        work."""
+
     def started(self, role: str, session_id: str, cwd: Path) -> None:
         """Called as the role `role` starts a new session in `cwd`, before the role
         gets its prompt."""
@@ -102,7 +107,8 @@ class RoleRunner:
     ) -> None:
         """`agent_list` is the run folder's list of roles, or None to keep no list.
         `transcripts` is the run folder's folder of transcripts. `new_sessions` is told
-        of each new session the runner starts, or None when nothing is told.
+        of each new session the runner starts, and names the fix request that each
+        start and resume is for. It's None when nothing is told.
         """
         self._query = query
         self._agent_list = agent_list
@@ -267,6 +273,9 @@ class RoleRunner:
         )
 
     def _add_start(self, entry: AgentListEntry) -> None:
+        if self._new_sessions is not None:
+            fix_request = self._new_sessions.fix_request
+            entry = entry.model_copy(update={"fix_request": fix_request})
         self.starts.append(entry)
         if self._agent_list is not None:
             add_entry(self._agent_list, entry)

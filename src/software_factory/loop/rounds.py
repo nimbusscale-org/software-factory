@@ -6,9 +6,9 @@ from software_factory.git.review_copy import ReviewDiff, remove_job_copy
 from software_factory.git.working_copy import reading_repo
 from software_factory.github.pull_request import RunRecord
 from software_factory.loop.comment_answer import answer_comment_check
-from software_factory.loop.copies import round_copies
+from software_factory.loop.copies import fix_check_copies, round_copies
 from software_factory.loop.decision_review import decision_reviewer_with, listed_text
-from software_factory.loop.fix_checks import AnsweredRound, validate_fixes
+from software_factory.loop.fix_checks import AnsweredFindings, validate_fixes
 from software_factory.loop.job_list import ROLE_JOB_KINDS, as_json
 from software_factory.loop.listed_review import review_listed
 from software_factory.loop.messages import (
@@ -17,7 +17,11 @@ from software_factory.loop.messages import (
     reviewer_message,
 )
 from software_factory.loop.protected_files import changed_protected_files
-from software_factory.loop.review_list import add_entry, review_entry
+from software_factory.loop.review_list import (
+    add_entry,
+    fix_check_entry,
+    review_entry,
+)
 from software_factory.loop.reviewers import (
     REVIEWERS,
     ResumedJobs,
@@ -30,6 +34,7 @@ from software_factory.loop.run_context import (
     ImplementerSession,
     Kept,
     checked,
+    checked_answer,
     implementer_job,
     implementer_work_start,
     session_to_carry_on,
@@ -102,17 +107,11 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
     important: list[NumberedFinding] = []
     if given:
         kept.give(given)
-        outcome, made = await implementer_job(
+        outcome = await checked_answer(
             context,
-            kept,
             ImplementerSession(implementer_role, outcome),
+            kept,
             ImplementerPrompt(findings_message(given), "the round's findings"),
-        )
-        outcome = await checked(
-            context,
-            ImplementerSession(implementer_role, outcome),
-            kept,
-            changed_files=made is not None,
         )
         important = [n for n in given if n.finding.mark == "important"]
     # Meets FR-590-3 and FR-648-2: the lists, and the protected files the work changes,
@@ -136,7 +135,14 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         context,
         ImplementerSession(implementer_role, outcome),
         kept,
-        AnsweredRound(ROUND_NUMBER, diff.end, important, listed_review),
+        AnsweredFindings(
+            important,
+            "the round's important findings",
+            diff.end,
+            partial(fix_check_copies, context.copies, ROUND_NUMBER),
+            partial(fix_check_entry, ROUND_NUMBER),
+            listed_review,
+        ),
     )
     return RunRecord(
         issue=context.issue,
