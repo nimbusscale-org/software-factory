@@ -10,14 +10,15 @@ description: Set up a project's GitHub repo for the software factory, and check 
 # What "The machine has what the factory needs" checks restates the list under "Running the factory
 # with no checkout" in README.md, and its command finds the settings file as tools/run-sfe.sh does.
 # What "The owner has agreed to the changes" says the second run does restates FR-590-8 and
-# FR-623-1. The lines that wait-for-merge ends with, in "The PR has merged", restate TR-607-1 and
-# TR-688-1.
+# FR-623-1. What "The init script has run again" says about when the default branch requires the
+# merge queue restates FR-590-8 and FR-590-9. The lines that wait-for-merge ends with, in "The PR
+# has merged", restate TR-607-1 and TR-688-1.
 #
 # Notes for whoever edits this skill:
-# - The machine is checked before the first init-repo, `--check` included, because init-repo itself
-#   needs Docker, git's name and email, and gh's login.
-# - "The PR has merged" watches the PR's state as well as running wait-for-merge, because
-#   wait-for-merge can end before the PR merges, such as with `checks passed`.
+# - The machine is checked before the first init-repo, `--check` included. The end of "The machine
+#   has what the factory needs" says which missing things init-repo can run without.
+# - "The PR has merged" watches the PR's state as well as running wait-for-merge, because the wait
+#   can end with the PR still open (TR-607-1, TR-688-1).
 ---
 
 # Setting up a project's repo
@@ -61,7 +62,7 @@ echo "git name: $(git config --get user.name)"
 echo "git email: $(git config --get user.email)"
 python3 --version
 settings="${FACTORY_ENV_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/software-factory/.env}"
-if grep -qE '^FACTORY_CLAUDE_CODE_OAUTH_TOKEN="?[^"]' "$settings"; then
+if sed -n 's/^FACTORY_CLAUDE_CODE_OAUTH_TOKEN=//p' "$settings" | tail -n 1 | grep -qE '^"?[^"]'; then
   echo "$settings has the token's line"
 else
   echo "$settings doesn't have the token's line"
@@ -113,10 +114,13 @@ Act on what it printed:
 
 - **Something to change:** show the owner every change and every warning, and leave none out. When
   it also names an open PR, that's the init script's own from an earlier run, and new files go into
-  it. Say that you'll run the init script a second time once its PR merges, and that on a public
-  repo, the second run has the default branch require the merge queue, with the checks job as a
-  required check, and turns on auto-merge. Ask whether to go ahead, and wait for the answer. The
-  owner asking you to set up the repo isn't that answer, since the owner hadn't seen the changes yet.
+  it. Say that you'll run the init script a second time once its PR merges. Say what that run does
+  where the repo is public and the checks workflow on its default branch runs the checks job on each
+  PR and in the merge queue: it has the default branch require the merge queue, with the checks job
+  as a required check, and turns on auto-merge. When a warning says the repo is private, or what its
+  checks workflow lacks, say that the second run won't do that for this repo as it is. Ask whether
+  to go ahead, and wait for the answer. The owner asking you to set up the repo isn't that answer,
+  since the owner hadn't seen the changes yet.
 - **Nothing to change, but an open PR of the init script's:** give the owner the PR and each
   warning. Say what the second run does once the PR merges, as above, and ask whether to go ahead.
   Once the owner agrees, go on to "The PR has merged".
@@ -150,10 +154,22 @@ says so.
 Meanwhile, start both of these with the Bash tool in the background, each in a call of its own. Wait
 for Claude Code's notice that one ended, and don't check on them while they run.
 
-This one ends once the PR is merged or closed, whoever does it, and prints which:
+This one ends once the PR is merged or closed, whoever does it, and prints which. It also ends when
+`gh` fails 10 times in a row, and prints `gh failed`:
 
 ```bash
-until gh pr view <PR number> --repo <owner/name> --json state --jq .state | grep -E 'MERGED|CLOSED'; do sleep 60; done
+failures=0
+while ((failures < 10)); do
+  if state="$(gh pr view <PR number> --repo <owner/name> --json state --jq .state)"; then
+    failures=0
+    [[ "$state" == OPEN ]] || break
+  else
+    failures=$((failures + 1))
+    state="gh failed"
+  fi
+  sleep 60
+done
+echo "$state"
 ```
 
 This one watches the PR's checks too:
@@ -168,11 +184,16 @@ says:
 - **`merged` or `closed`:** the first command ends too. Act on that one.
 - **`checks passed`:** the PR hasn't merged yet. Tell the owner it's ready to merge.
 - **`waited 60 minutes`:** look at the PR. Tell the owner what it waits on, such as the owner's
-  merge or a check that never started.
+  merge or a check that never started, unless you've told them already. Then start `wait-for-merge`
+  again, so you hear of it when a check fails or the merge queue removes the PR.
 - **Anything else, or an error:** find out why, and tell the owner, with how to fix it. Once it's
-  fixed, start `wait-for-merge` again.
+  fixed, start `wait-for-merge` again. When the merge queue removed the PR, add the PR to the queue
+  again first, as below, once the owner says to. Otherwise the wait ends on the old removal.
 
-When the owner tells you to merge the PR, first wait until its checks pass:
+When the machine has no Python 3, don't merge the PR yourself. Ask the owner to merge it on GitHub's
+site, since the hook that asks the owner about a PR that changes a protected file needs Python 3.
+
+Otherwise, when the owner tells you to merge the PR, first wait until its checks pass:
 
 ```bash
 gh pr checks <PR number> --repo <owner/name> --watch
@@ -186,8 +207,20 @@ the PR to the queue:
 gh pr merge <PR number> --repo <owner/name> --merge
 ```
 
-Once the first command prints `MERGED`, go on to the next step. When it prints `CLOSED`, the owner
-turned the PR down. Go on to the final report, and say the repo isn't fully set up.
+When GitHub refuses because the repo doesn't allow merge commits, use `--squash` or `--rebase` in
+place of `--merge`, whichever the repo allows. When it refuses for another reason, tell the owner,
+with how to fix it.
+
+Once the merge command works, start `wait-for-merge` again if it isn't running, since the merge queue
+can still remove the PR.
+
+When the first command ends, act on what it printed:
+
+- **`MERGED`:** go on to the next step.
+- **`CLOSED`:** the PR was turned down. Go on to the final report, and say the repo isn't fully set
+  up.
+- **`gh failed`:** tell the owner the error and how to fix it, such as with `gh auth login`. Once
+  it's fixed, start the command again.
 
 ## The init script has run again
 
