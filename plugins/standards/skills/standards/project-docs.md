@@ -188,6 +188,12 @@ apply. Then, for every sentence, in any doc:
 
 - **Name a setting, don't copy its value,** such as "the factory's default turn cap", since a copy
   goes stale when the setting changes. Only the place that sets it holds the value.
+- **A number someone chose goes in a setting, not in a technical requirement.** The requirement
+  names the setting, such as "the app shall stop a request that runs past its request time limit".
+  The one exception is a number that is itself the goal, such as "a backup shall lose at most one
+  hour of data". To tell them apart, ask what it means if the number changes. If the system is only
+  tuned differently, it's a setting. If the system now promises something different, it's a goal,
+  and it stays in the requirement.
 - **A threshold needs data behind it,** and a sign the reader can check when they use the rule,
   such as "more than about 650 words" for an issue body. Leave out a number nothing settles, such
   as "aim for 60 turns", and one the reader can't know yet, such as how many files a change will

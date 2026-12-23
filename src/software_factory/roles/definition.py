@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Literal
 from claude_agent_sdk import AgentDefinition, ClaudeAgentOptions, EffortLevel
 from pydantic import BaseModel, ConfigDict
 
+from software_factory.config import factory_config
 from software_factory.roles.edit_guard import edit_guard_hooks
 from software_factory.roles.shell_limit import shell_limit_hooks
 from software_factory.roles.workflow_tool import workflow_servers
@@ -20,9 +21,6 @@ if TYPE_CHECKING:
     from software_factory.roles.workflow_tool import WorkflowTool
 
 OPUS = "claude-opus-5-6"
-
-# Meets TR-734-1.
-MAX_MESSAGE_BYTES = 10 * 1024 * 1024
 
 # The standards plugin in the SFE (AD-14).
 STANDARDS_PLUGIN = Path("/factory/plugins/standards")
@@ -192,7 +190,8 @@ def role_options[ResultT: ResultModel](
         },
         cwd=cwd,
         resume=session_id,
-        max_buffer_size=MAX_MESSAGE_BYTES,
+        # Meets TR-741-1.
+        max_buffer_size=factory_config().claude_code.message_limit_bytes,
     )
 
 

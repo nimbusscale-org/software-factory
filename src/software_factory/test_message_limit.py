@@ -8,21 +8,18 @@ import sys
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
+import pytest
 from claude_agent_sdk import query
 
-from software_factory.conftest import commit_file, run_git
-from software_factory.evals.case import load_case
-from software_factory.evals.eval_run import EvalServices
-from software_factory.evals.graders import RoleGrader
-from software_factory.evals.judge import judge_grader
-from software_factory.evals.skill_run import case_skill_run, run_skill_once
-from software_factory.evals.test_eval_run import FakeJudges
-from software_factory.evals.test_skill_run import write_limits_case
 from software_factory.fake_role_users import fake_role_users
-from software_factory.loop.comment_check import check_comments
-from software_factory.roles.fake_agent_sdk import FakeQuery, result_message
+from software_factory.roles.fake_agent_sdk import result_message
 from software_factory.roles.implementer import IMPLEMENTER, ImplementerResult
+from software_factory.roles.role_result import RoleFailedError
 from software_factory.roles.run import RoleRunner
+from software_factory.test_message_limit_setting import (
+    IMPLEMENTER_RESULT,
+    config_with_limit,
+)
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -34,24 +31,12 @@ if TYPE_CHECKING:
     from software_factory.roles.fake_agent_sdk import RawMessage
     from software_factory.roles.run import RoleOutcome
 
-ONE_MB = 1_048_576
-TEN_MB = 10_485_760
+# The message limit the tests set.
+LIMIT = 50_000
+# In the error the Agent SDK ends a session with when a message is over its limit.
+REFUSED = "exceeded maximum buffer size"
 SESSION = "11111111-2222-3333-4444-555555555555"
 PROJECT_KEY = "-work-copy"
-
-IMPLEMENTER_RESULT: dict[str, JsonValue] = {
-    "status": "done",
-    "reason": "`make check` passed.",
-    "summary": "Adds the tiles.",
-    "declined": [],
-    "disagreements": [],
-    "decisions": [],
-    "missing_reasons": [],
-    "wrong_acceptance_tests": [],
-    "unmet_criteria": [],
-    "protected_files": [],
-    "commit_message": "Add the tiles",
-}
 
 # Answers the Agent SDK's control requests, and prints the messages in the file beside
 # it once it gets the prompt, as Claude Code prints a session's messages.
@@ -102,24 +87,6 @@ def claude_code_sending(folder: Path, *messages: RawMessage) -> StandInQuery:
     return StandInQuery(program)
 
 
-def message_of_size(size: int) -> RawMessage:
-    """A message from Claude Code that takes `size` bytes as a line of its output."""
-
-    def saying(text: str) -> RawMessage:
-        return {
-            "type": "assistant",
-            "message": {
-                "model": "claude-opus-5-6",
-                "role": "assistant",
-                "content": [{"type": "text", "text": text}],
-            },
-            "parent_tool_use_id": None,
-            "session_id": SESSION,
-        }
-
-    return saying("x" * (size - len(json.dumps(saying("")))))
-
-
 def picture_line(name: str, size: int) -> JsonValue:
     """The transcript line of a step that read a picture of `size` bytes, which holds
     the picture twice."""
@@ -155,102 +122,46 @@ def start_implementer(
     return asyncio.run(runner.start(IMPLEMENTER, "Do the work.", tmp_path, user))
 
 
-def test_session_goes_on_after_a_turn_that_reads_two_pictures(tmp_path: Path) -> None:
+def two_pictures(transcript: Path, size: int) -> RawMessage:
+    """The message that holds a turn's reads of two pictures of `size` bytes each, for
+    the session's own `transcript`."""
+    return {
+        "type": "transcript_mirror",
+        "filePath": str(transcript),
+        "entries": [
+            picture_line("first-picture", size),
+            picture_line("second-picture", size),
+        ],
+    }
+
+
+def test_message_limit_applies_to_a_turn_that_reads_two_pictures(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = config_with_limit(tmp_path, LIMIT)
+    monkeypatch.setattr("software_factory.config.CONFIG_FILE", config)
     home = fake_role_users(tmp_path / "homes").implementer.home
     projects = home / ".claude" / "projects" / PROJECT_KEY
     projects.mkdir(parents=True)
-    pictures: RawMessage = {
-        "type": "transcript_mirror",
-        "filePath": str(projects / f"{SESSION}.jsonl"),
-        "entries": [
-            picture_line("first-picture", 305_000),
-            picture_line("second-picture", 229_000),
-        ],
-    }
-    assert len(json.dumps(pictures)) > ONE_MB
-    claude_code = claude_code_sending(
-        tmp_path / "claude-code", pictures, implementer_done()
+    under = two_pictures(projects / f"{SESSION}.jsonl", LIMIT // 8)
+    over = two_pictures(projects / f"{SESSION}.jsonl", LIMIT // 4)
+    # One picture alone is under the limit in both.
+    assert len(json.dumps(under)) < LIMIT < len(json.dumps(over)) < LIMIT * 2
+
+    outcome = start_implementer(
+        tmp_path, claude_code_sending(tmp_path / "under", under, implementer_done())
     )
 
-    outcome = start_implementer(tmp_path, claude_code)
-
     transcript = tmp_path / "run" / PROJECT_KEY / f"{SESSION}.jsonl"
-    # TR-734-1. Bug: a role that read two pictures in one turn ended its run, since the
-    # message that held them was over the Agent SDK's own limit of 1 MB.
+    # TR-741-1.
     assert outcome.result == ImplementerResult.model_validate(IMPLEMENTER_RESULT)
     # FR-40.
     assert [
         json.loads(line)["uuid"] for line in transcript.read_text().splitlines()
     ] == ["first-picture", "second-picture"]
 
-
-def test_role_takes_a_message_of_10_mb(tmp_path: Path) -> None:
-    claude_code = claude_code_sending(
-        tmp_path / "claude-code", message_of_size(TEN_MB), implementer_done()
-    )
-
-    outcome = start_implementer(tmp_path, claude_code)
-
-    # TR-734-1.
-    assert outcome.result == ImplementerResult.model_validate(IMPLEMENTER_RESULT)
-
-
-def test_skill_run_takes_a_message_of_10_mb(tmp_path: Path) -> None:
-    claude_code = claude_code_sending(
-        tmp_path / "claude-code", message_of_size(TEN_MB), result_message()
-    )
-    services = EvalServices(
-        role_query=FakeQuery([]),
-        judge_query=FakeJudges({"limit": ["pass"] * 3}),
-        session_query=claude_code,
-        transcripts=tmp_path / "transcripts",
-        role_users=fake_role_users(tmp_path / "homes"),
-    )
-    case = load_case(write_limits_case(tmp_path))
-
-    record = asyncio.run(
-        run_skill_once(case_skill_run(case, 1, ablation=False), services)
-    )
-
-    # TR-734-1.
-    assert record.session_error is None
-
-
-def test_judge_takes_a_message_of_10_mb(tmp_path: Path) -> None:
-    verdict: JsonValue = {"verdict": "pass", "reason": "The result says so."}
-    claude_code = claude_code_sending(
-        tmp_path / "claude-code",
-        message_of_size(TEN_MB),
-        result_message(structured_output=verdict),
-    )
-    grader = RoleGrader(file="01-tiles.md", statement="The result names the tiles.")
-
-    judged = asyncio.run(judge_grader(claude_code, grader, IMPLEMENTER_RESULT))
-
-    # TR-734-1.
-    assert [judge.reason for judge in judged.record.judges] == [
-        "The result says so."
-    ] * 3
-
-
-def test_comment_check_takes_a_message_of_10_mb(tmp_path: Path) -> None:
-    answer: JsonValue = {
-        "rest_of_system": {"breaks": True, "words": "The checkout calls this"},
-        "spec_items": {"breaks": False, "words": ""},
-    }
-    claude_code = claude_code_sending(
-        tmp_path / "claude-code",
-        message_of_size(TEN_MB),
-        result_message(structured_output=answer),
-    )
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    run_git("init", "--quiet", cwd=repo)
-    base = commit_file(repo, "README", "A shop.\n")
-    code = "# The checkout calls this.\ndef total(prices):\n    return sum(prices)\n"
-    head = commit_file(repo, "prices.py", code)
-
-    flagged = asyncio.run(check_comments(claude_code, repo, base, head))
-
-    # TR-734-1.
-    assert [comment.path for comment in flagged] == ["prices.py"]
+    # TR-741-1.
+    with pytest.raises(RoleFailedError, match=REFUSED):
+        start_implementer(
+            tmp_path, claude_code_sending(tmp_path / "over", over, implementer_done())
+        )
