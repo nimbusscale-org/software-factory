@@ -55,6 +55,7 @@ from software_factory.loop.test_run_protected_files import (
     SETTINGS,
     gives_reasons,
 )
+from software_factory.roles.copy_notice import made_again
 from software_factory.roles.fake_agent_sdk import (
     RoleTurn,
     ScriptedQuery,
@@ -63,7 +64,6 @@ from software_factory.roles.fake_agent_sdk import (
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.run import (
     CARRY_ON,
-    COPY_MADE_AGAIN_NOTICE,
     RESUMED_RUN_NOTICE,
 )
 
@@ -72,6 +72,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from software_factory.github.fake_github import FakeGitHub
     from software_factory.loop.run import Services
 
 RUN_END = "run-end.json"
@@ -115,7 +116,8 @@ def test_new_fix_request_isnt_given_as_a_job_that_stopped(
     author: Path, remote: Path, tmp_path: Path
 ) -> None:
     github = fake_github()
-    stop_in_the_answer(github, author, remote, tmp_path)
+    given = stop_before_the_result(github, author, remote, tmp_path)
+    add_to_transcript(tmp_path, given)
     ask_for_a_fix(tmp_path, SECOND_FIX)
     roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"})])
 
@@ -132,19 +134,8 @@ def test_stopped_answer_is_carried_on_without_its_message_again(
     author: Path, remote: Path, tmp_path: Path
 ) -> None:
     github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
-    ask_for_a_fix(tmp_path, FIRST_FIX)
-    failed = RoleTurn(
-        IMPLEMENTER.name,
-        lambda _: [result_message(is_error=True, result="API Error: 500")],
-    )
-    stopped = ScriptedQuery([failed])
-    resume(run_services(github, stopped, remote, tmp_path))
-    [given] = stopped.prompts_of(IMPLEMENTER.name)
-    [transcript] = (tmp_path / "transcripts").glob(f"*/{IMPLEMENTER_SESSION}.jsonl")
-    message = {"type": "user", "message": {"role": "user", "content": given}}
-    with transcript.open("a") as lines:
-        lines.write(json.dumps(message) + "\n")
+    given = stop_before_the_result(github, author, remote, tmp_path)
+    add_to_transcript(tmp_path, given)
     roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"})])
 
     resume(run_services(github, roles, remote, tmp_path))
@@ -153,6 +144,47 @@ def test_stopped_answer_is_carried_on_without_its_message_again(
     # TR-524-3.
     assert CARRY_ON in prompt
     assert FIRST_FIX not in prompt
+    # TR-381-4: the session was told of its new copy with the message it holds.
+    assert made_again(FIRST_ID) not in prompt
+
+
+def test_answer_whose_message_never_arrived_is_told_of_its_new_copy_once(
+    author: Path, remote: Path, tmp_path: Path
+) -> None:
+    github = fake_github()
+    stop_before_the_result(github, author, remote, tmp_path)
+    # Stopped again, this time after the message reached the session.
+    carried_on = ScriptedQuery([fails_at_once()])
+    resume(run_services(github, carried_on, remote, tmp_path))
+    [first] = carried_on.prompts_of(IMPLEMENTER.name)
+    add_to_transcript(tmp_path, first)
+    roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"})])
+
+    resume(run_services(github, roles, remote, tmp_path))
+
+    [second] = roles.prompts_of(IMPLEMENTER.name)
+    # TR-381-4.
+    assert made_again(FIRST_ID) in first
+    assert made_again(FIRST_ID) not in second
+    # TR-524-3.
+    assert [CARRY_ON in prompt for prompt in (first, second)] == [True, True]
+    assert [FIRST_FIX in prompt for prompt in (first, second)] == [True, False]
+
+
+def test_newer_fix_request_tells_of_the_copy_when_the_earlier_message_never_arrived(
+    author: Path, remote: Path, tmp_path: Path
+) -> None:
+    github = fake_github()
+    stop_before_the_result(github, author, remote, tmp_path)
+    ask_for_a_fix(tmp_path, SECOND_FIX)
+    roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"})])
+
+    resume(run_services(github, roles, remote, tmp_path))
+
+    [prompt] = roles.prompts_of(IMPLEMENTER.name)
+    # TR-381-4.
+    assert made_again(FIRST_ID) in prompt
+    assert RESUMED_RUN_NOTICE not in prompt
 
 
 def test_resume_with_each_fix_request_done_keeps_the_issues_status(
@@ -265,7 +297,8 @@ def test_copy_made_by_a_resume_whose_setup_failed_is_told_of_by_the_next_one(
 
     [prompt] = roles.prompts_of(IMPLEMENTER.name)
     # TR-381-4.
-    assert prompt.startswith(COPY_MADE_AGAIN_NOTICE)
+    assert made_again(FIRST_ID) in prompt
+    assert RESUMED_RUN_NOTICE not in prompt
 
 
 def test_continuation_that_ends_names_the_acceptance_test_files_put_back(
@@ -291,6 +324,34 @@ def test_continuation_that_ends_names_the_acceptance_test_files_put_back(
     # FR-597-4.
     assert "put each one back" in issue_comments(github)[-1]
     assert test_file in issue_comments(github)[-1]
+
+
+def fails_at_once() -> RoleTurn:
+    return RoleTurn(
+        IMPLEMENTER.name,
+        lambda _: [result_message(is_error=True, result="API Error: 500")],
+    )
+
+
+def stop_before_the_result(
+    github: FakeGitHub, author: Path, remote: Path, tmp_path: Path
+) -> str:
+    """Continues a finished run whose implementer's session ends with an error, and
+    hands back the message it was given, which the session's transcript doesn't hold."""
+    finish_a_run(github, author, remote, tmp_path)
+    ask_for_a_fix(tmp_path, FIRST_FIX)
+    roles = ScriptedQuery([fails_at_once()])
+    resume(run_services(github, roles, remote, tmp_path))
+    [given] = roles.prompts_of(IMPLEMENTER.name)
+    return given
+
+
+def add_to_transcript(tmp_path: Path, given: str) -> None:
+    """Adds `given`, as a message the session got, to the implementer's transcript."""
+    [transcript] = (tmp_path / "transcripts").glob(f"*/{IMPLEMENTER_SESSION}.jsonl")
+    message = {"type": "user", "message": {"role": "user", "content": given}}
+    with transcript.open("a") as lines:
+        lines.write(json.dumps(message) + "\n")
 
 
 def pull_request_url(tmp_path: Path) -> JsonValue:

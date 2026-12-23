@@ -72,7 +72,7 @@ async def start_resume(
     copy = admitted.working_copy
     await move_issue(services.graphql, admitted.issue, Moment.RUN_RESUMED)
     copy_start = None
-    if fix_request is not None and not jobs.has_whole_copy():
+    if fix_request is not None and jobs.copy_made_for is None:
         copy_start = await make_copy_again(copy, jobs, fix_request)
     await make("setup", working_copy_folder(copy))
     return copy_start

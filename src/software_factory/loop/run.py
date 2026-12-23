@@ -315,7 +315,7 @@ async def run_in(
         if resumed_in_phase:
             copy_start = await resume_in_phase(services, admitted, jobs, continuation)
         runner = services.runner.telling(jobs)
-        runner.copy_made_again = copy_start is not None or jobs.has_unseen_copy()
+        runner.copy_made_for = jobs.copy_made_for
         context = RunContext(
             issue,
             copy,

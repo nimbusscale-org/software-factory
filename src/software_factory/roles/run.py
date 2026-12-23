@@ -10,7 +10,9 @@ from software_factory.roles.agent_list import (
     stopped_entry,
 )
 from software_factory.roles.as_role_user import as_role_user
+from software_factory.roles.copy_notice import made_again, new_copy
 from software_factory.roles.definition import ResultModel, RoleDefinition, role_options
+from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.role_result import (
     RoleFailedError,
     Streamed,
@@ -25,8 +27,8 @@ from software_factory.roles.transcripts import (
     TRANSCRIPTS,
     TranscriptError,
     TranscriptStore,
-    holds_message,
     kept_transcript,
+    messages_given,
     put_back_session,
     transcripts_of,
 )
@@ -49,17 +51,8 @@ RESUMED_RUN_NOTICE = (
     " copy were kept, at the same path. Anything else your work left in the SFE that"
     " stopped is gone, such as a file outside your copy or a process you started."
 )
-# Meets TR-381-4 for an agent whose copy TD-744-2 made again.
-COPY_MADE_AGAIN_NOTICE = (
-    "Your work stopped, and goes on now in a new SFE. Your copy was made again, at the"
-    " same path, from the run branch on GitHub, so only the files on the run branch"
-    " were kept. Anything else your work left is gone, such as a change that isn't on"
-    " the run branch, a file outside your copy or a process you started. So is each"
-    " file git ignores, apart from what the project setup makes."
-)
 # Meets TR-524-3.
 CARRY_ON = "Carry on with your task from where it stopped, and hand back your result."
-CARRY_ON_MESSAGE = f"{RESUMED_RUN_NOTICE}\n\n{CARRY_ON}"
 
 
 class Query(Protocol):
@@ -125,9 +118,9 @@ class RoleRunner:
         # that made it, started or resumed. `resume` takes a session not among them for
         # one from another SFE.
         self._sessions_here: set[str] = set()
-        # Whether the copy of each session that `resume` puts back from the run folder
-        # was made again since the session last ran.
-        self.copy_made_again = False
+        # The ID of the fix request the implementer's copy was made again for
+        # (TD-744-2), or None when it's the copy the run started with.
+        self.copy_made_for: str | None = None
 
     def telling(self, new_sessions: NewSessions) -> RoleRunner:
         """A runner that tells `new_sessions` of each job it starts, and keeps its
@@ -180,11 +173,8 @@ class RoleRunner:
             )
             if transcript is not None:
                 # Meets TR-381-4 and TR-524-4.
-                notice = (
-                    COPY_MADE_AGAIN_NOTICE
-                    if self.copy_made_again
-                    else RESUMED_RUN_NOTICE
-                )
+                untold = self._untold_copy(definition.name, transcript)
+                notice = RESUMED_RUN_NOTICE if untold is None else new_copy(untold)
                 prompt = f"{notice}\n\n{prompt}"
         self._sessions_here.add(session_id)
         if self._new_sessions is not None:
@@ -214,13 +204,28 @@ class RoleRunner:
             message = f"The run folder holds no transcript of the session {session_id}."
             raise TranscriptError(message)
         # Meets TR-381-4 and TR-524-3.
-        message = CARRY_ON_MESSAGE
-        if not holds_message(transcript, given_as(prompt)):
+        message = carry_on_message(self._untold_copy(definition.name, transcript))
+        given_as = forms_of(prompt, self.copy_made_for)
+        if given_as.isdisjoint(messages_given(transcript)):
             message = f"{message}\n\n{prompt}"
         self._sessions_here.add(session_id)
         options = role_options(definition, cwd, session_id=session_id)
         call = RoleCall(definition, message, user, resumed=True)
         return await self._run(call, options)
+
+    def _untold_copy(self, role: str, transcript: str) -> str | None:
+        """`copy_made_for`, when the session of the role named `role` still has to be
+        told that its copy was made again, or None.
+
+        Goes by the messages in the transcript, since a job that has a start may have
+        stopped before its message reached the session.
+        """
+        copy = self.copy_made_for
+        if copy is None or role != IMPLEMENTER.name:
+            return None
+        text = made_again(copy)
+        told = any(text in message for message in messages_given(transcript))
+        return None if told else copy
 
     def has_transcript(self, session_id: str) -> bool:
         """Whether the run folder holds a transcript of the session with a line in
@@ -296,10 +301,19 @@ class RoleRunner:
             add_entry(self._agent_list, entry)
 
 
-def given_as(prompt: str) -> set[str]:
+def carry_on_message(untold_copy: str | None) -> str:
+    """Asks an agent to carry on its job in a new SFE. `untold_copy` is the ID of the
+    fix request its copy was made again for, when it has to be told so, or None."""
+    copy = [] if untold_copy is None else [made_again(untold_copy)]
+    return "\n\n".join([RESUMED_RUN_NOTICE, *copy, CARRY_ON])
+
+
+def forms_of(prompt: str, copy_made_for: str | None) -> set[str]:
     """Each text that gives a session the job's message `prompt`: the message alone, or
     after a notice or the request to carry on."""
-    before = (RESUMED_RUN_NOTICE, COPY_MADE_AGAIN_NOTICE, CARRY_ON_MESSAGE)
+    before = [RESUMED_RUN_NOTICE, carry_on_message(None)]
+    if copy_made_for is not None:
+        before += [new_copy(copy_made_for), carry_on_message(copy_made_for)]
     return {prompt, *(f"{text}\n\n{prompt}" for text in before)}
 
 

@@ -114,11 +114,6 @@ class Recorded:
     # The last start of each job.
     starts: dict[JobKey, StartLine]
     finishes: dict[JobKey, FinishLine]
-    # Whether the run has a whole working copy that was made again since its work was
-    # last put on its PR.
-    whole_copy: bool
-    # Whether no job of the implementer has started since that copy was made.
-    copy_unseen: bool
 
 
 @dataclass(frozen=True)
@@ -144,6 +139,9 @@ class JobList:
     # The ID of the fix request the jobs that come next are for, or None for the issue's
     # work.
     fix_request: str | None = None
+    # The ID of the fix request the run's working copy was made again for, when the copy
+    # is whole and the run's work wasn't put on its PR since, or None.
+    copy_made_for: str | None = None
     # How many jobs of each kind the run has begun for each fix request, a resumed run's
     # finished ones too.
     begun: Counter[tuple[str | None, JobKind]] = field(default_factory=Counter)
@@ -189,14 +187,6 @@ class JobList:
         finish = self.recorded.finishes.get(self._next_key(kind))
         return None if finish is None else finish.handed_back
 
-    def has_whole_copy(self) -> bool:
-        """Whether `Recorded.whole_copy` held as the resumed run started."""
-        return self.recorded is not None and self.recorded.whole_copy
-
-    def has_unseen_copy(self) -> bool:
-        """Whether `Recorded.copy_unseen` held as the resumed run started."""
-        return self.recorded is not None and self.recorded.copy_unseen
-
     def on_the_pr(self, fix_request: str) -> bool:
         """Whether the fix request with the ID `fix_request` was done as the resumed run
         started: the list held the finish of putting its change on the run's PR."""
@@ -210,6 +200,7 @@ class JobList:
 
     def copy_started(self, path: Path) -> None:
         """Adds the start of the job that makes the working copy at `path` again."""
+        self.copy_made_for = None
         self._start("working_copy", None, path)
 
     def _start(self, kind: JobKind, session_id: str | None, cwd: Path) -> None:
@@ -239,6 +230,8 @@ class JobList:
             self.unfinished_starts.remove(key)
         else:
             key = self._begin(kind)
+        if kind == "working_copy":
+            self.copy_made_for = self.fix_request
         _, _, count = key
         self._add(
             FinishLine(
@@ -290,7 +283,7 @@ def resumed_job_list(path: Path | None) -> JobList:
         except ValidationError as error:
             message = f"Line {number} of the job list doesn't fit its schema: {error}"
             raise JobListError(message) from error
-    return JobList(path, recorded_from(lines))
+    return JobList(path, recorded_from(lines), copy_made_for=copy_made_for(lines))
 
 
 def recorded_from(lines: list[RunBranchLine | StartLine | FinishLine]) -> Recorded:
@@ -298,7 +291,6 @@ def recorded_from(lines: list[RunBranchLine | StartLine | FinishLine]) -> Record
     if not branches:
         message = "The job list names no run branch."
         raise JobListError(message)
-    whole_copy = whole_copy_after(lines)
     return Recorded(
         run_branch=branches[0],
         starts={
@@ -311,36 +303,21 @@ def recorded_from(lines: list[RunBranchLine | StartLine | FinishLine]) -> Record
             for line in lines
             if isinstance(line, FinishLine)
         },
-        whole_copy=whole_copy,
-        copy_unseen=whole_copy and not implementer_started_last(lines),
     )
 
 
-def whole_copy_after(lines: list[RunBranchLine | StartLine | FinishLine]) -> bool:
-    """`Recorded.whole_copy` for a job list that holds `lines`."""
+def copy_made_for(lines: list[RunBranchLine | StartLine | FinishLine]) -> str | None:
+    """`JobList.copy_made_for` for a job list that holds `lines`."""
     for line in reversed(lines):
         if isinstance(line, RunBranchLine):
             continue
         if line.kind == "working_copy":
             # A start with no finish after it means the copy is gone or half made, even
             # when an older copy had a finish.
-            return isinstance(line, FinishLine)
+            return line.fix_request if isinstance(line, FinishLine) else None
         if line.kind == "pull_request":
-            return False
-    return False
-
-
-def implementer_started_last(
-    lines: list[RunBranchLine | StartLine | FinishLine],
-) -> bool:
-    """Whether the last start in `lines` of the implementer or of making the working
-    copy is the implementer's."""
-    kinds = [
-        line.kind
-        for line in lines
-        if isinstance(line, StartLine) and line.kind in {"implementer", "working_copy"}
-    ]
-    return kinds[-1:] == ["implementer"]
+            return None
+    return None
 
 
 def as_json(value: object) -> JsonValue:

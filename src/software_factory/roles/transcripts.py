@@ -20,8 +20,6 @@ from claude_agent_sdk import SessionStore
 from software_factory.role_users import RoleCommandError, run_as
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
-
     from claude_agent_sdk import SessionKey, SessionStoreEntry
 
     from software_factory.role_users import RoleUser
@@ -179,9 +177,9 @@ def transcripts_of(folder: Path, session_id: str) -> list[Path]:
     return sorted(folder.glob(f"*/{session_id}.jsonl"))
 
 
-def holds_message(transcript: str, texts: Collection[str]) -> bool:
-    """Whether the transcript holds one of `texts` as a message the session was
-    given."""
+def messages_given(transcript: str) -> list[str]:
+    """Each message the session was given as text, by its transcript."""
+    messages = []
     for line in transcript.splitlines():
         try:
             entry = json.loads(line)
@@ -191,9 +189,9 @@ def holds_message(transcript: str, texts: Collection[str]) -> bool:
             continue
         given = entry.get("message")
         content = given.get("content") if isinstance(given, dict) else None
-        if isinstance(content, str) and content in texts:
-            return True
-    return False
+        if isinstance(content, str):
+            messages.append(content)
+    return messages
 
 
 def session_archive(project: Path, session_id: str) -> tuple[str, bytes]:
