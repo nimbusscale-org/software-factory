@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from software_factory.roles.run import CLAUDE_CODE
+from software_factory.roles.as_role_user import CLAUDE_CODE
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping

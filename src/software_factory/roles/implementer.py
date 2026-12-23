@@ -24,9 +24,17 @@ ACCEPTANCE_TEST_FILES_PLACEHOLDER = "{{acceptance_test_files}}"
 
 class DeclinedFinding(ResultModel):
     finding_id: str = Field(
-        description="The finding's ID, as the message gave it, such as `R1-2`."
+        description=(
+            "The finding's ID, as the message gave it, such as `R1-2`, or the fix"
+            " request's ID, such as `fix-request-1`."
+        )
     )
-    reason: str = Field(description="Why you declined it.")
+    reason: str = Field(
+        description=(
+            "Why you declined it. For a fix request, name each problem in it that you"
+            " declined, and why."
+        )
+    )
 
 
 class DocCodeDisagreement(ResultModel):
@@ -89,10 +97,17 @@ class ImplementerResult(ResultModel):
     )
     declined: list[DeclinedFinding] = Field(
         description=(
-            "Each finding in the last message you got that you declined. Covers only"
-            " that message. Empty for your first result, for your answer to the"
-            " comment check, whose flags aren't findings, and when you fixed every"
-            " finding."
+            "Each finding in the last message you got that you declined, or the fix"
+            " request, when you declined a problem in it. Covers only that message."
+            " Empty for your first result, for your answer to the comment check, whose"
+            " flags aren't findings, and when you fixed every finding or problem."
+        )
+    )
+    how_fixed: str = Field(
+        description=(
+            "How you fixed each problem in the fix request, in a few sentences. Covers"
+            " everything you did for that fix request so far, not only your last"
+            " answer. An empty string when no message has given you a fix request."
         )
     )
     disagreements: list[DocCodeDisagreement] = Field(

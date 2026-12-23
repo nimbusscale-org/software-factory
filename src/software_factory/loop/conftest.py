@@ -88,6 +88,7 @@ def implementer_turn(
             "wrong_acceptance_tests": [],
             "unmet_criteria": [],
             "protected_files": [],
+            "how_fixed": "",
             "commit_message": commit_message,
         }
         return [

@@ -149,16 +149,20 @@ class ImplementerPrompt:
         "the comment check",
         "the round's findings",
         "the fix validator's and decision reviewer's findings",
+        "a fix request",
     ]
+    # Whether the check step runs in full on the answer even when it changed no file.
+    check_in_full: bool = False
 
 
 def session_to_carry_on(runner: RoleRunner, job: NextJob) -> str | None:
     """The session that a role's job of a resumed run carries on (TD-381-3): the one
     its start names, when the run folder holds a transcript of it. None when the job
     starts a new session."""
-    if job.start is None or not runner.has_transcript(job.start.session_id):
+    if job.start is None or job.start.session_id is None:
         return None
-    return job.start.session_id
+    session_id = job.start.session_id
+    return session_id if runner.has_transcript(session_id) else None
 
 
 async def implementer_job(
@@ -192,7 +196,16 @@ async def run_implementer(
     runner = context.runner
     if isinstance(session, ImplementerSession):
         role, last = session.role, session.outcome
-        if job.first_unfinished and runner.has_transcript(last.session_id):
+        if (
+            job.first_unfinished
+            and runner.has_transcript(last.session_id)
+            # The first job of a new fix request has no finish either, though it didn't
+            # stop (TR-524-4). Only a job that stopped gave the session its message.
+            and (
+                context.jobs.fix_request is None
+                or runner.was_given(last.session_id, prompt)
+            )
+        ):
             return await runner.carry_on(
                 role, prompt, copy.path, last.user, last.session_id
             )
@@ -230,14 +243,14 @@ async def checked(
     session: ImplementerSession,
     kept: Kept,
     *,
-    changed_files: bool = True,
+    in_full: bool = True,
 ) -> RoleOutcome[ImplementerResult]:
     """Runs the check step on the implementer's committed result, the last one of
     `session`, and hands back the outcome whose result passes it. Meets FR-163 and
     FR-164.
 
-    `changed_files` is False for a result whose job changed no file. Its work already
-    passed the check step, so only the parts that read the result run on it.
+    `in_full` is False for a result whose work already passed the check step, since its
+    job changed no file. Only the parts that read the result then run on it.
 
     Raises CheckStepError when the result still fails after the last try.
     """
@@ -254,7 +267,7 @@ async def checked(
             context.settings.protected_files.paths,
         )
 
-    async def check(*, changed_files: bool) -> list[CheckFailure]:
+    async def check(*, in_full: bool) -> list[CheckFailure]:
         job = context.jobs.next_job("check_step")
         if job.handed_back is not None:
             return from_json(list[CheckFailure], job.handed_back.get("failures"))
@@ -262,7 +275,7 @@ async def checked(
             result = checked_result(outcome)
             failures = (
                 await check_step(copy, context.taken, context.standards_plugin, result)
-                if changed_files
+                if in_full
                 else await with_protected_files_checked_again(copy, [], result)
             )
             end(check_step_end(failures))
@@ -271,7 +284,7 @@ async def checked(
         )
         return failures
 
-    failures = await check(changed_files=changed_files)
+    failures = await check(in_full=in_full)
     for _ in range(CHECK_STEP_TRIES):
         if not failures:
             return outcome
@@ -283,7 +296,7 @@ async def checked(
         )
         # A try that changes no file is checked again too (FR-162), since a check can
         # fail by chance, such as a flaky test.
-        failures = await check(changed_files=True)
+        failures = await check(in_full=True)
     if failures:
         raise CheckStepError(ending_reason(failures, CHECK_STEP_TRIES))
     return outcome
@@ -302,7 +315,7 @@ async def checked_answer(
         context,
         ImplementerSession(session.role, outcome),
         kept,
-        changed_files=made is not None,
+        in_full=made is not None or prompt.check_in_full,
     )
 
 

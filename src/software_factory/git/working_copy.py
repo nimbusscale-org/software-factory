@@ -70,6 +70,29 @@ async def clone_working_copy(
 
     The working copy belongs to `user` and its group, and gives other users no access.
     """
+    await clone_at(path, remote, user)
+    start = CommitId(await git("rev-parse", "HEAD^{commit}", cwd=path, user=user))
+    await git("switch", "--quiet", "--create", run_branch, cwd=path, user=user)
+    return WorkingCopy(
+        path=path, remote=remote, run_branch=run_branch, start=start, user=user
+    )
+
+
+async def clone_run_branch(copy: WorkingCopy) -> CommitId:
+    """Clones the remote at the path of `copy`, which no longer has a folder there, on
+    the run branch as the remote has it. Hands back the run branch's last commit."""
+    await clone_at(copy.path, copy.remote, copy.user)
+    await in_copy(
+        copy,
+        *("switch", "--quiet", "--no-track", "--create", copy.run_branch),
+        f"refs/remotes/origin/{copy.run_branch}",
+    )
+    return await head(copy)
+
+
+async def clone_at(path: Path, remote: Remote, user: RoleUser) -> None:
+    """Clones the remote at `path`, on its default branch, as `user`, with access for no
+    one but `user` and its group."""
     await asyncio.to_thread(path.parent.mkdir, parents=True, exist_ok=True)
     # The role's user makes the working copy in this folder, and other users can't
     # reach it.
@@ -78,11 +101,6 @@ async def clone_working_copy(
     async with bundle_of(remote, user) as bundle:
         await git("clone", "--quiet", "--", str(bundle), str(path), cwd=path, user=user)
     await git("remote", "set-url", "origin", remote.url, cwd=path, user=user)
-    start = CommitId(await git("rev-parse", "HEAD^{commit}", cwd=path, user=user))
-    await git("switch", "--quiet", "--create", run_branch, cwd=path, user=user)
-    return WorkingCopy(
-        path=path, remote=remote, run_branch=run_branch, start=start, user=user
-    )
 
 
 @asynccontextmanager

@@ -26,6 +26,7 @@ from software_factory.evals.skill_grading import (
 from software_factory.evals.summary import SkillRunRecord
 from software_factory.evals.web_tools import without_web_tools
 from software_factory.role_users import remove_as, run_as, share_folder
+from software_factory.roles.as_role_user import as_role_user
 from software_factory.roles.definition import ROLE_ENVIRONMENT, STANDARDS_PLUGIN
 from software_factory.roles.role_result import (
     RoleFailedError,
@@ -33,7 +34,6 @@ from software_factory.roles.role_result import (
     ended_with_result,
     error_text,
 )
-from software_factory.roles.run import as_role_user
 from software_factory.roles.transcripts import TranscriptStore, kept_transcript
 
 if TYPE_CHECKING:

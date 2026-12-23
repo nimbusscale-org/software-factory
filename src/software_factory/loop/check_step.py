@@ -5,6 +5,7 @@ import tempfile
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from software_factory.git.review_copy import review_diff
 from software_factory.git.working_copy import changed_files, in_copy, start_has_folder
 from software_factory.loop.contract import (
     LISTED_FILES,
@@ -117,8 +118,9 @@ async def protected_files_failure(
     working_copy: WorkingCopy, checked: CheckedResult
 ) -> CheckFailure | None:
     """How the check of FR-647-2 failed on the last commit, or None when it passed."""
+    work = await review_diff(working_copy, checked.work_start)
     changed = await changed_protected_files(
-        working_copy, checked.work_start, checked.protected_paths, checked.result
+        working_copy, work, checked.protected_paths, checked.result
     )
     how = no_reason_failure(changed)
     return None if how is None else CheckFailure(PROTECTED_FILES_CHECK, how)

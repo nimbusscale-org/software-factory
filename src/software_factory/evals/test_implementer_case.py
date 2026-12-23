@@ -113,6 +113,7 @@ def implementer_turn(seen: dict[str, bool]) -> RoleTurn:
             "wrong_acceptance_tests": [],
             "unmet_criteria": [],
             "protected_files": [],
+            "how_fixed": "",
             "commit_message": "Add the cart's total",
         }
         return [result_message(structured_output=result)]

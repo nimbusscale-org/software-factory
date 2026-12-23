@@ -32,6 +32,7 @@ CLEAN_RESULT = ImplementerResult(
     wrong_acceptance_tests=[],
     protected_files=[],
     unmet_criteria=[],
+    how_fixed="",
     commit_message="Deal the tiles",
 )
 

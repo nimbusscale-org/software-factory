@@ -12,13 +12,16 @@ LEFT_WHEN_THE_RUN_ENDED = "Changes not yet committed when the run ended"
 
 
 async def with_work_on_github(
-    copy: WorkingCopy, reason: str, taken: TakenTests | None
+    copy: WorkingCopy, reason: str, taken: TakenTests | None, *, continued: bool
 ) -> str:
     """Pushes the run branch of a run that ends without a PR (FR-34).
 
     Hands back `reason`, with each acceptance test file the run put back, and where
-    the work is or why it isn't on GitHub.
+    the work is or why it isn't on GitHub. When the run is `continued`, commits and
+    pushes nothing (FR-744-11), and hands back `reason` as it is.
     """
+    if continued:
+        return reason
     try:
         # Meets FR-597-1 for changes no result holds.
         if taken is not None:

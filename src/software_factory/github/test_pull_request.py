@@ -69,6 +69,7 @@ LAST_RESULT = ImplementerResult(
     ],
     unmet_criteria=[],
     protected_files=[],
+    how_fixed="",
     commit_message="Deal the tiles",
 )
 # Lists nothing under FR-21 or FR-590-2.
