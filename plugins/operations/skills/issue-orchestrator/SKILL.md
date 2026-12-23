@@ -145,12 +145,27 @@ issue's repo, so it has the work that merged there with no new image.
      started the workflow run for the change yet. Wait a minute, with `sleep 60` in the background,
      and go back to step 2. When you come here a second time in a row, no image with the change is
      on its way. Tell the owner, with the workflow run's `url` and its conclusion, such as `failure`.
+     Then wait for a newer image, as below.
 
 When a command in these steps fails, `gh run watch` included, wait a minute the same way, and run it
-once more. When it fails again, tell the owner, with its error.
+once more. When it fails again, tell the owner, with its error. After `gh run watch`, then wait for a
+newer image, as below. After any other command, run it again until it works, with
+`until <the command>; do sleep 60; done` in the background, and go on from its step.
 
-When you tell the owner either of these, don't start the issue's run supervisor. The issue waits on
-the owner, and the other issues go on.
+To wait for a newer image, run this in the background, with the factory version step 2 last gave. It
+ends once a newer image is published, whichever change that image was built for. Then go back to
+step 2:
+
+```bash
+image=ghcr.io/nimbusscale-org/software-factory-sfe:latest
+until docker pull --quiet "$image" && [[ "$(docker image inspect --format '{{ index .Config.Labels "software-factory.version" }}' "$image")" != "<factory version>" ]]; do sleep 60; done
+```
+
+Once you've told the owner, the issue waits on the owner until the image has the change, and the
+other issues go on. Start its run supervisor as soon as the conditions above hold, whether or not the
+owner has answered. When no other issue on the list can go on, don't hold the later steps or the
+final report for it: the report lists it as waiting on the owner. Leave its wait running. When the
+issue starts after the report, do the later steps again once it's done, with a new report.
 
 ### A free slot is reserved before each run supervisor starts
 
