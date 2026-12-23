@@ -83,6 +83,12 @@ description = "This bug came from a pre-existing finding, left on a run's PR."
 color = "fbca04"
 description = "This bug came from a finding to check, left on a run's PR."
 
+[claude_code]
+# The message limit (TR-741-1), 10 MB. It leaves room for about 3.7 MB of pictures in one turn.
+# A limit that's too low ends a whole run, and a higher one costs almost nothing, since it only
+# matters when a message is that big.
+message_limit_bytes = 10485760
+
 # The factory's default for each setting. A project's settings file can set any of them.
 
 [settings]

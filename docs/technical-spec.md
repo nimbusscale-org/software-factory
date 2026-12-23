@@ -23,6 +23,7 @@ in the how-to doc for that setting.
 - **Issue tool.** The tool the workflow gives a role to read the project's issues, with their
   comments.
 - **Judge.** One model call that decides whether a grader holds.
+- **Message limit.** The size of the largest message the factory accepts from Claude Code.
 - **PR tool.** The tool the workflow gives a role to read the project's PRs, with their comments.
 - **Prompt file.** A file of the factory's own that holds a prompt the workflow gives a model, or a
   part of one.
@@ -327,16 +328,13 @@ gives a model.
 *Why:* the comment lists the spec items the prompt restates, for whoever changes one of them. It
 isn't an instruction for the model.
 
-**TR-734-1.** The factory shall accept each message of up to 10 MB (10,485,760 bytes) that Claude
-Code sends it.
+**TR-741-1.** When the factory starts a Claude Code session, the factory shall apply its message
+limit to the session.
 
-*Why:* the Agent SDK ends the session when a message is over its limit, which is 1 MB unless the
-factory sets it. A few pictures read in one turn go over that, since the transcript lines Claude
-Code sends for FR-40 hold each picture twice, as text a third bigger than its file, and one message
-can hold a whole turn's results. A limit of 10 MB leaves room for about 3.7 MB of pictures in one
-turn. A limit that's too low ends a whole run, and a higher one costs almost nothing, since it only
-matters when a message is that big. There's still a limit, so a message that's out of hand is
-refused.
+*Why:* the Agent SDK ends a session when a message is over the session's limit, and the Agent SDK's
+own limit is too low for a turn that reads a few pictures. The transcript lines Claude Code sends
+for FR-40 hold each picture twice, as text a third bigger than its file, and one message can hold a
+whole turn's results. There's still a limit, so a message that's out of hand is refused.
 
 **TD-528-1.** No role's prompt, and no message the workflow sends a role, states the role's turn
 budget. This meets FR-528-1.
