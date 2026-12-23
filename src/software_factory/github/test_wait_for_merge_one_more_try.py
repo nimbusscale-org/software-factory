@@ -172,6 +172,27 @@ def test_a_check_that_fails_with_no_merge_queue_runs_once_more(
     assert line == "check failed: make-check"
 
 
+def test_checks_that_failed_at_one_look_run_again_in_one_try(
+    set_waiting_script: SetWaitingScript,
+) -> None:
+    set_waiting_script(retry_limit=1)
+    pull_request = failing_pull_request()
+    pull_request.checks.append(FakeCheck(name="docs", conclusion="FAILURE"))
+    github = FakeGitHub(requires_merge_queue=False, pull_requests=[pull_request])
+
+    def pass_the_reruns(pull_request: FakePullRequest) -> None:
+        for check in pull_request.checks:
+            if check.reruns:
+                check.conclusion = "SUCCESS"
+
+    line = wait(github, pass_the_reruns)
+
+    # TR-607-2.
+    assert [check.reruns for check in pull_request.checks] == [1, 1]
+    # TR-607-1.
+    assert line == "checks passed"
+
+
 def test_a_failed_check_removal_of_a_pr_that_conflicts_isnt_counted() -> None:
     github = FakeGitHub(
         requires_merge_queue=True, pull_requests=[queued_pull_request()]

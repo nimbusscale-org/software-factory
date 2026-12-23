@@ -1268,9 +1268,9 @@ none, and hasn't passed them.
 
 **TR-607-2.** When the merge queue removes the PR in a removal TR-607-3 counts as one for a failed
 check, or a check on the PR fails before the PR joins the merge queue or on a branch that doesn't
-require the merge queue, the waiting script shall give the check another try, at most as many times
-in each start, for all the PR's checks together, as its retry limit: it adds the PR to the merge
-queue again, or runs the failed check again.
+require the merge queue, the waiting script shall give every check that has failed another try, all
+of them in one try, with at most as many tries in each start, whichever checks they're for, as its
+retry limit: it adds the PR to the merge queue again, or runs the failed checks again.
 
 *Why:* a check can fail by chance. The script's tries make no model call, so the run supervisor
 wakes only for a failure that they don't clear.

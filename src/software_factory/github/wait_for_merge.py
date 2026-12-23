@@ -29,7 +29,7 @@ import asyncio
 import sys
 import time
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from software_factory.config import factory_config
@@ -84,7 +84,7 @@ class Waiter:
     repo: Repo
     number: int
     settings: WaitingScript
-    # The tries this start has made, for all the PR's checks together (TR-607-2).
+    # The tries this start has made, whichever checks they were for (TR-607-2).
     tries: int = 0
     # The PR's head commit at the last look, or None before the first.
     last_head: str | None = None
@@ -118,8 +118,8 @@ class Waiter:
         passed = bool(checks) and all(check.conclusion in PASSED for check in checks)
         if passed and not pull_request.is_merge_queue_enabled:
             return "checks passed"
-        wait = timedelta(minutes=self.settings.merge_queue_wait_minutes)
-        if passed and left_out_of_queue(pull_request, checks, wait):
+        wait_minutes = self.settings.merge_queue_wait_minutes
+        if passed and left_out_of_queue(pull_request, checks, wait_minutes):
             await add_to_merge_queue(self.api, pull_request.id)
         return None
 
@@ -198,11 +198,11 @@ def for_failed_check(removal: TimelineItem) -> bool:
 
 
 def left_out_of_queue(
-    pull_request: WaitedPullRequest, passed: list[Check], wait: timedelta
+    pull_request: WaitedPullRequest, passed: list[Check], wait_minutes: float
 ) -> bool:
     """Whether GitHub should have added the PR to the merge queue by now (TR-687-1).
-    `passed` is the PR's checks, on a PR that isn't in the merge queue. `wait` is the
-    merge queue wait."""
+    `passed` is the PR's checks, on a PR that isn't in the merge queue.
+    `wait_minutes` is the merge queue wait."""
     if pull_request.auto_merge_request is None:
         return False
     if pull_request.merge_state_status == "BLOCKED":
@@ -210,7 +210,9 @@ def left_out_of_queue(
     finished = [c.completed_at for c in passed if c.completed_at is not None]
     if len(finished) < len(passed):
         return False
-    return read_wall_clock() - max(finished) >= wait
+    waited = read_wall_clock() - max(finished)
+    # A timedelta can't hold every wait the config allows, so this compares seconds.
+    return waited.total_seconds() >= wait_minutes * 60
 
 
 def has_failed(check: Check) -> bool:

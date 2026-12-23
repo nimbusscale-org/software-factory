@@ -89,10 +89,9 @@ description = "This bug came from a finding to check, left on a run's PR."
 # matters when a message is that big.
 message_limit_bytes = 10485760
 
-# The numbers the waiting script goes by.
 [waiting_script]
 # The time limit (TR-688-1). A healthy PR merges in far less time, and a slow one that reaches the
-# limit costs only one look at the PR.
+# limit costs an agent only one look at the PR.
 time_limit_minutes = 60
 # The request time limit (TR-688-2). A request to GitHub normally ends within seconds, so this stops
 # only one that's stuck.

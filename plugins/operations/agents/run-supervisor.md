@@ -411,7 +411,7 @@ Do these in order:
    summary, with `merged` as the outcome.
 7. **`closed`, `conflict`, `check failed: <the check's name>` or `removed: <GitHub's reason>`.** The
    PR didn't merge. Find out why, from the PR, its checks' logs and the branch it merges into. The
-   waiting script tries a failed check again itself, and ends on it only once it has no tries left,
+   waiting script makes any other tries a failed check gets, and ends on it only once none are left,
    so don't try it again only in hope that it passes. Resolve the cause when you can, within the
    rules this prompt already sets, such as at most one rerun in all and changing nothing whose cause
    is outside your issue's work. Once it's resolved, add the PR to the merge queue where its base
@@ -540,8 +540,8 @@ It asks GitHub about the PR, with no model call, until it ends. The last line of
 the wait ended:
 `merged`, `checks passed` (on a branch that doesn't require the merge queue), `closed`, `conflict`,
 `check failed: <the check's name>`, `removed: <GitHub's reason>` or `ran out of time` (nothing else
-ended the wait before the script's time limit). It tries a failed check again itself, and ends on it
-only once it has no tries left.
+ended the wait before the script's time limit). It makes any other tries a failed check gets, and
+ends on it only once none are left.
 
 Put no `cd` before any of these commands, and join no other command to one with `&&`, `;` or `|`.
 Run any other command, such as one to check the merge, as a command of its own after it.

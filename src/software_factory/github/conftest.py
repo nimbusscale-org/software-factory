@@ -8,9 +8,11 @@ import software_factory
 
 SHIPPED = Path(software_factory.__file__).with_name("factory.toml")
 
-# The time limits and the merge queue wait are long, so none of them passes unless it's
-# changed. The retry limit is over 0, since at 0 no failed check gets another try,
-# whatever the reason it failed.
+# The time limits are long, so neither passes unless it's changed. The merge queue wait
+# is measured on the wall clock, from when the PR's last check finished. So on a PR that
+# auto-merge is on for, it can pass at any value unless `read_wall_clock` is replaced.
+# The retry limit is over 0, since at 0 no failed check gets another try, whatever the
+# reason it failed.
 VALUES: dict[str, float] = {
     "time_limit_minutes": 1000,
     "request_time_limit_seconds": 1000,
