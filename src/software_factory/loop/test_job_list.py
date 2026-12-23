@@ -186,13 +186,14 @@ def test_each_fix_requests_jobs_are_counted_and_found_apart(tmp_path: Path) -> N
         jobs.finished("check_step", {"for": fix_request})
 
     finishes = lines_of(job_lines(tmp_path), "finish", "check_step")
-    # TD-527-3: a job's place is among the jobs of its kind for its fix request.
+    # TD-527-3: a job's place is among the jobs of its kind in its continuation, which
+    # the line names by its fix request.
     assert [(f["fix_request"], f["count"]) for f in finishes] == [
         (fix_request, 1) for fix_request in fix_requests
     ]
     resumed = resumed_job_list(path)
     for fix_request in fix_requests:
         resumed.fix_request = fix_request
-        # TD-527-3: a resumed run finds each record by its fix request too.
+        # TD-527-3: a job's record is found by the continuation it's part of, if any.
         assert resumed.next_job("check_step").handed_back == {"for": fix_request}
         assert resumed.next_job("check_step").handed_back is None
