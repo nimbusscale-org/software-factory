@@ -40,7 +40,7 @@ async def admit(
 ) -> AdmittedRun:
     """Runs the admission phase in a new clone, and adds its finish to the job list.
 
-    Raises RunRefusedError when it refuses the run, which then removes its copies.
+    Raises RunRefusedError when it refuses the run, once the run's copies are removed.
     """
     with progress.job(ADMISSION_PHASE, when_it_fails="Refused the run.") as end:
         try:

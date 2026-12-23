@@ -231,7 +231,7 @@ def resumed_progress(path: Path | None, resumed_at: datetime) -> KeptProgress:
     that was going when the run stopped counts as stopped.
 
     A progress file that's missing, or doesn't fit its schema (TR-14), gives a progress
-    with no jobs, since the run can go on without it (FR-745-6).
+    with no jobs and no comment, so the next update posts a new comment.
     """
     kept = KeptProgress(started_at=None, time_zone=factory_config().settings.time_zone)
     if path is not None:

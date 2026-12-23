@@ -304,7 +304,7 @@ async def checked(
 
 
 def check_step_end(failures: Sequence[CheckFailure]) -> str:
-    """How a check step with `failures` ended, as the progress comment says it."""
+    """How a check step with `failures` ended, for the progress comment (FR-745-2)."""
     return f"{counted(len(failures), 'check')} failed." if failures else "Passed."
 
 

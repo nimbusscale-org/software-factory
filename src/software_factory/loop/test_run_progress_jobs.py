@@ -111,9 +111,9 @@ def test_progress_comment_says_what_each_implementer_job_answers(
         ("Comment check", "1 comment flagged."),
         ("Implementer, the comment check", "Done."),
     ]
-    # FR-745-2: a result that changed no file gets a check step too.
+    # FR-745-2: each check step is listed, also one on a result that changed no file.
     assert jobs[7] == ("Check step", "Passed.")
-    # FR-745-2: the two reviewers start at the same time.
+    # FR-745-2. Sorted, since either reviewer can be the first to start.
     assert sorted(jobs[8:10]) == [
         ("Doc reviewer", "0 findings."),
         ("Quality reviewer", "1 finding."),
@@ -172,8 +172,8 @@ def test_resume_lists_no_job_again_that_the_run_finished(
     resume(github, remote, tmp_path)
 
     after = job_lines(github.progress())
-    # FR-745-5: the check of the answer that changed no file has no record in the job
-    # list, and isn't listed again either.
+    # FR-745-5: the resumed run's comment keeps its lines, and adds one only for a job
+    # that the resume runs.
     assert after[: len(before)] == before
     assert not [line for line in after[len(before) :] if "reviewer" not in line]
 
@@ -213,7 +213,7 @@ def test_resume_goes_on_when_the_progress_cant_be_read(
     # FR-745-6.
     assert len(github.pull_requests) == 1
     comment = github.on_issue()[-1]
-    # FR-745-5: the comment gives when the run resumed, and no start it can't know.
+    # FR-745-5: the comment gives when the run resumed.
     assert "Run resumed Nov 25, 2026, 4:30 PM EST" in comment
     assert "Run started" not in comment
 
@@ -271,7 +271,8 @@ def test_an_older_update_never_overwrites_a_newer_one(tmp_path: Path) -> None:
 
     asyncio.run(many_changes())
 
-    # FR-745-3: updates go one at a time, and the last one holds the newest progress.
+    # FR-745-3: each update waits for the one before it, so the comment ends up with
+    # the newest progress.
     assert most_at_once == 1
     assert bodies[-1].startswith("The end.")
     assert "Job 4" in bodies[-1]

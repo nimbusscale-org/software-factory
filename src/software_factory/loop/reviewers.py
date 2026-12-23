@@ -50,7 +50,7 @@ class Review:
     findings: list[ReviewerFinding]
 
     def how_it_ended(self) -> str:
-        """How the reviewer's job ended, as the progress comment says it."""
+        """A count of the findings, for the progress comment (FR-745-2)."""
         return f"{counted(len(self.findings), 'finding')}."
 
 
