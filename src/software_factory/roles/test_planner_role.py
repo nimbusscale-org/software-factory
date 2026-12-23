@@ -43,9 +43,9 @@ def test_planner_changes_nothing_on_github() -> None:
     options = role_options(a_planner(), Path("/plan"), session_id=None)
 
     # TR-406-1: it reads the project's issues and PRs without changing them.
-    assert {"Bash(gh:*)", "Bash(git push:*)", "Bash(git commit:*)"} <= set(
-        options.disallowed_tools
-    )
+    assert options.env["GH_TOKEN"] == options.env["GITHUB_TOKEN"] == ""
+    # TD-732-1.
+    assert {"Bash(git push:*)", "Bash(git commit:*)"} <= set(options.disallowed_tools)
 
 
 def test_planner_keeps_its_prompt_cache_for_an_hour() -> None:

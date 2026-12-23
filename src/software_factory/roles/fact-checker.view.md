@@ -43,7 +43,7 @@ Input schema:
 
 - Permission mode: `dontAsk`.
 - Allowed: `Read`, `Glob`, `Grep`, `Bash`, `WebSearch`, `WebFetch`, `Skill(software-factory-standards:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`, `mcp__workflow__read_issue`.
-- Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`, `WebFetch(domain:github.com)`, `WebFetch(domain:www.github.com)`, `WebFetch(domain:api.github.com)`, `WebFetch(domain:patch-diff.githubusercontent.com)`, `Bash(claude:*)`.
+- Denied: `Bash(git push:*)`, `Bash(git commit:*)`, `WebFetch(domain:github.com)`, `WebFetch(domain:www.github.com)`, `WebFetch(domain:api.github.com)`, `WebFetch(domain:patch-diff.githubusercontent.com)`, `Bash(claude:*)`.
 - Shell: no limit beyond the rules above.
 
 ## Settings
@@ -188,11 +188,19 @@ for it:
 
 - A web fetch of a page on GitHub is refused. That's by design. When only such a page would show
   the fact, leave the finding open.
+- `gh` fails with a login error. It has no login here, so it's only good for what needs none, such as
+  `gh api --help`. Find out the fact another way, or leave the finding open.
 - A web page that doesn't exist, or doesn't load. Look for another source, or leave the finding
   open.
 - The issue tool says the repo has no such issue.
 - A command that runs and fails because of the change, such as a test that fails or code that
   raises an error. It shows the fact.
+
+No role may run `git push` or `git commit`. Your permission rules refuse a call with either one
+anywhere in it, along with the rest of the call, and the refusal doesn't say which part it was for.
+Such a refusal isn't a reason to stop. Do the step without that command, such as by running the
+rest of the call again without it. When you can't find out a fact without it, leave the finding
+open. Stop only when another step can't be done without it.
 
 A command that fails because of your own mistake isn't a reason to stop either, such as a typo in a
 script you wrote, or bare `python` in a project that runs Python through `uv run python`. Fix the

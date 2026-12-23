@@ -18,7 +18,7 @@ None.
 
 - Permission mode: `dontAsk`.
 - Allowed: `Read`, `Grep`, `Glob`, `Bash(git diff:*)`, `Bash(python3 /factory/plugins/standards/skills/standards/check_docs.py:*)`, `Skill(software-factory-standards:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`.
-- Denied: `Bash(gh:*)`, `Bash(git push:*)`, `Bash(git commit:*)`.
+- Denied: `Bash(git push:*)`, `Bash(git commit:*)`.
 - Shell: a PreToolUse hook refuses every command but `git diff`, `python3 /factory/plugins/standards/skills/standards/check_docs.py`; it also refuses a git command with `--output`, or with a backslash, brace or glob character outside quotes.
 
 ## Settings
@@ -221,7 +221,8 @@ For example:
 - You can't get the diff.
 - The doc check script fails to run, such as when `python3` isn't installed in the container or
   the script isn't at the path step 2 gives.
-- A tool call you need is refused by your permission rules.
+- A tool call you need is refused by your permission rules, other than for `git push` or
+  `git commit`, which this section covers below.
 - The `software-factory-standards:standards` skill doesn't load, or a file step 1 names isn't in its
   folder.
 
@@ -229,6 +230,11 @@ Then don't work around it, and don't review without that step. Hand back your re
 with `status` set to `"stopped"`. In `reason`, say which step you couldn't do and what failed,
 such as the tool call that was refused or what the command printed. The workflow then ends the run
 or the review, and says why.
+
+No role may run `git push` or `git commit`. Your permission rules refuse a call with either one
+anywhere in it, along with the rest of the call, and the refusal doesn't say which part it was for.
+Such a refusal isn't a reason to stop. Do the step without that command, such as by running the
+rest of the call again without it. Stop only when the step can't be done without it.
 
 A command that fails because of your own mistake isn't a reason to stop, such as a typo in it.
 Fix the command and run it again. Stop only when the right command can't run in the container.

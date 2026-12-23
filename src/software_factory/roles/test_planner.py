@@ -67,6 +67,8 @@ def test_shell_runs_the_git_commands_that_read_and_the_doc_check_script(
         "git checkout -- docs/functional-spec.md",
         "git diff HEAD > diff.txt",
         "python3 -c 'print(1)'",
+        # The planner reads GitHub only through the tools the workflow defines.
+        "gh api --help",
     ],
 )
 def test_shell_refuses_every_other_command(command: str) -> None:
