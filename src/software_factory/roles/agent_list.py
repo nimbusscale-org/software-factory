@@ -64,8 +64,7 @@ class AgentListEntry(BaseModel):
 
     agent: str
     resumed: bool
-    # The ID of the fix request the start or resume was for. None for the issue's work,
-    # and outside a run.
+    # The fix request's ID (FR-753-1). None for the issue's work, and outside a run.
     fix_request: str | None = None
     # The transcript is `<session_id>.jsonl`, in the run folder's transcripts. None when
     # the role stopped before Claude Code sent its result.

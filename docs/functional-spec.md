@@ -829,6 +829,12 @@ token and cost detail is kept as it runs.
 **FR-528-4.** The factory shall list in the run folder, with each time it started or resumed an
 agent (FR-46), that agent's turn budget.
 
+**FR-753-1.** The factory shall list in the run folder, with each time it started or resumed an
+agent (FR-46), the fix request the agent worked on, or that it worked on none.
+
+*Why:* a continuation's agents are in the same list as the agents of the issue's work, and the
+comment FR-744-14 is about covers the continuation alone.
+
 **FR-591-1.** When a job done by code, not by an agent, calls a model, the factory shall list in the
 run folder, for that job, the tokens its calls used with each model and what they cost.
 
