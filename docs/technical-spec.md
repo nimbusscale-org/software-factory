@@ -315,6 +315,17 @@ gives a model.
 *Why:* the comment lists the spec items the prompt restates, for whoever changes one of them. It
 isn't an instruction for the model.
 
+**TR-734-1.** The factory shall accept each message of up to 10 MB (10,485,760 bytes) that Claude
+Code sends it.
+
+*Why:* the Agent SDK ends the session when a message is over its limit, which is 1 MB unless the
+factory sets it. A few pictures read in one turn go over that, since the transcript lines Claude
+Code sends for FR-40 hold each picture twice, as text a third bigger than its file, and one message
+can hold a whole turn's results. A limit of 10 MB leaves room for about 3.7 MB of pictures in one
+turn. A limit that's too low ends a whole run, and a higher one costs almost nothing, since it only
+matters when a message is that big. There's still a limit, so a message that's out of hand is
+refused.
+
 **TD-528-1.** No role's prompt, and no message the workflow sends a role, states the role's turn
 budget. This meets FR-528-1.
 

@@ -9,6 +9,7 @@ from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKError, ResultMessage
 from pydantic import ValidationError
 
 from software_factory.evals.summary import GraderRecord, JudgeVerdict
+from software_factory.roles.definition import MAX_MESSAGE_BYTES
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -131,6 +132,7 @@ def judge_options(instructions: str) -> ClaudeAgentOptions:
         verbatim_prompts=True,
         # Otherwise Claude Code puts its memory in the system prompt.
         env={"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"},
+        max_buffer_size=MAX_MESSAGE_BYTES,
     )
 
 

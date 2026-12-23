@@ -25,7 +25,11 @@ from software_factory.evals.skill_grading import (
 from software_factory.evals.summary import SkillRunRecord
 from software_factory.evals.web_tools import without_web_tools
 from software_factory.role_users import remove_as, run_as, share_folder
-from software_factory.roles.definition import ROLE_ENVIRONMENT, STANDARDS_PLUGIN
+from software_factory.roles.definition import (
+    MAX_MESSAGE_BYTES,
+    ROLE_ENVIRONMENT,
+    STANDARDS_PLUGIN,
+)
 from software_factory.roles.role_result import (
     RoleFailedError,
     Streamed,
@@ -179,6 +183,7 @@ def skill_run_options(
         plugins=[] if ablation else [{"type": "local", "path": str(STANDARDS_PLUGIN)}],
         env=SKILL_RUN_ENVIRONMENT,
         cwd=repo,
+        max_buffer_size=MAX_MESSAGE_BYTES,
     )
     return without_web_tools(options)
 
