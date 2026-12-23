@@ -470,7 +470,7 @@ reviewer and the fact checker.
 the docs and code as they stand after the answer it checks, that answer's changes, the findings it
 checks, with what the fact checker ran or read and what that showed for each one the fact checker
 marked, the implementer's answer to each, its own reason for each from its first check when it
-checks a second time, and the factory standards.
+checks a second time, what TR-744-4 gives it in a continuation, and the factory standards.
 
 *Why:* a decline's reason can be that the issue doesn't ask for the work, so it reads the issue's
 body. It gets the issue's number for the reason TR-21 gives. It reads all the docs and code, since a
@@ -478,7 +478,16 @@ fix that covers only part of its finding often shows in code the answer's change
 gets no account from the implementer of how it fixed a finding, since it judges a fix from the
 code.
 
-**TR-467-1.** When the implementer's answer that the fix validator checks changes no file, the fix
+**TR-744-4.** When the fix validator checks the implementer's answer to a fix request, the workflow
+shall give it the fix request in place of findings, each change to the run's work that isn't on the
+run's PR in place of the answer's changes, other than the acceptance test files as FR-744-2 took them
+in, and the implementer's reason for each protected file those changes touch.
+
+*Why:* those changes all go on the PR together (FR-744-15), and some can be from a continuation that
+stopped before its check. The acceptance test files as they were taken in aren't the implementer's
+work. FR-744-13 has the fix validator judge whether a change to a protected file is needed.
+
+**TR-467-1.** When the changes the fix validator gets (TR-439-1, TR-744-4) are in no file, the fix
 validator's message shall say that the answer changed no file.
 
 *Why:* an answer that changes no file, such as one that only declines findings, has an empty diff.
@@ -490,8 +499,8 @@ stops (TR-31).
 *Why:* the reason TD-23 gives for a review copy of its own holds for the validation copy.
 
 **TD-439-3.** Each validation copy is a git repo with one commit of the factory's own, which holds
-the docs and code as they stood before the answer it checks, with the answer's changes not yet
-committed. This meets TR-439-1.
+the docs and code as they stood before the changes the fix validator gets, with those changes not yet
+committed. This meets TR-439-1 and TR-744-4.
 
 *Why:* the implementer's commit messages stay out of the validation copy, as TD-28 keeps them out of
 a review copy.
@@ -508,13 +517,15 @@ gets everything it needs in its message needs no session, tools, turn cap or use
 a fix that works but isn't the one it had in mind. Its second check still gets its reasons from the
 first (TR-439-1), but not the thinking behind them.
 
-**TR-439-5.** When the fix validator's result doesn't say, exactly once for each finding it was
-given, whether it accepts the implementer's answer to it, the fix validator's job shall abort.
+**TR-439-5.** When the fix validator's result doesn't say, exactly once for each finding or fix
+request it was given, whether it accepts the implementer's answer to it, the fix validator's job
+shall abort.
 
-*Why:* a finding with no verdict would reach the PR with nothing having checked its answer.
+*Why:* a finding or a fix request with no verdict would reach the PR with nothing having checked its
+answer.
 
-**TR-439-6.** When the fix validator's result gives a verdict for a finding it wasn't given, the
-fix validator's job shall abort.
+**TR-439-6.** When the fix validator's result gives a verdict for a finding or a fix request it
+wasn't given, the fix validator's job shall abort.
 
 **TD-60.** The fact checker reads the project's issues through the issue tool, which runs in the
 workflow's process. This meets TR-601-1 and AD-7.
@@ -535,7 +546,8 @@ no letter before the number, so it can't be taken for a finding label.
 **TR-22.** The implementer shall have access only to the number and body of the run's issue, the
 working copy, the factory standards, the findings the workflow gives it, with the fix validator's
 reason for each one FR-440-4 gives it, the code comments the comment check flagged, what failed in
-the check step with its output (FR-163), and the web through web search and web fetch.
+the check step with its output (FR-163), a continuation's fix request, the commits TR-744-2 names,
+and the web through web search and web fetch.
 
 *Why:* an agent in a run is short-lived and may work on any machine, so anything it needs has to be
 written where every agent can read it, not in Claude Code's memory. It gets the issue's number,
@@ -556,9 +568,9 @@ FR-647-1.
 match it without a library.
 
 **TR-12.** When the implementer finishes the work the issue asks for, its answer to the comment
-check, its changes in answer to a round's findings or to the findings that FR-440-4 or FR-590-11
-gives it, or a try that FR-163 gives it, the implementer shall run the project's checks, and the
-checks the factory standards give for its change.
+check, its changes in answer to a round's findings, to the findings that FR-440-4 or FR-590-11 gives
+it or to a fix request, or a try that FR-163 gives it, the implementer shall run the project's
+checks, and the checks the factory standards give for its change.
 
 **TR-13.** When the checks TR-12 calls for find a problem the implementer's change caused, the
 implementer shall fix it before it hands back its result, unless the factory standards say the problem isn't the
@@ -608,10 +620,11 @@ hold for this way only.
 
 ## T-SEC-10. The working copy and run branch
 
-**TR-524-1.** When a run opens its PR, or is refused, the workflow shall remove the run's copies.
+**TR-524-1.** When a run opens its PR or is refused, or a continuation has put its change on the
+run's PR, the workflow shall remove the run's copies.
 
-**TR-524-2.** When a run ends after the admission phase without opening its PR, the workflow shall
-keep the run's copies.
+**TR-524-2.** When a run ends after the admission phase without opening its PR, or a continuation
+ends before its change is on the run's PR, the workflow shall keep the run's copies.
 
 *Why:* a resume needs them, for the reason TR-381-5 gives.
 
@@ -695,6 +708,46 @@ again. This meets FR-381-2.
 *Why:* a new run and a resumed run then go through the same code. A resume needs no code of its own
 to find where the run stopped, and no tests of its own to keep that code right.
 
+**TD-744-1.** Every resume goes through the same code, whatever it's for, from the command that asks
+for it to the end of the run. What it's for decides only whether the factory refuses it, and whether
+the run gets a fix request. This meets FR-381-2 and FR-744-1.
+
+*Why:* with separate ways to carry on a run, each change to how a run is carried on would have to be
+made in each of them. With one, a continuation that stops partway, such as on the usage limit, is
+resumed like any other run.
+
+**TD-744-2.** A continuation that finds no whole working copy of the run, such as after TR-524-1
+removed the run's copies, makes the working copy again from the run branch on GitHub, at the path the
+run's working copy had (TD-381-2). So does one with a new fix request whose merge under TR-744-3
+fails. This meets FR-744-1.
+
+*Why:* a run pushes all its work before it opens its PR, so the run branch holds every change the
+implementer's session made. No copies of a run that opened its PR then have to be kept on the
+machine. The run branch on GitHub also holds any commit someone else put on the PR, so the
+continuation's push adds to it. After a failed merge, making the copy again gives up a stopped
+continuation's changes, whose fix request is answered again (FR-744-22).
+
+**TR-744-3.** While a run's working copy is kept from a continuation that stopped partway, when a
+continuation of the run starts or is resumed, the workflow shall merge into the copy each commit that
+the run branch has on GitHub and the copy lacks, before it starts any agent.
+
+*Why:* the continuation's push would otherwise fail after the agents' work was paid for, and again
+in each later continuation, since the workflow never overwrites the run branch.
+
+**TR-744-2.** When a continuation starts or is resumed, and commits the run didn't make have changed
+files on the run branch since the run last put work on its PR, the workflow shall tell the
+implementer which commits they are.
+
+*Why:* the implementer's session holds the files as it left them. It would otherwise work from what
+it remembers, and could undo someone else's change, such as the owner's fix or a merge that resolved
+a conflict.
+
+**TR-744-1.** When the factory is asked for a continuation of a run whose job list (TD-381-4) has no
+record that the run opened its PR, the factory shall refuse the continuation.
+
+*Why:* the resumed run would open the PR again, since it runs each job again that has no record
+(TD-381-6). A run whose machine stopped just after it opened its PR has no such record.
+
 **TD-527-1.** A job's record in the run folder (TD-381-4) is the last thing the job writes, after
 its commit and after its lines in the run folder's other lists (FR-46, FR-63, FR-444-7, FR-448-2,
 FR-591-1), and after its end in the run's progress file (TD-745-1). This meets FR-381-2.
@@ -715,9 +768,9 @@ later job can have changed the copy, such as the working copy's last commit.
 
 **TD-527-3.** No two jobs of the same kind run at the same time. This meets FR-381-2.
 
-*Why:* a job's record (TD-381-4) is found by its kind and its place among the run's jobs of that
-kind. Two jobs of one kind that ran at once would take their places in whichever order they began,
-so a resumed run could match a record to the wrong job.
+*Why:* a job's record (TD-381-4) is found by its kind, the continuation it's part of, if any, and its
+place among the jobs of that kind there. Two jobs of one kind that ran at once would take their
+places in whichever order they began, so a resumed run could match a record to the wrong job.
 
 **TD-745-1.** The workflow keeps the jobs that FR-745-2 lists, their times and the progress
 comment's ID in a progress file of its own in the run folder, apart from the jobs' records
@@ -742,7 +795,7 @@ with no need to pick them out of the reason's text.
 
 **TR-381-4.** When the workflow first resumes an agent in a resumed run's SFE, the workflow shall
 tell the agent that its work stopped and goes on in a new SFE, where only its copy's files were
-kept.
+kept, or only the files on the run branch when TD-744-2 made its copy again.
 
 *Why:* an agent that thinks it's in the same SFE would count on things that are gone, such as a
 server it started or a file it left in `/tmp`. It would then spend turns working out why they're
@@ -761,7 +814,8 @@ after the resume, the workflow shall give the job's own message after the notice
 with no request to carry on a task.
 
 **TR-381-5.** When the factory is asked to resume a run, and a copy that an agent the resume would
-carry on worked in isn't on the machine, the factory shall refuse the resume.
+carry on worked in is missing from the machine for any reason but TR-524-1, the factory shall refuse
+the resume.
 
 *Why:* a resumed agent's session holds the changes it made to its copy's files. Without the copy,
 the agent would carry on from changes its files don't have.

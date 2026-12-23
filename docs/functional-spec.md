@@ -34,6 +34,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Comment line.** A line of a file that holds a comment and nothing else. A line that changes how
   the file is built or run, such as `//go:build ignore`, isn't one, though it starts with a comment
   marker.
+- **Continuation.** A resume of a run that opened its PR, to change the run's work as a fix request
+  asks.
 - **Decision reviewer.** The agent that checks the decisions listed with the work it reviews, and
   the work's changes to protected files.
 - **Declined finding.** A finding that the implementer chose not to fix.
@@ -52,12 +54,15 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Finding.** A problem that a reviewer or the plan reviewer reports in a review.
 - **Finding label.** The factory's name for the kind of problem a finding is.
 - **Finding to check.** A finding marked as one to check (FR-596-1).
-- **Fix validator.** The agent that checks the implementer's answers to important findings.
+- **Fix request.** What whoever asks for a continuation wants fixed in the run's work, which can be
+  more than one problem.
+- **Fix validator.** The agent that checks the implementer's answers to important findings and to fix
+  requests.
 - **Fluke.** A passing failure of a call to an outside service, such as an API error or a network
   drop, other than a usage limit.
 - **Implementation phase.** The phase of a run that does the work the issue asks for: the
   implementer's work, the comment check, the round, the decision reviewer's review with the checks
-  and the answer that follow it, and opening the PR.
+  and the answer that follow it, opening the PR, and the work of each continuation.
 - **Implementer.** The agent that makes a run's changes and handles the findings.
 - **Important finding.** A finding marked as important (FR-596-1, FR-406-30).
 - **Init script.** The factory's script that sets up a project's repo for the factory.
@@ -295,8 +300,8 @@ count.
 that the result gives a reason for each protected file the run's work changes.
 
 *Why:* the factory finds the changed protected files itself, from the work. So an implementer that
-changes one without saying so still has to give a reason, and the decision reviewer has one to
-check.
+changes one without saying so still has to give a reason, and the decision reviewer, or the fix
+validator in a continuation (FR-744-13), has one to check.
 
 **FR-163.** When the check step fails on one of the implementer's results, the factory shall give
 the implementer what failed, with its output and none of a round's findings, as a try outside the
@@ -353,9 +358,9 @@ When the implementer lists none, the decision reviewer has none of them to check
 *Accepted gap:* a disagreement or a decision the implementer adds or changes in its answer to the
 decision reviewer's findings isn't reviewed, for the reason FR-458-1 gives.
 
-**FR-648-1.** While a run's work changes a protected file, the factory shall have the decision
-reviewer check that the work the run's issue asks for needs the change: that the issue asks for the
-change, or that the work the issue asks for can't be done without it.
+**FR-648-1.** While the work a run did before it opened its PR changes a protected file, the factory
+shall have the decision reviewer check that the work the run's issue asks for needs the change: that
+the issue asks for the change, or that the work the issue asks for can't be done without it.
 
 *Why:* a protected file holds a project's checks or their settings, such as its linter's rules. A
 change to one can make work pass a check it should fail.
@@ -522,7 +527,8 @@ owner looks at it before the PR merges (FR-29).
 
 **FR-597-1.** When the implementer changes an acceptance test file, other than by adding, removing
 or changing lines that the factory can tell are comment lines in each version of the file that has
-them, the factory shall put the whole file back as the run's first commit has it.
+them, the factory shall put the whole file back as the run last took it in, from the acceptance
+branch (FR-67, FR-744-2) or from a commit on the run branch that the run didn't make.
 
 *Why:* a comment can't weaken a test, so the implementer can fix a wrong comment in an acceptance
 test, such as a rule comment that names the wrong spec item. Any other change could weaken the
@@ -659,8 +665,8 @@ each one started, when it ended and how it ended, as a few words or a count and 
 text.
 
 **FR-745-9.** The progress comment shall name each of the implementer's jobs by what the job
-answers: the issue's work, a failed check step, the comment check, the round's findings, or the
-findings of the fix validator and the decision reviewer.
+answers: the issue's work, a failed check step, the comment check, the round's findings, the
+findings of the fix validator and the decision reviewer, or a fix request.
 
 **FR-745-10.** While a job that FR-745-2 has the progress comment list is going, when the run stops,
 the progress comment shall show the job as stopped, at the latest once the run is resumed.
@@ -673,7 +679,7 @@ shall update the progress comment.
 
 **FR-745-4.** When a run that has a progress comment ends, the factory shall update the progress
 comment to say how the run ended, with a link to the run's PR, or the first line of the reason the
-run ended without one.
+run ended without one, or both when a continuation ended before its change was on the run's PR.
 
 **FR-745-12.** When a run that has a progress comment is stopped with Ctrl-C, the factory shall
 update the progress comment to say that the run stopped.
@@ -774,8 +780,8 @@ it took.
 *Why:* issues are sized to fit the implementer's turn budget. When many runs go past it, the budget
 or the guidance for sizing an issue needs to change.
 
-**FR-90.** The comments that the factory posts on a PR shall each name every reviewer that reviewed
-the work.
+**FR-90.** The comments that the factory posts on a PR, other than the one FR-744-5 calls for, shall
+each name every reviewer that reviewed the work.
 
 *Why:* a reviewer that found nothing then still shows that it ran.
 
@@ -849,9 +855,10 @@ factory version, what it was started with, and when it started.
 *Why:* comparing two runs' transcripts needs the factory version each one ran, even for a run that
 ends early.
 
-**FR-429-2.** When a run ends, the factory shall record in its run folder how it ended: refused,
-ended without a PR, or opened its PR, with the reason if it was refused or ended without a PR, and
-whether each change the run's end made on GitHub, such as a comment or a status, got through.
+**FR-429-2.** When a run ends, the factory shall record in its run folder how it ended, the reason if
+it was refused or a problem ended it, and whether each change the run's end made on GitHub, such as a
+comment or a status, got through. How it ended is one of: refused, ended without a PR, opened its PR,
+put a continuation's change on its PR, or ended before a continuation's change was on its PR.
 
 *Why:* whoever started the run, such as an agent that sees the run through to merge, then learns
 from one place what happened to it.
@@ -889,7 +896,8 @@ factory shall resume the issue's newest run on the machine the factory runs on.
 throw that work away and pay for it again. A resume keeps it.
 
 **FR-381-2.** When the factory resumes a run, the factory shall keep what each of the run's jobs
-that finished handed back, and carry on each job that didn't finish.
+that finished handed back, and carry on each job that didn't finish, other than one that FR-744-12
+has it leave.
 
 **FR-381-3.** When the factory resumes a run, the factory shall put the run's further work on the
 run's own run branch.
@@ -910,8 +918,9 @@ the factory shall refuse the resume.
 new run does its work again. This is accepted because a resume on another machine isn't expected to
 be needed.
 
-**FR-381-13.** When the factory is asked to resume a run on an issue whose newest run on the machine
-opened its PR, the factory shall refuse the resume.
+**FR-381-13.** While the issue's newest run on the machine has opened its PR and has no continuation
+that stopped partway, when the factory is asked to resume a run on the issue with no fix request, the
+factory shall refuse the resume.
 
 **FR-381-5.** While the issue's newest run on the machine is still going, when the factory is asked
 to resume a run on the issue, the factory shall refuse the resume.
@@ -941,6 +950,118 @@ the factory shall refuse the resume.
 
 **FR-381-9.** When the factory resumes a run whose admission phase had ended, the factory shall show
 on the board that the issue is being worked on.
+
+**FR-744-1.** When the factory is asked for a continuation, the factory shall give the run's
+implementer the fix request to answer.
+
+*Why:* a new run for a small fix pays for the whole issue's work again, and loses what the run's
+reviews already had fixed.
+
+**FR-744-17.** When the implementer gets a fix request, the implementer shall fix each problem it
+gives, or decline the problem with a reason.
+
+**FR-744-2.** Where the issue has an acceptance branch, when a continuation starts, the factory shall
+take into the run's work each of the issue's acceptance test files that the acceptance branch has
+added, changed or deleted since the run last took them, as the acceptance branch then has it.
+
+*Why:* a wrong acceptance test can be what the continuation is for, and its fix is on the acceptance
+branch. A file the acceptance branch hasn't changed is left alone, since the implementer can have
+fixed a comment line in it (FR-597-1).
+
+**FR-744-18.** When an acceptance test file that FR-744-2 has the factory take in would add, change
+or delete a file that's on the project's default branch, the factory shall end the continuation.
+
+*Why:* the reason FR-66 gives for refusing a run holds here too.
+
+**FR-744-19.** When a continuation takes in an acceptance test file under FR-744-2, or one that a
+commit the run didn't make changed on the run branch, the factory shall stop counting the file as one
+it put back (FR-597-1).
+
+*Why:* someone has since settled what the file holds, so the change the factory threw away no longer
+waits for the owner.
+
+**FR-744-3.** The factory shall handle the implementer's answer to a fix request as it handles the
+implementer's answer to one important finding of the run's round (FR-163, FR-440-1, FR-440-4,
+FR-440-5, FR-440-6).
+
+**FR-744-21.** The fix validator shall accept the implementer's answer to a fix request only when,
+for every problem the fix request gives, it would accept the fix under FR-440-2, or the decline under
+FR-440-3 for a reason other than that the issue doesn't ask for the work.
+
+*Why:* a fix request can ask for something the issue's body doesn't, such as what the owner found
+missing in the PR.
+
+**FR-744-16.** The factory shall have only the fix validator check a continuation's work once it
+passes the check step, with no round, no comment check and no review by the decision reviewer.
+
+*Accepted gap:* nothing reviews a code comment, a disagreement under FR-19 or a decision under FR-20
+that a continuation adds, for the reason FR-458-1 gives.
+
+**FR-744-13.** When the changes that a continuation would put on the run's PR change a protected
+file, the fix validator shall accept the implementer's answer to the fix request only when what the
+fix request asks for needs that change.
+
+*Why:* a change to a protected file can make work pass a check it should fail (FR-648-1), and the
+decision reviewer doesn't check a continuation's work (FR-744-16).
+
+**FR-744-15.** When the last check of the implementer's answer to a fix request ends, the factory
+shall put the continuation's work on the run's PR, whether or not the fix validator accepted the
+answer.
+
+**FR-744-20.** While the run's PR isn't open, when the factory is about to put a continuation's work
+on it, the factory shall end the continuation, with that as the reason.
+
+**FR-744-4.** When the last check of the implementer's answer to a fix request ends, the factory
+shall bring the description of the run's PR up to date with the implementer's last result.
+
+**FR-744-5.** When the last check of the implementer's answer to a fix request ends, the factory
+shall post a new comment on the run's PR that gives the fix request, how the implementer answered
+it, and whether the fix validator's last check accepted the answer, with the fix validator's reason.
+
+**FR-744-14.** The comment that FR-744-5 calls for shall list, for the continuation alone, what
+FR-597-3 and FR-528-3 have the comment on a run's PR (FR-89) list.
+
+**FR-744-6.** When a continuation has brought the run's PR up to date, the factory shall do what
+FR-29, FR-76, FR-120, FR-590-1, FR-590-5, FR-597-2, FR-603-2 and FR-603-3 have it do when a run opens
+its PR, by all that the run then has, such as a finding to check from before the continuation.
+
+*Why:* the factory can't tell whether an earlier finding to check still holds. Counting each one keeps
+the PR from merging on its own while one of them may.
+
+**FR-744-10.** When a continuation ends before its change is on the run's PR, the factory shall do
+what FR-13, FR-14, FR-43, FR-161 and FR-597-4 have it do when a run ends without opening a PR, with a
+link to the run's PR in the comment that FR-14 calls for.
+
+**FR-744-11.** When a continuation ends before its change is on the run's PR, the factory shall leave
+the run branch on GitHub as it was.
+
+*Why:* the run branch is the PR's branch, so a change put on it that nothing has checked could merge
+with the PR.
+
+*Accepted gap:* the unfinished change is only on the machine the run ran on. This is accepted because
+only that machine can resume the run (FR-381-4), and a continuation is for a small fix.
+
+**FR-744-12.** While a run has a continuation that stopped partway, when the factory is asked for
+another continuation of the run, the factory shall carry on none of the stopped continuation's jobs.
+
+*Why:* a resume can't always finish the stopped one, such as when its work still fails the check step
+after the last try (FR-164). The run's PR could then never be continued again.
+
+**FR-744-22.** While a run has a continuation that stopped partway, when the factory is asked for
+another continuation of the run, the factory shall count the stopped one's fix request as part of the
+latest one, which decides where the two disagree.
+
+*Why:* the stopped one's problem is still there, and its half-done changes can still be in the run's
+work, so they're answered and checked too.
+
+**FR-744-7.** While the issue's newest run on the machine has no open PR, when the factory is asked
+for a continuation of the run, or to resume one that stopped partway, the factory shall refuse it.
+
+**FR-744-8.** Where the issue's newest run on the machine used factory code that can't carry out a
+continuation, when the factory is asked for a continuation of the run, the factory shall refuse it.
+
+*Why:* a continuation uses the factory code the run started with (FR-381-8), so newer factory code on
+the machine doesn't help.
 
 **FR-381-10.** When the factory resumes a run, the factory shall record in its run folder when it
 resumed the run.
@@ -1764,7 +1885,8 @@ lists each protected file it changes (FR-647-3).
 *Why:* an agent can weaken a check to make its work pass, so the owner approves such a change before
 it reaches the default branch. The owner is asked at the merge, not at each edit, since most edits to
 a protected file are trials that never reach a PR. A run's PR that lists its changes to protected
-files isn't asked about, since the decision reviewer has already checked them.
+files isn't asked about, since the decision reviewer, or the fix validator in a continuation
+(FR-744-13), has already checked them.
 
 *Accepted gap:* an agent can merge in a way the factory doesn't see, such as with a direct call to
 GitHub's API, or with some forms of a command that has another shell run the merge. This is accepted
