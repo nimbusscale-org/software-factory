@@ -131,8 +131,8 @@ def factory_config() -> FactoryConfig:
     return read_config(CONFIG_FILE)
 
 
-# The cache is here and not on `factory_config`, which would otherwise keep handing back
-# the first file's config after `CONFIG_FILE` is pointed at another file.
+# Takes the path so the cache is kept by path. Otherwise a change to `CONFIG_FILE` would
+# have no effect after the first read.
 @cache
 def read_config(path: Path) -> FactoryConfig:
     return FactoryConfig.model_validate(tomllib.loads(path.read_text(encoding="utf-8")))
