@@ -430,17 +430,18 @@ was dropped.
 such as a real bug a reviewer dropped as a false claim. The dropped candidates aren't there for the
 owner to read on each PR.
 
-**FR-732-1.** When the factory refuses a role's tool call because of a command no role may run, or a
-`gh` command a role runs fails because it has no login, the role shall do the step without that
-command, and stop only when the step can't be done without it.
+**FR-732-1.** When the factory refuses a tool call of an agent it started because of a command that
+TD-732-1 refuses, or a `gh` command such an agent runs fails because it has no login, the agent
+shall do the step without that command, and stop only when the step can't be done without it.
 
 *Why:* the factory refuses the whole call when any part of it is such a command, and the refusal
-doesn't say which part. A role that stopped at each one would end a whole run over a command its
-task didn't need.
+doesn't always say which part. `gh` has no login on purpose (TR-732-1), so a login error doesn't
+mean that something is broken. An agent that stopped at either one would end a whole run over a
+command its task didn't need.
 
-**FR-732-2.** When the quality reviewer can't settle a suspected problem without a command no role
-may run, or without access to GitHub, the quality reviewer shall mark the problem as a finding to
-check, with what to check.
+**FR-732-2.** When the quality reviewer can't settle a suspected problem without a command that
+TD-732-1 refuses, or without access to GitHub, the quality reviewer shall mark the problem as a
+finding to check, with what to check.
 
 *Why:* the fact checker then checks the problem (FR-601-1), and the rest of the review still counts.
 A review that skips a whole step looks clean when it isn't, but a problem marked this way is still

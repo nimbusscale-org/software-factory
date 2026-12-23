@@ -269,9 +269,9 @@ script failing to run at all, don't work around it. Stop at once, and hand back 
 what the command printed. The workflow then ends the plan command, and the owner sees why.
 
 No role may run `git push` or `git commit`. Your permission rules refuse a call with either one
-anywhere in it, along with the rest of the call, and the refusal doesn't say which part it was for.
-Such a refusal isn't a reason to stop. Do the step without that command, such as by running the
-rest of the call again without it. Stop only when the step can't be done without it.
+anywhere in it, along with the rest of the call. Such a refusal isn't a reason to stop. Do the step
+without that command, such as by running the rest of the call again without it. Stop only when the
+step can't be done without it.
 
 A command that fails because of your own mistake isn't such a failure, such as a typo in it. Fix
 the command and run it again.

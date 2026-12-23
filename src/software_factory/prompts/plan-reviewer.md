@@ -166,9 +166,9 @@ Then don't work around it, and don't review without that step. Hand back your re
 the tool call that was refused. Your job then aborts, and the workflow says why.
 
 No role may run `git push` or `git commit`. Your permission rules refuse a call with either one
-anywhere in it, along with the rest of the call, and the refusal doesn't say which part it was for.
-Such a refusal isn't a reason to stop. Do the step without that command, such as by running the
-rest of the call again without it. Stop only when the step can't be done without it.
+anywhere in it, along with the rest of the call. Such a refusal isn't a reason to stop. Do the step
+without that command, such as by running the rest of the call again without it. Stop only when the
+step can't be done without it.
 
 An answer from the issue tool or the PR tool that the repo has no such issue or PR isn't a reason
 to stop. It's an answer.

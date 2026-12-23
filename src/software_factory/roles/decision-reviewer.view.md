@@ -235,9 +235,9 @@ such as the tool call that was refused or what the command printed. The workflow
 or the review, and says why.
 
 No role may run `git push` or `git commit`. Your permission rules refuse a call with either one
-anywhere in it, along with the rest of the call, and the refusal doesn't say which part it was for.
-Such a refusal isn't a reason to stop. Do the step without that command, such as by running the
-rest of the call again without it. Stop only when the step can't be done without it.
+anywhere in it, along with the rest of the call. Such a refusal isn't a reason to stop. Do the step
+without that command, such as by running the rest of the call again without it. Stop only when the
+step can't be done without it.
 
 An answer from the issue tool that the repo has no such issue isn't a reason to stop. It's an
 answer. A command that fails because of your own mistake isn't a reason to stop either, such as a

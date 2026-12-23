@@ -166,7 +166,9 @@ Then, for each candidate:
    what proof D1 needs.
    When you can't settle a candidate without `git push` or `git commit`, or without access to
    GitHub, don't drop it, and don't stop. Settling it takes a call you can't make, so label it V1
-   and mark it `"to_check"`. Say in `problem` what to check and how.
+   and mark it `"to_check"`, even when one of the rubric's conditions for V1 doesn't hold. This is
+   the one case where this step, not the rubric, picks the label. Say in `problem` what to check
+   and how.
 2. **Label it.** Go down the rubric's table, and give it the first of your labels that fits. A D
    label fits only when it clearly fits. When you're unsure, keep going down the table.
 3. **Mark it.** Give it the mark the rubric's "From a label to a mark" gives its label. Only D1
