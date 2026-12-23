@@ -1004,11 +1004,6 @@ fix request asks for needs that change.
 *Why:* a change to a protected file can make work pass a check it should fail (FR-648-1), and the
 decision reviewer doesn't check a continuation's work (FR-744-16).
 
-**FR-744-9.** When the factory starts or resumes a continuation, the factory shall take the run's PR
-out of the merge queue, and stop GitHub from adding it there.
-
-*Why:* the PR could otherwise merge before the fix is on it.
-
 **FR-744-15.** When the last check of the implementer's answer to a fix request ends, the factory
 shall put the continuation's work on the run's PR, whether or not the fix validator accepted the
 answer.

@@ -52,8 +52,7 @@ a fix request to the run's records, and the work it asks for is then the first j
    it was found, and what has to be true once it's fixed.
 2. The factory records the fix request in the run folder. A continuation that stops partway is then
    resumed as any run is, with no need to give the fix request again.
-3. The factory shows on the board that the issue is being worked on (FR-381-9), and takes the PR out
-   of the merge queue (FR-744-9).
+3. The factory shows on the board that the issue is being worked on (FR-381-9).
 4. The workflow makes the working copy again (TD-744-2), or brings a kept one up to date (TR-744-3).
    It then runs the project setup in it (TR-526-1).
 5. It takes in the acceptance test files (FR-744-2).
@@ -219,21 +218,12 @@ The parts below say what each step needs beyond the specs.
 - **A decline** goes in the new comment on the PR (FR-744-5), not under the declined findings in the
   PR's description, since it isn't a finding of the round.
 
-### The merge queue
-
-- As a continuation starts, and each time one is resumed, the workflow asks GitHub whether the PR is
-  open, is in the merge queue, or is set to be added to it. It then takes the PR out, and turns that
-  setting off (FR-744-9). It does this before any job of the continuation. GitHub's GraphQL API has
-  the mutations `dequeuePullRequest` and `disablePullRequestAutoMerge` for this. Read their inputs in
-  GitHub's reference before using them.
-- When a request for this fails, the continuation ends with that reason, since the PR could merge
-  without the fix.
-- Just before the push, the workflow asks again whether the PR is open (FR-744-20).
-- A continuation that ends early leaves the PR out of the merge queue. Someone found a real problem
-  in it, and that problem isn't fixed.
-
 ### Bringing the PR up to date
 
+- Just before the push, the workflow asks GitHub whether the PR is still open (FR-744-20).
+- A continuation doesn't take the PR out of the merge queue. A PR that the run supervisor continues
+  has something left to settle, so the factory hasn't set it to merge. If a PR does merge while a
+  continuation goes, the check before the push ends the continuation.
 - The workflow pushes the run branch first, then changes the PR's description, posts the new comment,
   and does what FR-744-6 gives. It tries each request even when another fails, and reports each one
   that failed, as when a run opens its PR.
@@ -435,7 +425,6 @@ being pushed.
 The workflow updates the PR it opened, in place of opening one, and does what follows from it on the
 board, on the issue and in the merge queue.
 
-- Take the PR out of the merge queue as a continuation starts, as "The merge queue" says.
 - Bring the PR up to date, as "Bringing the PR up to date" says, and remove the run's copies.
 - End a continuation early, as "A continuation that ends early" says, with the two values of
   `outcome`.
