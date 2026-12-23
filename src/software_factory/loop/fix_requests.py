@@ -37,7 +37,7 @@ class FixRequest:
 class Continuation:
     """A continuation of a run whose newest fix request isn't done."""
 
-    # The one the continuation carries on (FR-744-12).
+    # The one the continuation carries on.
     newest: FixRequest
     # Each fix request before it, in order.
     earlier: list[FixRequest]

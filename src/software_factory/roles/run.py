@@ -304,8 +304,8 @@ class RoleRunner:
 
 
 def given_as(prompt: str) -> set[str]:
-    """Each text a transcript can hold a job's message `prompt` as, since the message
-    follows a notice on a resume in a resumed run's SFE."""
+    """Each text that gives a session the job's message `prompt`: the message alone, or
+    after a notice."""
     notices = (RESUMED_RUN_NOTICE, COPY_MADE_AGAIN_NOTICE)
     return {prompt, *(f"{notice}\n\n{prompt}" for notice in notices)}
 

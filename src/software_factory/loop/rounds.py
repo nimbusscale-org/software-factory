@@ -131,8 +131,8 @@ async def work_and_rounds(context: RunContext) -> IssueWork:
         outcome.result.decisions,
         await changed_protected_files(
             copy,
-            # Not up to the copy's last commit, which in a resumed run can come from a
-            # later job than this one.
+            # Not up to the copy's last commit, so a resumed run lists the same files
+            # again (TD-527-2).
             ReviewDiff(work_start, kept.work_end),
             context.settings.protected_files.paths,
             outcome.result,
