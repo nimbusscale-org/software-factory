@@ -773,7 +773,8 @@ the factory shall use the newest published version of the factory when the run o
 starts.
 
 *Why:* otherwise a run uses whatever factory code is on the machine, which can be old without anyone
-noticing. Every published version is good to use, so a run never waits for a newer one.
+noticing. Every published version is good to use, so once a run starts, it never waits for a newer
+one. The issue orchestrator waits for one before the run starts, only in the case FR-714-1 gives.
 
 **FR-92.** The factory shall give each run, and each use of the review command, a factory version
 that names the factory code it uses.

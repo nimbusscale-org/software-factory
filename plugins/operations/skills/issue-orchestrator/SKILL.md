@@ -28,11 +28,15 @@ description: See a list of GitHub issues through the factory to merge, starting 
 # - A run supervisor's prompt gives its parent issue, for FR-652-8, but not the other issues on the
 #   list. Issues with no parent are standalone, so their run supervisors don't need to know about
 #   each other. Issues whose work does need that are a parent's sub-issues.
-# - "The published image has each factory fix an issue needs" goes by the commit a workflow run
-#   started on, not by when it started, since the commit shows for certain whether the change is in
-#   it.
-# - What "The published image has each factory fix an issue needs" says of the publish workflow
-#   restates `.github/workflows/publish-image.yml`.
+# - "The published image has each factory fix an issue needs" goes by the image's own factory
+#   version, not by the commit a workflow run started on. The publish workflow builds main's newest
+#   commit, which can be later than the one that started it, so an image can have a change that its
+#   workflow run's commit lacks.
+# - What "The published image has each factory fix an issue needs" says of the image's factory
+#   version restates TD-24. What it says of the publish workflow restates
+#   `.github/workflows/publish-image.yml`.
+# - It gives `gh run watch` no `--exit-status`, so the command fails only when the watch itself
+#   does, not when the build does.
 # - "A free slot is reserved before each run supervisor starts" carries out FR-630-2, FR-630-3 and
 #   TR-630-1.
 ---
@@ -115,32 +119,38 @@ issue's repo, so it has the work that merged there with no new image.
 
 1. Get the commit the change merged as:
    `gh pr view <PR number> --repo nimbusscale-org/software-factory --json mergeCommit --jq .mergeCommit.oid`.
-2. List the newest runs of the workflow that publishes the image, newest first:
-   `gh run list --repo nimbusscale-org/software-factory --workflow publish-image.yml --json databaseId,headSha,status,conclusion,url`.
-3. Find the workflow runs that have the change. A workflow run has it when this prints `ahead` or
-   `identical`:
-   `gh api repos/nimbusscale-org/software-factory/compare/<merge commit>...<the workflow run's headSha> --jq .status`.
-4. Go on by what those workflow runs show:
-   - **One has the conclusion `success`.** The newest published image has the change. Go on to wait
-     for a slot.
-   - **The newest one hasn't completed.** Wait for it with this command, with the Bash tool in the
-     background. Don't check on it while it runs, since each look is a model call. When Claude
-     Code's notice says it ended, however it ended, go back to step 2. GitHub cancels a waiting
-     workflow run when a newer one starts to wait, and the newer one then has the change too.
+2. Pull the newest published image, and get its factory version, the start of the ID of the commit it
+   was built from:
+
+   ```bash
+   docker pull --quiet ghcr.io/nimbusscale-org/software-factory-sfe:latest
+   docker image inspect --format '{{ index .Config.Labels "software-factory.version" }}' ghcr.io/nimbusscale-org/software-factory-sfe:latest
+   ```
+
+3. Compare the two commits:
+   `gh api repos/nimbusscale-org/software-factory/compare/<merge commit>...<factory version> --jq .status`.
+   When it prints `ahead` or `identical`, the image has the change, so go on to wait for a slot.
+4. Otherwise, get the newest run of the workflow that publishes the image:
+   `gh run list --repo nimbusscale-org/software-factory --workflow publish-image.yml --limit 1 --json databaseId,status,conclusion,url`.
+   - **It hasn't completed.** Wait for it with this command, with the Bash tool in the background.
+     Don't check on it while it runs, since each look is a model call. When Claude Code's notice says
+     it ended, go back to step 2, whatever the workflow run's conclusion. GitHub cancels a waiting
+     workflow run when a newer one starts to wait, and step 4 then finds the newer one.
 
      ```bash
-     gh run watch <databaseId> --repo nimbusscale-org/software-factory --interval 30 --exit-status
+     gh run watch <databaseId> --repo nimbusscale-org/software-factory --interval 30
      ```
 
-   - **The newest one completed with any other conclusion,** such as `failure`. No image with the
-     change is on its way. Tell the owner, with the workflow run's `url`. Don't start the issue's run
-     supervisor. The issue waits on the owner, and the other issues go on.
-   - **None has the change.** GitHub may not have started the workflow run yet. Wait a minute, with
-     `sleep 60` in the background, and go back to step 2. When there's still none, tell the owner,
-     as for a failed one.
+   - **It completed.** It may have published the image since you looked, or GitHub may not have
+     started the workflow run for the change yet. Wait a minute, with `sleep 60` in the background,
+     and go back to step 2. When you come here a second time in a row, no image with the change is
+     on its way. Tell the owner, with the workflow run's `url` and its conclusion, such as `failure`.
 
-When one of these `gh` commands other than `gh run watch` fails, and fails again when you run it once
-more, tell the owner, with its error, and don't start the issue's run supervisor.
+When a command in these steps fails, `gh run watch` included, wait a minute the same way, and run it
+once more. When it fails again, tell the owner, with its error.
+
+When you tell the owner either of these, don't start the issue's run supervisor. The issue waits on
+the owner, and the other issues go on.
 
 ### A free slot is reserved before each run supervisor starts
 
