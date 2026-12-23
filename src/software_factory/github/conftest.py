@@ -8,9 +8,9 @@ import software_factory
 
 SHIPPED = Path(software_factory.__file__).with_name("factory.toml")
 
-# The time limits and the merge queue wait are longer than any test's PR takes, so each
-# ends a wait or adds a PR only in a test that sets it. The retry limit is over 0, so a
-# failed check that gets no other try is one the script chose not to give it to.
+# The time limits and the merge queue wait are long, so none of them passes unless it's
+# changed. The retry limit is over 0, since at 0 no failed check gets another try,
+# whatever the reason it failed.
 VALUES: dict[str, float] = {
     "time_limit_minutes": 1000,
     "request_time_limit_seconds": 1000,
@@ -29,7 +29,8 @@ def set_waiting_script(
     monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
 ) -> SetWaitingScript:
     """Gives each of the waiting script's settings its value in VALUES, in a copy of the
-    factory's config. A test calls it to change the settings it's about."""
+    factory's config. The function it hands back does so again, with the settings it's
+    given changed."""
 
     def set_values(**changed: float) -> None:
         text = SHIPPED.read_text(encoding="utf-8")

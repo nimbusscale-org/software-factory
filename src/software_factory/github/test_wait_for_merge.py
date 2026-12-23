@@ -168,8 +168,7 @@ def test_a_blocked_pr_isnt_added_to_the_merge_queue_while_its_blocked(
     github = FakeGitHub(requires_merge_queue=True, pull_requests=[pull_request])
     long_after_the_checks = datetime(2026, 12, 8, 13, 0, tzinfo=UTC)
     monkeypatch.setattr(command, "read_wall_clock", lambda: long_after_the_checks)
-    # The looks at which the PR is blocked, more than the failed look limit, so
-    # refused requests to add it would end the command.
+    # The looks at which the PR is blocked, more than the failed look limit (TR-607-4).
     looks_blocked = 15
 
     def unblock_then_merge(pull_request: FakePullRequest) -> None:
