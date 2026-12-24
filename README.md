@@ -164,12 +164,23 @@ thrown away when the run ends.
 - `bash tools/run-sfe.sh --resume <owner/name> <issue number>` resumes the issue's newest run on
   this machine, in a new SFE made from the image the run started with, with the run's own run
   folder and copies. It refuses, with every reason, and changes nothing, when the issue has no run
-  here, the run opened its PR, an SFE still runs it, it ran with `--factory`, a copy a resumed agent
-  worked in is gone, its image is gone or its `run.json` has no `image_id`, or its run folder has no
-  `jobs.jsonl`. It takes `--env`, but not `--factory`, `--image`, `--review`, `--plan`,
-  `--entrypoint` or `--checkout`. `run-sfe.sh` labels each SFE's container with
+  here, an SFE still runs it, it ran with `--factory`, a copy a resumed agent worked in is gone for
+  any reason but that the run removed its copies once its work was on its PR (TR-524-1), its image
+  is gone or its `run.json` has no `image_id`, or its run folder has no `jobs.jsonl`, and when it
+  can't ask GitHub or Docker. Without `--fix-request`, it also refuses when the run opened its PR
+  and has no continuation that stopped partway (FR-381-13). It takes `--env`, but not `--factory`,
+  `--image`, `--review`, `--plan`, `--entrypoint` or `--checkout`. `run-sfe.sh` labels each SFE's container with
   `software-factory.run-folder=<run folder's name>`, which is how it finds an SFE that still runs
   the run.
+- `bash tools/run-sfe.sh --resume --fix-request <file> <owner/name> <issue number>` continues a run
+  that opened its PR (FR-744-1). The file is Markdown, in UTF-8. It says what's wrong with the PR,
+  how it was found, and what has to be true once it's fixed. The implementer gets all of it, and the
+  change goes on the same PR. Besides the cases above that hold for any resume, it refuses when the file can't
+  be read or is blank, the run's PR isn't open, `jobs.jsonl` has no record that the run opened it, or
+  the run's image has no label `software-factory.continues-runs` with the value `true`. An image
+  whose factory code can continue a run has that label. To carry on a continuation that stopped
+  partway, use `--resume` without `--fix-request`, while the PR is open. A new fix request takes in
+  the text of each one whose change isn't on the PR (FR-744-22), so it needn't repeat them.
 - `--checkout <path>`, before the repo of a new run, takes the path of your checkout of the issue's
   repo. Before the SFE starts, `run-sfe.sh` removes from it the worktree and the local branch the
   acceptance test writer made for the issue (FR-698-1). When it leaves either in place, it prints
@@ -245,15 +256,16 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   `cost_usd`, the calls' total cost. A job that fails still gets a line, for each call that sent
   its result. A call whose model use Claude Code gave in a shape the factory doesn't read counts
   only in `cost_usd`. A run whose code made no model call has no such file.
-- `jobs.jsonl`, the job list: the run branch, each session a role's job started or resumed, and what
-  each job that finished handed back. Each line's `line` says which kind of line it is. The first
-  line, a `run_branch` line, names the run branch. A `start` line comes as a role's job starts a
+- `jobs.jsonl`, the job list: the run branch, each session a role's job started or resumed, each
+  start of the job that makes the working copy again, and what each job that finished handed back.
+  Each line's `line` says which kind of line it is. The first line, a `run_branch` line, names the
+  run branch. A `start` line comes as a role's job starts a
   session, or resumes one for a new job, with the job's `kind`, its `count`, its `fix_request`, the
   `session_id` of the session, and the `copy` the role works in. A `finish` line comes as a job
   finishes, with its `kind`, its `count`, its `fix_request`, and what it `handed_back`, such as an
   implementer's result and the commit of its changes. The `kind` is one of `admission`, `factory_label`,
-  `parent_issue_move`, `issue_move`, `acceptance_commit`, `implementer`, `check_step`,
-  `comment_check`, `quality_reviewer`, `doc_reviewer`, `fact_checker`, `fix_validator`,
+  `parent_issue_move`, `issue_move`, `acceptance_commit`, `working_copy`, `implementer`,
+  `check_step`, `comment_check`, `quality_reviewer`, `doc_reviewer`, `fact_checker`, `fix_validator`,
   `decision_reviewer` and `pull_request`. The `fix_request` is the ID of the fix request the job is
   for, such as `fix-request-1`, or `null` for the issue's work. The `count` is the job's place among
   the jobs of its kind for its fix request, from 1, so a job's start and its finish have the same
@@ -265,8 +277,16 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   the run then had them, and `own_files`, each file the run's own work had changed. The
   `acceptance_commit` job takes files from the acceptance branch. Its `handed_back` holds the
   branch's last commit in `acceptance_tip`, the run's `commit` that holds the files, and `taken`,
-  whose `versions` gives the commit each file is put back from. A job that didn't finish has no
-  finish line. If it's a role's job, its start is there.
+  whose `versions` gives the commit each file is put back from. The `working_copy` job makes the
+  working copy again for a fix request (TD-744-2). It's no role's job, but it has a start line, whose
+  `session_id` is `null` and whose `copy` is the folder it makes. Its `handed_back` holds the `commit`
+  the copy starts from. A job that didn't finish has no finish line. If it's a role's job or a
+  `working_copy` job, its start is there.
+- `fix-requests.jsonl`, for a run that was asked for a continuation, with a line for each fix
+  request, in the order they were asked for: `text`, all that the fix request's file held, and
+  `asked_at`, the time in UTC. A fix request's ID is `fix-request-` and its line's place in the file,
+  from 1, such as `fix-request-1`. It's done once `jobs.jsonl` has the finish of its `pull_request`
+  job, or of a later fix request's.
 - `progress.json`, for a run, with what the progress comment on its issue shows (FR-745-2):
   `started_at`, `resumed_at` with the time of each resume, the `time_zone` the times are shown in,
   and `jobs`, each with its `name`, `started_at`, `ended_at` and how it `ended`. It also holds the
@@ -284,6 +304,19 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   in UTC, and `previous_end`, what `run-end.json` held before the resume, or `null` when there was
   none, such as after a machine stop. A resume removes `run-end.json`, so it holds only the
   run's last end.
+- `run-end.json`, how the run ended (FR-429-2). Its `outcome` is one of these:
+  - `refused`: the run was refused in its admission phase.
+  - `ended_without_pr`: the run ended before it opened a PR.
+  - `opened_pr`: the run opened its PR.
+  - `updated_pr`: a continuation put its change on the run's PR.
+  - `ended_before_pr_update`: a continuation ended before its change was on the run's PR.
+
+  It also holds the `reason`, which is `null` when the run's work is on its PR, the URL of the run's
+  PR as `pull_request`, or `null` when it has none, and `github_changes`, each `change` the run made
+  on GitHub as it ended, with whether it `got_through` and the `error`. `usage_limit` and
+  `usage_limit_resets_at` say which usage limit the run ended on and when it resets, in UTC, or are
+  `null`. A run that's still going, that was stopped with Ctrl-C, or whose
+  machine stopped, has no such file.
 - `factory-changes.diff`, for a run with `--factory`, with the checkout's changes not committed,
   new files included. A PR's commits stay on GitHub under `refs/pull/<number>/head` after a squash
   merge, so a factory version's commit can still be fetched later once it's pushed.
