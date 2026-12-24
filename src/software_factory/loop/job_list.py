@@ -17,7 +17,6 @@ from pydantic import (
     ValidationError,
 )
 
-from software_factory.git.command import CommitId
 from software_factory.roles.decision_reviewer import DECISION_REVIEWER
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fact_checker import FACT_CHECKER
@@ -151,6 +150,8 @@ class JobList:
     # Whether `next_job` raises NoFinishError for a job with no finish, so that a
     # stopped continuation's unfinished jobs aren't carried on (FR-744-12).
     finished_only: bool = False
+    # Each finish the run added to the list, after the ones in `recorded`.
+    added: list[FinishLine] = field(default_factory=list)
 
     def run_branch(self, name: str) -> None:
         self._add(RunBranchLine(run_branch=name))
@@ -188,40 +189,29 @@ class JobList:
         finish = self.recorded.finishes.get(self._next_key(kind))
         return None if finish is None else finish.handed_back
 
+    def last_finish(self, kind: JobKind) -> FinishLine | None:
+        """The last finish of a job of `kind`, for any fix request or none, that the
+        list held as the resumed run started, or None when it held none."""
+        if self.recorded is None:
+            return None
+        finishes = reversed(self.recorded.finishes.values())
+        return next((line for line in finishes if line.kind == kind), None)
+
+    def all_handed_back(self, kind: JobKind) -> list[dict[str, JsonValue]]:
+        """What each finished job of `kind` for `fix_request` handed back, from before
+        the run was resumed too."""
+        recorded = () if self.recorded is None else self.recorded.finishes.values()
+        return [
+            line.handed_back
+            for line in (*recorded, *self.added)
+            if (line.kind, line.fix_request) == (kind, self.fix_request)
+        ]
+
     def on_the_pr(self, fix_request: str) -> bool:
         """Whether the fix request with the ID `fix_request` was done as the resumed run
         started: the list held the finish of putting its change on the run's PR."""
         key: JobKey = (fix_request, "pull_request", 1)
         return self.recorded is not None and key in self.recorded.finishes
-
-    def last_push(self) -> dict[str, JsonValue]:
-        """What the last job that put the run's work on its PR handed back, as the
-        resumed run started.
-
-        Raises JobListError when the list held no finish of one.
-        """
-        finishes = [] if self.recorded is None else self.recorded.finishes.values()
-        pushes = [line.handed_back for line in finishes if line.kind == "pull_request"]
-        if not pushes:
-            message = "The job list has no finish of opening the run's PR."
-            raise JobListError(message)
-        return pushes[-1]
-
-    def last_pushed(self) -> CommitId:
-        """The commit that `last_push`'s job pushed."""
-        return from_json(CommitId, self.last_push().get("commit"))
-
-    def commits_on_github(self) -> list[CommitId]:
-        """Each last commit of the run branch on GitHub that a finish names, as the
-        resumed run started."""
-        finishes = [] if self.recorded is None else self.recorded.finishes.values()
-        names = {"pull_request": "commit", "implementer": "run_branch"}
-        found = [
-            line.handed_back.get(names[line.kind])
-            for line in finishes
-            if line.kind in names
-        ]
-        return [from_json(CommitId, commit) for commit in found if commit is not None]
 
     def held_job_of(self, fix_request: str) -> bool:
         """Whether the list held a line of a job for the fix request with the ID
@@ -271,14 +261,14 @@ class JobList:
         if kind == "working_copy":
             self.copy_made_for = self.fix_request
         _, _, count = key
-        self._add(
-            FinishLine(
-                kind=kind,
-                count=count,
-                fix_request=self.fix_request,
-                handed_back=handed_back,
-            )
+        line = FinishLine(
+            kind=kind,
+            count=count,
+            fix_request=self.fix_request,
+            handed_back=handed_back,
         )
+        self.added.append(line)
+        self._add(line)
 
     def _last_begun(self, kind: JobKind) -> JobKey:
         return self.fix_request, kind, self.begun[self.fix_request, kind]

@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from software_factory.git.run_branch import files_between
 from software_factory.loop.job_list import from_json
+from software_factory.loop.pushes import last_push
 
 if TYPE_CHECKING:
     from software_factory.loop.run_context import RunContext
@@ -18,5 +19,5 @@ async def own_files(context: RunContext) -> frozenset[str]:
         return await files_between(copy, copy.start, "HEAD")
     # What the run had put on its PR before, and what isn't on GitHub yet. Everything
     # else on the run branch is someone else's.
-    before = from_json(frozenset[str], context.jobs.last_push().get("own_files"))
+    before = from_json(frozenset[str], last_push(context.jobs).get("own_files"))
     return before | await files_between(copy, on_github.run_branch, "HEAD")

@@ -36,6 +36,7 @@ from software_factory.loop.run_context import (
     ImplementerSession,
     checked,
     checked_answer,
+    compared_with,
     implementer_job,
     implementer_role,
     implementer_work_start,
@@ -57,6 +58,7 @@ if TYPE_CHECKING:
     from software_factory.loop.fix_checks import ListedReview
     from software_factory.loop.reviewers import Review, Reviewer
     from software_factory.loop.run_context import RunContext
+    from software_factory.roles.implementer import ImplementerResult
 
 
 class NothingToReviewError(Exception):
@@ -155,26 +157,38 @@ async def work_and_rounds(context: RunContext) -> IssueWork:
             listed_review,
         ),
     )
-    record = RunRecord(
+    # Meets FR-90.
+    record = await run_record(context, kept, reviewer_names(reviewers), outcome.result)
+    return IssueWork(ImplementerSession(role, outcome), kept, record)
+
+
+async def run_record(
+    context: RunContext, kept: Kept, reviewers: str, result: ImplementerResult
+) -> RunRecord:
+    """What the run keeps for its PR, up to `kept.work_end`. `reviewers` is as
+    `RunRecord.reviewers`, and `result` is the implementer's last one."""
+    copy, taken = context.working_copy, context.taken
+    compared = await compared_with(context)
+    return RunRecord(
         issue=context.issue,
         run_branch=copy.run_branch,
         run_folder_name=context.run_folder_name,
-        last_result=outcome.result,
+        last_result=result,
         declined=list(kept.declined.values()),
         findings=kept.counted(),
         given=frozenset(kept.given),
-        # Meets FR-90.
-        reviewers=reviewer_names(reviewers),
+        reviewers=reviewers,
         put_back_acceptance_files=taken.changed_files() if taken.files else None,
         starts=list(context.runner.starts),
-        protected_files=await changed_protected_files(
-            copy,
-            ReviewDiff(work_start, kept.work_end),
-            context.settings.protected_files.paths,
-            outcome.result,
+        protected_files=compared.own(
+            await changed_protected_files(
+                copy,
+                ReviewDiff(compared.protected_files_from, kept.work_end),
+                context.settings.protected_files.paths,
+                result,
+            )
         ),
     )
-    return IssueWork(ImplementerSession(role, outcome), kept, record)
 
 
 GIVEN_MARKS: frozenset[Mark] = frozenset({"important", "nit"})

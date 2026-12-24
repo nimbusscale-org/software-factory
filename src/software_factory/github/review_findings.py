@@ -69,9 +69,9 @@ class FixRequestFinding:
 
     # The fix request's ID, such as `fix-request-1`.
     finding_id: str
-    # The fix request's text, which can have the text of each one it takes in before it
-    # (FR-744-22).
-    text: str
+    # The text of each fix request it takes in (FR-744-22), in the order they were asked
+    # for, and then its own.
+    texts: tuple[str, ...]
     # As `ReviewerFinding.fix_verdict`.
     fix_verdict: FixVerdict | None = None
 

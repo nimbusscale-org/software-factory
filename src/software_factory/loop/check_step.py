@@ -28,11 +28,12 @@ from software_factory.loop.protected_files import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
+    from collections.abc import Sequence
     from pathlib import Path
 
     from software_factory.git.command import CommitId
     from software_factory.git.working_copy import WorkingCopy
+    from software_factory.loop.compared_with import ComparedWith
     from software_factory.roles.implementer import ImplementerResult
 
 DOC_CHECK_SCRIPT = ("skills", "standards", "check_docs.py")
@@ -58,20 +59,6 @@ class CheckFailure:
     check: str
     # Sentences on how it failed, such as its exit code, then the end of its output.
     how_it_failed: str
-
-
-@dataclass(frozen=True)
-class ComparedWith:
-    """What the check step compares the run's work with."""
-
-    # The commit of the default branch that the doc check compares with.
-    default_branch: CommitId
-    # The commits whose spec items the check of new items' IDs doesn't count as new.
-    items_from: Sequence[CommitId]
-    # The commit that the check of reasons for protected files compares with.
-    protected_files_from: CommitId
-    # The only paths that check counts, or None when it counts each one that differs.
-    own_files: Collection[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -131,13 +118,11 @@ async def protected_files_failure(
     """How the check of FR-647-2 failed on the last commit, or None when it passed."""
     compared = checked.compared
     work = await review_diff(working_copy, compared.protected_files_from)
-    changed = [
-        change
-        for change in await changed_protected_files(
+    changed = compared.own(
+        await changed_protected_files(
             working_copy, work, checked.protected_paths, checked.result
         )
-        if compared.own_files is None or change.file in compared.own_files
-    ]
+    )
     how = no_reason_failure(changed, work.start)
     return None if how is None else CheckFailure(PROTECTED_FILES_CHECK, how)
 

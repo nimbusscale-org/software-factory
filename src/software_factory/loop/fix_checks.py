@@ -17,6 +17,7 @@ from software_factory.loop.fix_validation import (
 )
 from software_factory.loop.job_list import as_json, from_json
 from software_factory.loop.protected_files import changed_protected_files
+from software_factory.loop.pushes import last_pushed
 from software_factory.loop.review_list import add_entry
 from software_factory.loop.reviewers import ResumedJobs, ReviewContext
 from software_factory.loop.run_context import (
@@ -221,7 +222,7 @@ async def with_taken_tests(
     a continuation took them in (TR-744-4, TD-439-3). Its new start is a commit in
     `repo`."""
     copy, taken = context.working_copy, context.taken
-    pushed = context.jobs.last_pushed()
+    pushed = last_pushed(context.jobs)
     files = await not_on_github(copy, taken, diff.start, pushed)
     return replace(
         diff, start=await commit_with(repo, diff.start, files, taken.deleted)

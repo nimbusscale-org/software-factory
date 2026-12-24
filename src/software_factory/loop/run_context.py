@@ -11,12 +11,12 @@ from software_factory.loop.check_step import (
     CheckedResult,
     CheckFailure,
     CheckStepError,
-    ComparedWith,
     check_step,
     ending_reason,
     retry_message,
     with_protected_files_checked_again,
 )
+from software_factory.loop.compared_with import ComparedWith
 from software_factory.loop.continued_acceptance import changed_by_others
 from software_factory.loop.job_list import as_json, from_json
 from software_factory.loop.messages import TaskIssue

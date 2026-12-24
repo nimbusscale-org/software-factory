@@ -14,6 +14,7 @@ from software_factory.git.run_branch import (
 from software_factory.github.board import Moment, move_issue, move_parent_issue
 from software_factory.github.issue import add_label
 from software_factory.loop.contract import make, working_copy_folder
+from software_factory.loop.pushes import commits_on_github
 from software_factory.role_users import remove_as
 
 if TYPE_CHECKING:
@@ -81,7 +82,7 @@ async def start_resume(
         on_github = await bring_copy_up_to_date(copy, jobs, fix_request)
         # Someone can have rewritten the run branch, and the run goes by commits that
         # it had before.
-        await fetch_missing(copy, jobs.commits_on_github())
+        await fetch_missing(copy, commits_on_github(jobs))
     await make("setup", working_copy_folder(copy))
     return on_github
 

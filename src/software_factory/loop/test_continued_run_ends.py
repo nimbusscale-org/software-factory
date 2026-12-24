@@ -45,12 +45,14 @@ from software_factory.loop.test_continued_run import (
     run_services,
     working_copy,
 )
+from software_factory.loop.test_continued_run_fix_check_changes import fails
 from software_factory.loop.test_continued_run_stopped import (
     HALF_DONE,
     SECOND_FIX,
     SECOND_ID,
     stop_in_the_answer,
 )
+from software_factory.loop.test_run_fix_checks import fix_validator_turn
 from software_factory.loop.test_run_progress_comment import progress_github
 from software_factory.loop.test_run_protected_files import (
     RUFF_REASON,
@@ -58,11 +60,8 @@ from software_factory.loop.test_run_protected_files import (
     gives_reasons,
 )
 from software_factory.roles.copy_notice import made_again
-from software_factory.roles.fake_agent_sdk import (
-    RoleTurn,
-    ScriptedQuery,
-    result_message,
-)
+from software_factory.roles.fake_agent_sdk import ScriptedQuery
+from software_factory.roles.fix_validator import FIX_VALIDATOR
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.run import (
     CARRY_ON,
@@ -97,21 +96,30 @@ def test_continuation_that_stops_leaves_its_change_only_in_the_kept_copy(
     assert (working_copy(tmp_path) / HALF_DONE).exists()
 
 
-def test_answered_fix_request_that_isnt_on_the_pr_leaves_the_run_branch_on_github(
+def test_answer_whose_pr_was_closed_goes_on_the_pr_once_it_is_open_again(
     author: Path, remote: Path, tmp_path: Path
 ) -> None:
     github = fake_github()
     finish_a_run(github, author, remote, tmp_path)
+    [opened] = github.pull_requests
     before = run_git("rev-parse", RUN_BRANCH, cwd=remote)
     ask_for_a_fix(tmp_path, FIRST_FIX)
+    opened.state = "CLOSED"
     roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))
-
     resume(run_services(github, roles, remote, tmp_path))
-
     # FR-744-11.
     assert run_git("rev-parse", RUN_BRANCH, cwd=remote) == before
     # TR-524-2.
     assert (working_copy(tmp_path) / "TILES.md").read_text() == "7 tiles\n"
+    opened.state = "OPEN"
+    roles = ScriptedQuery([])
+
+    resume(run_services(github, roles, remote, tmp_path))
+
+    # FR-381-2.
+    assert roles.calls == []
+    # FR-744-15.
+    assert run_git("show", f"{RUN_BRANCH}:TILES.md", cwd=remote) == "7 tiles"
 
 
 def test_new_fix_request_isnt_given_as_a_job_that_stopped(
@@ -156,7 +164,7 @@ def test_answer_whose_message_never_arrived_is_told_of_its_new_copy_once(
     github = fake_github()
     stop_before_the_result(github, author, remote, tmp_path)
     # Stopped again, this time after the message reached the session.
-    carried_on = ScriptedQuery([fails_at_once()])
+    carried_on = ScriptedQuery([fails(IMPLEMENTER.name)])
     resume(run_services(github, carried_on, remote, tmp_path))
     [first] = carried_on.prompts_of(IMPLEMENTER.name)
     add_to_transcript(tmp_path, first)
@@ -221,14 +229,15 @@ def test_protected_file_a_continuation_changed_starts_no_job_of_the_issues_work(
     answer = gives_reasons(
         answer_turn({"ruff.toml": "line-length = 120\n"}), {"ruff.toml": RUFF_REASON}
     )
-    resume(run_services(github, accepted_answer(answer), remote, tmp_path))
-    roles = ScriptedQuery([])
+    stopped = ScriptedQuery([answer, fails(FIX_VALIDATOR)])
+    resume(run_services(github, stopped, remote, tmp_path))
+    roles = ScriptedQuery([fix_validator_turn({FIRST_ID: None})])
 
     resume(run_services(github, roles, remote, tmp_path))
 
     # FR-381-2: the protected file isn't part of the issue's work, so the decision
     # reviewer has no job there that didn't finish.
-    assert roles.calls == []
+    assert [call.role for call in roles.calls] == [FIX_VALIDATOR]
 
 
 def test_fix_request_that_doesnt_fit_its_schema_ends_the_resume(
@@ -256,7 +265,7 @@ def test_continuation_that_ends_early_says_so_with_the_runs_pr(
     github = progress_github()
     finish_a_run(github, author, remote, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
-    roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))
+    roles = ScriptedQuery([fails(IMPLEMENTER.name)])
     services = replace(
         run_services(github, roles, remote, tmp_path), run_end=tmp_path / RUN_END
     )
@@ -319,20 +328,13 @@ def test_continuation_that_ends_names_the_acceptance_test_files_put_back(
     )
     start_run(run_services(github, whole_run, remote, tmp_path))
     ask_for_a_fix(tmp_path, FIRST_FIX)
-    roles = accepted_answer(answer_turn({test_file: "true\n"}))
+    roles = ScriptedQuery([answer_turn({test_file: "true\n"}), fails(FIX_VALIDATOR)])
 
     resume(run_services(github, roles, remote, tmp_path))
 
     # FR-597-4.
     assert "put each one back" in issue_comments(github)[-1]
     assert test_file in issue_comments(github)[-1]
-
-
-def fails_at_once() -> RoleTurn:
-    return RoleTurn(
-        IMPLEMENTER.name,
-        lambda _: [result_message(is_error=True, result="API Error: 500")],
-    )
 
 
 def stop_before_the_result(
@@ -342,7 +344,7 @@ def stop_before_the_result(
     hands back the message it was given, which the session's transcript doesn't hold."""
     finish_a_run(github, author, remote, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
-    roles = ScriptedQuery([fails_at_once()])
+    roles = ScriptedQuery([fails(IMPLEMENTER.name)])
     resume(run_services(github, roles, remote, tmp_path))
     [given] = roles.prompts_of(IMPLEMENTER.name)
     return given

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from software_factory.git.run_branch import changes_since
 from software_factory.loop.continued_acceptance import not_on_github
 from software_factory.loop.own_work import own_files
+from software_factory.loop.pushes import last_pushed
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -33,7 +34,7 @@ async def newer_work(context: RunContext, on_github: OnGitHub) -> NewerWork:
     # Not kept in the job list, since someone can push to the PR while a continuation is
     # stopped, and a record would then be out of date.
     copy, taken = context.working_copy, context.taken
-    pushed = context.jobs.last_pushed()
+    pushed = last_pushed(context.jobs)
     tip = on_github.run_branch
     newer = await changes_since(copy, pushed, on_github)
     others = newer.files

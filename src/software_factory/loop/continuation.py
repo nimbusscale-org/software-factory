@@ -2,20 +2,22 @@
 them."""
 
 from contextlib import suppress
+from dataclasses import replace
 from functools import partial
 from typing import TYPE_CHECKING
 
 from software_factory.git.working_copy import head
-from software_factory.github.review_findings import FixRequestFinding
+from software_factory.github.pull_request import PullRequestUpdate
 from software_factory.loop.answer_messages import fix_request_given_back
 from software_factory.loop.check_step import CheckStepError
 from software_factory.loop.continued_acceptance import take_in
 from software_factory.loop.copies import fix_request_check_copies
 from software_factory.loop.fix_checks import AnsweredFindings, validate_fixes
 from software_factory.loop.fix_requests import fix_request_given, fix_request_message
-from software_factory.loop.job_list import NoFinishError
+from software_factory.loop.job_list import NoFinishError, from_json
 from software_factory.loop.pull_request_job import recorded_tests
 from software_factory.loop.review_list import fix_check_entry
+from software_factory.loop.rounds import run_record
 from software_factory.loop.run_context import (
     ImplementerPrompt,
     ImplementerSession,
@@ -24,35 +26,31 @@ from software_factory.loop.run_context import (
 )
 
 if TYPE_CHECKING:
+    from software_factory.github.review_findings import FixRequestFinding
     from software_factory.loop.fix_requests import Continuation
     from software_factory.loop.rounds import IssueWork
     from software_factory.loop.run_context import RunContext
-
-
-class AnswerNotOnPullRequestError(Exception):
-    """The last check of the implementer's answer to a fix request ended, and the answer
-    isn't on the run's PR. The message says whether the fix validator accepted it."""
+    from software_factory.roles.implementer import ImplementerResult
 
 
 async def answer_fix_requests(
     context: RunContext, work: IssueWork, continuation: Continuation
-) -> None:
+) -> PullRequestUpdate:
     """Has the implementer answer the continuation's newest fix request in its own
-    session, and the fix validator check the answer (FR-744-3).
+    session, and the fix validator check the answer (FR-744-3). Hands back what then
+    goes on the run's PR.
 
     Each earlier fix request's finished jobs first hand back their records (TD-381-6),
     as far as they go (FR-744-12).
-
-    Raises AnswerNotOnPullRequestError once the last check of the answer ends.
     """
-    jobs, kept = context.jobs, work.kept
+    jobs = context.jobs
     jobs.finished_only = True
     for earlier in continuation.earlier:
         jobs.fix_request = earlier.id
         # The check step can have failed after its last try there (FR-164).
         with suppress(NoFinishError, CheckStepError):
             await answer_and_check(
-                context, work, FixRequestFinding(earlier.id, earlier.text)
+                context, work, fix_request_given(continuation, earlier)
             )
         # A fix that someone pushed after the last of these jobs is only in the record
         # of putting this fix request's change on the PR.
@@ -60,26 +58,19 @@ async def answer_fix_requests(
         if pushed is not None:
             context.taken.become(recorded_tests(pushed))
     jobs.finished_only = False
-    fix_request = fix_request_given(continuation)
+    fix_request = fix_request_given(continuation, continuation.newest)
     jobs.fix_request = fix_request.finding_id
-    await answer_and_check(
-        context, work, fix_request, takes_in_others=bool(continuation.taken_in)
-    )
-    raise AnswerNotOnPullRequestError(
-        not_on_the_pr(kept.fix_requests[fix_request.finding_id])
-    )
+    result = await answer_and_check(context, work, fix_request)
+    return await pull_request_update(context, work, continuation, result)
 
 
 async def answer_and_check(
     context: RunContext,
     work: IssueWork,
     fix_request: FixRequestFinding,
-    *,
-    takes_in_others: bool = False,
-) -> None:
+) -> ImplementerResult:
     """Takes in the acceptance test files, has the implementer answer `fix_request`, and
-    has the fix validator check the answer. `takes_in_others` says whether `fix_request`
-    holds the text of earlier ones too."""
+    has the fix validator check the answer. Hands back the implementer's last result."""
     kept, on_github = work.kept, context.on_github
     if on_github is None:
         message = "A continuation needs what it found on GitHub."
@@ -99,7 +90,8 @@ async def answer_and_check(
         ImplementerPrompt(
             fix_request_message(
                 fix_request,
-                earlier_changes_gone=takes_in_others and made_again,
+                # With one text, it takes in no earlier fix request.
+                earlier_changes_gone=len(fix_request.texts) > 1 and made_again,
             ),
             "a fix request",
             # The acceptance test files can have changed, or the copy can hold changes
@@ -108,7 +100,7 @@ async def answer_and_check(
         ),
     )
     fix_request_id = fix_request.finding_id
-    await validate_fixes(
+    last = await validate_fixes(
         context,
         ImplementerSession(session.role, outcome),
         kept,
@@ -122,21 +114,54 @@ async def answer_and_check(
             every_change=True,
         ),
     )
+    return last.result
 
 
-def not_on_the_pr(fix_request: FixRequestFinding) -> str:
-    """Why a continuation ended whose `fix_request` has its last verdict."""
-    verdict = fix_request.fix_verdict
-    accepted, reason = "The fix validator accepted the answer.", ""
-    if verdict is not None and not verdict.accepted:
-        accepted = (
-            "The fix validator didn't accept the answer, even after it gave the fix"
-            " request back to the implementer once."
-        )
-        reason = f"\n\nWhat to check: {verdict.reason}"
-    return (
-        f"The implementer answered `{fix_request.finding_id}`, and its answer passed"
-        f" the check step. {accepted} The factory put nothing on the run's PR. The"
-        " change is in the run's working copy, on the machine that ran the run."
-        f"{reason}"
+async def pull_request_update(
+    context: RunContext,
+    work: IssueWork,
+    continuation: Continuation,
+    result: ImplementerResult,
+) -> PullRequestUpdate:
+    """What goes on the run's PR once the last check of the answer to the newest fix
+    request ends. `result` is the implementer's last one."""
+    kept, taken = work.kept, context.taken
+    newest = continuation.newest.id
+    # The copy can hold a later commit than `work_end`, from a job that stopped before
+    # its finish.
+    kept.work_end = await head(context.working_copy)
+    record = await run_record(context, kept, work.record.reviewers, result)
+    fix_requests = {newest, *(earlier.id for earlier in continuation.earlier)}
+    # An earlier fix request that isn't in `done` has no answer of its own, since a
+    # later one took it in (FR-744-22).
+    answered = {newest, *continuation.done}
+    record = replace(
+        record,
+        declined=[d for d in record.declined if d.finding_id not in fix_requests],
+        fix_requests_to_check=[
+            each
+            for each in kept.fix_requests.values()
+            if each.finding_id in answered
+            and each.fix_verdict is not None
+            and not each.fix_verdict.accepted
+        ],
+    )
+    put_back = {
+        file
+        for handed_back in context.jobs.all_handed_back("implementer")
+        for file in from_json(list[str], handed_back.get("put_back"))
+    }
+    declined = kept.declined.get(newest)
+    return PullRequestUpdate(
+        record=record,
+        pull_request=continuation.pull_request,
+        fix_request=kept.fix_requests[newest],
+        how_fixed=result.how_fixed,
+        decline_reason=None if declined is None else declined.reason,
+        put_back_acceptance_files=(
+            # Not each file in `put_back`, since someone can have changed one after its
+            # job (FR-744-19).
+            [f for f in taken.changed_files() if f in put_back] if taken.files else None
+        ),
+        starts=[each for each in context.runner.starts if each.fix_request == newest],
     )

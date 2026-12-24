@@ -1,7 +1,6 @@
 """Tests of a continuation whose run branch someone else pushed to, or rewrote: what
 counts as the run's own work, and what the implementer is told."""
 
-import json
 from typing import TYPE_CHECKING
 
 from software_factory.conftest import run_git
@@ -14,16 +13,13 @@ from software_factory.loop.conftest import (
 from software_factory.loop.test_continued_run import (
     FIRST_FIX,
     FIRST_ID,
-    JOB_LIST,
     accepted_answer,
     answer_turn,
     ask_for_a_fix,
     finish_a_run,
     handed_back,
-    job_lines,
     resume,
     run_services,
-    working_copy,
 )
 from software_factory.loop.test_continued_run_acceptance_tests import (
     CHANGED,
@@ -108,7 +104,8 @@ def test_continuation_goes_on_after_someone_rebased_the_run_branch(
     [answered] = handed_back(tmp_path, "implementer", FIRST_ID)
     # FR-597-1.
     assert answered["put_back"] == [CHANGED]
-    assert (working_copy(tmp_path) / CHANGED).read_text() == WRITERS_FIX
+    pushed = run_git("show", f"{RUN_BRANCH}:{CHANGED}", cwd=remote)
+    assert pushed == WRITERS_FIX.strip()
     [check] = handed_back(tmp_path, "check_step", FIRST_ID)
     # FR-647-2.
     assert check["failures"] == []
@@ -127,9 +124,8 @@ def test_kept_copy_goes_on_after_someone_rebased_the_run_branch(
     resume(run_services(github, roles, remote, tmp_path))
 
     assert [call.role for call in roles.calls] == [FIX_VALIDATOR]
-    copy = working_copy(tmp_path)
-    # TR-744-3.
-    assert rebased in run_git("rev-list", "HEAD", cwd=copy).split()
+    # TR-744-3, FR-744-15.
+    assert rebased in run_git("rev-list", RUN_BRANCH, cwd=remote).split()
     [validation] = seen.copies
     # TR-744-4: what the rebase brought in is on the PR.
     assert changed_files(validation) == ["TILES.md"]
@@ -172,17 +168,9 @@ def test_protected_file_someone_else_changed_on_the_run_branch_needs_no_reason(
     github = fake_github()
     finish_a_run(github, author, remote, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
-    pushed = commit_to(author, RUN_BRANCH, {"ruff.toml": "line-length = 100\n"})
-    # What a continuation that brought the PR up to date with the commit leaves in the
-    # job list, before someone pushes to the PR again.
-    [opening] = [
-        line for line in job_lines(tmp_path) if line.get("kind") == "pull_request"
-    ]
-    done = opening["handed_back"]
-    assert isinstance(done, dict)
-    done["commit"] = pushed
-    with (tmp_path / JOB_LIST).open("a") as job_list:
-        job_list.write(json.dumps(opening | {"fix_request": FIRST_ID}) + "\n")
+    commit_to(author, RUN_BRANCH, {"ruff.toml": "line-length = 100\n"})
+    done = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))
+    resume(run_services(github, done, remote, tmp_path))
     commit_to(author, RUN_BRANCH, {"lint/other.toml": "select = []\n"})
     ask_for_a_fix(tmp_path, SECOND_FIX)
     roles = ScriptedQuery(

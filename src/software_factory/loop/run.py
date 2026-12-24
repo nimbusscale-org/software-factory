@@ -42,7 +42,7 @@ from software_factory.loop.run_end import (
     Ending,
     record_ended,
     record_last_update,
-    record_opened_pr,
+    record_on_pr,
     record_refused,
 )
 from software_factory.loop.run_errors import (
@@ -52,10 +52,7 @@ from software_factory.loop.run_errors import (
 )
 from software_factory.loop.run_start import before_implementation, resume_in_phase
 from software_factory.loop.work_on_github import with_work_on_github
-from software_factory.role_users import (
-    SFE_ROLE_USERS,
-    RoleUsers,
-)
+from software_factory.role_users import SFE_ROLE_USERS, RoleUsers
 from software_factory.roles.definition import STANDARDS_PLUGIN
 from software_factory.roles.issue_tool import github_issue_tool
 
@@ -144,8 +141,8 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
 
     Raises RunRefusedError when the run doesn't start, RunEndedError when it ends
     without a PR, or with a continuation's change not on it, OpenedPullRequestError
-    when it ends after opening one, and CopiesLeftError when its copies aren't removed
-    after a PR or a refusal.
+    when its work is on its PR and a request after that failed, and CopiesLeftError
+    when its copies aren't removed after a PR or a refusal.
     """
     kept = (
         resumed_progress(services.progress, request.started_at)
@@ -189,7 +186,7 @@ def how_it_ended(
     of the run's PR while a continuation goes, or None in any other run."""
     match outcome:
         case PullRequest():
-            return f"**Run opened its PR:** {outcome.url}"
+            return f"**Run {outcome.run_did}:** {outcome.url}"
         case OpenedPullRequestError():
             return how_it_ended(outcome.pull_request)
         case Exception() if not isinstance(outcome, (RunRefusedError, RunEndedError)):
@@ -338,9 +335,10 @@ async def run_in(
         work = await work_and_rounds(context)
         opened = await pull_request_job(services, request.repo, context, work.record)
         if continuation is not None:
-            await answer_fix_requests(context, work, continuation)
+            update = await answer_fix_requests(context, work, continuation)
+            opened = await pull_request_job(services, request.repo, context, update)
     except OpenedPullRequestError as error:
-        record_opened_pr(services.run_end, error.pull_request.url, error.changes)
+        record_on_pr(services.run_end, error.pull_request, error.changes)
         raise
     except RUN_ENDING_ERRORS as error:
         ending = await with_work_on_github(copy, ending_of(error, continuation), taken)
@@ -349,7 +347,7 @@ async def run_in(
         ending = await with_work_on_github(copy, ending_of(error, continuation), taken)
         await end_run(services, issue, ending)
         raise
-    record_opened_pr(services.run_end, opened.pull_request.url, opened.changes)
+    record_on_pr(services.run_end, opened.pull_request, opened.changes)
     return opened.pull_request
 
 

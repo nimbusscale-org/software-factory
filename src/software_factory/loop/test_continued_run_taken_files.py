@@ -1,7 +1,6 @@
 """Tests of a run's acceptance test files when a continuation stopped partway, and of
 the ones that someone deleted."""
 
-import json
 from typing import TYPE_CHECKING
 
 import pytest
@@ -17,12 +16,10 @@ from software_factory.loop.conftest import (
 )
 from software_factory.loop.test_continued_run import (
     FIRST_ID,
-    JOB_LIST,
     accepted_answer,
     answer_turn,
     ask_for_a_fix,
     handed_back,
-    job_lines,
     resume,
     run_services,
     working_copy,
@@ -121,13 +118,15 @@ def test_file_fixed_on_the_pr_after_the_answer_no_longer_counts_as_put_back(
     stopped = ScriptedQuery([answer_turn(answer), fails(FIX_VALIDATOR)])
     resume(run_services(github, stopped, remote, tmp_path))
     commit_to(author, RUN_BRANCH, {CHANGED: PR_FIX})
+    before = issue_comments(github)[-1]
     roles = ScriptedQuery([fix_validator_turn({FIRST_ID: None})])
 
     resume(run_services(github, roles, remote, tmp_path))
 
     assert [call.role for call in roles.calls] == [FIX_VALIDATOR]
-    before, after = issue_comments(github)[-2:]
-    # FR-744-19.
+    [opened] = github.pull_requests
+    after = github.comments[opened.id][-1]
+    # FR-744-19, FR-744-14.
     assert [file in before for file in (CHANGED, UNCHANGED)] == [True, True]
     assert [file in after for file in (CHANGED, UNCHANGED)] == [False, True]
 
@@ -227,7 +226,8 @@ def test_file_the_acceptance_branch_replaced_with_a_folder_is_gone(
     resume(run_services(github, roles, remote, tmp_path))
 
     # FR-744-2.
-    assert (working_copy(tmp_path) / in_folder).read_text() == WANTS_TILES
+    pushed = run_git("show", f"{RUN_BRANCH}:{in_folder}", cwd=remote)
+    assert pushed == WANTS_TILES.strip()
     # FR-162: the check step runs each file the run has, and not the one that's gone.
     [check] = handed_back(tmp_path, "check_step", FIRST_ID)
     assert check["failures"] == []
@@ -263,7 +263,7 @@ def test_files_are_taken_in_while_the_copy_holds_an_unfinished_merge(
     assert seen == [(WRITERS_FIX, True)]
     [taken_in] = handed_back(tmp_path, "acceptance_commit", SECOND_ID)
     commit = str(taken_in["commit"])
-    files = run_git("show", "--name-only", "--format=", commit, cwd=copy)
+    files = run_git("show", "--name-only", "--format=", commit, cwd=remote)
     # Bug: git refused to commit the files during a merge.
     assert files.split() == [CHANGED]
 
@@ -321,8 +321,7 @@ def test_taking_in_a_file_leaves_an_unfinished_change_uncommitted(
     assert changed == [WRITERS_FIX]
     [taken_in] = handed_back(tmp_path, "acceptance_commit", SECOND_ID)
     commit = str(taken_in["commit"])
-    copy = working_copy(tmp_path)
-    files = run_git("show", "--name-only", "--format=", commit, cwd=copy)
+    files = run_git("show", "--name-only", "--format=", commit, cwd=remote)
     # Bug: an unfinished change of the implementer's was committed with the files taken
     # in, so it didn't count as a change its next job made.
     assert files.split() == [CHANGED]
@@ -334,21 +333,14 @@ def test_fix_that_a_done_fix_request_took_in_last_is_the_version_a_file_goes_bac
     push_acceptance_branch(author, {CHANGED: WANTS_TILES})
     github = fake_github()
     finish_with(github, remote, tmp_path, {})
-    resume(run_services(github, accepted_answer(answer_turn({})), remote, tmp_path))
-    fixed = commit_to(author, RUN_BRANCH, {CHANGED: PR_FIX})
-    [opening] = [
-        line for line in job_lines(tmp_path) if line.get("kind") == "pull_request"
-    ]
-    pushed = opening["handed_back"]
-    assert isinstance(pushed, dict)
-    taken = pushed["taken"]
-    assert isinstance(taken, dict)
-    # Stands in for a continuation that merged the fix after its answer and then put its
-    # change on the PR.
-    pushed["commit"] = taken["run_branch"] = fixed
-    taken["versions"] = {CHANGED: fixed}
-    with (tmp_path / JOB_LIST).open("a") as job_list:
-        job_list.write(json.dumps(opening | {"fix_request": FIRST_ID}) + "\n")
+    stopped = ScriptedQuery(
+        [answer_turn({"RULES.md": "7 tiles\n"}), fails(FIX_VALIDATOR)]
+    )
+    resume(run_services(github, stopped, remote, tmp_path))
+    commit_to(author, RUN_BRANCH, {CHANGED: PR_FIX})
+    # It merges the fix after its answer, and then puts its change on the PR.
+    done = ScriptedQuery([fix_validator_turn({FIRST_ID: None})])
+    resume(run_services(github, done, remote, tmp_path))
     ask_for_a_fix(tmp_path, SECOND_FIX)
     roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}), SECOND_ID)
 
@@ -357,4 +349,4 @@ def test_fix_that_a_done_fix_request_took_in_last_is_the_version_a_file_goes_bac
     [answered] = handed_back(tmp_path, "implementer", SECOND_ID)
     # FR-597-1.
     assert answered["put_back"] == []
-    assert (working_copy(tmp_path) / CHANGED).read_text() == PR_FIX
+    assert run_git("show", f"{RUN_BRANCH}:{CHANGED}", cwd=remote) == PR_FIX.strip()

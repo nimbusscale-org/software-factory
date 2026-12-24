@@ -23,6 +23,7 @@ from software_factory.github.fake_merge_queue_requests import (
     merge_queue_handlers,
     rerun_failed_jobs,
 )
+from software_factory.github.fake_pull_request_update import update_handlers
 from software_factory.github.fake_requests import (
     BadRequestError,
     expect,
@@ -167,6 +168,7 @@ class FakeGitHub:
             "ReadPullRequestComments": self.read_pull_request_comments,
             **label_handlers(self.labels),
             **merge_queue_handlers(self),
+            **update_handlers(self),
         }
         return {"data": handlers[operation](variables)}
 
