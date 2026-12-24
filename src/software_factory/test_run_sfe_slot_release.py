@@ -141,31 +141,13 @@ def slot_at_run(tmp_path: Path) -> str:
     return (tmp_path / "slot-at-run").read_text().strip()
 
 
-def test_a_run_frees_its_slot_while_its_sfe_runs(tmp_path: Path) -> None:
-    tool(tmp_path, "wait-and-reserve-sfe-slot.sh", REPO, "1")
-
-    tool(tmp_path, "run-sfe.sh", REPO, "1")
-
-    # FR-630-2: once its SFE has started, the run supervisor no longer holds a slot.
-    assert slot_at_run(tmp_path) == "freed"
-
-
-def test_a_resume_frees_its_slot_while_its_sfe_runs(tmp_path: Path) -> None:
-    make_run(tmp_path)
-    tool(tmp_path, "wait-and-reserve-sfe-slot.sh", REPO, "1")
-
-    tool(tmp_path, "run-sfe.sh", "--resume", REPO, "1")
-
-    # FR-630-2.
-    assert slot_at_run(tmp_path) == "freed"
-
-
 def test_a_run_starts_while_more_sfes_run_than_the_limit(tmp_path: Path) -> None:
     tool(tmp_path, "wait-and-reserve-sfe-slot.sh", REPO, "1")
 
     tool(tmp_path, "run-sfe.sh", REPO, "1", sfes_running=6)
 
-    # FR-630-4: the run starts without checking the limit, and still frees its slot.
+    # FR-630-4: the run starts without checking the limit.
+    # FR-630-2: once its SFE has started, the run supervisor no longer holds a slot.
     assert slot_at_run(tmp_path) == "freed"
 
 
@@ -175,5 +157,5 @@ def test_a_resume_starts_while_more_sfes_run_than_the_limit(tmp_path: Path) -> N
 
     tool(tmp_path, "run-sfe.sh", "--resume", REPO, "1", sfes_running=6)
 
-    # FR-630-4.
+    # FR-630-2, FR-630-4.
     assert slot_at_run(tmp_path) == "freed"

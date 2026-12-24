@@ -534,11 +534,12 @@ answer.
 **TR-439-6.** When the fix validator's result gives a verdict for a finding or a fix request it
 wasn't given, the fix validator's job shall abort.
 
-**TD-60.** The fact checker reads the project's issues through the issue tool, which runs in the
-workflow's process. This meets TR-601-1 and AD-7.
+**TD-60.** The fact checker reads the project's issues, with all their comments, through the issue
+tool, which runs in the workflow's process. This meets TR-601-1 and AD-7.
 
 *Why:* the factory's GitHub token then never reaches the fact checker's Linux user (TD-32). Reading
-GitHub's web pages without a token would work only for a public repo.
+GitHub's web pages without a token would work only for a public repo. The fact checker gets all the
+comments because the owner's newest decision can be in the last one.
 
 **TD-601-1.** The workflow gives each finding an ID made of its round and its place among the
 round's findings from every reviewer, with the decision reviewer's findings placed after every

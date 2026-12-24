@@ -349,6 +349,7 @@ def test_accepted_eval_run_keeps_its_summary_and_its_transcripts(
     assert transcript.is_file()
     assert not scratch.exists()
     assert not (summary.parent / "transcripts").exists()
+    assert not (evals / "transcripts").exists()
     # TD-44.
     run_git("add", "--all", cwd=checkout)
     staged = run_git("diff", "--cached", "--name-only", cwd=checkout).splitlines()

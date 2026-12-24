@@ -33,27 +33,6 @@ def author(author: Path) -> Path:
     return author
 
 
-def test_run_whose_implementer_changed_an_acceptance_test_file_needs_the_owner(
-    remote: Path, tmp_path: Path
-) -> None:
-    roles = ScriptedQuery(
-        [
-            implementer_turn(
-                {"TILES.md": "Tiles\n", TEST_FILE: "exit 0\n"}, "Add the tiles"
-            ),
-            quality_reviewer_turn([]),
-            doc_reviewer_turn(),
-        ]
-    )
-    github = fake_github()
-
-    start_run(services(github, roles, remote, tmp_path / "home"))
-
-    # FR-597-2: the test file passes and no review found anything, but the factory
-    # put the file back.
-    assert board_status(github) == "Needs attention"
-
-
 def test_run_whose_implementer_thinks_an_acceptance_test_is_wrong_needs_the_owner(
     remote: Path, tmp_path: Path
 ) -> None:

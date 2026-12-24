@@ -78,6 +78,18 @@ written.
 *Why:* each test costs something to read, write and keep up to date. A test with no rule to name
 checks only that the code does what it does today, so it pays back none of that cost.
 
+## A rule isn't tested twice for the same case
+
+Before you write a test, search the project's tests for the ID of the rule it checks. If a test
+already checks that rule for the same case, don't write another. A different number is the same
+case, unless the code treats it differently.
+
+When an issue's acceptance tests check what an older test checks, the implementer deletes the older
+test as part of the work. If the older test also checks something else, it keeps only that part.
+
+*Why:* a second test of the same case costs as much to keep up to date as the first, and catches
+nothing the first one doesn't.
+
 ## A test checks behavior, not the wording of a comment, a doc or a prompt
 
 A test checks what the code does, not the wording of a comment, a doc or a prompt, such as which

@@ -1,5 +1,4 @@
 import asyncio
-import copy
 import json
 from typing import TYPE_CHECKING
 
@@ -108,68 +107,6 @@ def wait(github: FakeGitHub, step: Callable[[FakePullRequest], None]) -> str:
         step(github.pull_requests[0])
 
     return asyncio.run(wait_for_merge(github, REPO, NUMBER, pause))
-
-
-def fail_the_rerun(pull_request: FakePullRequest) -> None:
-    check = pull_request.checks[0]
-    if check.reruns == 1 and check.conclusion is None:
-        check.conclusion = "FAILURE"
-
-
-def test_a_removal_for_a_failed_check_queues_the_pr_once_more(
-    set_waiting_script: SetWaitingScript,
-) -> None:
-    set_waiting_script(retry_limit=1)
-    github = FakeGitHub(
-        requires_merge_queue=True, pull_requests=[queued_pull_request()]
-    )
-    second_removal = copy.deepcopy(REMOVED)
-    second_removal["id"] = "RFMQE_second"
-    second_removal["createdAt"] = "2026-12-08T12:10:40Z"
-    removals = [REMOVED, second_removal]
-
-    def remove_twice(pull_request: FakePullRequest) -> None:
-        if pull_request.in_merge_queue and removals:
-            pull_request.in_merge_queue = False
-            pull_request.timeline.append(removals.pop(0))
-
-    line = wait(github, remove_twice)
-
-    # TR-607-2.
-    assert github.mutations.count("EnablePullRequestAutoMerge") == 1
-    # TR-607-1, TR-607-2.
-    assert line.startswith("check failed")
-
-
-def test_a_check_that_fails_before_the_merge_queue_runs_once_more(
-    set_waiting_script: SetWaitingScript,
-) -> None:
-    set_waiting_script(retry_limit=1)
-    pull_request = failing_pull_request()
-    pull_request.auto_merge = True
-    github = FakeGitHub(requires_merge_queue=True, pull_requests=[pull_request])
-
-    line = wait(github, fail_the_rerun)
-
-    # TR-607-2.
-    assert pull_request.checks[0].reruns == 1
-    # TR-607-1, TR-607-2.
-    assert line == "check failed: make-check"
-
-
-def test_a_check_that_fails_with_no_merge_queue_runs_once_more(
-    set_waiting_script: SetWaitingScript,
-) -> None:
-    set_waiting_script(retry_limit=1)
-    pull_request = failing_pull_request()
-    github = FakeGitHub(requires_merge_queue=False, pull_requests=[pull_request])
-
-    line = wait(github, fail_the_rerun)
-
-    # TR-607-2.
-    assert pull_request.checks[0].reruns == 1
-    # TR-607-1, TR-607-2.
-    assert line == "check failed: make-check"
 
 
 def test_checks_that_failed_at_one_look_run_again_in_one_try(

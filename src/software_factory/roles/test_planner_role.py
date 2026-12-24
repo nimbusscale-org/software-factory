@@ -11,7 +11,6 @@ from software_factory.roles.planner import (
     planner,
     planner_message,
 )
-from software_factory.roles.views import VIEWS_FOLDER, role_views
 
 BLUEPRINT = "docs/blueprints/tile-cache.md"
 
@@ -77,10 +76,3 @@ def test_planner_first_message_with_no_issue_still_gives_the_blueprint() -> None
 
     # FR-406-1, TD-406-5: with no issue, the planner still gets the blueprint.
     assert BLUEPRINT in message
-
-
-def test_planner_view_file_matches_the_code() -> None:
-    saved = (VIEWS_FOLDER / "planner.view.md").read_text(encoding="utf-8")
-
-    # CS-6.
-    assert saved == role_views()["planner.view.md"]

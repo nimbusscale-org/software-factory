@@ -5,7 +5,6 @@ import asyncio
 import os
 import shutil
 import signal
-import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -167,39 +166,6 @@ def test_counts_the_slots_given_to_run_supervisors(tmp_path: Path) -> None:
     # FR-630-2: 2 SFEs and 2 run supervisors given a slot fill the 4 slots.
     assert still_waits(slots, REPO, "1")
     assert len(reservation_files(slots)) == 2
-
-
-def test_counts_a_slot_given_within_the_slot_hold_time(tmp_path: Path) -> None:
-    slots = make_slots(tmp_path, sfes_running=1, FACTORY_SLOT_HOLD_MINUTES="40")
-    for issue in ("2", "3", "4"):
-        assert run_to_end(slots, REPO, issue) == 0
-    given_at = time.time() - 39 * MINUTE
-    for path in reservation_files(slots):
-        os.utime(path, (given_at, given_at))
-
-    # FR-630-2, TR-630-3: a run supervisor given a slot within the slot hold time
-    # may not have started its SFE yet.
-    assert still_waits(slots, REPO, "1")
-    assert len(reservation_files(slots)) == 3
-
-
-def test_ignores_and_deletes_a_slot_older_than_the_slot_hold_time(
-    tmp_path: Path,
-) -> None:
-    slots = make_slots(tmp_path, sfes_running=1, FACTORY_SLOT_HOLD_MINUTES="40")
-    for issue in ("2", "3", "4"):
-        assert run_to_end(slots, REPO, issue) == 0
-    given_at = time.time() - 41 * MINUTE
-    for path in reservation_files(slots):
-        os.utime(path, (given_at, given_at))
-
-    code = run_to_end(slots, REPO, "1")
-
-    # TR-630-3: a slot older than the slot hold time isn't counted, so only the one
-    # given now is left.
-    assert code == 0
-    [path] = reservation_files(slots)
-    assert path.stat().st_mtime > given_at + 40 * MINUTE
 
 
 def test_release_frees_only_the_issues_slot(tmp_path: Path) -> None:

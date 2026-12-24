@@ -192,12 +192,3 @@ def test_issue_gets_both_comments_when_a_finding_to_check_is_left_too() -> None:
     assert "**R1-1**" in findings_comment
     assert pull_request.url in findings_comment
     assert pull_request.url in left_comment
-
-
-def test_pr_that_leaves_nothing_for_the_owner_is_ready_for_the_owner() -> None:
-    github, _ = open_for(run_record(CLEAN_RESULT))
-
-    # FR-603-2.
-    assert github.board.status_of(TILES) == "In review"
-    # FR-590-5.
-    assert issue_comments(github) == []

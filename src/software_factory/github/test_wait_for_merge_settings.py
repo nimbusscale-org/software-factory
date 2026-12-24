@@ -193,20 +193,6 @@ def last_line(capsys: pytest.CaptureFixture[str]) -> str:
     return capsys.readouterr().out.splitlines()[-1]
 
 
-def test_the_script_runs_out_of_time_at_its_time_limit(
-    apply: Apply, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    for minutes in (2, 4.5):
-        apply("time_limit_minutes", minutes)
-        wait = Wait(open_pull_request("SUCCESS", in_merge_queue=True))
-
-        wait.run(monkeypatch)
-
-        # TR-688-1: an exit status other than 0 would raise SystemExit above.
-        assert last_line(capsys) == "ran out of time"
-        assert wait.passed == minutes * 60
-
-
 @pytest.mark.parametrize("slow", ["read", "rerun"])
 def test_a_request_is_stopped_only_past_the_request_time_limit(
     apply: Apply,
@@ -287,26 +273,6 @@ def test_only_failed_looks_in_a_row_count_toward_the_failed_look_limit(
         assert wait.reads == last
 
 
-def test_a_pr_left_out_of_the_merge_queue_is_added_after_the_merge_queue_wait(
-    apply: Apply, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    for minutes in (3, 8.5):
-        apply("merge_queue_wait_minutes", minutes)
-        pull_request = open_pull_request("SUCCESS")
-        pull_request.auto_merge = True
-
-        def merge_once_queued(pull_request: FakePullRequest = pull_request) -> None:
-            if pull_request.in_merge_queue:
-                merge(pull_request)
-
-        wait = Wait(pull_request, step=merge_once_queued)
-        wait.run(monkeypatch)
-
-        # TR-687-1: the check finished as the script started.
-        assert wait.added_at == [minutes * 60]
-        assert last_line(capsys) == "merged"
-
-
 @pytest.mark.parametrize("requires_merge_queue", [True, False])
 def test_a_failed_check_runs_again_up_to_the_retry_limit(
     apply: Apply,
@@ -318,6 +284,7 @@ def test_a_failed_check_runs_again_up_to_the_retry_limit(
     for limit in (0, 1, 3):
         apply("retry_limit", limit)
         pull_request = open_pull_request("FAILURE")
+        pull_request.auto_merge = requires_merge_queue
         check = pull_request.checks[0]
 
         def fail_the_rerun(check: FakeCheck = check) -> None:
