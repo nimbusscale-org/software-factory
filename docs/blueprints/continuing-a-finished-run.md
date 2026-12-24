@@ -222,8 +222,10 @@ The parts below say what each step needs beyond the specs.
 
 - Just before the push, the workflow asks GitHub whether the PR is still open (FR-744-20).
 - A continuation doesn't take the PR out of the merge queue. A PR that the run supervisor continues
-  has something left to settle, so the factory hasn't set it to merge. If a PR does merge while a
-  continuation goes, the check before the push ends the continuation.
+  has something left to settle, so the factory hasn't set it to merge. The owner can have a clean PR
+  continued, whose auto-merge can still be on. The workflow turns that off when the PR isn't clean
+  after the continuation (FR-758-1). If a PR does merge while a continuation goes, the check before
+  the push ends the continuation.
 - The workflow pushes the run branch first, then changes the PR's description, posts the new comment,
   and does what FR-744-6 gives. It tries each request even when another fails, and reports each one
   that failed, as when a run opens its PR.

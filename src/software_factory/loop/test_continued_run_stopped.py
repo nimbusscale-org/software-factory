@@ -2,13 +2,11 @@
 that takes in its own."""
 
 import json
-import shutil
 from typing import TYPE_CHECKING
 
 from software_factory.loop.conftest import (
     board_status,
     fake_github,
-    issue_comments,
 )
 from software_factory.loop.test_continued_run import (
     FIRST_FIX,
@@ -227,9 +225,11 @@ def test_newer_fix_request_is_answered_after_one_whose_last_check_ended(
             fix_validator_turn({FIRST_ID: None}),
         ]
     )
+    [opened] = github.pull_requests
+    # Ends the continuation just before its push.
+    opened.state = "CLOSED"
     resume(run_services(github, checked, remote, tmp_path))
-    # FR-744-10, FR-14: the reason gives the last verdict, not the first check's.
-    assert "The fix validator accepted the answer." in issue_comments(github)[-1]
+    opened.state = "OPEN"
     ask_for_a_fix(tmp_path, SECOND_FIX)
     roles = ScriptedQuery(
         [answer_turn({"RULES.md": "7 tiles\n"}), fix_validator_turn({SECOND_ID: None})]
@@ -248,18 +248,9 @@ def test_newer_fix_request_leaves_out_one_whose_change_is_on_the_pr(
 ) -> None:
     github = fake_github()
     finish_a_run(github, author, remote, tmp_path)
-    [opening] = [
-        line for line in job_lines(tmp_path) if line.get("kind") == "pull_request"
-    ]
     ask_for_a_fix(tmp_path, FIRST_FIX)
-    # It changes no file, so the run branch on GitHub already holds all its work.
-    resume(run_services(github, accepted_answer(answer_turn({})), remote, tmp_path))
-    # What a continuation that brought the PR up to date leaves: a finish of that job,
-    # and no copies.
-    with (tmp_path / JOB_LIST).open("a") as job_list:
-        job_list.write(json.dumps(opening | {"fix_request": FIRST_ID}) + "\n")
-    shutil.rmtree(tmp_path / "copies", ignore_errors=True)
-    (tmp_path / "copies").mkdir()
+    first = accepted_answer(answer_turn({"RULES.md": "7 tiles\n"}))
+    resume(run_services(github, first, remote, tmp_path))
     ask_for_a_fix(tmp_path, SECOND_FIX)
     roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}), SECOND_ID)
 

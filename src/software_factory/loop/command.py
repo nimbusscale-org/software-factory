@@ -133,7 +133,7 @@ def outcome_message(outcome: PullRequest | BaseException | None) -> str:
     """What the command says about how the run ended."""
     match outcome:
         case PullRequest():
-            return f"The run opened its PR: {outcome.url}"
+            return f"The run {outcome.run_did}: {outcome.url}"
         case RunRefusedError():
             return f"The run didn't start. {outcome}"
         case RunEndedError(pull_request=str() as url):

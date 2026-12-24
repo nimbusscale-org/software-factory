@@ -1037,6 +1037,13 @@ its PR, by all that the run then has, such as a finding to check from before the
 *Why:* the factory can't tell whether an earlier finding to check still holds. Counting each one keeps
 the PR from merging on its own while one of them may.
 
+**FR-758-1.** While the run's PR isn't a clean PR, when a continuation has brought the PR up to date,
+the factory shall turn off the PR's auto-merge on GitHub.
+
+*Why:* the PR can have been clean when the run opened it or when an earlier continuation ended, and
+GitHub then still merges it on its own once its checks pass (FR-590-1). The owner would have no chance
+to settle what the PR waits on.
+
 **FR-744-10.** When a continuation ends before its change is on the run's PR, the factory shall do
 what FR-13, FR-14, FR-43, FR-161 and FR-597-4 have it do when a run ends without opening a PR, with a
 link to the run's PR in the comment that FR-14 calls for.
