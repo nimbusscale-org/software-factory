@@ -1,0 +1,3 @@
+# Caddy's settings on the app server. Each deployed app has a file of its own in sites/, which the
+# deploy command writes, and Caddy gets and renews a certificate for each address in them.
+import /etc/caddy/sites/*.caddy

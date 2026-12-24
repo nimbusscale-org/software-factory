@@ -13,6 +13,8 @@ in the how-to doc for that setting.
 - **Check copy.** The copy of the reviewed work that the fact checker works in.
 - **Copy.** The working copy, a review copy, a check copy, a validation copy, or the copy of a PR's
   head branch that the planner or the plan reviewer works in.
+- **Deploy command.** The command on the app server that puts a new version of a deployed app up.
+- **Deploy key.** The SSH key that GitHub Actions connects to the app server with.
 - **Doc standards.** The rules a project's docs are written and checked by.
 - **Eval.** A set of eval cases that check how an agent does a task, and the code that runs them.
 - **Eval case.** One task an eval gives an agent: the repo the agent works in, and the graders for
@@ -163,6 +165,11 @@ GitHub Free.
 
 *Why:* GitHub's API lets a GitHub App reach only a board an organization owns, and an App's token
 expires within an hour and reaches only the repos it's given.
+
+**AD-773-1.** Each deployed app runs as one container, on the server that runs the factory.
+
+*Why:* one way of hosting then fits every project, whatever its app is written in. Nothing an app
+needs is installed on the server outside its container.
 
 **AD-18.** One board holds the issues of every project the factory runs on, both the ones the
 factory works and the ones the owner works by hand.
@@ -1004,20 +1011,20 @@ leave the repo as it is.
 **TR-774-1.** The container of a deployed project shall serve the app over HTTP on the port that the
 environment variable `PORT` gives.
 
-**TR-774-2.** When the owner's server hasn't finished a deploy after the deploy workflow's time limit
+**TR-774-2.** When the app server hasn't finished a deploy after the deploy workflow's time limit
 for it, the deploy workflow shall stop waiting and count the deploy as failed (FR-774-7).
 
 *Why:* a later deploy waits for the one that's going, so a stuck one would hold up the commit that
 fixes it.
 
 **TD-774-1.** The deploy workflow publishes a deployed project's image in GitHub's container registry
-as `ghcr.io/<owner>/<repo>:latest`, in lowercase, and the owner's server runs the image with that
+as `ghcr.io/<owner>/<repo>:latest`, in lowercase, and the app server runs the image with that
 name. This meets FR-774-3.
 
 *Why:* the server can work out the image's name from the repo's name alone. The workflow's own GitHub
 token can both publish and pull the image, so no registry needs a login of its own.
 
-**TD-774-2.** The deploy workflow asks the owner's server for a deploy over SSH, with the server's
+**TD-774-2.** The deploy workflow asks the app server for a deploy over SSH, with the server's
 host key checked, as the user `deploy`, with `<owner>/<repo>` as the SSH command and the workflow's
 own GitHub token on standard input. This meets FR-774-3.
 
@@ -1478,3 +1485,42 @@ behaves, such as GitHub, Claude Code or the factory, but not how a model behaves
 call or a change. It's not for how a model behaves, since Haiku's answer shows how Haiku behaves,
 not how the model an agent runs on behaves. It's only for agents outside a run, since inside a run
 the fact checker finds out the facts a finding turns on.
+
+## T-SEC-17. The app server
+
+**TR-773-1.** When the deploy command is given a project's repo, the deploy command shall run the
+newest image the repo has published, in place of the version of the deployed app that ran before.
+
+**TR-773-2.** When the deploy command can't pull the image, or the deployed app doesn't accept
+connections within the deploy command's time to start, the deploy command shall fail.
+
+*Why:* the GitHub workflow that started the deploy command then fails too, which is where the owner
+sees that the new version isn't up.
+
+**TR-773-3.** The deploy key shall give access only to the deploy command, not to a shell, the app
+server's files or its ports.
+
+*Why:* GitHub holds the key, where the workflow of any of the organization's repos can read it.
+
+**TR-773-4.** The deploy command shall accept only a repo of the organization that AD-17 names.
+
+**TR-773-5.** The deploy command shall keep the GitHub token it's given only until it ends.
+
+**TR-773-6.** The app server shall give the deployed apps access to none of the factory's runs or
+tokens.
+
+**TD-773-1.** Caddy, in a container of its own, serves the address of every deployed app. It meets
+FR-773-1.
+
+*Why:* Caddy gets each address's certificate and renews it with no setup for each app. In a
+container, it adds nothing else to the server.
+
+**TD-773-2.** The deployed apps and Caddy run on a Docker network of their own. It meets TR-773-6.
+
+*Why:* Docker keeps containers on one network from reaching those on another, and the factory's runs
+use a different one.
+
+**TD-773-3.** GitHub Actions starts the deploy command, over SSH with the deploy key. The app server
+never looks for a new version itself. It meets TR-773-1.
+
+*Why:* a server that looked every minute would nearly always find nothing new, and only add load.

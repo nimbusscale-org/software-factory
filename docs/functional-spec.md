@@ -18,6 +18,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   the issue's acceptance branch.
 - **Admission phase.** The phase of a run that checks that the issue and the project's repo are in
   order for the run, before the run's other phases.
+- **App server.** The owner's server that runs the deployed apps.
 - **Blueprint.** A plan for building a change to a project, written before the code.
 - **Board.** The factory's GitHub project board.
 - **Bug.** Something that would make the system do the wrong thing, or a doc that would lead a
@@ -39,9 +40,10 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Decision reviewer.** The agent that checks the decisions listed with the work it reviews, and
   the work's changes to protected files.
 - **Declined finding.** A finding that the implementer chose not to fix.
-- **Deploy workflow.** The GitHub Actions workflow that puts a deployed project's app on the owner's
+- **Deploy workflow.** The GitHub Actions workflow that puts a deployed project's app on the app
   server.
-- **Deployed project.** A project whose settings file says that its app runs on the owner's server
+- **Deployed app.** The copy of a project's app that runs on the app server.
+- **Deployed project.** A project whose settings file says that its app runs on the app server
   (FR-774-1).
 - **Doc check script.** The factory's script that checks a project's docs for the problems in the
   factory standards that code can find, and reports each one as a broken rule or as only worth a
@@ -1456,7 +1458,7 @@ goes on deploying the app.
 script would otherwise delete.
 
 **FR-774-3.** When a commit lands on a deployed project's default branch, the deploy workflow shall
-have the owner's server run the app as it is on that branch, in place of the version it ran before.
+have the app server run the app as it is on that branch, in place of the version it ran before.
 
 *Why:* the owner tries the work at one address that never changes, with no step by a session. A
 broken version is undone by reverting its commit, which deploys again.
@@ -1464,7 +1466,7 @@ broken version is undone by reverting its commit, which deploys again.
 *Accepted gap:* where the project's repo is private, each deploy fails, for the reason FR-51's
 accepted gap gives. This is accepted because the init script warns the owner (FR-774-5).
 
-**FR-774-7.** When the owner's server can't run the new version, the deploy workflow shall fail.
+**FR-774-7.** When the app server can't run the new version, the deploy workflow shall fail.
 
 **FR-774-4.** Where a deployed project has no `Dockerfile` at its repo's root, when the init script
 runs on the repo, the init script shall tell the owner that the project can't be deployed without
@@ -2062,3 +2064,15 @@ a protected file, the factory shall read which files are protected from the defa
 PR's repo, not from the PR.
 
 *Why:* the PR then can't change the list it's checked against.
+
+## F-SEC-17. The deployed apps
+
+**FR-773-1.** The app server shall serve each deployed app over HTTPS, at an address of its own that
+has the name of the project's repo in it.
+
+**FR-773-2.** The app server shall let anyone on the internet open a deployed app, with no login of
+the app server's own.
+
+*Why:* the owner opens the apps from any device. An app that needs a login has its own.
+
+**FR-773-3.** When the app server restarts, the app server shall start each deployed app again.
