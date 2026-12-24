@@ -11,6 +11,7 @@ from software_factory.loop.settings import SettingsError, project_settings
 
 DEFAULTS = Settings(
     time_zone="America/New_York",
+    deployed=False,
     turn_budgets=TurnBudgets(
         implementer=100,
         quality_reviewer=100,
@@ -38,6 +39,7 @@ def test_setting_the_project_leaves_out_keeps_its_default() -> None:
     # FR-528-2.
     assert settings == Settings(
         time_zone="America/New_York",
+        deployed=False,
         turn_budgets=TurnBudgets(
             implementer=40,
             quality_reviewer=100,
