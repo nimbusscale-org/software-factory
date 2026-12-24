@@ -169,14 +169,14 @@ these differences:
 - **A decline can't rest on the issue not asking for the work,** since the fix request asks for it.
   Don't accept such a reason, even when it's true that the issue doesn't ask for it.
 - **Judge each change to a protected file.** A protected file holds the project's checks or their
-  settings, such as its linter's rules, so a change to one can make work pass a check it should fail.
-  The message lists each protected file the changes touch, under `<protected_files>`, with the
-  implementer's reason. Read the change to each one with `git diff HEAD -- <path>`. Accept the answer
-  only when what the fix request asks for needs each of these changes: the fix request asks for the
-  change, or what it asks for can't be done without it. The implementer's reason is its claim, not
-  proof, so check it against the fix request and the changes. A change that only makes the work's own
-  code pass a check, such as a raised limit, isn't needed when the code could be written to pass the
-  check as it was.
+  settings, such as its linter's rules, so a change to one can make work pass a check it should
+  fail. The message lists each protected file the changes touch, under `<protected_files>`, with the
+  implementer's reason, or says that it gave none. Judge the change either way. Read the change to
+  each one with `git diff HEAD -- <path>`. Accept the answer only when what the fix request asks for
+  needs each of these changes: the fix request asks for the change, or what it asks for can't be
+  done without it. The implementer's reason is its claim, not proof, so check it against the fix
+  request and the changes. A change that only makes the work's own code pass a check, such as a
+  raised limit, isn't needed when the code could be written to pass the check as it was.
 
 Accept the answer only when every problem's fix or decline holds, and every change to a protected
 file is needed. Otherwise don't accept it, and name in `reason` each problem or protected file that's

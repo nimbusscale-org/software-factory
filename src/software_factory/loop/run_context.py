@@ -20,7 +20,7 @@ from software_factory.loop.check_step import (
 from software_factory.loop.job_list import as_json, from_json
 from software_factory.loop.messages import TaskIssue
 from software_factory.loop.progress import CHECK_STEP, counted
-from software_factory.roles.implementer import ImplementerResult
+from software_factory.roles.implementer import ImplementerResult, declined_by_id
 from software_factory.roles.run import RoleOutcome
 
 if TYPE_CHECKING:
@@ -229,8 +229,7 @@ def replayed_implementer_job(
     """What a job of the implementer whose finish the job list holds hands back, kept
     as `keep_result` keeps it."""
     result = from_json(ImplementerResult, handed_back.get("result"))
-    for declined in result.declined:
-        kept.declined[declined.finding_id] = declined
+    kept.declined.update(declined_by_id(result))
     if context.taken is not None:
         context.taken.changed.update(from_json(list[str], handed_back.get("put_back")))
     commit_value = handed_back.get("commit")
@@ -345,8 +344,7 @@ async def keep_result(
     leaves them as the run's first commit has them.
     """
     copy, taken, result = context.working_copy, context.taken, outcome.result
-    for declined in result.declined:
-        kept.declined[declined.finding_id] = declined
+    kept.declined.update(declined_by_id(result))
     # Not the working copy's last commit, which can be the commit of this job's changes
     # that TD-9 gives a run that stopped during the job.
     started_from = kept.work_end

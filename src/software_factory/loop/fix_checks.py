@@ -187,7 +187,7 @@ class FixCheck:
     # Its place among the checks of `answered`, from 1.
     place: int
     findings: Sequence[AnsweredFinding]
-    # The commit the answer it checks starts from.
+    # Where the changes it gets start, unless `answered.every_change` is set.
     answer_start: CommitId
     # The implementer's last result.
     result: ImplementerResult

@@ -263,6 +263,26 @@ def test_answer_that_changes_no_file_goes_through_the_whole_check_step(
     assert [bool(check["failures"]) for check in checks] == [True, False]
 
 
+def test_each_reason_of_a_fix_request_declined_twice_reaches_the_fix_validator(
+    author: Path, remote: Path, tmp_path: Path
+) -> None:
+    github = fake_github()
+    finish_a_run(github, author, remote, tmp_path)
+    ask_for_a_fix(tmp_path, FIRST_FIX)
+    reasons = ["A deal of 6 is right.", "The rules want blue tiles."]
+    answer = implementer_turn(
+        {}, "Decline", declined=[(FIRST_ID, reason) for reason in reasons]
+    )
+    roles = accepted_answer(answer)
+
+    resume(run_services(github, roles, remote, tmp_path))
+
+    [prompt] = roles.prompts_of(FIX_VALIDATOR)
+    # Bug: only the last reason was kept when a result listed one ID more than once, so
+    # the fix validator was told that the other problem was fixed.
+    assert [reason in prompt for reason in reasons] == [True, True]
+
+
 def test_progress_comment_names_the_implementers_job_of_answering_a_fix_request(
     author: Path, remote: Path, tmp_path: Path
 ) -> None:

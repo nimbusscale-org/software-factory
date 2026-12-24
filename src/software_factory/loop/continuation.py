@@ -48,8 +48,8 @@ async def answer_fix_requests(
     Raises AnswerNotOnPullRequestError once the last check of the answer ends.
     """
     jobs, kept = context.jobs, work.kept
-    # The PR's last commit on GitHub, which the newest copy was made from. An earlier
-    # fix request can have made that copy.
+    # The commit the newest copy was made from, which was the PR's last one on GitHub at
+    # that time. An earlier fix request can have made that copy.
     on_the_pr = kept.work_end
     jobs.finished_only = True
     for earlier in continuation.earlier:
@@ -79,7 +79,7 @@ async def answer_and_check(
     on_the_pr: CommitId,
 ) -> None:
     """Has the implementer answer `fix_request`, and the fix validator check the answer.
-    `on_the_pr` is the PR's last commit on GitHub."""
+    `on_the_pr` is the commit of the PR that the working copy was made from."""
     session, kept = work.session, work.kept
     kept.give([fix_request])
     outcome = await checked_answer(

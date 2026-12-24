@@ -63,8 +63,8 @@ def fix_validator_message(
     if answers.protected_files:
         files = "\n".join(protected_file_lines(answers.protected_files))
         parts.append(
-            "The changes you check touch these protected files. Each one has the"
-            " implementer's reason for the change:\n\n"
+            "The changes you check touch these protected files. After each one comes"
+            " the implementer's reason for the change, or that it gave none:\n\n"
             f"<protected_files>\n{files}\n</protected_files>"
         )
     if any(isinstance(n, FixRequestFinding) for n in findings):

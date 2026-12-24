@@ -1,5 +1,5 @@
-"""How the workflow runs the fix validator on the implementer's answers to findings,
-and what it does with the fix validator's result."""
+"""How the workflow runs the fix validator on the implementer's answers to findings, or
+to a fix request, and what it does with the fix validator's result."""
 
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING

@@ -69,7 +69,8 @@ class FixRequestFinding:
 
     # The fix request's ID, such as `fix-request-1`.
     finding_id: str
-    # Its whole text, with the text of each fix request it takes in (FR-744-22).
+    # The fix request's text, which can have the text of each one it takes in before it
+    # (FR-744-22).
     text: str
     # As `ReviewerFinding.fix_verdict`.
     fix_verdict: FixVerdict | None = None
