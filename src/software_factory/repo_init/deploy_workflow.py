@@ -1,5 +1,5 @@
-"""The deploy workflow the init script adds to a deployed project's repo, and what the
-owner needs to know about it."""
+"""A deployed project's deploy workflow, and the warnings about what keeps its deploys
+from working."""
 
 import json
 
