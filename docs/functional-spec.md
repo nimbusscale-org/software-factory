@@ -86,6 +86,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Operations plugin.** The Claude Code plugin that holds what a person's session uses to operate
   the factory in a repo, such as agents, hooks and MCP servers.
 - **Owner.** The person the factory does a project's work for.
+- **Page check.** The check that a deployed app's page works in a real browser.
 - **Phase.** A part of a run, made of the jobs that do one thing.
 - **Plan command.** The factory's command that finishes a draft blueprint in an existing PR.
 - **Plan reviewer.** The agent that checks the planner's work on a blueprint.
@@ -1448,6 +1449,10 @@ latest commits of the default branch.
 
 *Why:* a `Dockerfile` in the repo can't be the sign, since a project can have one for something else.
 
+**FR-791-2.** The factory shall let a project turn the page check off in its settings file.
+
+*Why:* a deployed app can have no page, such as one that only serves data to other programs.
+
 **FR-774-2.** Where a project is deployed, when the init script runs on the project's repo, the init
 script shall add the deploy workflow to the repo.
 
@@ -1611,17 +1616,53 @@ the project's default branch has been deployed and that the deployed app answers
 *Why:* the owner tries the work in the deployed app, and would otherwise try an older version
 without knowing it.
 
-*Accepted gap:* an app whose page loads blank passes the check. This is accepted because the owner
-sees it as soon as they open the app, and a broken version that's up for a while does no harm.
-
 **FR-770-2.** When the check in FR-770-1 finds that the deploy failed, the issue orchestrator shall
 have the deploy workflow try the deploy again, at most once.
 
 *Why:* a deploy can fail on a fluke, such as GitHub's container registry refusing the image.
 
-**FR-770-3.** When the check in FR-770-1 finds that the newest commit on the project's default branch
-isn't up on the app server, or that the deployed app doesn't answer at its address, the issue
-orchestrator's final report (FR-691-5) shall say so, with the reason.
+**FR-791-1.** Where a project is deployed and hasn't turned the page check off, when the check in
+FR-770-1 finds that the deployed app answers at its address, the issue orchestrator shall make the
+page check.
+
+**FR-791-3.** When the page check fails, the issue orchestrator shall make it once more before it
+counts the app as broken.
+
+*Why:* a page can fail to load on a fluke.
+
+**FR-791-14.** When the page check can't check the page (FR-791-10) on its first try, the issue
+orchestrator shall make it once more.
+
+*Why:* what kept it from checking can be a fluke too, such as a download that failed.
+
+**FR-791-11.** When the page check can't check the page (FR-791-10) on a try that FR-791-3 or
+FR-791-14 calls for, the issue orchestrator's final report (FR-691-5) shall say that the page wasn't
+checked, with the reason.
+
+*Why:* a check that never opened the page says nothing about the app, so there's nothing in the app
+to fix.
+
+**FR-791-4.** While fewer than two fixes that this requirement calls for have merged since the issue
+orchestrator's checks last found the app working, when the issue orchestrator finds that the newest
+commit on the project's default branch isn't up, after FR-770-2's second try if its deploy failed, that
+the deployed app doesn't answer, or that its page is broken (FR-791-3), the issue orchestrator shall
+find the cause and have it fixed, without waiting for the owner.
+
+**FR-791-5.** When a fix that FR-791-4 calls for is a small change whose cause is clear, the issue
+orchestrator shall make the change itself, in a PR. A small change is one of a few lines.
+
+**FR-791-12.** Where a project's tests can show the problem that a change FR-791-5 calls for fixes,
+the change's PR shall hold a test that fails without the change.
+
+**FR-791-6.** When a fix that FR-791-4 calls for isn't one that FR-791-5 covers, the issue
+orchestrator shall add a new bug issue for it to its list.
+
+**FR-791-13.** When a fix that FR-791-4 calls for has merged, the issue orchestrator shall make the
+check in FR-770-1 again.
+
+**FR-791-7.** When two fixes that FR-791-4 calls for have merged and the app is still broken, or a fix
+needs something only the owner can do, the issue orchestrator's final report (FR-691-5) shall say
+what's broken, with the cause if it's known, and what was tried.
 
 **FR-770-4.** While each sub-issue of the parent issue that the issue orchestrator was given, if it
 was given one, is closed, when work that meets a functional requirement has merged for an issue on
@@ -1665,9 +1706,9 @@ put the change off, the issue orchestrator shall make the change itself, in a PR
 
 *Why:* a run costs more than a change that small is worth.
 
-**FR-770-9.** When every required check on a PR that FR-770-8 calls for passes, and neither FR-664-1
-nor FR-664-3 has the owner allow the merge, the issue orchestrator shall merge the PR without
-waiting for the owner.
+**FR-770-9.** When every required check on a PR that FR-770-8 or FR-791-5 calls for passes, and
+neither FR-664-1 nor FR-664-3 has the owner allow the merge, the issue orchestrator shall merge the
+PR without waiting for the owner.
 
 **FR-770-10.** When the owner puts off a change that their feedback asks for, the issue orchestrator
 shall add the change to an open issue that covers it, or to a new issue when none does.
@@ -2222,3 +2263,21 @@ the app server's own.
 *Why:* the owner opens the apps from any device. An app that needs a login has its own.
 
 **FR-773-3.** When the app server restarts, the app server shall start each deployed app again.
+
+**FR-791-8.** When a page is broken, the page check shall fail. A page is broken if its address, or one
+its code goes on to, gives an error status or no page, if it shows nothing once it has loaded, if its
+code throws an error nothing catches, or if a script or a stylesheet it asks for doesn't load, and in no
+other case, such as an image that doesn't load or an error in a page embedded in it. A script or a
+stylesheet doesn't load if its address gives an error status or no answer, or if the browser refuses
+it, such as for its content type, but not if the browser drops it because the page goes on to another
+address. A page shows nothing if a screenshot of the part of it that fits the browser's window is all
+one color, or if the browser can't make the screenshot, such as when the page's code never ends or
+uses up the memory.
+
+**FR-791-9.** When the page check fails, the page check shall give each reason it found, with the
+status when the address gives an error status, the error's message when the page's code throws one,
+and the address of each script or stylesheet that doesn't load.
+
+**FR-791-10.** When the page check can't open the page for a reason that isn't the app's, such as a
+browser that doesn't start or an address whose name can't be looked up, the page check shall say that
+it couldn't check the page, in place of failing.

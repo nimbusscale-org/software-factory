@@ -88,6 +88,10 @@ These run in a new container, which takes up no SFE slot:
   command's time runs out (TR-688-1), and prints which (TR-607-1). On a branch that doesn't require
   the merge queue, it ends once the PR's checks pass.
 - `init-repo`, `update-issue-status` and `add-issue-label` do what "Commands" above says.
+- `check-page <address>` makes the page check: it opens the address in Chromium, and says whether the
+  page works (FR-791-8). It exits with 0 when the page works, with 1 when it's broken, with each
+  reason (FR-791-9), and with 2 when it couldn't check (FR-791-10), such as when the pull fails. The
+  container gets no token, and the machine needs no browser (TR-791-1).
 - `run-in-image <command> [arguments]` runs any command on the folder it's called from, such as
   `run-in-image make test FILE=<path>` for a project's end-to-end test. The image has Playwright with
   Chromium and WebKit, so the machine needs no browser (TR-790-2). The command runs as your user, and
@@ -368,14 +372,16 @@ The projects' apps run on the owner's server, each at an address of its own such
 ## A project's settings
 
 A project can set each role's turn budget, the paths the doc check and the test check leave out,
-its protected files (FR-647-1), the time zone of the times a run shows (FR-745-8), and that it's
-deployed (FR-774-1), in `software-factory.toml`, at the root of its repo. The `[settings]` table in
+its protected files (FR-647-1), the time zone of the times a run shows (FR-745-8), that it's
+deployed (FR-774-1), and that the page check is off (FR-791-2), in `software-factory.toml`, at the
+root of its repo. The `[settings]` table in
 `src/software_factory/factory.toml` lists each setting and the factory's default for it. A run reads the file from the project's default branch,
 and uses the default for each setting the file leaves out. For example:
 
 ```toml
 time_zone = "Europe/Madrid"
 deployed = true
+check_deployed_page = false
 
 [turn_budgets]
 implementer = 60

@@ -986,8 +986,17 @@ no download.
 **TR-790-2.** When the acceptance test writer runs an end-to-end test, the factory shall run it with
 no browser, and no library a browser needs, installed on the owner's machine.
 
+**TR-791-1.** The page check shall need no browser, and no library a browser needs, installed on the
+owner's machine.
+
+**TR-791-2.** When a page hasn't loaded, or shows nothing (FR-791-8), after the page check's load time
+limit, the page check shall stop waiting and check the page as it is then.
+
+*Why:* an app often draws its page some time after the browser has loaded its files, so a page that's
+blank at first can still work.
+
 **TD-790-1.** The SFE's image holds Playwright, with its own builds of Chromium and WebKit. This
-meets TR-790-1 and TR-790-2.
+meets TR-790-1, TR-790-2 and TR-791-1.
 
 *Why:* one image then serves every project, with nothing to set up on the machine. A second image,
 for projects with a UI, would only spare the others the browsers' download. The browsers are in a

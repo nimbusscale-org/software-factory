@@ -1,7 +1,7 @@
 <!-- Restates FR-26, FR-35, FR-36, FR-37, FR-38, FR-58, FR-65, FR-79, FR-80, FR-99, FR-162, FR-166,
 FR-360-1, FR-360-2, FR-430-1, FR-645-1, FR-647-1, FR-647-2, FR-647-3, FR-664-1, FR-664-3,
 FR-664-5, FR-690-1, FR-690-2, FR-690-3, FR-774-1, FR-774-2, FR-774-3, FR-774-4, FR-774-5, FR-774-6,
-FR-774-7, TR-526-1, TR-774-1, TR-774-2, TR-790-1, AD-13, TD-430-1, TD-647-1, TD-774-1 and
+FR-774-7, FR-791-1, FR-791-2, FR-791-4, FR-791-8, TR-526-1, TR-774-1, TR-774-2, TR-790-1, AD-13, TD-430-1, TD-647-1, TD-774-1 and
 TD-790-1 for projects, which can't read the factory's specs. -->
 
 # Project contract
@@ -165,7 +165,20 @@ has the server run that image in place of the version it ran before. When the se
 doesn't finish within the workflow's time limit, the workflow fails. To undo a broken version, revert
 its commit, which deploys again.
 
-Turning the setting off doesn't remove the workflow. Delete the file too, or each merge still
+After a deploy, the session that sent the work to the factory opens the app's page in a real browser,
+and has a broken page fixed. This is the page check. A page is broken when its address gives an error
+status or no page, when it shows nothing, when its code throws an error nothing catches, or when a
+script or a stylesheet it asks for doesn't load. The page check is on by default. For an app with no
+page, such as one that only serves data to other programs, turn it off with this line, next to
+`deployed`:
+
+```toml
+check_deployed_page = false
+```
+
+The setting does nothing for a project that isn't deployed.
+
+Turning `deployed` off doesn't remove the workflow. Delete the file too, or each merge still
 deploys the app.
 
 ## What a run doesn't read

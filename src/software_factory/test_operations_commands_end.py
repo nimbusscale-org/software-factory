@@ -22,6 +22,7 @@ COMMANDS = (
     "run-sfe",
     "wait-and-reserve-sfe-slot",
     "run-in-image",
+    "check-page",
     *CONTAINER_COMMANDS,
 )
 
@@ -77,3 +78,16 @@ def test_no_token_is_on_a_command_line(machine: Machine, command: str) -> None:
     shown += gh_calls.read_text() if gh_calls.exists() else ""
     assert GITHUB_LOGIN not in shown
     assert CLAUDE_LOGIN not in shown
+
+
+def test_a_page_check_that_root_starts_isnt_a_broken_page(machine: Machine) -> None:
+    machine.publish("aaaaaaaaaaaa")
+    fake_id = machine.folder / "bin" / "id"
+    fake_id.write_text("#!/usr/bin/env bash\necho 0\n")
+    fake_id.chmod(0o755)
+
+    ended = machine.call("check-page", "https://example-app.example.com")
+
+    # FR-791-10.
+    assert ended.returncode == 2
+    assert machine.containers() == []
