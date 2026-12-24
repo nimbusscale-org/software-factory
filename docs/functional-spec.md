@@ -1692,6 +1692,13 @@ back that the issue needs the owner, with the cause and the evidence.
 FR-654-3 and FR-654-5 has the run supervisor act on it, the run supervisor shall hand back that the
 issue needs the owner, with the cause and the evidence.
 
+**FR-761-12.** When the run supervisor hands back that the issue needs the owner because the factory
+refused a continuation, or because one ended before its change was on the run's PR, the run
+supervisor shall also give each problem in the fix request, and anything else on the PR that waits
+for the owner.
+
+*Why:* the reason the continuation failed doesn't tell the owner what's still wrong with the PR.
+
 **FR-641-3.** When its issue's run opens a PR that isn't a clean PR, the run supervisor shall find
 out whether each finding to check that the comment on the run's PR (FR-89) lists is a real problem,
 other than one on a protected file the run's work changes.
@@ -1724,10 +1731,11 @@ finding to check on the run's PR shows that the problem the finding names is rea
 work caused it, the run supervisor shall hand back that the issue needs the owner, with what its
 check found, and leave the PR open.
 
-**FR-761-7.** While the run supervisor hasn't made its rerun of its issue, when the approach of a run
-that opened its PR was wrong, or the issue has changed a lot since the run started, the run
-supervisor shall rerun the issue with a new run in place of a continuation. The approach was wrong,
-or the issue has changed a lot, when putting the PR right would replace most of the run's work.
+**FR-761-7.** While its issue's run has had no continuation, and the run supervisor hasn't made its
+rerun of its issue, when the approach of a run that opened its PR was wrong, or the issue has changed
+a lot since the run started, the run supervisor shall rerun the issue with a new run in place of a
+continuation. The approach was wrong, or the issue has changed a lot, when putting the PR right would
+replace most of the run's work.
 
 *Why:* a continuation is for a small fix, and the run doesn't read the issue again, so it wouldn't
 see what changed there.

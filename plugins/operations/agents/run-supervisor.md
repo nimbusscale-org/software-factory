@@ -69,14 +69,16 @@ experimental:
 # - In "The run has started", waiting for the notice that the command ended, with no look at it
 #   while it runs, meets TR-654-1.
 # - In "The run's outcome is handled", "Rerun at most once in all" meets FR-654-1, and "Continue at
-#   most once in all" meets FR-761-4.
+#   most once in all" meets FR-761-4. What a hand-back after a refused continuation, or one that
+#   ended early, gives as well meets FR-761-12.
 #   "A resume that's refused" meets FR-654-4. "The run ended on the usage limit" meets FR-654-2
 #   and FR-654-3. "A fluke" meets FR-654-5. "A continuation ended before its change was on the PR"
 #   meets FR-760-4.
 # - In "A continuation that's refused", putting the file right meets FR-760-7, handing back `needs the
 #   owner` meets FR-760-3, the new run meets FR-760-1, and asking once more meets FR-760-2.
 # - In "A new run on an issue with a PR", writing each problem into the Design meets FR-761-8, having
-#   the writer fix the tests that touches meets FR-655-4, and closing the PR meets FR-761-9.
+#   the writer fix the tests that touches meets FR-655-4, having it fix each wrong test of its own,
+#   with the reason, meets FR-761-6, and closing the PR meets FR-761-9.
 # - In "A continuation that brought the PR up to date", deciding whether each problem is settled meets
 #   FR-760-5, and handing back `needs the owner` for one that isn't meets FR-760-6. Keeping the PR
 #   from merging first, with the commands in "Keeping the PR from merging", meets FR-760-9. Adding the PR to
@@ -140,8 +142,7 @@ experimental:
 #   parent, because such an issue is standalone, so its work doesn't need to know about other
 #   issues. Issues whose work does need that are a parent's sub-issues.
 # - It has no step that counts the SFEs running, as FR-630-4 says.
-# - It sends a finding to check whose problem is real and caused by the run's work to a continuation,
-#   rather than fixing it, for the reason FR-761-1 gives.
+# - It never fixes the problem of a finding to check itself, for the reason FR-761-1 gives.
 # - It doesn't check a clean PR's nits for a bug, for the reason FR-658-2 gives.
 # - It doesn't check or fix the implementer's calls on open points, because FR-590-3 has them
 #   checked in the run, and the owner wants the check made in one place.
@@ -332,6 +333,11 @@ run folder has a line for each continuation the run has had. Look there before y
 a run you resumed after a machine stop may have been continued before you started. A refused
 continuation adds no line, and doesn't count.
 
+When a continuation is refused, or ends before its change is on the PR, and that has you hand back
+`needs the owner`, first do step 2 of "A run that opened its PR". Then give these too, with what the
+part that has you hand it back says to give: each problem in the fix request, with how it was found,
+each wrong test with the reason, and anything else on the PR that waits for the owner.
+
 When the run ends without a PR after you've made the one rerun, find the cause and the evidence
 for it, as "Anything else" says, and hand back `needs the owner`, with them. This takes the place
 of what the list below says for that ending, such as a split or a fix to the Design. A run that
@@ -425,10 +431,10 @@ Whenever you make a new run on an issue whose last run opened a PR, do these fir
 
 1. Check the PR's items for a bug, as "A bug the run left on its PR" below says, since no one reads
    the closed PR's items again.
-2. Write each problem you found, and how you checked it, in the issue's Design, other than one the
-   writer has fixed in a test. When a continuation was refused, that includes each problem its fix
-   request gives. The new run doesn't get a fix request, so its implementer sees only what the
-   Design says.
+2. Write each problem you found, and how you checked it, in the issue's Design, other than a
+   wrong test that the writer has fixed or that you give it in step 3. When a continuation was
+   refused, that includes each problem its fix request gives. The new run doesn't get a fix request,
+   so its implementer sees only what the Design says.
 3. Start the writer again, once, when there's a test left for it to fix. Give it each test that the
    fix to the Design touches, as "Anything else" above says, and each acceptance test writer's test
    that you decided is wrong, as "Feedback on an acceptance test" below says, each with its reason.
@@ -501,8 +507,8 @@ Do these in order:
      checks anything the fix request will have the run change, as "Anything else" above lists, each
      with its reason. Once it has pushed its fixes, or when there was no test to fix, ask for a
      continuation, as "The run has started" says, with everything there is to fix in one fix request.
-     Then handle the continuation's outcome, in place of the steps below. When that has you hand back
-     `needs the owner`, do step 2 first.
+     Then handle the continuation's outcome, as "The run's outcome is handled" above says, in place of
+     the steps below.
    - **There's something to fix, and the one continuation has been made.** The PR waits for the owner, even
      when you haven't made the one rerun: leave it open and start no new run. Do step 2, then hand
      back `needs the owner`, with what each check found, each wrong test with the reason, and anything
