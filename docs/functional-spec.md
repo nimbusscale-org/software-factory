@@ -39,6 +39,10 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Decision reviewer.** The agent that checks the decisions listed with the work it reviews, and
   the work's changes to protected files.
 - **Declined finding.** A finding that the implementer chose not to fix.
+- **Deploy workflow.** The GitHub Actions workflow that puts a deployed project's app on the owner's
+  server.
+- **Deployed project.** A project whose settings file says that its app runs on the owner's server
+  (FR-774-1).
 - **Doc check script.** The factory's script that checks a project's docs for the problems in the
   factory standards that code can find, and reports each one as a broken rule or as only worth a
   look.
@@ -1435,6 +1439,38 @@ script shall warn the owner that a run's PR there merges without the merge queue
 latest commits of the default branch.
 
 *Why:* on GitHub Free, a private repo can have no merge queue (AD-17).
+
+**FR-774-1.** The factory shall let a project set, in its settings file, that it's deployed.
+
+*Why:* a `Dockerfile` in the repo can't be the sign, since a project can have one for something else.
+
+**FR-774-2.** Where a project is deployed, when the init script runs on the project's repo, the init
+script shall add the deploy workflow to the repo.
+
+**FR-774-6.** Where a project isn't deployed, when the init script runs on the project's repo, the
+init script shall leave the repo's `.github/workflows/deploy.yml` as it is, so a deploy workflow there
+goes on deploying the app.
+
+*Why:* a project that isn't deployed can have a workflow of its own at the same path, which the init
+script would otherwise delete.
+
+**FR-774-3.** When a commit lands on a deployed project's default branch, the deploy workflow shall
+have the owner's server run the app as it is on that branch, in place of the version it ran before.
+
+*Why:* the owner tries the work at one address that never changes, with no step by a session. A
+broken version is undone by reverting its commit, which deploys again.
+
+*Accepted gap:* where the project's repo is private, each deploy fails, for the reason FR-51's
+accepted gap gives. This is accepted because the init script warns the owner (FR-774-5).
+
+**FR-774-7.** When the owner's server can't run the new version, the deploy workflow shall fail.
+
+**FR-774-4.** Where a deployed project has no `Dockerfile` at its repo's root, when the init script
+runs on the repo, the init script shall tell the owner that the project can't be deployed without
+one.
+
+**FR-774-5.** Where a deployed project's repo is private, when the init script runs on the repo, the
+init script shall warn the owner that the deploy workflow can't read the organization's secrets.
 
 **FR-98.** When the init script can't set up a project's repo, the init script shall tell the owner
 why.

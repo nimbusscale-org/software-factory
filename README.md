@@ -32,7 +32,8 @@ code or the check's config.
   `.claude/hooks/`. The PR also adds the workflow
   `.github/workflows/add-to-board.yml` that adds each new issue to the board, the checks workflow
   `.github/workflows/checks.yml` (FR-590-7), the workflow `.github/workflows/delete-branches.yml`
-  that deletes a closed issue's branches (FR-430-1), the settings file `software-factory.toml` with a
+  that deletes a closed issue's branches (FR-430-1), a deployed project's deploy workflow
+  `.github/workflows/deploy.yml` (FR-774-2), the settings file `software-factory.toml` with a
   first list of protected files (FR-690-2), and the specs and `Makefile` the project contract
   needs, when the repo lacks them. It leaves a part that's already set up as it is (FR-56), and
   tells the owner what a checks workflow that's already there lacks (FR-590-9). It warns about each
@@ -42,12 +43,16 @@ code or the check's config.
   branch (FR-590-8), so on a new repo, run it again once its PR merges. It turns on the repo's
   "Allow auto-merge" setting once the default branch requires the merge queue (FR-623-1). While
   its PR is open, a second run adds to that PR's branch. It never force pushes. It refuses a repo
-  with no commits, since its PR needs a branch to go into. It warns when the repo is private (FR-60, FR-590-10).
+  with no commits, since its PR needs a branch to go into. It
+  warns when the repo is private (FR-60, FR-590-10, FR-774-5), and when a deployed project has no `Dockerfile` at its repo's root (FR-774-4).
   `--check` lists what it would set up and changes nothing. Run it from this repo's root. It uses
   the GitHub CLI's login, which needs the `project` scope. The add-to-board workflow reads the
   board App's client ID from
   the organization variable `SFE_BOARD_APP_CLIENT_ID`, and its private key from the organization
-  secret `SFE_BOARD_APP_PRIVATE_KEY`. Don't run it on this repo, since it would turn on the
+  secret `SFE_BOARD_APP_PRIVATE_KEY`. The deploy workflow reads the server's address and host key
+  from the organization variables `SFE_DEPLOY_HOST` and `SFE_DEPLOY_KNOWN_HOSTS`, and the private key
+  it connects with from the organization secret `SFE_DEPLOY_KEY`. Don't run
+  the init script on this repo, since it would turn on the
   standards plugin here, and sessions in this repo read the standards from the repo's own files. The
   standards plugin would give them a second copy, from `main`. This repo's add-to-board workflow
   and its workflow that deletes branches are kept up by hand.
@@ -315,12 +320,14 @@ the build's cache, and isn't an image to run. The workflow is `.github/workflows
 ## A project's settings
 
 A project can set each role's turn budget, the paths the doc check and the test check leave out,
-its protected files (FR-647-1), and the time zone of the times a run shows (FR-745-8), in `software-factory.toml`, at the root of its repo. The `[settings]` table in
+its protected files (FR-647-1), the time zone of the times a run shows (FR-745-8), and that it's
+deployed (FR-774-1), in `software-factory.toml`, at the root of its repo. The `[settings]` table in
 `src/software_factory/factory.toml` lists each setting and the factory's default for it. A run reads the file from the project's default branch,
 and uses the default for each setting the file leaves out. For example:
 
 ```toml
 time_zone = "Europe/Madrid"
+deployed = true
 
 [turn_budgets]
 implementer = 60
