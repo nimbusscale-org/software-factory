@@ -328,6 +328,7 @@ def test_comment_that_fails_to_post_is_printed(author: Path, remote: Path) -> No
 
     # Bug: a comment GitHub refused threw away the finished review's findings.
     assert "### R1-1, an important finding" in printed
+    # FR-96.
     assert "couldn't be posted on the PR" in printed
     assert "The shuffle isn't seeded." in printed
 

@@ -341,15 +341,24 @@ requirement's text. The example itself can be cut without a mention in the PR.**
 - Decided in: #38.
 - Likely home: `TD`.
 
-**Tests trace to functional requirements, not to scenarios. Every functional requirement has at
-least one test, and counts as met when its tests pass. The requirements an issue's acceptance
-criteria name tell the workflow which tests must pass. They don't define the tests. A test an issue
-needs may not exist yet, and then it's written as part of the work.**
+**Tests trace to functional requirements, not to scenarios. Every functional requirement can be
+checked. One that code meets has at least one test. One that an agent meets by following its prompt
+has no test, and gets an eval case only when "When to add an eval case" in `evals/README.md` calls
+for one. The requirements an issue's acceptance criteria name tell the workflow which tests must
+pass. They don't define the tests. A test an issue needs may not exist yet, and then it's written as
+part of the work.**
 - Why: each requirement should be testable, or easy to see how to test, from its own text. If it
   isn't, the requirement needs refining. Tracing tests to scenarios made scenarios carry rules and
   hide vague requirements. An earlier idea, in the docs retro findings, was that scenarios become
   evaluation cases. This replaces it.
-- Decided in: #12, in discussion with the owner.
+- Why an agent's requirement has no test: a test could check only the prompt's wording, which
+  `tests.md` rules out. It's still a requirement, since a run's history shows whether the agent met
+  it, such as whether the run supervisor made at most one rerun (FR-654-1). Joe asked: "if it's a
+  functional requirement without a test, is it really a functional requirement?" He agreed to this
+  answer.
+- The requirements for the app server, FR-773-1, FR-773-2 and FR-773-3, have no test for now. Caddy and
+  Docker meet them, as the server's setup and its deploy script start them.
+- Decided in: #12, in discussion with the owner. #785 for a requirement an agent meets.
 - Who writes them: the supervisor writes an issue's acceptance tests just before the issue's run,
   as the first entry under "The supervisor" says, and the run takes them from a branch. The
   implementer writes the other tests, and each one names the spec item or the bug it checks.
@@ -359,8 +368,8 @@ needs may not exist yet, and then it's written as part of the work.**
   sees that choice.
 - Decided in: #101 for the planning session, and an interactive session on 2026-12-04 for the
   supervisor.
-- Likely home: `FR` that every requirement has a test; the rest with the workflow's acceptance
-  checks.
+- Likely home: `tests.md` for which requirements have a test; the rest with the workflow's
+  acceptance checks.
 
 **Two items are the same fact if changing one would force a change to the other, and are merged.
 If each would change for a different reason, both stay, even when they limit the same action.**
@@ -450,9 +459,8 @@ each functional requirement it protects instead of repeating it.**
 **A list of tests or checks the app must pass, including a goal for the whole app, isn't written
 as a list. An entry the requirements already cover adds nothing. One that tests something no
 requirement states is a missing requirement.**
-- Why: every requirement has at least one test, so a list of what the tests cover repeats the
-  requirements. Without this, a writer turns Dust Law's list of engine tests into technical
-  requirements that repeat the functional ones, or drops it, which is a cut the task didn't ask
+- Why: each test checks a requirement, so a list of what the tests cover repeats the requirements.
+  Without this, a writer turns Dust Law's list of engine tests into technical requirements that repeat the functional ones, or drops it, which is a cut the task didn't ask
   for. A goal like "two people can play a game to the end" isn't an open item either, so it isn't
   something to suggest an issue for. Each step in it is already a requirement.
 - Decided in: #19, in discussion with the owner.

@@ -401,10 +401,10 @@ tasks read different parts of it.
 - **An outside services section** holds choices about a service that span files or have no code
   to attach to, such as a monthly spending limit.
 - **A list of tests or checks the app must pass isn't written as a list.** This includes a goal for
-  the whole app, such as "two people can play a game to the end." Every requirement has at least
-  one test, so an entry the requirements already cover adds nothing. An entry that tests something
-  no requirement states is a missing requirement, so write the requirement. A rule for how all
-  tests are written, such as "a fix comes with a test that fails without it", is a code standard.
+  the whole app, such as "two people can play a game to the end." Each test checks a
+  requirement, so an entry the requirements already cover adds nothing. An entry that tests
+  something no requirement states is a missing requirement, so write the requirement. A rule for how
+  all tests are written, such as "a fix comes with a test that fails without it", is a code standard.
 - **Keeps out** the process the project's own work goes through, such as its statuses and merge
   rules. Those are in the factory's workflow code and its role prompts. When running such a
   process is what the app does, such as an app that merges the PRs it opens, the process is the

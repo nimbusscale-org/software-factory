@@ -228,7 +228,7 @@ def test_asks_before_merging_a_pr_that_changes_protected_files(
 
     reason = asked(before(github, "gh pr merge 4812 --squash"))
 
-    # FR-664-2.
+    # FR-664-2, FR-664-5.
     assert "4812" in reason
     assert "ruff.toml" in reason
     assert ".claude/hooks/more/new.sh" in reason
