@@ -32,8 +32,7 @@ RUN case "$(dpkg --print-architecture)" in \
         --exclude CHANGELOG.md --exclude LICENSE --exclude README.md \
     && rm "/tmp/$tarball"
 
-# Meets TD-790-1. It comes this early so a change to anything below it reuses the layer, which is
-# large.
+# Meets TD-790-1.
 #
 # The browsers are outside the package, so a project's own copy of the same version finds them
 # through PLAYWRIGHT_BROWSERS_PATH.

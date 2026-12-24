@@ -91,8 +91,8 @@ These run in a new container, which takes up no SFE slot:
 - `run-in-image <command> [arguments]` runs any command on the folder it's called from, such as
   `run-in-image make test FILE=<path>` for a project's end-to-end test. The image has Playwright with
   Chromium and WebKit, so the machine needs no browser (TR-790-2). The command runs as your user, and
-  gets no token. The container has only that folder, at the same path as on the machine, so git
-  doesn't work there when the folder is a git worktree.
+  gets no token. The container has that folder at the same path as on the machine. From the root of
+  a git worktree, it also has the git folder of the worktree's main checkout, so git works there.
 
 The machine needs:
 

@@ -59,8 +59,16 @@ run_container() {
 if [[ "$kind" == folder ]]; then
   # It gets no token, since the command runs a project's code (AD-7). The folder has the same path in
   # the container, so a path the command prints opens on this machine too.
+  volumes=(--volume="$PWD:$PWD")
+  # In a git worktree, .git is a file that points to a folder of the main checkout, and git fails
+  # without that folder.
+  if [[ -f .git ]]; then
+    git_folder="$(git rev-parse --path-format=absolute --git-common-dir)"
+    volumes+=(--volume="$git_folder:$git_folder")
+  fi
   run_container \
-    --volume="$PWD:$PWD" \
+    --interactive \
+    "${volumes[@]}" \
     --workdir="$PWD" \
     --env "SFE_COMMAND=$name" \
     "$image_id" \

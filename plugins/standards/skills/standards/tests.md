@@ -159,7 +159,8 @@ A project with a UI also has a few end-to-end tests that go through the whole ap
 
 An acceptance test checks one of an issue's acceptance criteria. It's written from them before the
 work, just before the issue's run, as "An issue's acceptance tests" in `github.md` says. It
-tests from the outside, through the project's commands, its API or its files, never its internals.
+tests from the outside, through the project's commands, its API, its files or its UI, never its
+internals.
 It names the `FR` or `TR` it checks, as above. It fails before the work is done.
 
 Once the issue's PR merges, an acceptance test is one of the project's tests like any other. While
