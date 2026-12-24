@@ -4,10 +4,12 @@
 
 The standards for a project's tests: which tests are written, how each one names the rule it
 checks, and how an acceptance test is written. They cover each test a change adds or changes.
-Tests already in a repo aren't changed to meet them, with two exceptions. A comment that names a
+Tests already in a repo aren't changed to meet them, with three exceptions. A comment that names a
 rule, and names the wrong one, or sits in the wrong place or form, is fixed wherever it's found,
 since a reader trusts it. A test that names no rule gets a comment that names one, since the test
-check script below flags it.
+check script below flags it. An older test that checks what an issue's acceptance tests check is
+deleted, or keeps only the part they don't check, as "A rule isn't tested twice for the same case"
+below says.
 
 A test is worth its cost when its expected value comes from somewhere the code's author didn't
 write, such as a spec item or a test written before the work. A test written after the code copies
@@ -78,14 +80,37 @@ written.
 *Why:* each test costs something to read, write and keep up to date. A test with no rule to name
 checks only that the code does what it does today, so it pays back none of that cost.
 
-## A test checks behavior, not a comment's or a doc's wording
+## A rule isn't tested twice for the same case
 
-A test checks what the code does, not the wording of a comment or a doc, such as which spec IDs a
-comment cites. Text the code outputs, such as a command's last line, is what it does, so a test can
-check it.
+Before you write a test, search the project's tests for the ID of the rule it checks. If a test
+already checks that rule for the same case, don't write another. A different number is the same
+case, unless the code treats it differently.
 
-*Why:* a test of a comment's or a doc's wording has to change each time the wording does. When the
-wording changes and the test doesn't, the test asserts something that's no longer true.
+When an issue's acceptance tests check what an older test checks, the implementer deletes the older
+test as part of the work. If the older test also checks something else, it keeps only that part.
+
+*Why:* a second test of the same case costs as much to keep up to date as the first, and catches
+nothing the first one doesn't.
+
+## A test checks behavior, not the wording of a comment, a doc or a prompt
+
+A test checks what the code does, not the wording of a comment, a doc or a prompt, such as which
+spec IDs a comment cites. It can check that a prompt and the code agree, such as that the prompt
+names each command the code refuses. Text the code outputs, such as a command's last line, is what
+it does, so a test can check it.
+
+*Why:* a test of a comment's, a doc's or a prompt's wording has to change each time the wording
+does. When the wording changes and the test doesn't, the test asserts something that's no longer
+true.
+
+## A test doesn't check a choice the code only writes down
+
+A test doesn't check a choice that the code only writes down, such as which model a role uses or
+which library the project is built on. A decision gets a test only when it changes what the system
+does, and the test then checks what the system does.
+
+*Why:* such a test only reads the choice back. It fails when someone changes the choice on purpose,
+with nothing broken.
 
 ## A rule for every member of a set
 
@@ -139,7 +164,8 @@ what the test picked, since it can change only the test's comment lines.
 
 Each item in the issue's Acceptance criteria that can be tested from the outside gets an acceptance
 test. An item about the code's insides, such as how two modules call each other, may have none. The
-implementer writes its test as part of the work.
+implementer writes its test as part of the work. An item that only the wording of a prompt or a doc
+meets gets no acceptance test.
 
 ### Where it goes
 

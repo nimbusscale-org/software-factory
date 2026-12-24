@@ -1,5 +1,5 @@
-"""Test that the waiting script applies each of its settings in the factory's config,
-whatever its value."""
+"""Tests that the waiting script applies its request time limit, its failed look limit
+and its retry limit from the factory's config, whatever their values."""
 
 import asyncio
 import re
@@ -107,8 +107,6 @@ class Wait:
     pauses: int = 0
     # The slow requests that were stopped before they ended.
     stopped: int = 0
-    # The seconds passed at each request that adds the PR to the merge queue.
-    added_at: list[float] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.github = FakeGitHub(
@@ -125,8 +123,6 @@ class Wait:
                 raise GitHubError(REFUSAL)
             if self.slow == "read" and self.reads > 1:
                 await self.take_a_while()
-        if "EnqueuePullRequest" in query:
-            self.added_at.append(self.passed)
         return await self.github(query, variables)
 
     async def post(self, path: str, /) -> JsonValue:
@@ -191,20 +187,6 @@ def merge(pull_request: FakePullRequest) -> None:
 
 def last_line(capsys: pytest.CaptureFixture[str]) -> str:
     return capsys.readouterr().out.splitlines()[-1]
-
-
-def test_the_script_runs_out_of_time_at_its_time_limit(
-    apply: Apply, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    for minutes in (2, 4.5):
-        apply("time_limit_minutes", minutes)
-        wait = Wait(open_pull_request("SUCCESS", in_merge_queue=True))
-
-        wait.run(monkeypatch)
-
-        # TR-688-1: an exit status other than 0 would raise SystemExit above.
-        assert last_line(capsys) == "ran out of time"
-        assert wait.passed == minutes * 60
 
 
 @pytest.mark.parametrize("slow", ["read", "rerun"])
@@ -287,26 +269,6 @@ def test_only_failed_looks_in_a_row_count_toward_the_failed_look_limit(
         assert wait.reads == last
 
 
-def test_a_pr_left_out_of_the_merge_queue_is_added_after_the_merge_queue_wait(
-    apply: Apply, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    for minutes in (3, 8.5):
-        apply("merge_queue_wait_minutes", minutes)
-        pull_request = open_pull_request("SUCCESS")
-        pull_request.auto_merge = True
-
-        def merge_once_queued(pull_request: FakePullRequest = pull_request) -> None:
-            if pull_request.in_merge_queue:
-                merge(pull_request)
-
-        wait = Wait(pull_request, step=merge_once_queued)
-        wait.run(monkeypatch)
-
-        # TR-687-1: the check finished as the script started.
-        assert wait.added_at == [minutes * 60]
-        assert last_line(capsys) == "merged"
-
-
 @pytest.mark.parametrize("requires_merge_queue", [True, False])
 def test_a_failed_check_runs_again_up_to_the_retry_limit(
     apply: Apply,
@@ -318,6 +280,7 @@ def test_a_failed_check_runs_again_up_to_the_retry_limit(
     for limit in (0, 1, 3):
         apply("retry_limit", limit)
         pull_request = open_pull_request("FAILURE")
+        pull_request.auto_merge = requires_merge_queue
         check = pull_request.checks[0]
 
         def fail_the_rerun(check: FakeCheck = check) -> None:

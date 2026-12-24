@@ -69,14 +69,6 @@ def github_with_a_pull_request() -> FakeGitHub:
     return github
 
 
-def test_tool_is_named_read_pull_request() -> None:
-    tool = fake_pull_request_tool(())
-
-    # TD-406-2.
-    assert PULL_REQUEST_TOOL == "read_pull_request"
-    assert tool.name == PULL_REQUEST_TOOL
-
-
 def test_reads_a_pull_requests_description_and_comments_through_github() -> None:
     tool = github_pull_request_tool(github_with_a_pull_request(), REPO)
 

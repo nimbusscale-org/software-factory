@@ -79,14 +79,6 @@ def branches_left(folder: Path) -> list[str]:
     return [str(x.relative_to(heads)) for x in heads.rglob("*") if x.is_file()]
 
 
-def test_the_branches_the_factory_names_are_deleted(tmp_path: Path) -> None:
-    status, output = run_step(tmp_path)
-
-    # FR-430-1.
-    assert status == 0, output
-    assert branches_left(tmp_path) == []
-
-
 @pytest.mark.parametrize("failing", [RUN_BRANCH, ACCEPTANCE_BRANCH])
 def test_a_branch_github_deletes_first_isnt_a_failure(
     failing: str, tmp_path: Path

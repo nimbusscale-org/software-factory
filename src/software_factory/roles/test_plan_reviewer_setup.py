@@ -15,7 +15,6 @@ from software_factory.roles.plan_reviewer import (
 )
 from software_factory.roles.quality_reviewer import review_rubric
 from software_factory.roles.run import RoleRunner
-from software_factory.roles.views import VIEWS_FOLDER, role_views
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -96,10 +95,3 @@ def test_plan_reviewers_turn_budget_is_its_own_setting() -> None:
         a_plan_reviewer().turn_budget
         == factory_config().settings.turn_budgets.plan_reviewer
     )
-
-
-def test_plan_reviewers_view_file_matches_the_code() -> None:
-    saved = (VIEWS_FOLDER / "plan-reviewer.view.md").read_text(encoding="utf-8")
-
-    # CS-6.
-    assert saved == role_views()["plan-reviewer.view.md"]

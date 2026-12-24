@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from software_factory.config import factory_config
-from software_factory.roles.definition import OPUS, RoleDefinition, role_options
+from software_factory.roles.definition import RoleDefinition, role_options
 from software_factory.roles.fake_issue_tool import fake_issue_tool
 from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
 from software_factory.roles.planner import (
@@ -11,7 +11,6 @@ from software_factory.roles.planner import (
     planner,
     planner_message,
 )
-from software_factory.roles.views import VIEWS_FOLDER, role_views
 
 BLUEPRINT = "docs/blueprints/tile-cache.md"
 
@@ -20,11 +19,9 @@ def a_planner() -> RoleDefinition[PlannerResult]:
     return planner(fake_issue_tool(()), fake_pull_request_tool(()))
 
 
-def test_planner_is_a_role_on_opus_that_hands_back_its_result() -> None:
+def test_planner_is_a_role_that_hands_back_its_result() -> None:
     definition = a_planner()
 
-    # AD-8.
-    assert definition.model == OPUS
     # TR-1: the workflow checks the planner's result against its own schema.
     assert definition.name == PLANNER
     assert definition.result_model is PlannerResult
@@ -79,10 +76,3 @@ def test_planner_first_message_with_no_issue_still_gives_the_blueprint() -> None
 
     # FR-406-1, TD-406-5: with no issue, the planner still gets the blueprint.
     assert BLUEPRINT in message
-
-
-def test_planner_view_file_matches_the_code() -> None:
-    saved = (VIEWS_FOLDER / "planner.view.md").read_text(encoding="utf-8")
-
-    # CS-6.
-    assert saved == role_views()["planner.view.md"]

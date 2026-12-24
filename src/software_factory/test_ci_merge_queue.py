@@ -6,13 +6,11 @@ from pydantic import BaseModel, Field
 
 REPO = Path(__file__).parents[2]
 WORKFLOW = REPO / ".github" / "workflows" / "checks.yml"
-MANUAL_SETTINGS = REPO / "board" / "manual-settings.md"
 JOBS = ("make-check", "doc-check", "claude-tests")
 
 # Text that tells the merge queue's event apart from a PR's, in a step's `if` or in
 # the script of a step whose output that `if` reads.
 EVENT_GATE = re.compile(r"merge_group|event_name|EVENT_NAME")
-MERGE_QUEUE = re.compile(r"merge.queue|merge_group", re.IGNORECASE)
 
 
 class Step(BaseModel):
@@ -116,38 +114,3 @@ def test_claude_tests_skips_the_image_and_its_tests_on_merge_group() -> None:
     assert tests
     for step in builds + tests:
         assert EVENT_GATE.search(gate_text(job, step)), step.name
-
-
-def comments(lines: list[str]) -> str:
-    return "\n".join(line for line in lines if line.strip().startswith("#"))
-
-
-def test_the_workflow_says_why_it_runs_in_the_merge_queue() -> None:
-    lines = WORKFLOW.read_text().splitlines()
-    start = next(i for i, line in enumerate(lines) if line.strip() == "claude-tests:")
-
-    # FR-590-1: a comment says why the workflow runs on merge_group, and one in the
-    # claude-tests job says why it doesn't run its tests there.
-    assert MERGE_QUEUE.search(comments(lines[:start]))
-    assert MERGE_QUEUE.search(comments(lines[start:]))
-
-
-def merge_queue_section() -> str:
-    sections = re.split(r"(?m)^(?=## )", MANUAL_SETTINGS.read_text())
-    found = [
-        part for part in sections if re.match(r"## .*merge queue", part, re.IGNORECASE)
-    ]
-    assert found, "board/manual-settings.md has no ## section on the merge queue"
-    return found[0]
-
-
-def test_manual_settings_give_the_merge_queue_settings() -> None:
-    section = merge_queue_section()
-
-    # FR-590-1: the how-to doc gives the merge queue's settings for main on the
-    # factory's own repo: a merge commit, the CI's jobs as its required checks, and
-    # a 30-minute status check timeout.
-    assert re.search(r"merge commit", section, re.IGNORECASE)
-    for name in JOBS:
-        assert name in section, name
-    assert "30 minutes" in section

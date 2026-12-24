@@ -113,13 +113,6 @@ def test_finding_the_fact_checker_marked_important_reaches_the_implementer() -> 
     assert [n.finding_id for n in given] == ["R1-1"]
 
 
-def test_finding_the_fact_checker_dropped_is_no_finding_to_check() -> None:
-    checked = counted_after(settled("R1-1", "F7", "dropped"))
-
-    # FR-113.
-    assert checked == []
-
-
 def test_implementer_gets_the_evidence_with_a_finding_the_fact_checker_marked() -> None:
     checked = apply_fact_check(
         ROUND[:2],

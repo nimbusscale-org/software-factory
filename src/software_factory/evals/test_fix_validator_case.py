@@ -1,14 +1,13 @@
-"""Tests of a role run of the fix validator, and of its eval case."""
+"""Tests of a role run of the fix validator."""
 
 import asyncio
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import yaml
 
 from software_factory.conftest import run_git
 from software_factory.evals.case import load_case
-from software_factory.evals.eval_run import EvalServices, role_model, run_role_run
+from software_factory.evals.eval_run import EvalServices, run_role_run
 from software_factory.evals.reviewer_findings import quality_reviewer_finding
 from software_factory.evals.test_case import write_case
 from software_factory.evals.test_eval_run import FakeJudges
@@ -20,14 +19,14 @@ from software_factory.loop.messages import (
     TaskIssue,
 )
 from software_factory.loop.test_run_fix_validator import fix_validator_turn
-from software_factory.roles.definition import OPUS
 from software_factory.roles.fake_agent_sdk import FakeQuery, ScriptedQuery
 from software_factory.roles.fix_validator import FIX_VALIDATOR
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from pydantic import JsonValue
 
-REPO_ROOT = Path(__file__).parents[3]
 ISSUE_BODY = "## Why\n\nThe cart needs a total of every price.\n"
 DECLINE_REASON = "The issue asks for a total, not for prices in another currency."
 ACCEPTS = "The fix validator accepts the fix of R1-1."
@@ -136,18 +135,3 @@ def test_role_run_of_the_fix_validator_gets_its_cases_findings_answers_and_chang
     assert (kept / "prices.py").read_text() == "def total(prices): return sum(prices)\n"
     assert run_git("diff", "HEAD", "--name-only", cwd=kept).split() == ["prices.py"]
     assert "prices[:-1]" in run_git("show", "HEAD:prices.py", cwd=kept)
-
-
-def test_fix_validators_eval_case_loads() -> None:
-    case = load_case(REPO_ROOT / "evals" / "cases" / "fix-validator-verdicts")
-
-    assert case.role is not None
-    # TD-50, TR-47: four important findings, two of them declined, each with a
-    # grader.
-    assert case.role.role_name == "fix-validator"
-    assert len(case.role.findings_to_validate) == 4
-    assert {n.finding.mark for n in case.role.findings_to_validate} == {"important"}
-    assert len(case.role.answers.declined) == 2
-    assert len(case.role.graders) == 4
-    # TR-38: the eval run's summary records the fix validator's own model.
-    assert role_model(case.role) == OPUS

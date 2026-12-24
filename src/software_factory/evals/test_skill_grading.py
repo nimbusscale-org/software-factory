@@ -193,9 +193,8 @@ def test_llm_grader_on_a_file_asks_judges_about_the_file(tmp_path: Path) -> None
         "The statement is pass.",
     ]
     assert record.check_reason is None
-    # TD-40, TD-41.
+    # TD-41.
     for options in judges.options:
-        assert options.model == "claude-sonnet-5-6"
         assert options.tools == []
 
 

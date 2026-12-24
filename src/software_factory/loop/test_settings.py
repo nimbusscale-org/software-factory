@@ -1,59 +1,43 @@
+import re
+from typing import TYPE_CHECKING
+
 import pytest
 
-from software_factory.config import (
-    CheckDocs,
-    CheckTests,
-    ProtectedFiles,
-    Settings,
-    TurnBudgets,
-)
+from software_factory.config import CONFIG_FILE, TurnBudgets
 from software_factory.loop.settings import SettingsError, project_settings
 
-DEFAULTS = Settings(
-    time_zone="America/New_York",
-    deployed=False,
-    turn_budgets=TurnBudgets(
-        implementer=100,
-        quality_reviewer=100,
-        doc_reviewer=100,
-        decision_reviewer=100,
-        fact_checker=100,
-        fix_validator=100,
-        planner=100,
-        plan_reviewer=100,
-    ),
-    check_docs=CheckDocs(ignore=[]),
-    check_tests=CheckTests(ignore=[]),
-    protected_files=ProtectedFiles(paths=[]),
-)
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
-def test_project_with_no_settings_file_gets_the_defaults() -> None:
-    # FR-528-2.
-    assert project_settings(None) == DEFAULTS
-
-
-def test_setting_the_project_leaves_out_keeps_its_default() -> None:
-    settings = project_settings("[turn_budgets]\nimplementer = 40\n")
-
-    # FR-528-2.
-    assert settings == Settings(
-        time_zone="America/New_York",
-        deployed=False,
-        turn_budgets=TurnBudgets(
-            implementer=40,
-            quality_reviewer=100,
-            doc_reviewer=100,
-            decision_reviewer=100,
-            fact_checker=100,
-            fix_validator=100,
-            planner=100,
-            plan_reviewer=100,
-        ),
-        check_docs=CheckDocs(ignore=[]),
-        check_tests=CheckTests(ignore=[]),
-        protected_files=ProtectedFiles(paths=[]),
+def config_with_turn_budgets(folder: Path, budgets: dict[str, int]) -> Path:
+    """A copy of the factory's config whose default turn budgets are `budgets`."""
+    lines = "".join(f"{role} = {budget}\n" for role, budget in budgets.items())
+    text, count = re.subn(
+        r"^(\[settings\.turn_budgets\]\n)(?:[^\[\n].*\n)*",
+        rf"\g<1>{lines}",
+        CONFIG_FILE.read_text(encoding="utf-8"),
+        flags=re.MULTILINE,
     )
+    assert count == 1, "The factory's config has no [settings.turn_budgets]."
+    config = folder / "factory.toml"
+    config.write_text(text, encoding="utf-8")
+    return config
+
+
+def test_setting_the_project_leaves_out_gets_the_factorys_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    defaults = {role: n for n, role in enumerate(TurnBudgets.model_fields, start=7)}
+    config = config_with_turn_budgets(tmp_path, defaults)
+    monkeypatch.setattr("software_factory.config.CONFIG_FILE", config)
+
+    no_file = project_settings(None).turn_budgets
+    one_set = project_settings("[turn_budgets]\nimplementer = 40\n").turn_budgets
+
+    # FR-528-2.
+    assert no_file.model_dump() == defaults
+    assert one_set.model_dump() == {**defaults, "implementer": 40}
 
 
 def test_project_sets_the_doc_reviewers_turn_budget() -> None:

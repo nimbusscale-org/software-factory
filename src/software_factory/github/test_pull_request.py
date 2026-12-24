@@ -223,20 +223,6 @@ def test_description_leaves_out_empty_lists() -> None:
     )
 
 
-def test_description_names_the_factory_version() -> None:
-    text = description(record(IMPORTANT), VERSION)
-
-    # FR-33.
-    assert "\n\nMade by factory version `0123456789ab`.\n" in text
-
-
-def test_description_names_the_run_folder() -> None:
-    text = description(record(IMPORTANT), VERSION)
-
-    # FR-42.
-    assert "run folder `20261124T213000Z-example-org-example-repo-7`" in text
-
-
 def test_pr_gets_the_review_comment() -> None:
     run = record(IMPORTANT, TO_CHECK)
     github, pull_request = open_for(run)

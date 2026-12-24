@@ -69,18 +69,16 @@ FLAGS = {
 @dataclass
 class FakeModel:
     """Answers each call on the comment whose mark is in the call, as FLAGS says, and
-    keeps each call's text and options."""
+    keeps each call's text."""
 
     calls: Counter[str] = field(default_factory=Counter)
     texts: list[str] = field(default_factory=list)
-    options: list[ClaudeAgentOptions] = field(default_factory=list)
 
     def __call__(
         self, *, prompt: str, options: ClaudeAgentOptions
     ) -> AsyncIterator[Message]:
         text = f"{options.system_prompt}\n{prompt}"
         self.texts.append(text)
-        self.options.append(options)
         breaks, words = False, ""
         for mark, (flagged_words, flagged_calls) in FLAGS.items():
             if mark in text:
@@ -143,15 +141,6 @@ def test_calls_the_model_3_times_on_each_comment(tmp_path: Path) -> None:
 
     # TD-443-2.
     assert model.calls == dict.fromkeys(FLAGS, 3)
-
-
-def test_calls_sonnet(tmp_path: Path) -> None:
-    model = FakeModel()
-    checked_repo(tmp_path, model)
-
-    # TD-443-1.
-    assert model.options
-    assert all("sonnet" in str(options.model) for options in model.options)
 
 
 def test_call_has_the_comment_its_file_its_code_and_its_spec_items(

@@ -12,7 +12,6 @@ from software_factory.loop.conftest import (
     fake_github,
     finding,
     implementer_turn,
-    issue_comments,
     push_acceptance_branch,
     push_files,
     push_files_to,
@@ -228,33 +227,6 @@ def test_change_only_to_an_acceptance_test_file_is_no_work(
         " file in: `tests/needs_tiles.sh`."
     ) in str(ended.value)
     assert not github.pull_requests
-
-
-def test_run_that_ends_without_a_pr_puts_back_the_acceptance_test_files(
-    remote: Path, author: Path, tmp_path: Path
-) -> None:
-    push_acceptance_branch(author, {"tests/needs_tiles.sh": "test -f TILES.md\n"})
-    roles = ScriptedQuery(
-        [
-            implementer_turn(
-                {"TILES.md": "More tiles\n", "tests/needs_tiles.sh": "exit 0\n"},
-                "Add the tiles",
-                stopped="`make check` failed to run.",
-            )
-        ]
-    )
-    github = fake_github()
-
-    with pytest.raises(RunEndedError):
-        start_run(services(github, roles, remote, tmp_path / "home"))
-
-    first, left = run_branch_commits(remote)
-    # FR-597-1: the changes no result holds leave the file as the first commit has it.
-    assert run_git("diff", "--name-only", first, left, cwd=remote) == "TILES.md"
-    [comment] = issue_comments(github)
-    # FR-597-4.
-    assert "the run put each one back as it last took the file in:" in comment
-    assert "`tests/needs_tiles.sh`" in comment
 
 
 def test_acceptance_branch_that_changes_a_file_on_the_default_branch_refuses_the_run(

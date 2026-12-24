@@ -55,23 +55,6 @@ async def run_accept(scratch: Path, env: dict[str, str]) -> tuple[int, str]:
     return process.returncode, stderr.decode()
 
 
-def test_accepted_transcripts_go_to_the_machines_data_folder(tmp_path: Path) -> None:
-    scratch = scratch_eval_run(tmp_path)
-    data_home = tmp_path / "data"
-
-    returncode, stderr = accept(scratch, environment(tmp_path, data_home))
-
-    assert returncode == 0, stderr
-    kept = data_home / "software-factory" / "eval-transcripts" / START_TIME
-    evals = scratch.parents[1]
-    # TD-483-1.
-    assert (kept / "doc-reviewer" / "s.jsonl").is_file()
-    assert not (evals / "transcripts").exists()
-    assert not scratch.exists()
-    # TD-44.
-    assert (evals / "results" / START_TIME / "summary.json").is_file()
-
-
 def test_accepted_transcripts_default_to_local_share(tmp_path: Path) -> None:
     scratch = scratch_eval_run(tmp_path)
 

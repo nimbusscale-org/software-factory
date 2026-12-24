@@ -17,7 +17,6 @@ from software_factory.loop.contract import ContractError
 from software_factory.loop.fact_check import run_fact_checker
 from software_factory.loop.messages import ReviewedWork, TaskIssue
 from software_factory.loop.reviewers import ReviewContext
-from software_factory.roles.definition import OPUS
 from software_factory.roles.fact_checker import FACT_CHECKER
 from software_factory.roles.fake_agent_sdk import (
     RoleTurn,
@@ -247,9 +246,6 @@ def test_fact_checker_has_only_the_tools_and_access_tr_601_1_gives_it(
     assert options.env["GH_TOKEN"] == options.env["GITHUB_TOKEN"] == ""
     # TR-601-1: no call to Claude.
     assert "Bash(claude:*)" in options.disallowed_tools
-    # AD-8.
-    assert options.model == OPUS
-    assert options.effort == "high"
     # TD-34.
     system_prompt = options.system_prompt
     assert isinstance(system_prompt, dict)

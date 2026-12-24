@@ -225,22 +225,6 @@ def test_leaves_a_branch_whose_last_commit_isnt_the_writers(
     assert "acceptance test writer" in lines_about_the_branch(ended)
 
 
-def test_starts_the_run_when_origin_cant_be_reached(
-    tmp_path: Path, checkout: Path
-) -> None:
-    worktree = add_worktree(checkout)
-    run_git("remote", "set-url", "origin", str(tmp_path / "gone.git"), cwd=checkout)
-
-    # FR-698-3: start checks that the SFE started.
-    ended = start(tmp_path, checkout)
-
-    # FR-698-1: nothing shows that the work is on GitHub.
-    assert worktree.exists()
-    assert has_branch(checkout)
-    # FR-698-2.
-    assert lines_about_the_branch(ended)
-
-
 def test_starts_the_run_when_git_cant_remove_the_worktree(
     tmp_path: Path, checkout: Path
 ) -> None:

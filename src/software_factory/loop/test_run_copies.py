@@ -113,24 +113,6 @@ def test_each_copy_is_at_a_path_that_names_its_job(
     assert fix_validator.seen == [copies / "round-1-fix-check-1" / "fix-validator"]
 
 
-def test_run_that_opens_its_pr_removes_its_copies(remote: Path, tmp_path: Path) -> None:
-    copies = copies_folder(tmp_path)
-    roles = ScriptedQuery(
-        [
-            implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
-            quality_reviewer_turn([]),
-            doc_reviewer_turn(),
-        ]
-    )
-    github = fake_github()
-
-    start_run(services_with_copies(github, roles, remote, copies))
-
-    assert len(github.pull_requests) == 1
-    # TR-524-1.
-    assert list(copies.iterdir()) == []
-
-
 def test_refused_run_removes_its_copies(
     remote: Path, author: Path, tmp_path: Path
 ) -> None:

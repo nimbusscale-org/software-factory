@@ -268,39 +268,6 @@ def test_a_pr_with_no_checks_doesnt_end_with_checks_passed() -> None:
     assert github.operations.count("ReadPullRequestToWaitFor") == 3
 
 
-def test_a_failed_request_after_the_first_look_is_sent_again() -> None:
-    github = FakeGitHub(
-        requires_merge_queue=True, pull_requests=[queued_pull_request()]
-    )
-    failures = ["the first look after the pause"]
-
-    class Flaky:
-        async def __call__(
-            self, query: str, variables: Mapping[str, JsonValue], /
-        ) -> JsonValue:
-            if github.operations and failures:
-                failures.pop()
-                message = "A request to GitHub failed: gh: HTTP 502"
-                raise GitHubError(message)
-            return await github(query, variables)
-
-        async def post(self, path: str, /) -> JsonValue:
-            return await github.post(path)
-
-    def merge(pull_request: FakePullRequest) -> None:
-        pull_request.in_merge_queue = False
-        pull_request.state = "MERGED"
-
-    async def pause() -> None:
-        merge(github.pull_requests[0])
-
-    line = asyncio.run(wait_for_merge(Flaky(), REPO, NUMBER, pause))
-
-    # TR-607-4.
-    assert line == "merged"
-    assert not failures
-
-
 def test_an_action_that_fails_up_to_the_failed_look_limit_ends_the_command(
     set_waiting_script: SetWaitingScript,
 ) -> None:
@@ -320,29 +287,6 @@ def test_an_action_that_fails_up_to_the_failed_look_limit_ends_the_command(
     assert str(error.value) == REFUSAL
     assert refusing.posts == 4
     assert pull_request.checks[0].reruns == 0
-
-
-def test_a_look_with_no_failed_request_starts_the_count_again(
-    set_waiting_script: SetWaitingScript,
-) -> None:
-    set_waiting_script(failed_look_limit=4)
-    github = FakeGitHub(
-        requires_merge_queue=True, pull_requests=[queued_pull_request()]
-    )
-    # After the first look, 3 failed reads, a good one, and 3 more failed reads.
-    refused = set(range(2, 5)) | set(range(6, 9))
-    refusing = Refusing(github, refused_reads=refused)
-
-    def merge_after_the_refusals(pull_request: FakePullRequest) -> None:
-        if refusing.reads == 8:
-            pull_request.in_merge_queue = False
-            pull_request.state = "MERGED"
-
-    line = wait(github, merge_after_the_refusals, refusing)
-
-    # TR-607-4.
-    assert line == "merged"
-    assert refusing.reads == 9
 
 
 def run_main(
@@ -375,23 +319,6 @@ def test_the_command_fails_on_a_pr_that_isnt_there(
     assert f"number of {NUMBER + 1}" in str(error.value.code)
 
 
-def test_reads_that_fail_up_to_the_failed_look_limit_end_the_command_with_the_error(
-    monkeypatch: pytest.MonkeyPatch, set_waiting_script: SetWaitingScript
-) -> None:
-    set_waiting_script(failed_look_limit=4)
-    github = FakeGitHub(
-        requires_merge_queue=True, pull_requests=[queued_pull_request()]
-    )
-    refusing = Refusing(github, refused_reads=set(range(2, MOST_PAUSES)))
-
-    with pytest.raises(SystemExit) as error:
-        run_main(github, monkeypatch, str(REPO), str(NUMBER), graphql=refusing)
-
-    # TR-607-4, TR-607-5: the first look and 4 failed ones.
-    assert refusing.reads == 5
-    assert error.value.code == REFUSAL
-
-
 def test_the_command_fails_on_arguments_that_dont_name_a_repo(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -403,16 +330,3 @@ def test_the_command_fails_on_arguments_that_dont_name_a_repo(
     # TR-607-5.
     assert error.value.code != 0
     assert github.operations == []
-
-
-def test_the_command_exits_with_0_when_it_ends(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    github = FakeGitHub(
-        requires_merge_queue=True, pull_requests=[queued_pull_request()]
-    )
-
-    run_main(github, monkeypatch, str(REPO), str(NUMBER))
-
-    # TR-607-1, TR-607-5.
-    assert capsys.readouterr().out.splitlines()[-1] == "merged"

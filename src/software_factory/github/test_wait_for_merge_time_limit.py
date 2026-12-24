@@ -171,6 +171,6 @@ def test_the_command_doesnt_end_early_on_a_pr_that_merges(
 
     ran_for = run_command(monkeypatch, pull_request, merge_just_before_the_limit)
 
-    # TR-688-1, TR-607-1.
+    # TR-688-1, TR-607-1, TR-607-5.
     assert capsys.readouterr().out.splitlines()[-1] == "merged"
     assert ran_for == LIMIT - MINUTE
