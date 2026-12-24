@@ -125,8 +125,8 @@ async def pull_request_update(
     kept.work_end = await head(context.working_copy)
     record = await run_record(context, kept, work.record.reviewers, result)
     fix_requests = {newest, *(earlier.id for earlier in continuation.earlier)}
-    # A fix request that isn't in `done` has no answer of its own, since a later one
-    # took it in (FR-744-22).
+    # An earlier fix request that isn't in `done` has no answer of its own, since a
+    # later one took it in (FR-744-22).
     answered = {newest, *continuation.done}
     record = replace(
         record,

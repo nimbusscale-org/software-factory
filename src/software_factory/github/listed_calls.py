@@ -21,6 +21,7 @@ DECISIONS = "Decisions on open points"
 PROTECTED_FILES = "Changes to protected files"
 MISSING_REASONS = "Missing reasons"
 UNMET_CRITERIA = "Acceptance criteria the implementer couldn't meet or show it met"
+WRONG_ACCEPTANCE_TESTS = "Acceptance tests the implementer thinks are wrong"
 
 
 def declined_lines(record: RunRecord) -> list[str]:
@@ -87,6 +88,14 @@ def unmet_criterion_lines(result: ImplementerResult) -> list[str]:
     return [
         f"- On this criterion:\n\n{quote(u.criterion)}\n\n  Why: {indent(u.reason)}"
         for u in result.unmet_criteria
+    ]
+
+
+def wrong_acceptance_test_lines(result: ImplementerResult) -> list[str]:
+    """Meets FR-74."""
+    return [
+        f"- `{w.test}`, in `{w.file}`: {indent(w.reason)}"
+        for w in result.wrong_acceptance_tests
     ]
 
 

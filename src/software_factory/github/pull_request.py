@@ -5,7 +5,6 @@ from software_factory.config import factory_config
 from software_factory.github.api import GitHubError, GraphQL, Reply, Repo, ask
 from software_factory.github.board import STATUS_AT, Moment, move_issue
 from software_factory.github.changes import GitHubChange, make_change
-from software_factory.github.finding_lists import indent
 from software_factory.github.issue import Issue, post_comment
 from software_factory.github.listed_calls import (
     DECISIONS,
@@ -13,12 +12,14 @@ from software_factory.github.listed_calls import (
     MISSING_REASONS,
     PROTECTED_FILES,
     UNMET_CRITERIA,
+    WRONG_ACCEPTANCE_TESTS,
     decision_lines,
     declined_lines,
     disagreement_lines,
     missing_reason_lines,
     protected_file_lines,
     unmet_criterion_lines,
+    wrong_acceptance_test_lines,
 )
 from software_factory.github.merge_queue import join_merge_queue, turn_off_auto_merge
 from software_factory.github.owner_comments import left_for_owner, waits_on_owner
@@ -361,11 +362,7 @@ def description(record: RunRecord, factory_version: str) -> str:
         PROTECTED_FILES: protected_file_lines(record.protected_files),
         MISSING_REASONS: missing_reason_lines(result),
         UNMET_CRITERIA: unmet_criterion_lines(result),
-        # Meets FR-74.
-        "Acceptance tests the implementer thinks are wrong": [
-            f"- `{w.test}`, in `{w.file}`: {indent(w.reason)}"
-            for w in result.wrong_acceptance_tests
-        ],
+        WRONG_ACCEPTANCE_TESTS: wrong_acceptance_test_lines(result),
     }
     parts.extend(
         f"## {heading}\n\n" + "\n".join(lines)
