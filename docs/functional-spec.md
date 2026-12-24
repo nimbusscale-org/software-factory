@@ -18,6 +18,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   the issue's acceptance branch.
 - **Admission phase.** The phase of a run that checks that the issue and the project's repo are in
   order for the run, before the run's other phases.
+- **App server.** The owner's server that runs the deployed apps.
 - **Blueprint.** A plan for building a change to a project, written before the code.
 - **Board.** The factory's GitHub project board.
 - **Bug.** Something that would make the system do the wrong thing, or a doc that would lead a
@@ -39,6 +40,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Decision reviewer.** The agent that checks the decisions listed with the work it reviews, and
   the work's changes to protected files.
 - **Declined finding.** A finding that the implementer chose not to fix.
+- **Deployed app.** The copy of a project's app that runs on the app server.
 - **Doc check script.** The factory's script that checks a project's docs for the problems in the
   factory standards that code can find, and reports each one as a broken rule or as only worth a
   look.
@@ -1929,3 +1931,15 @@ a protected file, the factory shall read which files are protected from the defa
 PR's repo, not from the PR.
 
 *Why:* the PR then can't change the list it's checked against.
+
+## F-SEC-17. The deployed apps
+
+**FR-773-1.** The app server shall serve each deployed app over HTTPS, at an address of its own that
+has the name of the project's repo in it.
+
+**FR-773-2.** The app server shall let anyone on the internet open a deployed app, with no login of
+the app server's own.
+
+*Why:* the owner opens the apps from any device. An app that needs a login has its own.
+
+**FR-773-3.** When the app server restarts, the app server shall start each deployed app again.

@@ -18,6 +18,7 @@
 | Code comment standards | `plugins/standards/skills/standards/code-comments.md` |
 | Test standards | `plugins/standards/skills/standards/tests.md` |
 | Eval how-to | `evals/README.md` |
+| App server how-to | `app-server/setting-up.md` |
 
 Before you write, change or review a doc, or code that a doc describes, read
 `plugins/standards/skills/standards/SKILL.md`. If you can't find the standards, stop and say so in

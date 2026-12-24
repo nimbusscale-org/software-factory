@@ -311,6 +311,12 @@ to an older commit (TR-689-2). Builds don't overlap. When several commits merge 
 the newest of them gets an image, which holds the others' changes too. The tag `build-cache` holds
 the build's cache, and isn't an image to run. The workflow is `.github/workflows/publish-image.yml`.
 
+## The deployed apps
+
+The projects' apps run on the owner's server, each at an address of its own such as
+`https://<repo>.projects.jjk3.com`. `app-server/` holds what the server runs, and
+`app-server/setting-up.md` says how to set the server up.
+
 ## A project's settings
 
 A project can set each role's turn budget, the paths the doc check and the test check leave out,
