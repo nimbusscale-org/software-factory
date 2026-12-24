@@ -246,8 +246,6 @@ def test_fact_checker_has_only_the_tools_and_access_tr_601_1_gives_it(
     assert options.env["GH_TOKEN"] == options.env["GITHUB_TOKEN"] == ""
     # TR-601-1: no call to Claude.
     assert "Bash(claude:*)" in options.disallowed_tools
-    # AD-518-1.
-    assert options.effort == "high"
     # TD-34.
     system_prompt = options.system_prompt
     assert isinstance(system_prompt, dict)

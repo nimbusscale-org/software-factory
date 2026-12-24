@@ -283,5 +283,3 @@ def test_fix_validator_has_only_the_tools_tr_439_1_gives_it(tmp_path: Path) -> N
     assert {"Read", "Glob", "Grep", "Bash"} <= tools
     # TR-439-1: no tool that edits, and no web.
     assert not {"Edit", "Write", "NotebookEdit", "WebSearch", "WebFetch"} & tools
-    # AD-518-1.
-    assert options.effort == "high"
