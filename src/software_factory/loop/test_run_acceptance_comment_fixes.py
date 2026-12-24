@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 CHANGED = (
     "## Acceptance test files the implementer changed, which the workflow put back"
 )
-PUT_BACK = "the run put each one back as its first commit has it"
+PUT_BACK = "the run put each one back as it last took the file in"
 # Each acceptance test fails until the work adds TILES.md.
 MAKEFILE = PASSING_MAKEFILE.replace("test:\n\t@true", "test:\n\t@test -f TILES.md")
 # Defines the items the acceptance tests cite, so the run's doc check passes.

@@ -15,10 +15,10 @@ the run supervisor and the issue orchestrator use a continuation.
 
 ## Why
 
-When the run supervisor finds one real problem in a finished run's PR, it closes the PR and reruns
-the issue with a new run (FR-641-1, FR-656-3). The new run does the whole issue again for what's
-often a change of a few lines. It costs about as much as the first run, and it can lose something
-the first run's reviews had fixed. In the first run, an answer to the round's findings and the fix
+Without a continuation, the run supervisor has only one way to have a real problem in a finished
+run's PR fixed: it closes the PR and reruns the issue with a new run. The new run does the whole
+issue again for what's often a change of a few lines. It costs about as much as the first run, and it
+can lose something the first run's reviews had fixed. In the first run, an answer to the round's findings and the fix
 validator's check of it cost a small part of that.
 
 ## What's settled
@@ -136,8 +136,7 @@ The parts below say what each step needs beyond the specs.
   changes that aren't committed. It counts as failed when it conflicts, or when git refuses it because
   of those changes, and the workflow then leaves the copy as it was. A resume with no new fix request
   then ends with that reason, before the implementer starts. A new fix request has the copy made
-  again from GitHub (TD-744-2). The message then tells the implementer that its changes for the
-  earlier fix requests are gone.
+  again from GitHub (TD-744-2), and the message then has the notice TR-756-2 calls for.
 - **A merge after some jobs have a finish.** Those jobs keep their records, and the check step doesn't
   run again only because of the merge. The PR's own checks on GitHub cover the merged work, as they
   cover any commit someone pushes to the PR.
@@ -147,10 +146,9 @@ The parts below say what each step needs beyond the specs.
   merge aren't jobs with a finish. They run each time, as the board's move and the project setup do.
 - **Commits the run didn't make.** TR-744-2 has the workflow name them by ID and subject line, only
   as they are on the run branch's own line, as `git log --first-parent` gives them. A merge is then
-  one entry, however many commits it brought in. The message also lists the files they changed that
-  the run's work had changed too, since those are the ones the implementer's session remembers
-  wrongly. An empty commit, such as one that starts the PR's checks, changes no file, so the
-  implementer isn't told of it.
+  one entry, however many commits it brought in. The message also has the files TR-756-1 lists. An
+  empty commit, such as one that starts the PR's checks, changes no file, so the implementer isn't
+  told of it.
 - **A run branch that holds newer commits of the default branch,** such as from a merge that
   resolved a conflict. Each check has to leave out other people's changes:
   - The doc check and the check of new spec item IDs compare the work with the commit the run started
@@ -183,8 +181,8 @@ The parts below say what each step needs beyond the specs.
 
 ### The answer and its check
 
-- **What the implementer gets.** The fix request, the commits TR-744-2 names, and the acceptance test
-  files that changed. The message says that the PR is already open, and that no round follows. The
+- **What the implementer gets.** The fix request, the commits TR-744-2 names, and the files
+  TR-756-1 lists. The message says that the PR is already open, and that no round follows. The
   implementer fixes each problem in it, or declines the problem with a reason (FR-744-17). As for any
   result, its fields for the PR cover the whole of the run's work, not only this change.
 - **An answer that fixes some problems and declines others.** The implementer declines the fix
@@ -222,8 +220,10 @@ The parts below say what each step needs beyond the specs.
 
 - Just before the push, the workflow asks GitHub whether the PR is still open (FR-744-20).
 - A continuation doesn't take the PR out of the merge queue. A PR that the run supervisor continues
-  has something left to settle, so the factory hasn't set it to merge. If a PR does merge while a
-  continuation goes, the check before the push ends the continuation.
+  has something left to settle, so the factory hasn't set it to merge. The owner can have a clean PR
+  continued, whose auto-merge can still be on. The workflow turns that off when the PR isn't clean
+  after the continuation (FR-758-1). If a PR does merge while a continuation goes, the check before
+  the push ends the continuation.
 - The workflow pushes the run branch first, then changes the PR's description, posts the new comment,
   and does what FR-744-6 gives. It tries each request even when another fails, and reports each one
   that failed, as when a run opens its PR.
@@ -291,15 +291,17 @@ The parts below say what each step needs beyond the specs.
   or when the factory refuses the continuation because the run can't be continued. A new run is still
   its one rerun, and its summary says why it chose one. When it has made its rerun already, the issue
   goes to the owner.
-- **Before such a new run,** it does what FR-641-1 and the items beside it have it do today. It checks
-  the PR's items for a bug, writes what it found and how it checked in the issue's Design section, has
-  the acceptance test writer fix each test that touches, and closes the PR.
+- **Before such a new run,** it checks the PR's items for a bug, writes what it found and how it
+  checked in the issue's Design section (FR-761-8), has the acceptance test writer fix each test that
+  touches (FR-655-4), and closes the PR (FR-761-9).
 - **What it does with a refusal** depends on the reasons:
   - The run can't be continued: its image can't continue a run or is gone, a copy is gone, it used a
     checkout of the factory's repo, or its job list is missing or has no finish for opening the PR. It
     makes a new run.
   - Only a request to GitHub or Docker failed. It asks for the same continuation once more, and goes
     to the owner when that's refused too. A refused continuation doesn't count as its one.
+  - The fix request's file can't be used, such as a blank one. It puts the file right and asks for the
+    continuation again (FR-760-7).
   - Any other reason, such as a PR that's closed or merged, or an SFE that still runs the run. The
     issue goes to the owner.
 - **A finding to check that a continuation fixed** counts as settled only when the implementer fixed
@@ -334,11 +336,11 @@ These items stay as they are until the phase that changes the run supervisor and
 orchestrator, since those agents' instructions carry them out today. Each new item gets its ID from
 that phase's issue.
 
-- **FR-641-1** and **FR-656-3** have the run supervisor close the PR and make a new run. The items
-  that replace them have it continue the run. FR-656-3's reason, that a resumed run doesn't take in a
-  fixed test, holds only for a run with no PR.
-- **FR-641-2** and **FR-656-2** go by whether the run supervisor has made its rerun. They have to go
-  by whether it has made its continuation too.
+- **FR-761-1** and **FR-761-2** have the run supervisor continue the run in place of closing the PR and
+  making a new run. **FR-761-3** keeps the new run for a run with no PR, since only there does a
+  resumed run not take in a fixed test.
+- **FR-761-5** and **FR-761-6** go by whether the run supervisor has made its continuation, and not
+  only by whether it has made its rerun.
 - **FR-654-4** has every refused resume go to the owner. A refused continuation is handled by its
   reasons, as "The run supervisor" says.
 - **FR-655-1** has the run supervisor split the issue at a turn cap. It has to leave out a

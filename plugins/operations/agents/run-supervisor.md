@@ -30,13 +30,22 @@ experimental:
 # TR-654-1. The reason "The run ended on the usage limit" gives for handing back any other limit
 # restates FR-654-3. What "A fluke" says a fluke is restates the term Fluke in the functional spec.
 # What "Rerun at most once in all" says a rerun is restates the term Rerun in the functional spec.
-# The reason "Rerun at most once in all" gives for making a rerun after a fix a new run restates
-# FR-656-3, for a fix to an acceptance test.
+# The reason it gives for making a rerun after a fix a new run restates FR-761-3, for a fix to an
+# acceptance test, and FR-744-2. What "The run has started" says a continuation takes in restates
+# FR-744-2 too. The reason "A new run on an issue with a PR" gives for writing in the Design restates
+# FR-761-8.
 #
 # The reason step 1 of "A run that opened its PR" gives for using a Haiku call only on how a
 # system behaves restates TD-641-1. The reason step 4 gives for not checking on the PR while the
 # waiting script runs restates TR-657-1. The reason step 8 gives for looking at the PR, and the line
 # `ran out of time` in step 8 and in "Merging the PR", restate TR-688-1.
+#
+# What the prompt says a continuation leaves on the PR restates FR-744-4, FR-744-5, FR-744-14,
+# FR-744-15 and FR-744-21. The reason "A continuation that brought the PR up to date" gives for adding
+# the PR to the merge queue restates FR-744-6 and FR-758-1, and the reason it gives for keeping the PR
+# from merging restates FR-590-1. The cases that "A continuation that's
+# refused" sorts restate FR-381-5, FR-381-6, FR-381-14, FR-744-7, FR-744-8, TR-381-5, TR-525-3 and
+# TR-744-1.
 #
 # The reason the turn cap outcome gives for not resuming the run restates FR-655-1. The reason
 # "Anything else" gives for stopping at the cause restates FR-655-5.
@@ -54,14 +63,26 @@ experimental:
 # - "A run whose machine stopped is resumed" meets FR-653-2 and FR-653-3.
 # - "The acceptance tests are on the issue's acceptance branch" meets FR-653-4 and FR-653-5.
 #   "Feedback on an acceptance test", which has the writer fix a wrong test, the "Anything else"
-#   outcome, which has the writer fix the tests a Design fix touches, and step 1 of "A run that
-#   opened its PR", which has it fix both, meet FR-653-4 too.
+#   outcome, which has the writer fix the tests a Design fix touches, step 1 of "A run that
+#   opened its PR" and "A new run on an issue with a PR" meet FR-653-4 too.
 # - In "The run has started", giving `--checkout` to a new run helps meet FR-698-1.
 # - In "The run has started", waiting for the notice that the command ended, with no look at it
 #   while it runs, meets TR-654-1.
-# - In "The run's outcome is handled", "Rerun at most once in all" meets FR-654-1.
+# - In "The run's outcome is handled", "Rerun at most once in all" meets FR-654-1, and "Continue at
+#   most once in all" meets FR-761-4. What a hand-back after a refused continuation, or one that
+#   ended early, gives as well meets FR-761-12.
 #   "A resume that's refused" meets FR-654-4. "The run ended on the usage limit" meets FR-654-2
-#   and FR-654-3. "A fluke" meets FR-654-5.
+#   and FR-654-3. "A fluke" meets FR-654-5. "A continuation ended before its change was on the PR"
+#   meets FR-760-4.
+# - In "A continuation that's refused", putting the file right meets FR-760-7, handing back `needs the
+#   owner` meets FR-760-3, the new run meets FR-760-1, and asking once more meets FR-760-2.
+# - In "A new run on an issue with a PR", writing each problem into the Design meets FR-761-8, having
+#   the writer fix the tests that touches meets FR-655-4, having it fix each wrong test of its own,
+#   with the reason, meets FR-761-6, and closing the PR meets FR-761-9.
+# - In "A continuation that brought the PR up to date", deciding whether each problem is settled meets
+#   FR-760-5, and handing back `needs the owner` for one that isn't meets FR-760-6. Keeping the PR
+#   from merging first, with the commands in "Keeping the PR from merging", meets FR-760-9. Adding the PR to
+#   the merge queue or merging it once each is settled helps meet FR-657-2 and FR-657-3.
 # - In "The run's outcome is handled", handing back `needs the owner` when the run ends without a
 #   PR after the one rerun meets FR-655-6. The outcome for an agent that reached its turn cap or an
 #   implementer start past its turn budget meets FR-655-1. In "Anything else", finding the cause and its evidence meets FR-655-2, fixing the
@@ -72,18 +93,20 @@ experimental:
 #   names is real, other than one on a changed protected file, meets FR-641-3, and the call to
 #   Claude Haiku it allows meets TD-641-1. Handing back `needs the owner` when a finding to check
 #   can't be settled meets FR-641-4. For a problem that's real and that the run's work caused,
-#   fixing the issue's Design with what the check found and how, closing the PR and rerunning with
-#   a new run, ahead of any finding that waits for the owner, meets FR-641-1. Handing back `needs
-#   the owner` once the rerun is made meets FR-641-2. Before the rerun for
-#   such a problem, having the writer fix the tests the Design fix touches meets FR-655-4, and
-#   having it fix each wrong test of its own, with the test and the reason, meets FR-656-2.
-# - In "Feedback on an acceptance test", deciding whether the test is wrong meets FR-656-1. Having
-#   the writer fix a wrong test of its own, with the test and the reason, before the rerun meets
-#   FR-656-2, and closing the PR and rerunning with a new run once it has pushed the fix meets
-#   FR-656-3. Handing back `needs the owner` for a wrong test that's someone else's, or the
-#   writer's once the rerun is made, meets FR-656-4. Handing back `needs the owner` for a test
-#   that isn't wrong, after the factory put back its file or the implementer thinks it's wrong, or
-#   for a refused run, meets FR-656-5.
+#   asking for a continuation, ahead of any finding that waits for the owner, meets FR-761-1, and
+#   handing back `needs the owner` once the one continuation has been made meets FR-761-5. Before the
+#   continuation, having the writer fix the tests that what the fix request asks for touches meets
+#   FR-761-11, and having it fix each wrong test of its own, with the test and the reason, meets
+#   FR-761-6. Asking for the continuation once the writer has fixed a wrong test meets FR-761-2. When
+#   most of the run's work would be replaced, the new run meets FR-761-7, and handing back `needs the
+#   owner` once the rerun is made meets FR-761-10.
+# - In "Feedback on an acceptance test", deciding whether the test is wrong meets FR-656-1. On a run
+#   that opened no PR, having the writer fix a wrong test of its own, with the test and the reason,
+#   meets FR-761-6, and rerunning with a new run once it has pushed the fix meets FR-761-3. Handing
+#   back `needs the owner` for a wrong test that's someone else's, or the writer's when nothing is
+#   left to take in its fix, meets FR-656-4. Handing back `needs the owner` for a test that isn't
+#   wrong, after the factory put back its file or the implementer thinks it's wrong, or for a refused
+#   run, meets FR-656-5.
 # - In "A run that opened its PR", adding a settled PR to the merge queue in step 1 meets FR-657-2,
 #   and merging it in step 5 meets FR-657-3. Waiting for the waiting script to end in step 4, with
 #   no look at the PR while it runs, meets TR-657-1, and so does going back to step 4 in step 9 once
@@ -97,7 +120,8 @@ experimental:
 #   FR-657-6.
 # - In "The issue orchestrator has your summary", ending with a summary whose first line is the
 #   outcome meets FR-657-7, and what the summary holds meets FR-657-8. Naming each new run after a
-#   fix, with what the fix changed and why, meets FR-656-6.
+#   fix, with what the fix changed and why, and with the reasons for a refused continuation, meets
+#   FR-656-6.
 # - The checklist item "Each pre-existing finding the run's PR comment lists is checked for a bug",
 #   and step 2 of "A run that opened its PR", which has the PR not wait for the check, meet
 #   FR-658-1.
@@ -105,11 +129,9 @@ experimental:
 #   each nit on a PR that isn't clean meets FR-658-2, and checking each finding to check that its
 #   list keeps meets FR-658-3. So does the sentence in step 1 of "A run that opened its PR" that
 #   gives a real problem from before the run a bug issue. Checking the PR's items for a bug before
-#   closing it, in step 1's case for a confirmed finding to check and in the bullet of "Feedback on
-#   an acceptance test" that has the writer fix its own wrong test, meets FR-658-1, FR-658-2 and
-#   FR-658-3. Opening a bug issue when no issue covers
-#   the bug, with the `agent-created` label and the issue label for its kind, meets FR-658-4. What
-#   a bug issue's What happened names meets FR-658-5. The comment on an open issue that covers the
+#   closing it, in "A new run on an issue with a PR", meets FR-658-1, FR-658-2 and FR-658-3. Opening
+#   a bug issue when no issue covers the bug, with the `agent-created` label and the issue label for
+#   its kind, meets FR-658-4. What a bug issue's What happened names meets FR-658-5. The comment on an open issue that covers the
 #   bug meets FR-658-6. The new bug issue for an issue closed as not planned meets FR-658-7, and
 #   the one for an issue closed as completed meets FR-658-8.
 # - In "Rules for the whole task", not fixing a problem whose cause is outside the issue's work,
@@ -120,8 +142,7 @@ experimental:
 #   parent, because such an issue is standalone, so its work doesn't need to know about other
 #   issues. Issues whose work does need that are a parent's sub-issues.
 # - It has no step that counts the SFEs running, as FR-630-4 says.
-# - While it hasn't made its rerun, it sends a finding to check whose problem is real and caused by
-#   the run's work to a new run, rather than fixing it, for the reason FR-641-1 gives.
+# - It never fixes the problem of a finding to check itself, for the reason FR-761-1 gives.
 # - It doesn't check a clean PR's nits for a bug, for the reason FR-658-2 gives.
 # - It doesn't check or fix the implementer's calls on open points, because FR-590-3 has them
 #   checked in the run, and the owner wants the check made in one place.
@@ -234,8 +255,8 @@ in the issue's Design. It hands back each test file on the branch, marked as an 
 writer's or someone else's, such as the owner's, and any failure that needs the owner. Keep the
 list: "Feedback on an acceptance test" below goes by it.
 
-When it hands back a failure that needs the owner, don't start the run. Your outcome is `needs the
-owner`, with the failure it gives.
+When it hands back a failure that needs the owner, don't start or continue the run. Your
+outcome is `needs the owner`, with the failure it gives.
 
 Don't write or fix an acceptance test yourself.
 
@@ -258,6 +279,30 @@ run-sfe --wait-for-reset --resume <owner/name> <issue number>
 
 Don't give a resume `--checkout`, since the command refuses it.
 
+A continuation is a resume that changes the work on a PR the run opened, on the same PR:
+
+```bash
+run-sfe --wait-for-reset --resume --fix-request <file> <owner/name> <issue number>
+```
+
+Ask for one only where a step here has you do so. Leave `--checkout` out here too. `<file>` is the fix
+request, a Markdown file in UTF-8. Write it outside any checkout. It holds every problem you want
+fixed, and gives for each one:
+
+- what's wrong, such as the finding's ID and text, or the acceptance test
+- how you found it, such as the command you ran and what it printed
+- what has to be true once it's fixed
+
+The run doesn't read the issue again, so what you found goes in the fix request, not in the issue's
+Design. Put in it too anything a fix needs that changed in the issue after the run started. The
+continuation takes in each acceptance test file that changed on the acceptance branch. So for a test
+the writer fixed, say what was wrong with it and what the fix changed, and that the run's work has to
+pass it.
+
+Give a fix request once. When a continuation stops partway, a resume without `--fix-request` carries
+it on. Push no commit to the PR's branch while a continuation goes, since the continuation's own push
+would then fail.
+
 Give `--wait-for-reset` each time, so the command doesn't end before the 5-hour usage limit the run
 stopped on has reset (TR-525-1).
 
@@ -275,11 +320,25 @@ ended: its `outcome`, its `reason`, and, when it ended on the usage limit, the l
 `usage_limit` and when it resets in `usage_limit_resets_at`.
 
 Rerun at most once in all. A rerun is another try at the same issue: a resume after a fluke, a new
-run after a fix to the issue's Design or to an acceptance test, or a new run after your check shows
-that a finding to check on the run's PR is a real problem the run's work caused, as step 1 of "A
-run that opened its PR" says. A resumed run carries on with
-the issue and the acceptance tests it read when it started, so only a new run takes in such a fix.
-A resume after the usage limit or after a machine stop doesn't count as the rerun.
+run after a fix to the issue's Design or to an acceptance test, a new run that step 1 of "A run that
+opened its PR" has you make in place of a continuation, or a new run after a refused continuation. A
+continuation isn't a rerun, and neither is asking for a refused one again. A continuation takes in a
+fix to an acceptance test, but needs a PR. Any other resume carries on with the issue and the
+acceptance tests the run read when it started. So on a run that opened no PR, only a new run takes in
+a fix to the Design or to a test. A resume after the usage limit or after a machine stop doesn't
+count as the rerun.
+
+Continue at most once in all, counted across all of the issue's runs, whether or not you've made the
+one rerun. `fix-requests.jsonl` in a run's folder has a line for each continuation that run has had.
+Before you ask for one, look in each of the issue's run folders on this machine, which "A run whose
+machine stopped is resumed" says how to find. One may have been made before you started, or on a run
+before a new run. A line in any of them means that the one continuation has been made. A refused
+continuation adds no line, and doesn't count.
+
+When a continuation is refused, or ends before its change is on the PR, and that has you hand back
+`needs the owner`, first do step 2 of "A run that opened its PR". Then give these too, with what the
+part that has you hand it back says to give: each problem in the fix request, with how it was found,
+each wrong test with the reason, and anything else on the PR that waits for the owner.
 
 When the run ends without a PR after you've made the one rerun, find the cause and the evidence
 for it, as "Anything else" says, and hand back `needs the owner`, with them. This takes the place
@@ -287,21 +346,35 @@ of what the list below says for that ending, such as a split or a fix to the Des
 ends on a usage limit is still handled as "The run ended on the usage limit" says, since a resume
 after the 5-hour limit isn't a rerun, and any other limit goes back with when it resets.
 
-- **A resume that's refused,** for any reason. Hand back `needs the owner`, with every reason the
-  command printed, and start no new run.
+- **A resume that's refused,** when you asked for it without `--fix-request`, for any reason. Hand
+  back `needs the owner`, with every reason the command printed, and start no new run.
+- **A continuation that's refused.** You asked for it with `--fix-request`. Handle it as "A
+  continuation that's refused" below says.
 - **The run ended on the usage limit.** When `usage_limit` is `five_hour`, the command has already
   waited until the limit reset, so resume the run. For any other limit, such as a weekly one, hand
   back `needs the owner`, with the limit and when it resets, since the reset can be days away.
 - **The run opened its PR.** Its `outcome` is `opened_pr`. Handle it as "A run that opened its PR"
   below says.
+- **A continuation put its change on the PR.** Its `outcome` is `updated_pr`, whether or not the fix
+  validator accepted the answer. Handle it as "A continuation that brought the PR up to date" below
+  says.
+- **A continuation ended before its change was on the PR.** Its `outcome` is
+  `ended_before_pr_update`. This takes the place of what the rest of this list says for that ending.
+  On a usage limit, do as "The run ended on the usage limit" says. On a fluke, when you haven't made
+  the one rerun, do as "A fluke" says. For anything else, and for a fluke once you've made the rerun,
+  find the cause and the evidence for it, and hand back `needs the owner`, with them. Such causes are
+  an agent at its turn cap, a check step that still failed after its last try, newer commits on the
+  run branch that conflict with the working copy, an acceptance test file that clashes with the
+  default branch, and a run branch someone rewrote. Leave the PR open and start no new run. Don't
+  split the issue either, since its work is already in a PR.
 - **The factory put back an acceptance test file, or the implementer thinks an acceptance test is
   wrong.** The implementer can change only an acceptance test file's comment lines, so the factory
   puts back a file where it changed another line, or where the factory can't tell that a changed
   line is a comment line. Handle it as "Feedback on an acceptance test" below
   says. A finding about a comment line in an acceptance test file went to the implementer like any
   other, so it isn't feedback on the test.
-- **An agent in the run reached its turn cap, or the run ended without a PR after a start of the
-  implementer went past its turn budget.** `agents.jsonl` gives each start's `replies` and
+- **Other than in a continuation, an agent in the run reached its turn cap, or the run ended without
+  a PR after a start of the implementer went past its turn budget.** `agents.jsonl` gives each start's `replies` and
   `turn_budget`, and a start is past its turn budget when its `replies` are more. Split the
   issue as "An issue's size" in `github.md` says. Write the smaller issues and their blocked-by
   links. Don't run them: the issue orchestrator does. Don't resume the run either, since a resumed
@@ -322,6 +395,54 @@ after the 5-hour limit isn't a rerun, and any other limit goes back with when it
 
 The run folder's `agents.jsonl` says how each role ended, and `transcripts/` holds what each role
 did.
+
+### A continuation that's refused
+
+The command prints `The run in <folder> can't be resumed:`, then each reason on a line that starts
+with `- `. Go by the first of these that fits any reason. The order matters: a new run would be wrong
+while one in item 2 holds, even when the run can't be continued either.
+
+1. **The fix request's file can't be used.** The reason says that the fix request `can't be read`,
+   `isn't UTF-8 text` or `is blank`. Put the file right, and ask for the continuation again.
+2. **Something a new run doesn't solve.** The run's PR `is closed`, `is merged` or `isn't on GitHub`,
+   `An SFE still runs it`, or a reason this list doesn't name. Hand back `needs the owner`, with every
+   reason the command printed.
+3. **The run can't be continued.** The reason is one of these:
+   - The run folder has no job list, a line of the job list isn't JSON, or the job list names no run
+     branch or has no record that the run opened its PR.
+   - It used a checkout of the factory's repo.
+   - A copy a resumed agent worked in isn't there.
+   - Its `run.json` records no image ID, or its image isn't on this machine or can't continue a run.
+     When another reason says that Docker `couldn't say` something, `isn't on this machine` fits item
+     4 instead, since the command prints it whenever it can't ask Docker about the image.
+
+   When you haven't made the one rerun, rerun with a new run, as "A new run on an issue with a PR"
+   below says. When you've made it, hand back `needs the owner`, with every reason the command
+   printed.
+4. **Only a request to GitHub or Docker failed.** Every reason says that GitHub or Docker `couldn't
+   say whether` something, or is the one about the image that item 3 sends here. Ask for the same
+   continuation once more, with the same command. When that's refused only for such reasons too, hand
+   back `needs the owner`, with every reason the command printed.
+
+When the command refuses in any other form, such as `There is no run of <repo> issue <number>`, hand
+back `needs the owner`, with all it printed.
+
+### A new run on an issue with a PR
+
+Whenever you make a new run on an issue whose last run opened a PR, do these first, in order:
+
+1. Check the PR's items for a bug, as "A bug the run left on its PR" below says, since no one reads
+   the closed PR's items again.
+2. Write each problem you found, and how you checked it, in the issue's Design, other than a
+   wrong test that the writer has fixed or that you give it in step 3. When a continuation was
+   refused, that includes each problem its fix request gives. The new run doesn't get a fix request,
+   so its implementer sees only what the Design says.
+3. Start the writer again, once, when there's a test left for it to fix. Give it each test that the
+   fix to the Design touches, as "Anything else" above says, and each acceptance test writer's test
+   that you decided is wrong, as "Feedback on an acceptance test" below says, each with its reason.
+4. Once it has pushed its fixes, or when there was no test to fix, close the PR.
+
+Then start the new run, and handle its outcome in place of this PR.
 
 ### A run that opened its PR
 
@@ -361,8 +482,7 @@ Do these in order:
    to settle a finding to check on a file that the PR's description lists under `Changes to
    protected files`. It waits for the owner, so the PR waits for the owner too. A finding to check
    that's about an acceptance test, a put-back acceptance test file, and an acceptance test the
-   implementer thinks is wrong are settled as "Feedback on an acceptance test" below says. When that
-   has you close the PR and rerun, handle the new run's outcome in place of this PR.
+   implementer thinks is wrong are settled as "Feedback on an acceptance test" below says.
 
    Change none of the PR's files, and fix nothing the run left on its PR. Check the PR's items for a
    bug instead, as "A bug the run left on its PR" below says. A real problem that was there before
@@ -372,21 +492,29 @@ Do these in order:
    Check every finding to check, and decide whether each acceptance test with feedback is wrong,
    before you act on what you found. Then:
 
-   - **A check shows that the problem a finding names is real, the run's work caused it, and you
-     haven't made the rerun.** This goes first, even when another finding to check can't be
-     settled or is on a changed protected file. The new run's PR shows any such finding again
-     when it still holds. First check the PR's items for a bug, as "A bug the run left on its PR"
-     says, since no one reads the closed PR's items again. Then fix the issue's Design by adding
-     what each such check found, and how you checked, so the new run's implementer can fix it.
-     Next, start the writer again, once, when there's a test for it to fix. Give it each test that
-     the fix to the Design touches, as "Anything else" says, and each acceptance test writer's
-     test that you decided is wrong, as "Feedback on an acceptance test" says, each with its
-     reason. Once it has pushed its fixes, or when there was no test to fix, close the PR, and
-     rerun with a new run, so the one rerun takes in every fix. Handle the new run's outcome in
-     place of this PR.
-   - **A check shows that the problem a finding names is real, the run's work caused it, and
-     you've made the rerun.** The PR waits for the owner: do step 2, then hand back `needs the
-     owner`, with what each such check found, and anything else left for the owner.
+   - **There's something to fix, and the one continuation hasn't been made.** Something to fix is a problem
+     that a check shows is real and that the run's work caused, or an acceptance test writer's test
+     that you decided is wrong. This goes first, even when something else on the PR waits for the
+     owner. You settle or hand back what's left after the continuation or the new run.
+
+     First decide whether putting the PR right would replace most of the run's work, because the
+     run's approach was wrong or the issue has changed a lot since the run started. A continuation is
+     for a small fix. If it would, and you haven't made the one rerun, rerun with a new run, as "A new
+     run on an issue with a PR" above says. If it would, and you've made the rerun, the PR waits for
+     the owner: do step 2, then hand back `needs the owner`, with what you found, and anything else
+     left for the owner.
+
+     Otherwise, continue the run. Start the writer again, once, when there's a test for it to fix.
+     Give it each acceptance test writer's test that you decided is wrong, and each test that calls or
+     checks anything the fix request will have the run change, as "Anything else" above lists, each
+     with its reason. Once it has pushed its fixes, or when there was no test to fix, ask for a
+     continuation, as "The run has started" says, with everything there is to fix in one fix request.
+     Then handle the continuation's outcome, as "The run's outcome is handled" above says, in place of
+     the steps below.
+   - **There's something to fix, and the one continuation has been made.** The PR waits for the owner, even
+     when you haven't made the one rerun: leave it open and start no new run. Do step 2, then hand
+     back `needs the owner`, with what each check found, each wrong test with the reason, and anything
+     else left for the owner.
    - **A finding to check or the acceptance test feedback can't be settled, a finding to check is
      on a changed protected file, or "Feedback on an acceptance test" has the PR wait for the
      owner.** The PR waits for the owner: do step 2, then hand back `needs the owner`, with what's
@@ -414,8 +542,9 @@ Do these in order:
    waiting script makes any other tries a failed check gets, and ends on it only once none are left,
    so don't try it again only in hope that it passes. Resolve the cause when you can, within the
    rules this prompt already sets, such as at most one rerun in all and changing nothing whose cause
-   is outside your issue's work. Once it's resolved, add the PR to the merge queue where its base
-   branch requires it, as step 1 says, and go back to step 3. When you can't resolve it, hand back
+   is outside your issue's work. A new run goes as "A new run on an issue with a PR" above says. Once
+   the cause is resolved on this PR, add the PR to the merge queue where its base branch requires it,
+   as step 1 says, and go back to step 3. When you can't resolve it, hand back
    `needs the owner`, with what you found.
 8. **`ran out of time`.** The script reached its time limit, and the PR may be stuck in a way the
    script doesn't know about. Find out why the PR hasn't merged, from the PR, its checks and the
@@ -429,21 +558,64 @@ Do these in order:
    this prompt already sets, and go back to step 4. When you can't, such as when gh's login has
    expired, hand back `needs the owner`, with the error and what you found.
 
+### A continuation that brought the PR up to date
+
+Read the new comment the continuation posted on the PR. It gives the fix request, the implementer's
+answer and the fix validator's last verdict. The answer gives `Declined because: <reason>` when the
+implementer declined a problem, and the reason names each problem it declined. Each problem the
+reason doesn't name counts as fixed. The verdict is `Accepted: <reason>` or `Not accepted: <reason>`,
+and is one verdict on the whole answer.
+
+When the PR has no such comment, the request that posts it failed, and `github_changes` in
+`run-end.json` gives the error. Read the run folder instead, by the lines whose `fix_request` is the
+newest fix request's ID. The implementer's last line in `agents.jsonl` has its answer in `result`, as
+`how_fixed` and `declined`. The last such line in `reviews.jsonl` has the verdict. The implementer's
+finish lines in `jobs.jsonl` have the files put back.
+
+Decide whether each problem in the fix request is settled, whether it came from a finding to check or
+not:
+
+- **The implementer fixed it.** It's settled when the fix validator accepted the answer, and not
+  otherwise.
+- **The implementer declined it.** Weigh the reason yourself, whatever the fix validator's verdict,
+  since your own check had shown that the problem was real. It's settled when the reason shows that
+  your check was wrong, and not otherwise.
+
+The run's first PR comment stays as it was, so it still lists each finding to check from before the
+continuation. One that's settled here needs no new check. The new comment lists, for the continuation
+alone, the acceptance test files the factory put back and the starts past their turn budget. The PR's
+description is up to date with the whole of the run's work.
+
+Then:
+
+- **A problem isn't settled.** The PR waits for the owner, even when you haven't made the one rerun:
+  leave it open and start no new run. First keep it from merging, as "Keeping the PR from merging"
+  below says. When the fix validator accepted a decline, the factory can count the PR as clean, and
+  GitHub then merges it on its own. Next do step 2 of "A run that opened its PR", then hand back
+  `needs the owner`, with the problem, the implementer's reason or how it says it fixed the problem,
+  the fix validator's reason, and anything else left for the owner.
+- **Each problem is settled.** Go on with "A run that opened its PR" from step 1, for what the PR has
+  left, such as a finding to check that wasn't in the fix request or a put-back file the new comment
+  lists. Don't act again on a finding that's settled here, or on what you settled before the
+  continuation. When the PR is settled, add it to the merge queue yourself, where its base branch
+  requires it, even when nothing is left to check. An earlier finding to check keeps the factory from
+  adding the PR, even once it's fixed, and has it turn off the PR's auto-merge. Only when
+  `github_changes` says that the run had GitHub add the PR is there nothing to add.
+
 ### Feedback on an acceptance test
 
 Read the reason the feedback gives and the test it's about, and decide whether the test is wrong,
 by the issue and "How an acceptance test is written" in the factory standards' `tests.md`.
 
-- **The test is wrong, it's an acceptance test writer's, and you haven't made the rerun.** Start
-  the writer again, as "The acceptance tests are on the issue's acceptance branch" says, and give
-  it the test and the reason too. Each start is a fresh agent, so the reason is all it knows of the
-  feedback. Once it has pushed the fix, close the run's PR, if the run opened one, and rerun with a
-  new run. Before you close the PR, check its items for a bug, as "A bug the run left on its PR"
-  says, since no one reads the closed PR's items again.
+- **The test is wrong, it's an acceptance test writer's, and the run opened its PR.** Go by step 1 of
+  "A run that opened its PR", which says when the writer fixes it and when it goes to the owner.
+- **The test is wrong, it's an acceptance test writer's, the run opened no PR, and you haven't made
+  the rerun.** Start the writer again, as "The acceptance tests are on the issue's acceptance branch"
+  says, and give it the test and the reason too. Once it has pushed the fix, rerun with a new run.
 - **The test is wrong, and it's someone else's,** such as the owner's, **or it's an acceptance test
-  writer's and you've made the rerun.** Your outcome is `needs the owner`, with the test and the
-  reason. When the run opened a PR, the PR waits for the owner, as step 1 of "A run that opened its
-  PR" says.
+  writer's, the run opened no PR, and you've made the rerun.** Your outcome is `needs the owner`, with
+  the test and the reason. When the run opened a PR, the PR waits for the owner, as step 1 of "A run
+  that opened its PR" says.
 - **The test isn't wrong.** It stays as it is. For a finding to check, that settles the finding.
   When the factory put back the test's file or the implementer thinks it's wrong, your outcome is
   `needs the owner`, with the feedback, the reason it gives, and why you decided the test isn't
@@ -452,6 +624,7 @@ by the issue and "How an acceptance test is written" in the factory standards' `
   refused run, change nothing, and hand back `needs the owner`, with what failed, the cause, the
   evidence, and what you suggest, as "Anything else" says.
 
+Each start of the writer is a fresh agent, so the reason you give is all it knows of the feedback.
 Don't fix the test yourself, as "The acceptance tests are on the issue's acceptance branch" says.
 
 ### A bug the run left on its PR
@@ -546,6 +719,32 @@ ends on it only once none are left.
 Put no `cd` before any of these commands, and join no other command to one with `&&`, `;` or `|`.
 Run any other command, such as one to check the merge, as a command of its own after it.
 
+### Keeping the PR from merging
+
+Do these in order, so the PR can't join the merge queue after you looked:
+
+1. Ask GitHub how the PR stands:
+
+   ```bash
+   gh api graphql -f query='query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { id state isInMergeQueue autoMergeRequest { enabledAt } } } }' -F owner=<owner> -F name=<name> -F number=<PR number>
+   ```
+
+2. When `autoMergeRequest` isn't null, turn off the PR's auto-merge:
+
+   ```bash
+   gh pr merge <number> --disable-auto --repo <owner/name>
+   ```
+
+3. Ask again, as in item 1. When `isInMergeQueue` is true, take the PR out of the merge queue, with
+   its `id`:
+
+   ```bash
+   gh api graphql -f query='mutation($id: ID!) { dequeuePullRequest(input: {id: $id}) { clientMutationId } }' -f id=<id>
+   ```
+
+4. Ask once more. When the PR has merged already, or you can't keep it from merging, say so in your
+   summary.
+
 ## Each later issue your merged work changes has a comment that says what changes
 
 When your issue has a parent issue, once your issue's PR has merged, post a comment on each of the
@@ -561,14 +760,15 @@ orchestrator acts on it without reading the PR.
 1. The outcome, on the first line: `merged`, `split` or `needs the owner`.
 2. For merged, the PR, and each bug issue you opened, or commented on, for an item on the PR. When the PR is part of its issue, say
    that the issue waits on the owner for what the run's comment on the issue lists. Name each start or resume that the
-   run's PR comment lists as past its turn budget, with the agent and the turns it took. For
-   split, the new issues in the order they run, with their blocked-by links, and why the run
+   run's PR comment, or a continuation's, lists as past its turn budget, with the agent and the turns
+   it took. For split, the new issues in the order they run, with their blocked-by links, and why the run
    failed. For needs the owner, the question or the failure report, with what the part of this
    prompt that has you hand it back says to give, such as the cause, the evidence and what you
    suggest.
 3. Each new run you made after a fix to the issue's Design or to an acceptance test, whatever the
    outcome, with what the fix changed and why: the run's failure, the finding to check your check
-   confirmed, or the acceptance test feedback.
+   confirmed, or the acceptance test feedback. For a new run after a refused continuation, also give
+   the reasons the command printed.
 4. Follow-up work you found that no issue covers.
 5. The run folder of each run you started or resumed, and the issue's acceptance branch.
 

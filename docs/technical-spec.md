@@ -554,7 +554,7 @@ no letter before the number, so it can't be taken for a finding label.
 working copy, the factory standards, the findings the workflow gives it, with the fix validator's
 reason for each one FR-440-4 gives it, the code comments the comment check flagged, what failed in
 the check step with its output (FR-163), a continuation's fix request, the commits TR-744-2 names,
-and the web through web search and web fetch.
+the files TR-756-1 lists, the notice TR-756-2 gives, and the web through web search and web fetch.
 
 *Why:* an agent in a run is short-lived and may work on any machine, so anything it needs has to be
 written where every agent can read it, not in Claude Code's memory. It gets the issue's number,
@@ -748,6 +748,22 @@ implementer which commits they are.
 *Why:* the implementer's session holds the files as it left them. It would otherwise work from what
 it remembers, and could undo someone else's change, such as the owner's fix or a merge that resolved
 a conflict.
+
+**TR-756-1.** When the workflow gives the implementer its first message after a continuation starts,
+or after one is resumed with newer commits on the run branch, the workflow shall list in the message
+each acceptance test file that was added, changed or deleted since the run last put work on its PR, on
+the acceptance branch or by someone else on the run branch, and each other file of the run's work that
+someone else changed on the run branch since then.
+
+*Why:* these are the files the implementer's session remembers wrongly. The commits TR-744-2 names
+don't show a change on the acceptance branch, or which of the files the implementer has to read again.
+
+**TR-756-2.** When a continuation whose fix request takes in earlier ones (FR-744-22) makes the
+working copy again (TD-744-2), the workflow shall tell the implementer that its changes for the
+earlier ones are gone.
+
+*Why:* the implementer's session remembers making those changes. It would otherwise count on them, and
+answer only the latest fix request.
 
 **TR-744-1.** When the factory is asked for a continuation of a run whose job list (TD-381-4) has no
 record that the run opened its PR, the factory shall refuse the continuation.
@@ -962,7 +978,7 @@ older than the one the last published image came from.
 *Why:* a run uses the newest published image, so an older one published last would take back changes
 that runs already have.
 
-## T-SEC-8. The board and the init script
+## T-SEC-8. The board, the init script and deployed projects
 
 **TD-30.** The board's settings that GitHub's API can set, the organization's issue types and each
 linked repo's issue labels are set by the factory's own code, not by Terraform or Pulumi. This
@@ -991,6 +1007,29 @@ they aren't any one repo's setup.
 leave the repo as it is.
 
 *Why:* the init script's PR (FR-58) needs a branch to merge into.
+
+**TR-774-1.** The container of a deployed project shall serve the app over HTTP on the port that the
+environment variable `PORT` gives.
+
+**TR-774-2.** When the app server hasn't finished a deploy after the deploy workflow's time limit
+for it, the deploy workflow shall stop waiting and count the deploy as failed (FR-774-7).
+
+*Why:* a later deploy waits for the one that's going, so a stuck one would hold up the commit that
+fixes it.
+
+**TD-774-1.** The deploy workflow publishes a deployed project's image in GitHub's container registry
+as `ghcr.io/<owner>/<repo>:latest`, in lowercase, and the app server runs the image with that
+name. This meets FR-774-3.
+
+*Why:* the server can work out the image's name from the repo's name alone. The workflow's own GitHub
+token can both publish and pull the image, so no registry needs a login of its own.
+
+**TD-774-2.** The deploy workflow asks the app server for a deploy over SSH, with the server's
+host key checked, as the user `deploy`, with `<owner>/<repo>` as the SSH command and the workflow's
+own GitHub token on standard input. This meets FR-774-3.
+
+*Why:* a deploy starts only when there's a new version to put up. A server that checked for one every
+minute would nearly always find none, and each check would add load on GitHub's API.
 
 ## T-SEC-9. The review command
 

@@ -124,7 +124,9 @@ these differences:
 - **The changes are every change that isn't on the PR yet,** and not only the last answer's. In a
   second check, they include the first answer's changes. Some can be from an earlier fix request's
   answer that never got to the PR. Wherever this prompt says "the answer's changes", it means all of
-  them. When they come to no change in any file, the message says "The answer changed no file."
+  them. They leave out the change's acceptance test files as the workflow last took them in, since
+  those aren't the implementer's work. When they come to no change in any file, the message says "The
+  answer changed no file."
 - **Check every problem the fix request gives.** List them first. A fix request says what's wrong and
   what has to be true once it's fixed, so each of those is on your list. Check each problem as a fix,
   as step 3 says, or as a decline, as step 4 says.

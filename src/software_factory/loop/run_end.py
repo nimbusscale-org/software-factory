@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict
 
+from software_factory.github.pull_request import UpdatedPullRequest
 from software_factory.loop.progress import warn
 
 if TYPE_CHECKING:
@@ -12,6 +13,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from software_factory.github.changes import GitHubChange
+    from software_factory.github.pull_request import PullRequest
     from software_factory.roles.usage_limit import UsageLimit
 
 
@@ -40,11 +42,15 @@ class RunEnd(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     outcome: Literal[
-        "refused", "ended_without_pr", "opened_pr", "ended_before_pr_update"
+        "refused",
+        "ended_without_pr",
+        "opened_pr",
+        "updated_pr",
+        "ended_before_pr_update",
     ]
     # Why the run was refused, ended without a PR, or ended before a continuation's
     # change was on its PR, as the run gives it to whoever started it. None when the run
-    # opened its PR.
+    # opened its PR, or brought it up to date.
     reason: str | None
     # The URL of the run's PR, or None when it opened none.
     pull_request: str | None
@@ -95,15 +101,17 @@ def record_ended(
     )
 
 
-def record_opened_pr(
-    path: Path | None, pull_request: str, changes: Sequence[GitHubChange]
+def record_on_pr(
+    path: Path | None, pull_request: PullRequest, changes: Sequence[GitHubChange]
 ) -> None:
+    """Records the end of a run whose work is on its PR."""
+    updated = isinstance(pull_request, UpdatedPullRequest)
     write(
         path,
         RunEnd(
-            outcome="opened_pr",
+            outcome="updated_pr" if updated else "opened_pr",
             reason=None,
-            pull_request=pull_request,
+            pull_request=pull_request.url,
             github_changes=recorded(changes),
             usage_limit=None,
             usage_limit_resets_at=None,

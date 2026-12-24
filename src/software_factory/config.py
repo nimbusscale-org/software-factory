@@ -115,11 +115,12 @@ type TimeZoneName = Annotated[str, AfterValidator(names_a_time_zone)]
 
 
 class Settings(ConfigModel):
-    """The settings a run and the review command use. A project can set each one in its
-    settings file."""
+    """The settings a project can set in its settings file."""
 
     # Meets FR-745-8.
     time_zone: TimeZoneName
+    # Meets FR-774-1.
+    deployed: bool
     turn_budgets: TurnBudgets
     # The doc check script and the test check script read these from the settings file
     # themselves. They're here so the factory checks them, and doesn't treat them as

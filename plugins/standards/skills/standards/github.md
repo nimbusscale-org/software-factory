@@ -1,7 +1,7 @@
 <!-- Restates FR-48, FR-49, FR-80, FR-81, FR-117, FR-406-1, FR-406-2, FR-406-5, FR-406-6,
 FR-406-15, FR-406-18, FR-406-19, FR-406-22, FR-406-25, FR-406-32, FR-406-33, FR-406-34, FR-429-1,
-FR-528-1, FR-528-2, FR-528-3, FR-651-1, FR-651-2, FR-664-3, FR-689-1, FR-691-2, TD-406-5 and TR-21
-for projects, which can't read the factory's specs. -->
+FR-528-1, FR-528-2, FR-528-3, FR-651-1, FR-651-2, FR-664-3, FR-689-1, FR-691-2, FR-744-2, FR-744-7,
+TD-406-5 and TR-21 for projects, which can't read the factory's specs. -->
 
 # GitHub work
 
@@ -379,7 +379,9 @@ To write them:
 3. Commit them, and push the branch. Don't open a PR for it.
 
 To fix a test before a run starts, push another commit to the branch. A run that has already taken
-the tests doesn't see the fix, so it needs a new run.
+the tests sees the fix only in a continuation, a resume of the run that changes the work on its PR.
+The continuation takes in each test file that the branch has added, changed or deleted since. A run
+with no open PR can't be continued, so it needs a new run.
 
 *Why:* a run copies in each file the branch adds, and nothing else, so the branch holds only the
 tests.

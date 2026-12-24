@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from software_factory.github.listed_calls import protected_file_lines
 from software_factory.github.review_findings import FixRequestFinding
+from software_factory.loop.fix_requests import fix_request_text
 from software_factory.loop.messages import (
     ReviewedWork,
     block_quote,
@@ -82,7 +83,8 @@ def fix_validator_message(
 
 def answered_text(answered: AnsweredFinding) -> str:
     if isinstance(answered, FixRequestFinding):
-        return f"### {answered.finding_id}, a fix request\n\n{answered.text}"
+        text = fix_request_text(answered)
+        return f"### {answered.finding_id}, a fix request\n\n{text}"
     return finding_text(answered) + fact_check_text(answered)
 
 

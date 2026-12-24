@@ -5,9 +5,10 @@ from typing import TYPE_CHECKING
 
 from software_factory.git.command import GitError
 from software_factory.github.api import GitHubError
+from software_factory.github.pull_request_update import PullRequestNotOpenError
+from software_factory.loop.acceptance import AcceptanceBranchError
 from software_factory.loop.check_step import CheckStepError
 from software_factory.loop.comment_check import CommentCheckError
-from software_factory.loop.continuation import AnswerNotOnPullRequestError
 from software_factory.loop.contract import ContractError
 from software_factory.loop.fix_requests import FixRequestsError, continued_pr
 from software_factory.loop.job_list import JobListError
@@ -23,7 +24,8 @@ if TYPE_CHECKING:
 
 # Each one means a job aborted (FR-80), the check step still failed after its last try
 # (FR-164), or a resumed run's job list or its fix requests don't fit their schema
-# (TR-14), or a continuation's change isn't on the run's PR.
+# (TR-14), or a continuation can't take in the acceptance branch's files, such as when
+# one clashes with the default branch (FR-744-18), or its PR isn't open (FR-744-20).
 RUN_ENDING_ERRORS = (
     RoleFailedError,
     CommentCheckError,
@@ -36,7 +38,8 @@ RUN_ENDING_ERRORS = (
     TranscriptError,
     JobListError,
     FixRequestsError,
-    AnswerNotOnPullRequestError,
+    AcceptanceBranchError,
+    PullRequestNotOpenError,
 )
 
 

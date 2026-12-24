@@ -28,7 +28,8 @@ from software_factory.roles.decision_reviewer import (
 if TYPE_CHECKING:
     from software_factory.git.review_copy import ReviewDiff
     from software_factory.github.review_findings import NumberedFinding
-    from software_factory.loop.run_context import Kept, RunContext
+    from software_factory.loop.kept import Kept
+    from software_factory.loop.run_context import RunContext
 
 
 async def review_listed(

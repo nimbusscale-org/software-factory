@@ -40,8 +40,7 @@ def numbered(
 
 
 def reviewed_work(context: RunContext) -> ReviewedWork:
-    taken = context.taken
-    return ReviewedWork(task_issue(context), () if taken is None else taken.tests.files)
+    return ReviewedWork(task_issue(context), context.taken.files)
 
 
 async def check_facts(

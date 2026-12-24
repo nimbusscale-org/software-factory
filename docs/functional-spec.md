@@ -40,7 +40,11 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Decision reviewer.** The agent that checks the decisions listed with the work it reviews, and
   the work's changes to protected files.
 - **Declined finding.** A finding that the implementer chose not to fix.
+- **Deploy workflow.** The GitHub Actions workflow that puts a deployed project's app on the app
+  server.
 - **Deployed app.** The copy of a project's app that runs on the app server.
+- **Deployed project.** A project whose settings file says that its app runs on the app server
+  (FR-774-1).
 - **Doc check script.** The factory's script that checks a project's docs for the problems in the
   factory standards that code can find, and reports each one as a broken rule or as only worth a
   look.
@@ -96,9 +100,10 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Project tests.** A project's own tests.
 - **Protected file.** A file in a project's repo that the project sets as protected (FR-647-1).
 - **Quality reviewer.** The agent that checks whether the code in the work it reviews works.
-- **Rerun.** Another try at an issue's run that its run supervisor makes after the run ends on a
-  fluke, after a fix to the issue's Design section or to an acceptance test, or after its check
-  confirms a finding to check on the run's PR (FR-641-1).
+- **Rerun.** Another try at an issue's run, other than a new continuation, that its run supervisor
+  makes after the run ends on a fluke, after a fix to the issue's Design section or to an acceptance
+  test, after its check confirms a finding to check on the run's PR when the try is a new run
+  (FR-761-7), or after the factory refuses a continuation of the run (FR-760-1).
 - **Review command.** The factory's command that reviews an existing PR, one made outside the
   factory.
 - **Reviewer.** The quality reviewer, the doc reviewer or the decision reviewer.
@@ -1039,6 +1044,13 @@ its PR, by all that the run then has, such as a finding to check from before the
 *Why:* the factory can't tell whether an earlier finding to check still holds. Counting each one keeps
 the PR from merging on its own while one of them may.
 
+**FR-758-1.** While the run's PR isn't a clean PR, when a continuation has brought the PR up to date,
+the factory shall turn off the PR's auto-merge on GitHub.
+
+*Why:* the PR can have been clean when the run opened it or when an earlier continuation ended, and
+GitHub then still merges it on its own once its checks pass (FR-590-1). The owner would have no chance
+to settle what the PR waits on.
+
 **FR-744-10.** When a continuation ends before its change is on the run's PR, the factory shall do
 what FR-13, FR-14, FR-43, FR-161 and FR-597-4 have it do when a run ends without opening a PR, with a
 link to the run's PR in the comment that FR-14 calls for.
@@ -1431,6 +1443,38 @@ latest commits of the default branch.
 
 *Why:* on GitHub Free, a private repo can have no merge queue (AD-17).
 
+**FR-774-1.** The factory shall let a project set, in its settings file, that it's deployed.
+
+*Why:* a `Dockerfile` in the repo can't be the sign, since a project can have one for something else.
+
+**FR-774-2.** Where a project is deployed, when the init script runs on the project's repo, the init
+script shall add the deploy workflow to the repo.
+
+**FR-774-6.** Where a project isn't deployed, when the init script runs on the project's repo, the
+init script shall leave the repo's `.github/workflows/deploy.yml` as it is, so a deploy workflow there
+goes on deploying the app.
+
+*Why:* a project that isn't deployed can have a workflow of its own at the same path, which the init
+script would otherwise delete.
+
+**FR-774-3.** When a commit lands on a deployed project's default branch, the deploy workflow shall
+have the app server run the app as it is on that branch, in place of the version it ran before.
+
+*Why:* the owner tries the work at one address that never changes, with no step by a session. A
+broken version is undone by reverting its commit, which deploys again.
+
+*Accepted gap:* where the project's repo is private, each deploy fails, for the reason FR-51's
+accepted gap gives. This is accepted because the init script warns the owner (FR-774-5).
+
+**FR-774-7.** When the app server can't run the new version, the deploy workflow shall fail.
+
+**FR-774-4.** Where a deployed project has no `Dockerfile` at its repo's root, when the init script
+runs on the repo, the init script shall tell the owner that the project can't be deployed without
+one.
+
+**FR-774-5.** Where a deployed project's repo is private, when the init script runs on the repo, the
+init script shall warn the owner that the deploy workflow can't read the organization's secrets.
+
 **FR-98.** When the init script can't set up a project's repo, the init script shall tell the owner
 why.
 
@@ -1577,6 +1621,9 @@ supervisor shall hand back that the issue needs the owner, with the failure.
 
 **FR-654-1.** The run supervisor shall make at most one rerun of its issue.
 
+**FR-761-4.** The run supervisor shall make at most one continuation on its own judgment, counted
+across all of its issue's runs.
+
 **FR-654-2.** When its issue's run ends on the 5-hour usage limit, the run supervisor shall resume
 the run.
 
@@ -1585,19 +1632,40 @@ supervisor shall hand back that the issue needs the owner, with the limit and wh
 
 *Why:* the reset can be days away.
 
-**FR-654-4.** When the factory refuses a resume, the run supervisor shall hand back that the issue
+**FR-654-4.** When the factory refuses a resume asked for with no fix request, such as one that
+carries on a continuation that stopped partway, the run supervisor shall hand back that the issue
 needs the owner, with every reason the factory gave.
+
+**FR-760-1.** While the run supervisor hasn't made its rerun of its issue, when the factory refuses
+a continuation because the run can't be continued, such as under one of these items (FR-381-6,
+FR-381-14, FR-744-8, TR-381-5, TR-525-3, TR-744-1), and gives no other reason but a failed request
+to GitHub or Docker, the run supervisor shall rerun the issue with a new run.
+
+*Why:* a new run would be wrong while another reason holds, such as a PR that has merged (FR-744-7)
+or a run that's still going (FR-381-5), even when the run can't be continued either.
+
+**FR-760-2.** When the factory refuses a continuation only because a request to GitHub or Docker
+failed, the run supervisor shall ask for the same continuation once more.
+
+**FR-760-7.** When the factory refuses a continuation because it can't use the fix request's file,
+such as a blank one, the run supervisor shall put the file right and ask for the continuation again.
+
+**FR-760-3.** When the factory refuses a continuation, and none of FR-760-1, FR-760-2 and FR-760-7
+says what the run supervisor does next, the run supervisor shall hand back that the issue needs the
+owner, with every reason the factory gave.
 
 **FR-654-5.** When its issue's run ends on a fluke, the run supervisor shall make its rerun a resume
 of the run, not a new run.
 
-**FR-655-1.** While the run supervisor hasn't made its rerun of its issue, when an agent in the
-issue's run reaches its turn cap, or the run ends without a PR after a start of the implementer
-went past its turn budget, the run supervisor shall split the issue into smaller issues.
+**FR-655-1.** While the run supervisor hasn't made its rerun of its issue, when, other than in a
+continuation, an agent in the issue's run reaches its turn cap, or the run ends without a PR after a
+start of the implementer went past its turn budget, the run supervisor shall split the issue into
+smaller issues.
 
 *Why:* an issue is sized to fit one run, and an agent that reaches its turn cap or goes past its
 turn budget is the sign that its issue is too big for one. A resume would give the agent a whole
-turn cap again (FR-528-1), so it would carry on past the size an issue is meant to be.
+turn cap again (FR-528-1), so it would carry on past the size an issue is meant to be. In a
+continuation, the issue's work is already in a PR, so there's nothing to split.
 
 **FR-655-2.** When its issue's run ends without a PR, other than on a usage limit (FR-654-2,
 FR-654-3), on a fluke (FR-654-5) or in a way FR-655-1 covers, such as a refused run or a failed
@@ -1622,45 +1690,108 @@ owner, with what failed, the cause, the evidence and what it suggests, without f
 rerun (FR-654-1), other than on a usage limit (FR-654-2, FR-654-3), the run supervisor shall hand
 back that the issue needs the owner, with the cause and the evidence.
 
+**FR-760-4.** When a continuation ends before its change is on the run's PR, and none of FR-654-2,
+FR-654-3 and FR-654-5 has the run supervisor act on it, the run supervisor shall hand back that the
+issue needs the owner, with the cause and the evidence.
+
+**FR-761-12.** When the run supervisor hands back that the issue needs the owner because the factory
+refused a continuation, or because one ended before its change was on the run's PR, the run
+supervisor shall also give each problem in the fix request, and anything else on the PR that waits
+for the owner.
+
+*Why:* the reason the continuation failed doesn't tell the owner what's still wrong with the PR.
+
 **FR-641-3.** When its issue's run opens a PR that isn't a clean PR, the run supervisor shall find
 out whether each finding to check that the comment on the run's PR (FR-89) lists is a real problem,
 other than one on a protected file the run's work changes.
 
 **FR-641-4.** When the run supervisor can't find out whether a finding to check is a real problem,
-and FR-641-1 doesn't have it rerun the issue, the run supervisor shall hand back that the issue
-needs the owner, with what's left and why.
+and none of FR-761-1, FR-761-2 and FR-761-7 has it continue the run or rerun the issue, the run
+supervisor shall hand back that the issue needs the owner, with what's left and why.
 
-**FR-641-1.** While the run supervisor hasn't made its rerun of its issue, when its check of a
-finding to check on the run's PR shows that the problem the finding names is real, and the run's
-work caused it, the run supervisor shall fix the issue's Design section by adding what its check
-found, and how it checked, close the PR, and rerun the issue with a new run.
+**FR-761-1.** While none of its issue's runs has had a continuation, when the run supervisor's check
+of a finding to check on the run's PR shows that the problem the finding names is real, and the run's
+work caused it, the run supervisor shall ask for a continuation of the run, with what its check
+found, and how it checked, in the fix request.
 
 *Why:* a run can't make some calls that show a problem, such as a real request to GitHub, so its
-implementer never sees what the check found. With that in the Design section, the factory fixes the
-problem in the rerun, rather than the run supervisor fixing it, or a bug issue after the merge.
-Another run costs less than holding the issue up for the owner, so the rerun goes ahead even when
-another finding to check on the PR waits for the owner. The rerun's PR then shows any such
-finding that still holds.
+implementer never sees what the check found. With that in the fix request, the factory fixes the
+problem in the continuation, rather than the run supervisor fixing it, or a bug issue after the
+merge. A continuation costs less than holding the issue up for the owner, so it goes ahead even when
+another finding to check on the PR waits for the owner. The PR still shows any such finding after
+the continuation.
 
-**FR-641-2.** While the run supervisor has made its rerun of its issue, when its check of a finding
-to check on the run's PR shows that the problem the finding names is real, and the run's work
-caused it, the run supervisor shall hand back that the issue needs the owner, with what its check
-found.
+**FR-761-11.** When what a fix request asks for changes anything an acceptance test calls or checks,
+the run supervisor shall have the acceptance test writer fix those tests before it asks for the
+continuation.
+
+*Why:* the implementer can change only an acceptance test file's comment lines (FR-597-1), so the
+continuation would fail on a test that doesn't match the fix.
+
+**FR-761-5.** While any of its issue's runs has had a continuation, when the run supervisor's check
+of a finding to check on the run's PR shows that the problem the finding names is real, and the run's
+work caused it, the run supervisor shall hand back that the issue needs the owner, with what its
+check found, and leave the PR open.
+
+**FR-761-7.** While none of its issue's runs has had a continuation, and the run supervisor hasn't
+made its rerun of its issue, when the approach of a run that opened its PR was wrong, or the issue
+has changed a lot since the run started, the run supervisor shall rerun the issue with a new run in
+place of a continuation. The approach was wrong, or the issue has changed a lot, when putting the PR
+right would replace most of the run's work.
+
+*Why:* a continuation is for a small fix, and the run doesn't read the issue again, so it wouldn't
+see what changed there.
+
+**FR-761-10.** While the run supervisor has made its rerun of its issue, when either case FR-761-7
+gives for a new run holds, the run supervisor shall hand back that the issue needs the owner, with
+what it found, in place of asking for a continuation.
+
+**FR-761-8.** When the run supervisor makes a new run on an issue whose last run opened a PR, the run
+supervisor shall write what it found, and how it checked, in the issue's Design section before the
+new run starts, other than a problem the acceptance test writer has fixed in a test.
+
+*Why:* a new run doesn't get a fix request, so its implementer would never see the problem.
+
+**FR-761-9.** When the run supervisor makes a new run on an issue whose last run opened a PR, the run
+supervisor shall close the PR before the new run starts.
+
+**FR-760-5.** The run supervisor shall count a finding to check that a continuation was asked to fix
+as settled only when the implementer fixed it and the fix validator accepted the answer, or when the
+implementer declined it for a reason that shows the run supervisor's check was wrong.
+
+*Why:* the run supervisor's own check showed that the problem is real, so the fix validator
+accepting a decline doesn't settle it alone.
+
+**FR-760-6.** When a continuation leaves a problem in its fix request that isn't settled, by the test
+FR-760-5 gives, whether or not the problem came from a finding to check, the run supervisor shall
+hand back that the issue needs the owner, with the problem and the implementer's and the fix
+validator's reasons.
+
+**FR-760-9.** While GitHub is set to merge the run's PR on its own, when FR-760-6 has the run
+supervisor hand back that the issue needs the owner, the run supervisor shall first turn off the PR's
+auto-merge and take the PR out of the merge queue.
+
+*Why:* once the fix validator accepts a decline, the PR can be a clean PR, which the factory has
+GitHub merge (FR-590-1). It would then merge with the problem the owner has to settle.
 
 **FR-656-1.** When a run gives acceptance test feedback, the run supervisor shall decide whether the
 acceptance test is wrong, by the issue and the factory standards for acceptance tests.
 
-**FR-656-2.** While the run supervisor hasn't made its rerun of its issue, when the run supervisor
-decides that an acceptance test the acceptance test writer wrote is wrong, the run supervisor shall
-have the acceptance test writer fix it, and give it the test and the reason.
+**FR-761-6.** While the run supervisor still has the continuation or the rerun that FR-761-2 or
+FR-761-3 would use, when it decides that an acceptance test the acceptance test writer wrote is
+wrong, the run supervisor shall have the acceptance test writer fix it, and give it the test and the
+reason.
 
-**FR-656-3.** When the acceptance test writer has fixed a test after acceptance test feedback, the
-run supervisor shall close the run's PR, if the run opened one, and rerun the issue with a new run.
+**FR-761-2.** When the acceptance test writer has fixed a test after acceptance test feedback on a run
+that opened its PR, the run supervisor shall ask for a continuation of the run.
 
-*Why:* a resumed run carries on with the tests it read when it started, so only a new run takes in
-the fix.
+**FR-761-3.** When the acceptance test writer has fixed a test after acceptance test feedback on a run
+that opened no PR, the run supervisor shall rerun the issue with a new run.
 
-**FR-656-4.** When the run supervisor decides that an acceptance test is wrong, and FR-656-2
+*Why:* such a run can't be continued (FR-744-7), and any other resume carries on with the tests the
+run read when it started. So only a new run takes in the fix.
+
+**FR-656-4.** When the run supervisor decides that an acceptance test is wrong, and FR-761-6
 doesn't have the acceptance test writer fix it, the run supervisor shall hand back that the issue
 needs the owner, with the test and the reason.
 
@@ -1673,17 +1804,19 @@ needs the owner, with the feedback and its reason.
 settles that.
 
 **FR-656-6.** When the run supervisor reruns its issue with a new run after a fix to the issue's
-Design section, including one FR-641-1 has it make, or to an acceptance test, the run supervisor's
-summary shall name the rerun, with what the fix changed and why.
+Design section, including one FR-761-8 has it make, or to an acceptance test, the run supervisor's
+summary shall name the rerun, with what the fix changed and why, and with the factory's reasons when
+the rerun follows a refused continuation (FR-760-1).
 
 **FR-657-2.** Where the base branch of its run's PR requires the merge queue, when the run supervisor
-finds that none of the PR's findings to check is a real problem the run's work caused, and nothing
-on the PR waits for the owner, the run supervisor shall add the PR to the merge queue.
+finds that none of the PR's findings to check, other than one FR-760-5 counts as settled, is a real
+problem the run's work caused, and nothing on the PR waits for the owner, the run supervisor shall
+add the PR to the merge queue.
 
 **FR-657-3.** Where the base branch of its run's PR doesn't require the merge queue, while the PR is
-a clean PR, or the run supervisor has found that none of its findings to check is a real problem the
-run's work caused and nothing on it waits for the owner, when every check on the PR passes, the run
-supervisor shall merge the PR.
+a clean PR, or the run supervisor has found that none of its findings to check, other than one
+FR-760-5 counts as settled, is a real problem the run's work caused and nothing on it waits for the
+owner, when every check on the PR passes, the run supervisor shall merge the PR.
 
 **FR-657-4.** When its run's PR doesn't merge, such as a PR that's closed, conflicts with its base
 branch, or fails a check with none of TR-607-2's tries left, the run supervisor shall find out why,

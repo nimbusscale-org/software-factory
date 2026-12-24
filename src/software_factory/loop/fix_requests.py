@@ -13,6 +13,7 @@ from software_factory.loop.pull_request_job import recorded_pull_request
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from software_factory.github.pull_request import PullRequest
     from software_factory.loop.job_list import JobList
 
 
@@ -47,14 +48,15 @@ class FixRequest:
 class Continuation:
     """A continuation of a run whose newest fix request isn't done."""
 
-    # The URL of the run's PR.
-    pull_request: str
+    # The run's PR.
+    pull_request: PullRequest
     # The one the continuation carries on.
     newest: FixRequest
     # Each fix request before it, in order.
     earlier: list[FixRequest]
-    # Each of `earlier` since the last one that's done, in order (FR-744-22).
-    taken_in: list[FixRequest]
+    # The ID of each of `earlier` whose change was put on the PR for it, and not for a
+    # later one that took it in.
+    done: frozenset[str]
 
 
 def continuation_of(path: Path | None, jobs: JobList) -> Continuation | None:
@@ -66,18 +68,18 @@ def continuation_of(path: Path | None, jobs: JobList) -> Continuation | None:
     opening = jobs.finish_held("pull_request")
     if path is None or opening is None or not path.is_file():
         return None
-    pull_request = recorded_pull_request(opening).pull_request.url
-    requests = read_fix_requests(path, pull_request)
+    pull_request = recorded_pull_request(opening).pull_request
+    requests = read_fix_requests(path, pull_request.url)
     if not requests or jobs.on_the_pr(requests[-1].id):
         return None
     *earlier, newest = requests
-    not_done = list(takewhile(lambda r: not jobs.on_the_pr(r.id), reversed(earlier)))
-    return Continuation(pull_request, newest, earlier, taken_in=not_done[::-1])
+    done = frozenset(r.id for r in earlier if jobs.on_the_pr(r.id))
+    return Continuation(pull_request, newest, earlier, done)
 
 
 def continued_pr(continuation: Continuation | None) -> str | None:
     """The URL of the run's PR while a continuation goes, or None in any other run."""
-    return None if continuation is None else continuation.pull_request
+    return None if continuation is None else continuation.pull_request.url
 
 
 def read_fix_requests(path: Path, pull_request: str) -> list[FixRequest]:
@@ -96,32 +98,53 @@ def read_fix_requests(path: Path, pull_request: str) -> list[FixRequest]:
     return requests
 
 
-def fix_request_given(continuation: Continuation) -> FixRequestFinding:
-    """The newest fix request, with its text after the text of each one it takes in
-    (FR-744-22)."""
-    newest, taken_in = continuation.newest, continuation.taken_in
+def fix_request_given(
+    continuation: Continuation, request: FixRequest
+) -> FixRequestFinding:
+    """`request`, which is one of the continuation's, with the text of each one it takes
+    in: each one before it since the last one that's done (FR-744-22)."""
+    before = takewhile(lambda r: r.id != request.id, continuation.earlier)
+    taken_in = takewhile(
+        lambda r: r.id not in continuation.done, reversed(list(before))
+    )
+    texts = [r.text for r in (request, *taken_in)]
+    return FixRequestFinding(request.id, tuple(reversed(texts)))
+
+
+def fix_request_text(fix_request: FixRequestFinding) -> str:
+    """The fix request's texts as one, each in tags of its own. With more than one, it
+    opens by saying which one decides."""
+    fix_request_id, texts = fix_request.finding_id, fix_request.texts
     parts = []
-    if taken_in:
+    if len(texts) > 1:
         parts.append(
-            f"The fix request `{newest.id}` takes in each earlier one whose change"
+            f"The fix request `{fix_request_id}` takes in each earlier one whose change"
             " isn't on the PR. Their texts come first, in the order they were asked"
             " for, and the latest one's text comes last. Where two disagree, the latest"
-            f" one decides. They have one answer together, as `{newest.id}`."
+            f" one decides. They have one answer together, as `{fix_request_id}`."
         )
     # Tags, not headings, since a fix request can have headings of its own.
-    parts.extend(
-        f"<fix_request>\n{request.text}\n</fix_request>"
-        for request in (*taken_in, newest)
-    )
-    return FixRequestFinding(newest.id, "\n\n".join(parts))
+    parts.extend(f"<fix_request>\n{text}\n</fix_request>" for text in texts)
+    return "\n\n".join(parts)
 
 
-def fix_request_message(fix_request: FixRequestFinding) -> str:
+def fix_request_message(
+    fix_request: FixRequestFinding, *, earlier_changes_gone: bool
+) -> str:
     """The message that gives the implementer the fix request (FR-744-1). Its sentence
-    on what to do with each problem restates FR-744-17."""
-    return (
+    on what to do with each problem restates FR-744-17. `earlier_changes_gone` says
+    whether the working copy was made again without the changes for the earlier fix
+    requests it takes in."""
+    text = (
         "The run's PR is already open, and this is a fix request for it,"
         f" `{fix_request.finding_id}`. Fix each problem it gives, or decline the"
         " problem with a reason. No round of reviews follows your answer."
-        f"\n\n{fix_request.text}\n"
+        f"\n\n{fix_request_text(fix_request)}"
     )
+    if earlier_changes_gone:
+        # Meets TR-756-2.
+        text += (
+            "\n\nAny change you made for one of the earlier fix requests is gone, since"
+            " your copy was made again. Make each one again that a fix still needs."
+        )
+    return f"{text}\n"

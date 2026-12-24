@@ -25,10 +25,16 @@ from software_factory.github.api import (
     gh_graphql,
     gh_rest_patch,
 )
+from software_factory.loop.settings import (
+    SETTINGS_FILE,
+    SettingsError,
+    project_settings,
+)
 from software_factory.repo_init.checks_workflow import (
     CHECKS_WORKFLOW_FILE,
     checks_workflow_warnings,
 )
+from software_factory.repo_init.deploy_workflow import DOCKERFILE, deploy_warnings
 from software_factory.repo_init.files import InitError, file_changes, write
 from software_factory.repo_init.github import (
     RepoToSetUp,
@@ -98,17 +104,27 @@ async def init_repo(
         await clone_on_init_branch(
             request.remote, clone, branch, pr_is_open=bool(open_one)
         )
-        files = file_changes(clone, request.templates)
+        deployed = project_settings(
+            await file_to_go_by(found, clone, SETTINGS_FILE)
+        ).deployed
+        files = file_changes(
+            clone, request.templates, base_branch(found), deployed=deployed
+        )
+        if deployed:
+            dockerfile = await file_on_default_branch(found, clone, DOCKERFILE)
+            warnings.extend(
+                deploy_warnings(
+                    found.name_with_owner,
+                    is_private=found.is_private,
+                    has_dockerfile=dockerfile is not None,
+                )
+            )
         workflow = await file_on_default_branch(found, clone, CHECKS_WORKFLOW_FILE)
         # The default branch's copy when it has one, so the warning is about the copy
         # the ruleset goes by.
-        warned = workflow
-        if warned is None:
-            warned = file_in_clone(clone, CHECKS_WORKFLOW_FILE)
+        warned = await file_to_go_by(found, clone, CHECKS_WORKFLOW_FILE)
         warnings.extend(checks_workflow_warnings(warned))
-        lefthook = await file_on_default_branch(found, clone, LEFTHOOK_FILE)
-        if lefthook is None:
-            lefthook = file_in_clone(clone, LEFTHOOK_FILE)
+        lefthook = await file_to_go_by(found, clone, LEFTHOOK_FILE)
         warnings.extend(lefthook_warnings(lefthook))
         changes.extend(await merge_queue_changes(graphql, rest, found, workflow))
         lines = [line for change in changes for line in change.lines]
@@ -179,6 +195,17 @@ async def file_on_default_branch(
         return error.object.decode(errors="replace")
 
 
+async def file_to_go_by(found: RepoToSetUp, clone: Path, file: str) -> str | None:
+    """The file's text on the default branch, else on the clone's branch, or None when
+    neither has it.
+
+    The clone's branch can be an open PR's, which can lack the default branch's newest
+    commits.
+    """
+    text = await file_on_default_branch(found, clone, file)
+    return file_in_clone(clone, file) if text is None else text
+
+
 def file_in_clone(clone: Path, file: str) -> str | None:
     """The file's text on the clone's branch, or None when it has no such file."""
     path = clone / file
@@ -227,7 +254,7 @@ def main() -> None:
             repo, remote, TEMPLATES, check=check, started_at=datetime.now(UTC)
         )
         result = asyncio.run(init_repo(gh_graphql, request, gh_rest_patch))
-    except (InitError, GitHubError, GitError) as error:
+    except (InitError, SettingsError, GitHubError, GitError) as error:
         sys.exit(str(error))
     sys.stdout.writelines(f"{line}\n" for line in result.lines)
     sys.stdout.writelines(f"Warning: {line}\n" for line in result.warnings)

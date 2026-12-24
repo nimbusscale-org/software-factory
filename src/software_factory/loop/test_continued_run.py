@@ -111,8 +111,7 @@ def ask_for_a_fix(tmp_path: Path, text: str) -> None:
 
 
 def resume(services: Services) -> None:
-    """Resumes the run. A continuation that ends without its change on the PR can hand
-    back the run's PR, or raise RunEndedError."""
+    """Resumes the run, whether or not it ends with its change on the PR."""
     request = RunRequest(
         repo=REPO, issue_number=ISSUE_NUMBER, started_at=CONTINUED, resume=True
     )

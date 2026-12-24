@@ -13,7 +13,7 @@ from software_factory.git.working_copy import WorkingCopy, head, remove
 from software_factory.role_users import RoleCommandError, remove_as, share_tree
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Collection, Mapping
 
     from software_factory.role_users import RoleUser
 
@@ -163,6 +163,45 @@ async def write_files(repo: Path, commit: CommitId, path: Path) -> None:
             cwd=repo,
             extra_env=index,
         )
+
+
+async def commit_with(
+    repo: Path,
+    commit: CommitId,
+    files: Mapping[str, CommitId],
+    deleted: Collection[str],
+) -> CommitId:
+    """A commit in `repo` that holds the files of `commit`, with each of `files` as the
+    commit it names has it, and without `deleted`."""
+    if not files and not deleted:
+        return commit
+    with tempfile.TemporaryDirectory() as index_folder:
+        index = {"GIT_INDEX_FILE": str(Path(index_folder) / "index")}
+        await git("read-tree", commit, cwd=repo, extra_env=index)
+        for path in deleted:
+            await git(
+                *("update-index", "--force-remove", "--", path),
+                cwd=repo,
+                extra_env=index,
+            )
+        for path, source in files.items():
+            entry = await git("ls-tree", source, "--", path, cwd=repo)
+            # The entry is the mode, the type and the object, then a tab and the path.
+            mode, _, blob = entry.split("\t", 1)[0].split()
+            await git(
+                *("update-index", "--add", "--replace"),
+                *("--cacheinfo", f"{mode},{blob},{path}"),
+                cwd=repo,
+                extra_env=index,
+            )
+        tree = await git("write-tree", cwd=repo, extra_env=index)
+    return CommitId(
+        await git(
+            *("commit-tree", tree, "-m", "base"),
+            cwd=repo,
+            extra_env=BASE_COMMIT_AUTHOR,
+        )
+    )
 
 
 def clear(path: Path) -> None:
