@@ -1,4 +1,4 @@
-# Deploys a small test app to the app server twice, and opens it from outside the server.
+# Deletes the test app's image from GitHub.
 name: App server test
 
 on:
@@ -7,66 +7,14 @@ on:
     paths: [.github/workflows/app-server-test.yml]
 
 permissions:
-  contents: read
   packages: write
 
 jobs:
-  test:
+  delete-image:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     env:
-      REPO: nimbusscale-org/app-server-test
-      ADDRESS: https://app-server-test.projects.jjk3.com
-      TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Set up SSH
-        env:
-          DEPLOY_KEY: ${{ secrets.SFE_DEPLOY_KEY }}
-          KNOWN_HOSTS: ${{ vars.SFE_DEPLOY_KNOWN_HOSTS }}
-        run: |
-          install -d -m 700 ~/.ssh
-          (umask 077; echo "$DEPLOY_KEY" > ~/.ssh/deploy-key)
-          echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          cat > ~/.ssh/config <<CONFIG
-          Host app-server
-            HostName ${{ vars.SFE_DEPLOY_HOST }}
-            User deploy
-            IdentityFile ~/.ssh/deploy-key
-            IdentitiesOnly yes
-            BatchMode yes
-            StrictHostKeyChecking yes
-          CONFIG
-
-      - name: The key runs nothing but a deploy
-        run: |
-          for command in "" "id" "cat /etc/passwd" "other-org/app"; do
-            if ssh app-server $command < /dev/null; then echo "::error::'$command' ran"; exit 1; fi
-          done
-
-      - name: Deploy two versions, and open each one from here
-        run: |
-          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
-          for version in one two; do
-            mkdir -p "$version"
-            echo "app server test, version $version" > "$version/index.html"
-            cat > "$version/Dockerfile" <<'DOCKERFILE'
-          FROM caddy:2
-          LABEL org.opencontainers.image.source=https://github.com/nimbusscale-org/software-factory
-          COPY index.html /srv/index.html
-          CMD ["sh", "-c", "exec caddy file-server --root /srv --listen :$PORT"]
-          DOCKERFILE
-            docker build --quiet --tag "ghcr.io/$REPO:latest" "$version"
-            docker push --quiet "ghcr.io/$REPO:latest"
-            ssh app-server "$REPO" <<< "$TOKEN"
-            # The first version's address has to get its certificate.
-            for try in $(seq 30); do
-              page="$(curl --silent --show-error --max-time 10 "$ADDRESS" || true)"
-              [[ "$page" == *"version $version" ]] && break
-              sleep 3
-            done
-            echo "try $try: $page"
-            [[ "$page" == *"version $version" ]]
-          done
-          curl --silent --head "$ADDRESS"
-          curl --silent --verbose "$ADDRESS" 2>&1 | grep -iE 'issuer|expire|subject:'
-          curl --silent --output /dev/null --write-out '%{http_code} %{redirect_url}\n' "${ADDRESS/https/http}"
+      - run: |
+          gh api --method DELETE /orgs/nimbusscale-org/packages/container/app-server-test
+          if gh api /orgs/nimbusscale-org/packages/container/app-server-test; then exit 1; fi
