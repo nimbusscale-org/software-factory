@@ -78,14 +78,25 @@ written.
 *Why:* each test costs something to read, write and keep up to date. A test with no rule to name
 checks only that the code does what it does today, so it pays back none of that cost.
 
-## A test checks behavior, not a comment's or a doc's wording
+## A test checks behavior, not the wording of a comment, a doc or a prompt
 
-A test checks what the code does, not the wording of a comment or a doc, such as which spec IDs a
-comment cites. Text the code outputs, such as a command's last line, is what it does, so a test can
-check it.
+A test checks what the code does, not the wording of a comment, a doc or a prompt, such as which
+spec IDs a comment cites. It can check that a prompt and the code agree, such as that the prompt
+names each command the code refuses. Text the code outputs, such as a command's last line, is what
+it does, so a test can check it.
 
-*Why:* a test of a comment's or a doc's wording has to change each time the wording does. When the
-wording changes and the test doesn't, the test asserts something that's no longer true.
+*Why:* a test of a comment's, a doc's or a prompt's wording has to change each time the wording
+does. When the wording changes and the test doesn't, the test asserts something that's no longer
+true.
+
+## A test doesn't check a choice the code only writes down
+
+A test doesn't check a choice that the code only writes down, such as which model a role uses or
+which library the project is built on. A decision gets a test only when it changes what the system
+does, and the test then checks what the system does.
+
+*Why:* such a test only reads the choice back. It fails when someone changes the choice on purpose,
+with nothing broken.
 
 ## A rule for every member of a set
 
@@ -139,7 +150,8 @@ what the test picked, since it can change only the test's comment lines.
 
 Each item in the issue's Acceptance criteria that can be tested from the outside gets an acceptance
 test. An item about the code's insides, such as how two modules call each other, may have none. The
-implementer writes its test as part of the work.
+implementer writes its test as part of the work. An item that only the wording of a prompt or a doc
+meets gets no acceptance test.
 
 ### Where it goes
 
