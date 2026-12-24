@@ -46,6 +46,9 @@ function tellOfUnusedFiles() {
   if (window === window.top) window.addEventListener("error", tell, true);
 }
 
+// A request's own address never has a fragment, while the browser's log and an element keep it.
+const withoutFragment = (address) => address.split("#", 1)[0];
+
 // The address the page asked for, before any redirect.
 function askedAddress(request) {
   let first = request;
@@ -94,7 +97,9 @@ class Watch {
   }
 
   async start(devtools) {
-    await this.page.exposeFunction("couldntUse", (kind, address) => this.unused.set(address, kind));
+    await this.page.exposeFunction("couldntUse", (kind, address) => {
+      this.unused.set(withoutFragment(address), kind);
+    });
     await this.page.addInitScript(tellOfUnusedFiles);
     const { frameTree } = await devtools.send("Page.getFrameTree");
     const frames = new Map();
@@ -110,7 +115,9 @@ class Watch {
     // For a module that another one imports, only the browser's log names the refused file. The error
     // event is the importing element's, and an inline script has no address.
     devtools.on("Log.entryAdded", ({ entry }) => {
-      if (entry.text.startsWith("Failed to load module script")) this.refusedScripts.add(entry.url);
+      if (entry.text.startsWith("Failed to load module script")) {
+        this.refusedScripts.add(withoutFragment(entry.url));
+      }
     });
     await devtools.send("Log.enable");
     // Only a worker's own script has no loader.

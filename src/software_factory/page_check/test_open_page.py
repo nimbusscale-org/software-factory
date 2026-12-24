@@ -84,7 +84,10 @@ def test_a_file_the_browser_refuses_didnt_load(tag: str, content_type: str) -> N
     "tag",
     [
         '<script type="module">import "/imported"</script>',
+        '<script type="module">import "/imported#part"</script>',
+        '<script type="module">import "/imported?v=1#part"</script>',
         '<script type="module" src="/app.js"></script>',
+        '<script type="module" src="/app-with-fragment.js"></script>',
         '<script>new Worker("/imported", {type: "module"})</script>',
     ],
 )
@@ -92,7 +95,9 @@ def test_a_module_the_browser_refuses_didnt_load(tag: str, content_type: str) ->
     files = {
         "/": page(f"{VISIBLE}{tag}"),
         "/app.js": (200, "text/javascript", 'import "/imported"'),
+        "/app-with-fragment.js": (200, "text/javascript", 'import "/imported#part"'),
         "/imported": (200, content_type, ""),
+        "/imported?v=1": (200, content_type, ""),
     }
 
     ended = check_page(files)
@@ -188,12 +193,31 @@ def test_an_embedded_page_doesnt_break_the_page() -> None:
     assert ended.returncode == 0, ended.stdout + ended.stderr
 
 
-def test_a_file_that_doesnt_load_gets_one_reason() -> None:
-    ended = check_page({"/": page(f'{VISIBLE}<script>new Worker("/w.js")</script>')})
+@pytest.mark.parametrize(
+    "tag",
+    [
+        '<script>new Worker("/w.js")</script>',
+        '<script type="module" src="/w.js#part"></script>',
+    ],
+)
+def test_a_file_that_doesnt_load_gets_one_reason(tag: str) -> None:
+    ended = check_page({"/": page(f"{VISIBLE}{tag}")})
 
     # FR-791-9.
     assert ended.returncode == 1, ended.stdout + ended.stderr
     assert ended.stdout.count("/w.js") == 1
+
+
+def test_a_module_imported_by_an_address_with_a_fragment_loaded() -> None:
+    files = {
+        "/": page(f'{VISIBLE}<script type="module">import "/app.js#part"</script>'),
+        "/app.js": (200, "text/javascript", ""),
+    }
+
+    ended = check_page(files)
+
+    # FR-791-8.
+    assert ended.returncode == 0, ended.stdout + ended.stderr
 
 
 def test_a_page_that_goes_on_to_another_address_works() -> None:
