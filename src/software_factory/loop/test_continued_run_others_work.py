@@ -102,6 +102,7 @@ def test_continuation_goes_on_after_someone_rebased_the_run_branch(
     commits = [*runs_own, on_default, owners]
     # TR-744-2: a commit of the run's that was only rebased is still the run's.
     assert [c for c in commits if short(c) in prompt] == [owners]
+    # TR-756-1.
     assert CHANGED in prompt
     assert UNCHANGED not in prompt
     [answered] = handed_back(tmp_path, "implementer", FIRST_ID)
@@ -270,3 +271,21 @@ def test_implementer_is_told_of_a_commit_once(
     prompts = roles.prompts_of(IMPLEMENTER.name)
     # TR-744-2: it's told as the continuation starts, and not in each message after.
     assert [short(pushed) in prompt for prompt in prompts] == [True, False]
+
+
+def test_new_fix_request_is_told_when_the_changes_for_the_earlier_one_are_gone(
+    author: Path, remote: Path, tmp_path: Path
+) -> None:
+    github = fake_github()
+    stop_after_the_answer(github, author, remote, tmp_path)
+    commit_to(author, RUN_BRANCH, {"TILES.md": "The owner's tiles\n"})
+    ask_for_a_fix(tmp_path, SECOND_FIX)
+    roles = accepted_answer(answer_turn({"RULES.md": "7 tiles\n"}), SECOND_ID)
+
+    resume(run_services(github, roles, remote, tmp_path))
+
+    [prompt] = roles.prompts_of(IMPLEMENTER.name)
+    # TR-756-2.
+    assert "earlier fix requests is gone" in prompt
+    # TR-756-1.
+    assert "`TILES.md`" in prompt

@@ -164,7 +164,8 @@ async def implementer_job(
     outcome and the commit that `keep_result` does.
 
     In a continuation, the prompt also gets what changed since the run last put its work
-    on the PR, unless the implementer was told of it already (TR-744-2).
+    on the PR, unless the implementer was told of it already (TR-744-2,
+    TR-756-1).
 
     A job whose finish a resumed run's job list holds hands back its record in place
     of running (TD-381-6).
@@ -330,8 +331,7 @@ async def keep_result(
     """Keeps what the run needs from one of the implementer's results, commits its
     changes, ends the implementer's job with `end_job`, and adds the job's finish to the
     job list. Hands back the working copy's last commit, or None when its files are the
-    same as at `kept.work_end`. So a job that changed no file hands back a commit when
-    someone else's commits were merged after the last job.
+    same as at `kept.work_end`.
 
     Puts back the acceptance test files that FR-597-1 puts back first, so the commit
     leaves them as the run last took them in.

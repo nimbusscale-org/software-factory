@@ -130,6 +130,7 @@ def fix_request_message(
         f"\n\n{fix_request.text}"
     )
     if earlier_changes_gone:
+        # Meets TR-756-2.
         text += (
             "\n\nAny change you made for one of the earlier fix requests is gone, since"
             " your copy was made again. Make each one again that a fix still needs."

@@ -20,7 +20,7 @@ class NewerWork:
     # Each commit the run didn't make (TR-744-2), oldest first.
     commits: Sequence[NewerCommit]
     # Each file that someone else changed on the PR's branch and the run's work had
-    # changed too, other than the acceptance test files.
+    # changed too, other than the acceptance test files (TR-756-1).
     changed_twice: Sequence[str]
     # Each acceptance test file that was added or changed on the acceptance branch or by
     # someone else on the PR's branch.

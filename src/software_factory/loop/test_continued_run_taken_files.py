@@ -175,6 +175,10 @@ def test_file_the_acceptance_branch_deleted_isnt_among_the_answers_changes(
     # TR-744-4, TD-439-3.
     assert changed_files(copy) == ["TILES.md"]
     assert not (copy / DELETED).exists()
+    [prompt] = roles.prompts_of(IMPLEMENTER.name)
+    # TR-756-1.
+    assert DELETED in prompt
+    assert UNCHANGED not in prompt
 
 
 def test_file_someone_deleted_on_the_pr_is_no_longer_an_acceptance_test_file(
