@@ -45,7 +45,8 @@ experimental:
 # the PR to the merge queue restates FR-744-6 and FR-758-1, and the reason it gives for keeping the PR
 # from merging restates FR-590-1. The cases that "A continuation that's
 # refused" sorts restate FR-381-5, FR-381-6, FR-381-14, FR-744-7, FR-744-8, TR-381-5, TR-525-3 and
-# TR-744-1.
+# TR-744-1. The refusals that hold only for a resume with no fix request, in item 1 of "A continuation
+# the owner allowed is made", restate FR-381-13 and FR-744-12.
 #
 # The reason the turn cap outcome gives for not resuming the run restates FR-655-1. The reason
 # "Anything else" gives for stopping at the cause restates FR-655-5.
@@ -61,7 +62,8 @@ experimental:
 #   other sub-issues, meets FR-652-8. Where it has it write a change a comment makes into the
 #   issue's Design, it meets FR-653-1.
 # - "A continuation the owner allowed is made" meets FR-762-2, FR-762-3, FR-762-4, FR-762-5,
-#   FR-762-6, FR-762-7, FR-762-8 and FR-762-9. Having the writer fix the tests that the fix touches, in its item 2, meets FR-761-11.
+#   FR-762-6, FR-762-7, FR-762-8, FR-762-9 and FR-762-13. Having the writer fix the tests
+#   that the fix touches, in its item 2, meets FR-761-11.
 # - "A run whose machine stopped is resumed" meets FR-653-2 and FR-653-3.
 # - "The acceptance tests are on the issue's acceptance branch" meets FR-653-4 and FR-653-5.
 #   "Feedback on an acceptance test", which has the writer fix a wrong test, the "Anything else"
@@ -73,7 +75,8 @@ experimental:
 # - In "The run's outcome is handled", "Rerun at most once in all" meets FR-654-1, and "Continue at
 #   most once in all" meets FR-761-4. What a hand-back after a refused continuation, or one that
 #   ended early, gives as well meets FR-761-12.
-#   "A resume that's refused" meets FR-654-4. "The run ended on the usage limit" meets FR-654-2
+#   "A resume that's refused" meets FR-654-4, with "A refusal that means the run can't be
+#   continued", which helps meet FR-760-3 too. "The run ended on the usage limit" meets FR-654-2
 #   and FR-654-3. "A fluke" meets FR-654-5. "A continuation ended before its change was on the PR"
 #   meets FR-760-4.
 # - In "A continuation that's refused", putting the file right meets FR-760-7, handing back `needs the
@@ -225,13 +228,16 @@ continuation. Do these in order:
    stopped, resume it, then go by the last line of its `fix-requests.jsonl`:
    - **The line asks for what the owner allowed.** The run was already carrying on the allowed
      continuation, so the permission is used. Go on with item 4.
-   - **It asks for something else, or there's no such line.** When the resume is refused, and the
-     only reason starts with `The run opened its PR`, go on with item 2, since that reason holds
-     only for a resume with no fix request. Handle any other refused resume, a usage limit or a
-     fluke as "The run's outcome is handled" below says. When the run ends any other way with its PR
-     open, go on with item 2 before you act on what it left. When it ends with no open PR, there's
-     nothing to continue: find the cause and the evidence for it, and hand back `needs the owner`,
-     with them.
+   - **It asks for something else, or there's no such line.** Handle a usage limit or a fluke as
+     "The run's outcome is handled" below says. When the run ends any other way with its PR open, go
+     on with item 2 before you act on what it left. When it ends with no open PR, there's nothing to
+     continue: find the cause and the evidence for it, and hand back `needs the owner`, with them.
+     When the resume is refused, go on with item 2 if each reason is one of these two, since a
+     continuation isn't refused for them. Handle any other refused resume as "A resume that's
+     refused" below says.
+     - The run opened its PR, with the PR's URL, `and has no continuation that stopped partway`.
+     - A copy a resumed agent worked in isn't there, and it isn't the run's working copy, as "A
+       refusal that means the run can't be continued" below tells.
 2. **The PR is kept from merging, and the tests the fix touches are fixed.** First keep the PR from
    merging, as "Keeping the PR from merging" below says, so it doesn't merge without the fix. Have
    no new acceptance tests written. Start the writer only when there's a test for it to fix: one
@@ -401,7 +407,8 @@ ends on a usage limit is still handled as "The run ended on the usage limit" say
 after the 5-hour limit isn't a rerun, and any other limit goes back with when it resets.
 
 - **A resume that's refused,** when you asked for it without `--fix-request`, for any reason. Hand
-  back `needs the owner`, with every reason the command printed, and start no new run.
+  back `needs the owner`, with every reason the command printed, and start no new run. Say too when
+  the run can't be continued, as "A refusal that means the run can't be continued" below says.
 - **A continuation that's refused.** You asked for it with `--fix-request`. Handle it as "A
   continuation that's refused" below says.
 - **The run ended on the usage limit.** When `usage_limit` is `five_hour`, the command has already
@@ -460,8 +467,7 @@ while one in item 2 holds, even when the run can't be continued either.
    `isn't UTF-8 text` or `is blank`. Put the file right, and ask for the continuation again.
 2. **Something a new run doesn't solve.** The run's PR `is closed`, `is merged` or `isn't on GitHub`,
    `An SFE still runs it`, or a reason this list doesn't name. Hand back `needs the owner`, with every
-   reason the command printed. When a reason in item 3 holds too, or the PR `is merged` or `isn't on
-   GitHub`, also say that the run can't be continued.
+   reason the command printed.
 3. **The run can't be continued.** The reason is one of these:
    - The run folder has no job list, a line of the job list isn't JSON, or the job list names no run
      branch or has no record that the run opened its PR.
@@ -473,16 +479,29 @@ while one in item 2 holds, even when the run can't be continued either.
 
    When you haven't made the one rerun, and don't have the owner's permission for a continuation, rerun
    with a new run, as "A new run on an issue with a PR" below says. Otherwise hand back `needs the
-   owner`, with every reason the command printed, and say that the run can't be continued, so the
-   owner isn't offered another continuation.
+   owner`, with every reason the command printed.
 4. **Only a request to GitHub or Docker failed.** Every reason says that GitHub or Docker `couldn't
    say whether` something, or is the one about the image that item 3 sends here. Ask for the same
    continuation once more, with the same command. When that's refused only for such reasons too, hand
    back `needs the owner`, with every reason the command printed.
 
 When the command refuses in any other form, such as `There is no run of <repo> issue <number>`, hand
-back `needs the owner`, with all it printed. When there is no run, also say that it can't be
-continued on this machine.
+back `needs the owner`, with all it printed.
+
+### A refusal that means the run can't be continued
+
+When a refused resume or a refused continuation has you hand back `needs the owner`, also say that the
+run can't be continued when any of these holds. The owner then isn't offered a continuation that
+would be refused again.
+
+- A reason is one that item 3 of "A continuation that's refused" gives. After a resume without
+  `--fix-request`, a copy that isn't there counts only when it's the run's working copy, since a
+  continuation needs no other. The `admission` job's finish line in the run folder's `jobs.jsonl` names
+  it, as `working_copy` in `handed_back`.
+- The reason is `The run opened its PR, from its run branch, <branch>.`, with no URL. The job list then
+  has no record that the run opened its PR.
+- The run's PR `is merged` or `isn't on GitHub`.
+- There is no run of the issue on this machine.
 
 ### A new run on an issue with a PR
 

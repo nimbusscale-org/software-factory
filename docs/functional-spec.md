@@ -1533,6 +1533,19 @@ orchestrator shall bring the owner the question or the failure report, with its 
 **FR-762-1.** When the owner allows another continuation of an issue's run, the issue orchestrator
 shall start a run supervisor on the issue, and give it the owner's permission and what to fix.
 
+**FR-762-10.** When the issue orchestrator starts a run supervisor with the owner's permission for a
+continuation (FR-762-1), the issue orchestrator shall give it each other point on the run's PR that
+the owner has decided, with what they decided.
+
+*Why:* the run supervisor can't ask the owner, so it would otherwise hand the same point back again.
+
+**FR-762-11.** While an issue's run can be continued, when a run supervisor hands back that the
+issue needs the owner, and the run's PR is open with a problem left to fix, the issue orchestrator
+shall tell the owner that they can allow another continuation.
+
+**FR-762-12.** When a run supervisor hands back that its issue's run can't be continued (FR-654-4,
+FR-760-3), the issue orchestrator shall tell the owner so, with the factory's reasons.
+
 **FR-691-1.** When no issue on its list can go on, the issue orchestrator shall retire each blueprint
 that an issue on its list follows and that meets the factory standards' conditions for retiring,
 without waiting for the owner to ask.
@@ -1657,11 +1670,12 @@ finding to check on a protected file, as settled the way the owner decided it, i
 it back.
 
 **FR-762-8.** Where the run supervisor has the owner's permission for a continuation, when the
-factory refuses to resume a run under FR-653-2 only because the run has opened its PR and has
-nothing to carry on (FR-381-13), and the run hadn't been carrying on that continuation, the run
-supervisor shall ask for the continuation the owner allowed.
+factory refuses to resume a run under FR-653-2 only for reasons that wouldn't have it refuse a
+continuation, such as that the run has opened its PR and has nothing to carry on (FR-381-13), and
+the run hadn't been carrying on that continuation, the run supervisor shall ask for the continuation
+the owner allowed.
 
-*Why:* that refusal holds only for a resume with no fix request.
+*Why:* such reasons hold only for a resume with no fix request.
 
 **FR-762-9.** Where the run supervisor has the owner's permission for a continuation, while GitHub
 is set to merge the run's PR on its own, when the run supervisor is about to have a test fixed for
@@ -1669,6 +1683,12 @@ that continuation or to ask for it, whichever comes first, the run supervisor sh
 the PR's auto-merge and take the PR out of the merge queue.
 
 *Why:* the PR could otherwise merge without the fix the owner asked for.
+
+**FR-762-13.** Where the run supervisor has the owner's permission for a continuation, the run
+supervisor shall count toward its one rerun (FR-654-1) only a rerun it made itself, not one an
+earlier run supervisor made.
+
+*Why:* a fluke (FR-654-5) would otherwise use up the owner's permission.
 
 **FR-654-2.** When its issue's run ends on the 5-hour usage limit, the run supervisor shall resume
 the run.
@@ -1681,7 +1701,7 @@ supervisor shall hand back that the issue needs the owner, with the limit and wh
 **FR-654-4.** When the factory refuses a resume asked for with no fix request, such as one that
 carries on a continuation that stopped partway, and FR-762-8 doesn't have the run supervisor ask for
 a continuation, the run supervisor shall hand back that the issue needs the owner, with every reason
-the factory gave.
+the factory gave, and whether they mean that the run can't be continued.
 
 **FR-760-1.** Where the run supervisor doesn't have the owner's permission for a continuation, while
 it hasn't made its rerun of its issue, when the factory refuses a continuation because the run can't

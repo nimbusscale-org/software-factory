@@ -15,7 +15,9 @@ description: See a list of GitHub issues through the factory to merge, starting 
 #   `update-issue-status`, helps meet FR-689-17.
 # - In "Each run supervisor's summary is acted on", "Split" meets FR-652-5, and "Needs the owner"
 #   meets FR-652-6 and FR-652-7.
-# - "The owner allows another continuation" meets FR-762-1.
+# - "The owner allows another continuation" meets FR-762-1 and FR-762-10. In "Needs the owner",
+#   telling the owner that they can allow another continuation meets FR-762-11, and telling them that
+#   the run can't be continued meets FR-762-12.
 # - "Each blueprint the list finished is retired" meets FR-691-1.
 # - "The owner's checkout of the issues' repo is up to date" meets FR-694-1. "The list and
 #   the owner's checkout are known" finds the checkout.
