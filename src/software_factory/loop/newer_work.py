@@ -22,7 +22,7 @@ class NewerWork:
     # Each commit the run didn't make (TR-744-2), oldest first.
     commits: Sequence[NewerCommit]
     # Each file those commits changed that the run's work had changed too, other than
-    # the acceptance test files. The implementer's session remembers these wrongly.
+    # the acceptance test files.
     changed_twice: Sequence[str]
     # Each acceptance test file that the acceptance branch or one of `commits` added or
     # changed.
@@ -32,8 +32,8 @@ class NewerWork:
 
 
 async def newer_work(context: RunContext, on_github: OnGitHub) -> NewerWork:
-    # Worked out again at each resume, and not from a job's record, since someone can
-    # push to the PR while a continuation is stopped.
+    # Not kept in the job list, since someone can push to the PR while a continuation is
+    # stopped, and a record would then be out of date.
     copy, taken = context.working_copy, context.taken
     pushed = from_json(CommitId, context.jobs.last_push().get("commit"))
     tip = on_github.run_branch

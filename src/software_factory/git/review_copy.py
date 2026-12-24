@@ -171,9 +171,8 @@ async def commit_with(
     files: Mapping[str, CommitId],
     deleted: Collection[str],
 ) -> CommitId:
-    """A commit in `repo`, which belongs to the workflow, that holds the files of
-    `commit`, with each of `files` as the commit it names has it, and without
-    `deleted`."""
+    """A commit in `repo` that holds the files of `commit`, with each of `files` as the
+    commit it names has it, and without `deleted`."""
     if not files and not deleted:
         return commit
     with tempfile.TemporaryDirectory() as index_folder:

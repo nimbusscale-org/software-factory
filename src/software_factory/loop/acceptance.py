@@ -39,9 +39,8 @@ class AcceptanceTests:
 
 @dataclass
 class TakenTests:
-    """The acceptance test files in the run's work. A run whose issue has none holds
-    none. A continuation changes it in place, so every part of the run sees the same
-    files."""
+    """The acceptance test files in the run's work. Empty for a run whose issue has
+    none."""
 
     # The run's first commit, when it holds the files the run started with (FR-67).
     first_commit: CommitId | None = None

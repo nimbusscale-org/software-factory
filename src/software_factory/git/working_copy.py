@@ -244,8 +244,8 @@ async def commit_command(message: str) -> tuple[str, ...]:
 
 
 async def as_committer() -> tuple[str, ...]:
-    """Git's options for the workflow's git identity. Git run as a role's user needs
-    them, since it gets a clean environment."""
+    """Git's options for the workflow's git identity, for git run in an environment that
+    doesn't set it."""
     committer = await identity("GIT_COMMITTER_IDENT")
     return (
         *("-c", f"user.name={committer.name}"),

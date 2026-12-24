@@ -148,7 +148,7 @@ def test_continuation_whose_merge_fails_names_the_files_put_back_before_it(
     resume(run_services(github, roles, remote, tmp_path))
 
     comment = issue_comments(github)[-1]
-    # TR-744-3: the merge conflicts, which the reason says.
+    # FR-744-10, FR-14: the reason names the file that conflicts.
     assert "`TILES.md`" in comment
     # FR-744-10, FR-597-4.
     assert f"`{CHANGED}`" in comment
@@ -284,8 +284,8 @@ def test_fix_that_a_done_fix_request_took_in_last_is_the_version_a_file_goes_bac
     assert isinstance(pushed, dict)
     taken = pushed["taken"]
     assert isinstance(taken, dict)
-    # What a continuation that merged the fix after its answer, and then brought the PR
-    # up to date, leaves in the job list.
+    # Stands in for a continuation that merged the fix after its answer and then put its
+    # change on the PR.
     pushed["commit"] = taken["run_branch"] = fixed
     taken["versions"] = {CHANGED: fixed}
     with (tmp_path / JOB_LIST).open("a") as job_list:

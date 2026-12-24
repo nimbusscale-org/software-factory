@@ -338,8 +338,8 @@ async def keep_result(
             "result": as_json(result),
             "session_id": outcome.session_id,
             "started_from": started_from,
-            # None when the job changed no file. Not None when a merge of someone else's
-            # commits came after the job started, so the check step then runs in full.
+            # None when the job changed no file, and no merge of someone else's commits
+            # came after it started.
             "commit": made,
             # Each acceptance test file the run put back after the job (FR-597-1).
             "put_back": list(put_back_files),

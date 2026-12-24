@@ -30,8 +30,7 @@ class MergeFailedError(GitError):
 
 @dataclass(frozen=True)
 class OnGitHub:
-    """The project's branches on GitHub, as a continuation found them when it started or
-    was last resumed."""
+    """Commits of the project's branches on GitHub, as they were at one time."""
 
     # The run branch's last commit.
     run_branch: CommitId
@@ -87,15 +86,14 @@ async def merge(copy: WorkingCopy, tip: CommitId) -> None:
     if await holds(copy, CommitId("HEAD"), tip):
         return
     if await merging(copy):
-        # Undoing a merge the implementer left would throw away its changes.
+        # Undoing a merge that was already there would throw away its changes.
         message = failed_merge("The copy holds a merge that was never finished.")
         raise MergeFailedError(message)
     try:
         await in_copy(
             copy,
             *await as_committer(),
-            # The project's hooks can need its environment, which a new SFE's project
-            # setup hasn't built.
+            # The project's hooks can need an environment that isn't built yet.
             *("-c", f"core.hooksPath={os.devnull}"),
             *("merge", "--quiet", "--no-edit"),
             *("-m", f"Merge the newer commits of `{copy.run_branch}`", tip),

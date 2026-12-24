@@ -82,7 +82,7 @@ async def changed_by_others(
     copy: WorkingCopy, since: CommitId | None, on_github: OnGitHub
 ) -> frozenset[str]:
     """Each path that the commits on the run branch on GitHub after `since` changed. No
-    path when `since` is None, as `TakenTests.run_branch` is while the run has no PR."""
+    path when `since` is None."""
     if since is None:
         return frozenset()
     commits = await commits_between(copy, since, on_github.run_branch)
@@ -120,8 +120,8 @@ async def take_from_branch(
         file for file in to_take if file in others or clashes_with(file, on_default)
     ]
     if clashes:
-        # Every one, not only as many as `listed` gives, since whoever fixes the branch
-        # has to find each of them.
+        # Every one, however many, since whoever fixes the branch has to find each of
+        # them.
         files = ", ".join(f"`{file}`" for file in sorted(clashes))
         raise AcceptanceBranchError(clash_reason(branch, files))
     if not to_take:

@@ -52,7 +52,8 @@ def test_merge_the_implementer_left_unfinished_is_kept(
     with pytest.raises(MergeFailedError):
         asyncio.run(bring_up_to_date())
 
-    # TR-744-3: a merge that fails leaves the copy as it was.
+    # Bug: bringing the copy up to date undid a merge that wasn't finished, and its
+    # changes were lost.
     assert (copy.path / "SIDE.md").read_text() == "Side\n"
     assert (copy.path / ".git" / "MERGE_HEAD").exists()
 

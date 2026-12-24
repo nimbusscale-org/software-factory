@@ -20,8 +20,8 @@ class Kept:
     # end at, the one its first job starts from, or the working copy's last commit when
     # its answer to a fix request starts, which can be a commit the run didn't make.
     work_end: CommitId
-    # As `FactChecked.findings` holds them, with the fix validator's last verdict on
-    # each one it checked, and the mark FR-440-6 or FR-590-12 gives.
+    # The round's findings, with the fix validator's last verdict on each one it
+    # checked, and the mark FR-440-6 or FR-590-12 gives.
     findings: list[NumberedFinding] = field(default_factory=list)
     # Each fix request whose answer the fix validator checked, with its last verdict, by
     # ID.
