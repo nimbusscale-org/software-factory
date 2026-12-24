@@ -3,7 +3,8 @@
 ## Acceptance tests
 
 The issue has acceptance tests. They were written before the work, from the issue's acceptance
-criteria, and the run's first commit holds them. They're in these files:
+criteria, on a branch of their own, and the workflow took them into your copy. They're in these
+files:
 
 {{acceptance_test_files}}
 
@@ -18,10 +19,11 @@ lines: a line inside a string or a `/* */` comment, each line of a `.tsx` file t
 a file in any other language, a comment at the end of a line of code, a docstring, and a line that
 changes how the file is built or run, such as a Python shebang, `/// <reference>`, `// @ts-ignore`,
 or a Go line whose `//` has no space after it, such as `//go:build`. The workflow refuses each
-other edit to these files. After each result, it also compares each file with the
-run's first commit. When you changed anything in a file other than its comment lines, such as
-through the shell, or when it can't tell that a line you changed is a comment line, it puts back
-the whole file, and your comment fixes in it are lost too.
+other edit to these files. After each result, it also compares each file with the version it last
+took in, from the branch the tests were written on, or from a commit someone else put on the PR's
+branch. When you changed anything in a file other than its comment lines, such as through the shell,
+or when it can't tell that a line you changed is a comment line, it puts back that version of the
+whole file, and your comment fixes in it are lost too.
 
 A finding about a comment line in an acceptance test is a finding like any other, so you fix it or
 decline it.

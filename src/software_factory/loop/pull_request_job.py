@@ -11,6 +11,7 @@ from software_factory.github.pull_request import (
     PullRequest,
     open_pull_request,
 )
+from software_factory.loop.acceptance import TakenTests
 from software_factory.loop.job_list import as_json, from_json
 from software_factory.loop.run_end import RecordedChange, recorded
 
@@ -22,7 +23,6 @@ if TYPE_CHECKING:
     from software_factory.git.command import CommitId
     from software_factory.github.api import Repo
     from software_factory.github.pull_request import RunRecord
-    from software_factory.loop.job_list import JobList
     from software_factory.loop.run import Services
     from software_factory.loop.run_context import RunContext
 
@@ -37,9 +37,9 @@ async def pull_request_job(
     no OpenedPullRequestError for a change that failed, since the job is over, and each
     change says whether it got through.
     """
-    jobs = context.jobs
-    job = jobs.next_job("pull_request")
+    job = context.jobs.next_job("pull_request")
     if job.handed_back is not None:
+        context.taken.become(recorded_tests(job.handed_back))
         return recorded_pull_request(job.handed_back)
     pushed = await push(context.working_copy)
     try:
@@ -47,26 +47,34 @@ async def pull_request_job(
             services.graphql, repo, record, services.factory_version
         )
     except OpenedPullRequestError as error:
-        finished(jobs, error.pull_request, pushed, error.changes)
+        finished(context, pushed, error.pull_request, error.changes)
         raise
-    finished(jobs, opened.pull_request, pushed, opened.changes)
+    finished(context, pushed, opened.pull_request, opened.changes)
     return opened
 
 
 def finished(
-    jobs: JobList,
-    pull_request: PullRequest,
+    context: RunContext,
     pushed: CommitId,
+    pull_request: PullRequest,
     changes: Sequence[GitHubChange],
 ) -> None:
-    jobs.finished(
+    context.taken.run_branch = pushed
+    context.jobs.finished(
         "pull_request",
         {
             "pull_request": as_json(pull_request),
             "commit": pushed,
             "changes": [as_json(change) for change in recorded(changes)],
+            "taken": as_json(context.taken),
         },
     )
+
+
+def recorded_tests(handed_back: dict[str, JsonValue]) -> TakenTests:
+    """The acceptance test files as they stood once the job had pushed the run's
+    work."""
+    return from_json(TakenTests, handed_back.get("taken"))
 
 
 def recorded_pull_request(handed_back: dict[str, JsonValue]) -> OpenedPullRequest:

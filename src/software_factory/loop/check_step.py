@@ -33,7 +33,6 @@ if TYPE_CHECKING:
 
     from software_factory.git.command import CommitId
     from software_factory.git.working_copy import WorkingCopy
-    from software_factory.loop.acceptance import TakenTests
     from software_factory.roles.implementer import ImplementerResult
 
 DOC_CHECK_SCRIPT = ("skills", "standards", "check_docs.py")
@@ -62,6 +61,20 @@ class CheckFailure:
 
 
 @dataclass(frozen=True)
+class ComparedWith:
+    """What the check step compares the run's work with, so that it counts no one
+    else's changes as the run's."""
+
+    # The commit of the default branch that the doc check and the check of new spec
+    # items' IDs compare with.
+    default_branch: CommitId
+    # The commit that the check of reasons for protected files compares with.
+    protected_files_from: CommitId
+    # Each path that check leaves out.
+    left_out: Sequence[str] = ()
+
+
+@dataclass(frozen=True)
 class CheckedResult:
     """One of the implementer's committed results, and what the check step checks it
     against."""
@@ -69,15 +82,14 @@ class CheckedResult:
     result: ImplementerResult
     # The run's issue.
     issue_number: int
-    # The commit the implementer's work starts from.
-    work_start: CommitId
+    compared: ComparedWith
     # The project's protected files, as its settings set them.
     protected_paths: Sequence[str]
 
 
 async def check_step(
     working_copy: WorkingCopy,
-    taken: TakenTests | None,
+    acceptance_test_files: Sequence[str],
     standards_plugin: Path,
     checked: CheckedResult,
 ) -> list[CheckFailure]:
@@ -90,19 +102,18 @@ async def check_step(
     how = await target_failure(working_copy, ("check",))
     if how is not None:
         failures.append(CheckFailure("`make check`", how))
-    if taken is not None:
-        for file in taken.tests.files:
-            how = await target_failure(working_copy, ("test", f"FILE={file}"))
-            if how is not None:
-                check = f"The acceptance test file `{file}`"
-                failures.append(CheckFailure(check, how))
-    how = await doc_check_failure(working_copy, standards_plugin)
+    for file in acceptance_test_files:
+        how = await target_failure(working_copy, ("test", f"FILE={file}"))
+        if how is not None:
+            failures.append(CheckFailure(f"The acceptance test file `{file}`", how))
+    default_branch = checked.compared.default_branch
+    how = await doc_check_failure(working_copy, standards_plugin, default_branch)
     if how is not None:
         failures.append(CheckFailure("The doc check", how))
     how = await failed_test_check(working_copy, standards_plugin)
     if how is not None:
         failures.append(CheckFailure("The test check", how))
-    how = await new_item_ids_failure(working_copy, checked.issue_number)
+    how = await new_item_ids_failure(working_copy, checked.issue_number, default_branch)
     if how is not None:
         failures.append(CheckFailure("The check of new spec items' IDs", how))
     failure = await protected_files_failure(working_copy, checked)
@@ -118,11 +129,16 @@ async def protected_files_failure(
     working_copy: WorkingCopy, checked: CheckedResult
 ) -> CheckFailure | None:
     """How the check of FR-647-2 failed on the last commit, or None when it passed."""
-    work = await review_diff(working_copy, checked.work_start)
-    changed = await changed_protected_files(
-        working_copy, work, checked.protected_paths, checked.result
-    )
-    how = no_reason_failure(changed)
+    compared = checked.compared
+    work = await review_diff(working_copy, compared.protected_files_from)
+    changed = [
+        change
+        for change in await changed_protected_files(
+            working_copy, work, checked.protected_paths, checked.result
+        )
+        if change.file not in compared.left_out
+    ]
+    how = no_reason_failure(changed, work.start)
     return None if how is None else CheckFailure(PROTECTED_FILES_CHECK, how)
 
 
@@ -186,13 +202,13 @@ def how_it_failed(result: TargetResult, left: Sequence[str]) -> str:
 
 
 async def doc_check_failure(
-    working_copy: WorkingCopy, standards_plugin: Path
+    working_copy: WorkingCopy, standards_plugin: Path, default_branch: CommitId
 ) -> str | None:
     """How the doc check failed on the last commit, or None when it passed.
 
     A RULE line fails it, and so does a run of the script that fails.
     """
-    ran = await run_doc_check(working_copy, standards_plugin)
+    ran = await run_doc_check(working_copy, standards_plugin, default_branch)
     if ran.exit_code != 0:
         return script_failure(ran)
     rules = rule_lines(ran)
@@ -213,7 +229,7 @@ async def check_default_branch_docs(
     """
     if not await start_has_folder(working_copy, DOCS):
         return
-    ran = await run_doc_check(working_copy, standards_plugin)
+    ran = await run_doc_check(working_copy, standards_plugin, working_copy.start)
     if ran.exit_code != 0:
         # The project's docs may be fine, so the reason doesn't ask the owner to fix
         # them.
@@ -235,11 +251,13 @@ async def check_default_branch_docs(
     raise ContractError(message)
 
 
-async def run_doc_check(working_copy: WorkingCopy, standards_plugin: Path) -> ScriptRun:
-    """Runs the doc check script against the commit the run branch started from, which
-    is on the branch the run's PR merges into."""
+async def run_doc_check(
+    working_copy: WorkingCopy, standards_plugin: Path, default_branch: CommitId
+) -> ScriptRun:
+    """Runs the doc check script against `default_branch`, a commit of the branch the
+    run's PR merges into."""
     script = standards_plugin.joinpath(*DOC_CHECK_SCRIPT)
-    command = ("python3", str(script), DOCS, working_copy.start)
+    command = ("python3", str(script), DOCS, default_branch)
     return await run_script(command, working_copy)
 
 
@@ -283,11 +301,11 @@ async def failed_test_check(
 
 
 async def new_item_ids_failure(
-    working_copy: WorkingCopy, issue_number: int
+    working_copy: WorkingCopy, issue_number: int, default_branch: CommitId
 ) -> str | None:
     """How the check of new spec items' IDs failed on the last commit, or None when it
     passed (FR-468-1)."""
-    misnumbered = await misnumbered_items(working_copy, issue_number)
+    misnumbered = await misnumbered_items(working_copy, issue_number, default_branch)
     if not misnumbered:
         return None
     lines = [

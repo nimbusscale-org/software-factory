@@ -14,7 +14,7 @@ LEFT_WHEN_THE_RUN_ENDED = "Changes not yet committed when the run ended"
 
 
 async def with_work_on_github(
-    copy: WorkingCopy, ending: Ending, taken: TakenTests | None
+    copy: WorkingCopy, ending: Ending, taken: TakenTests
 ) -> Ending:
     """Pushes the run branch of a run that ends without a PR (FR-34). For a
     continuation, commits and pushes nothing (FR-744-11).
@@ -26,13 +26,12 @@ async def with_work_on_github(
     return replace(ending, reason=f"{ending.reason}{put_back_text(taken)}{where}")
 
 
-async def put_work_on_github(copy: WorkingCopy, taken: TakenTests | None) -> str:
+async def put_work_on_github(copy: WorkingCopy, taken: TakenTests) -> str:
     """Commits and pushes the run's work. Hands back where it is, or why it isn't on
     GitHub, as the end of the run's reason."""
     try:
         # Meets FR-597-1 for changes no result holds.
-        if taken is not None:
-            await put_back(copy, taken)
+        await put_back(copy, taken)
         # A role that stops partway, such as at its turn cap, leaves its changes
         # not yet committed. Only a commit puts them on the run branch (FR-34).
         await commit(copy, LEFT_WHEN_THE_RUN_ENDED)

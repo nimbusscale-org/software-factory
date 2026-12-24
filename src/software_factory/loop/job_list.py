@@ -193,6 +193,27 @@ class JobList:
         key: JobKey = (fix_request, "pull_request", 1)
         return self.recorded is not None and key in self.recorded.finishes
 
+    def last_push(self) -> dict[str, JsonValue]:
+        """What the last job that put the run's work on its PR handed back, as the
+        resumed run started.
+
+        Raises JobListError when the list held no finish of one.
+        """
+        finishes = [] if self.recorded is None else self.recorded.finishes.values()
+        pushes = [line.handed_back for line in finishes if line.kind == "pull_request"]
+        if not pushes:
+            message = "The job list has no finish of opening the run's PR."
+            raise JobListError(message)
+        return pushes[-1]
+
+    def held_job_of(self, fix_request: str) -> bool:
+        """Whether the list held a line of a job for the fix request with the ID
+        `fix_request` as the resumed run started."""
+        if self.recorded is None:
+            return False
+        keys = (*self.recorded.starts, *self.recorded.finishes)
+        return any(key[0] == fix_request for key in keys)
+
     def started(self, role: str, session_id: str, cwd: Path) -> None:
         """Adds the start of a job of the role named `role`, in the session it starts or
         resumes."""

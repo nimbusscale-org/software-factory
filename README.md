@@ -254,8 +254,11 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   the jobs of its kind for its fix request, from 1, so a job's start and its finish have the same
   count. The `pull_request` job opens the run's PR. It has no start line, and its finish comes once
   each of its requests to GitHub was tried. The finish's `handed_back` holds the `pull_request`, with
-  its `id`, `number` and `url`, the `commit` the job pushed, and `changes`, each change the job made
-  on GitHub after the PR opened, with whether it got through. A job that didn't finish has no
+  its `id`, `number` and `url`, the `commit` the job pushed, `changes`, each change the job made
+  on GitHub after the PR opened, with whether it got through, and `taken`, the acceptance test files
+  as the run then had them. The `acceptance_commit` job takes files from the acceptance branch. Its
+  `handed_back` holds the branch's last commit in `acceptance_tip`, the run's `commit` that holds the
+  files, and `taken`, whose `versions` gives the commit each file is put back from. A job that didn't finish has no
   finish line. If it's a role's job, its start is there.
 - `progress.json`, for a run, with what the progress comment on its issue shows (FR-745-2):
   `started_at`, `resumed_at` with the time of each resume, the `time_zone` the times are shown in,

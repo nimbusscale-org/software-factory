@@ -117,7 +117,9 @@ the factory reads: in a `.py` file, a line that starts with `#` after any spaces
 `.tsx` or `.go` file, one that starts with `//`. A line inside a string or a `/* */` comment, each
 line of a `.tsx` file that holds JSX or of a file in any other language, a comment at the end of a
 line of code, a docstring, and a line that changes how the file is built or run, such as
-`// @ts-ignore` or `//go:build ignore`, aren't comment lines. So a reviewer's finding about a
+`// @ts-ignore` or `//go:build ignore`, aren't comment lines. When the implementer changes any other
+line of the file, the factory puts the whole file back as the run last took it in, from the issue's
+acceptance branch or from a commit someone else put on the run branch. So a reviewer's finding about a
 comment line, such as a rule comment that names the wrong spec item, goes to the implementer like
 any other. Only the owner can fix a problem in any other line of the file. Write each comment in
 an acceptance test as comment lines, so the implementer can fix it.

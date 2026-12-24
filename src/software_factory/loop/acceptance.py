@@ -39,17 +39,38 @@ class AcceptanceTests:
 
 @dataclass
 class TakenTests:
-    """An issue's acceptance tests, once the run has committed them."""
+    """The acceptance test files in the run's work. A run whose issue has none holds
+    none. A continuation changes it in place, so every part of the run sees the same
+    files."""
 
-    tests: AcceptanceTests
-    # The run's first commit, which holds the acceptance test files (FR-67).
-    first_commit: CommitId
-    # Each acceptance test file the run has put back.
+    # The run's first commit, when it holds the files the run started with (FR-67).
+    first_commit: CommitId | None = None
+    # Each file, as a path from the root of the repo, with a commit that has the version
+    # the file goes back to (FR-597-1).
+    versions: dict[str, CommitId] = field(default_factory=dict)
+    # Each file the run has from the acceptance branch, with the run's commit that has
+    # it as the run last took it from there. It keeps a file that someone else's commit
+    # on the run branch deleted, which `versions` doesn't.
+    from_branch: dict[str, CommitId] = field(default_factory=dict)
+    # Each file a continuation deleted because the acceptance branch had deleted it.
+    deleted: set[str] = field(default_factory=set)
+    # Each file that counts as one the run put back (FR-597-1, FR-744-19).
     changed: set[str] = field(default_factory=set)
+    # The run branch's last commit on GitHub that `versions` takes in, or None while the
+    # run has no PR.
+    run_branch: CommitId | None = None
+
+    @property
+    def files(self) -> tuple[str, ...]:
+        return tuple(self.versions)
 
     def changed_files(self) -> list[str]:
         """Each acceptance test file the run has put back, in the order of the files."""
-        return [file for file in self.tests.files if file in self.changed]
+        return [file for file in self.files if file in self.changed]
+
+    def become(self, other: TakenTests) -> None:
+        """Takes on everything `other` holds."""
+        vars(self).update(vars(other))
 
 
 class AcceptanceBranchError(Exception):
@@ -70,55 +91,79 @@ async def acceptance_tests(
     the default branch (FR-66), or shares no commit with it.
     """
     branch = acceptance_branch_name(issue_number)
+    tip = await branch_tip(working_copy, branch)
+    if tip is None:
+        return None
+    fork = await fork_of(working_copy, branch, tip, working_copy.start)
+    added, others = await branch_changes(working_copy, fork, tip)
+    on_default = await paths_at(working_copy, working_copy.start)
+    clashes = [*others, *(path for path in added if clashes_with(path, on_default))]
+    if clashes:
+        raise AcceptanceBranchError(clash_reason(branch, listed(sorted(clashes))))
+    if not added:
+        return None
+    return AcceptanceTests(branch=branch, tip=tip, files=tuple(added))
+
+
+async def branch_tip(working_copy: WorkingCopy, branch: str) -> CommitId | None:
+    """The branch's last commit on GitHub, as the working copy has it, or None when
+    there's no such branch."""
     tip = await in_copy(
         working_copy,
         *("for-each-ref", "--format=%(objectname)", f"refs/remotes/origin/{branch}"),
     )
-    if not tip:
-        return None
+    return CommitId(tip) if tip else None
+
+
+async def fork_of(
+    working_copy: WorkingCopy, branch: str, tip: CommitId, default_branch: CommitId
+) -> CommitId:
+    """The newest commit of the default branch, whose last commit is `default_branch`,
+    that the acceptance branch holds. Raises AcceptanceBranchError when there's none."""
     try:
-        fork = await in_copy(working_copy, "merge-base", working_copy.start, tip)
+        return CommitId(await in_copy(working_copy, "merge-base", default_branch, tip))
     except GitError as error:
         message = (
             f"The acceptance branch `{branch}` has no commit in common with the"
             " default branch."
         )
         raise AcceptanceBranchError(message) from error
+
+
+async def branch_changes(
+    working_copy: WorkingCopy, fork: CommitId, tip: CommitId
+) -> tuple[list[str], list[str]]:
+    """Each file the acceptance branch adds after `fork`, and each file of the default
+    branch, as it stood at `fork`, that it changes or deletes."""
     changes = await in_copy(
         working_copy,
         *("diff", "--name-status", "-z", "--no-renames", fork, tip),
     )
     fields = changes.split("\0")
     added: list[str] = []
-    clashes: list[str] = []
+    others: list[str] = []
     for status, path in zip(fields[0::2], fields[1::2], strict=False):
-        # Any change but an add is to a file the default branch had when the
-        # acceptance branch left it.
-        (added if status == "A" else clashes).append(path)
-    on_default = await paths_at(working_copy, working_copy.start)
-    clashes.extend(path for path in added if clashes_with(path, on_default))
-    if clashes:
-        message = (
-            f"The acceptance branch `{branch}` adds, changes or deletes files that"
-            f" are on the default branch: {listed(sorted(clashes))}. An acceptance"
-            " test goes only in a new file."
-        )
-        raise AcceptanceBranchError(message)
-    if not added:
-        return None
-    return AcceptanceTests(branch=branch, tip=CommitId(tip), files=tuple(added))
+        (added if status == "A" else others).append(path)
+    return added, others
+
+
+def clash_reason(branch: str, files: str) -> str:
+    return (
+        f"The acceptance branch `{branch}` adds, changes or deletes files that are on"
+        f" the default branch: {files}. An acceptance test goes only in a new file."
+    )
 
 
 async def paths_at(working_copy: WorkingCopy, commit_id: CommitId) -> dict[str, str]:
-    """Each path at `commit_id`, a folder's too, with its type, such as blob or tree."""
+    """Each path at `commit_id`, a folder's too, with its mode, its type, such as blob
+    or tree, and its object."""
     listing = await in_copy(working_copy, "ls-tree", "-r", "-t", "-z", commit_id)
     paths = {}
     for entry in listing.split("\0"):
         if not entry:
             continue
-        # Each entry is the mode, the type and the object, then a tab and the path.
         details, path = entry.split("\t", 1)
-        paths[path] = details.split()[1]
+        paths[path] = details
     return paths
 
 
@@ -128,14 +173,17 @@ def clashes_with(path: str, on_default: dict[str, str]) -> bool:
         return True
     parts = path.split("/")
     folders = ("/".join(parts[:end]) for end in range(1, len(parts)))
-    return any(on_default.get(folder, "tree") != "tree" for folder in folders)
+    return any(
+        folder in on_default and " tree " not in on_default[folder]
+        for folder in folders
+    )
 
 
-async def take(working_copy: WorkingCopy, tests: AcceptanceTests) -> TakenTests:
+async def take(working_copy: WorkingCopy, tests: AcceptanceTests) -> CommitId:
     """Commits the acceptance test files as the run's first commit (FR-67)."""
     await check_out(working_copy, tests.tip, tests.files)
     await commit(working_copy, f"Add the acceptance tests from `{tests.branch}`")
-    return TakenTests(tests, await head(working_copy))
+    return await head(working_copy)
 
 
 async def take_once(
@@ -145,46 +193,57 @@ async def take_once(
     hands back what its record holds, and commits nothing (TD-381-6)."""
     job = jobs.next_job("acceptance_commit")
     if job.handed_back is not None:
-        return from_json(TakenTests, job.handed_back.get("taken"))
-    taken = await take(working_copy, tests)
-    jobs.finished("acceptance_commit", {"taken": as_json(taken)})
+        # The files as they stood when the PR opened, when it did, so a continuation
+        # that ends as it starts still names each one put back (FR-597-4).
+        opened = jobs.finish_held("pull_request")
+        return from_json(TakenTests, (opened or job.handed_back).get("taken"))
+    first_commit = await take(working_copy, tests)
+    versions = dict.fromkeys(tests.files, first_commit)
+    taken = TakenTests(first_commit, versions, from_branch=dict(versions))
+    finished(jobs, tests.tip, first_commit, taken)
     return taken
 
 
-async def put_back(working_copy: WorkingCopy, taken: TakenTests) -> list[str]:
-    """Puts back each acceptance test file the working copy changed since the run's
-    first commit, other than one that `only_comments_changed` lets stand, and hands
-    back each one (FR-597-1). Adds each one to `taken.changed`.
-    """
-    files = taken.tests.files
-    # Each entry is the old mode, the new mode, the two objects and the status, then
-    # the path.
-    changes = await in_copy(
-        working_copy,
-        *("--literal-pathspecs", "diff", "--raw", "-z", "--no-renames"),
-        *(taken.first_commit, "--", *files),
+def finished(
+    jobs: JobList, tip: CommitId | None, commit_id: CommitId, taken: TakenTests
+) -> None:
+    """Adds the finish of taking files from the acceptance branch at `tip`, or None when
+    there's no such branch. `commit_id` is the run's commit that holds them."""
+    jobs.finished(
+        "acceptance_commit",
+        {"acceptance_tip": tip, "commit": commit_id, "taken": as_json(taken)},
     )
-    fields = changes.split("\0")
-    entries = dict(zip(fields[1::2], fields[0::2], strict=False))
+
+
+async def put_back(working_copy: WorkingCopy, taken: TakenTests) -> list[str]:
+    """Puts back each acceptance test file whose version in the working copy differs
+    from the one in `taken.versions`, other than one that `only_comments_changed` lets
+    stand, and hands back each one (FR-597-1). Adds each one to `taken.changed`.
+    """
     to_put_back = []
-    for file in files:
-        entry = entries.get(file)
-        if entry is not None and not await only_comments_changed(
-            working_copy, taken.first_commit, entry, file
+    for file, version in taken.versions.items():
+        # The old mode, the new mode, the two objects and the status, then the path.
+        # Empty when the file didn't change.
+        change = await in_copy(
+            working_copy,
+            *("--literal-pathspecs", "diff", "--raw", "-z", "--no-renames"),
+            *(version, "--", file),
+        )
+        if change and not await only_comments_changed(
+            working_copy, version, change.split("\0")[0], file
         ):
+            await check_out(working_copy, version, [file])
             to_put_back.append(file)
-    if to_put_back:
-        await check_out(working_copy, taken.first_commit, to_put_back)
-        taken.changed.update(to_put_back)
+    taken.changed.update(to_put_back)
     return to_put_back
 
 
 async def only_comments_changed(
-    working_copy: WorkingCopy, first_commit: CommitId, entry: str, file: str
+    working_copy: WorkingCopy, version: CommitId, entry: str, file: str
 ) -> bool:
     """Whether the file that the `git diff --raw` entry is for kept its mode, and each
-    line it added, removed or changed since the run's first commit is one the check
-    can tell is a comment line. False for a file that isn't UTF-8 text."""
+    line it added, removed or changed since the commit `version` is one the check can
+    tell is a comment line. False for a file that isn't UTF-8 text."""
     old_mode, new_mode, *_, status = entry.lstrip(":").split()
     if status != "M" or old_mode != new_mode:
         return False
@@ -192,7 +251,7 @@ async def only_comments_changed(
     # Every byte, so a blank line added or removed at the end of the file counts as a
     # change.
     before = await run_as(
-        user, "git", "-C", str(path), "cat-file", "blob", f"{first_commit}:{file}"
+        user, "git", "-C", str(path), "cat-file", "blob", f"{version}:{file}"
     )
     after = await run_as(user, "cat", "--", str(path / file))
     try:
@@ -201,15 +260,16 @@ async def only_comments_changed(
         return False
 
 
-def put_back_text(taken: TakenTests | None) -> str:
+def put_back_text(taken: TakenTests) -> str:
     """Meets FR-597-4: the paragraph of a run's ending reason that names each
     acceptance test file the run put back. Empty when it put back none.
     """
-    if taken is None or not taken.changed:
+    changed = taken.changed_files()
+    if not changed:
         return ""
     return (
         "\n\nThe implementer changed acceptance test files, and the run put each one"
-        f" back as its first commit has it: {listed(taken.changed_files())}."
+        f" back as it last took the file in: {listed(changed)}."
     )
 
 

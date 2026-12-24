@@ -224,8 +224,8 @@ def test_change_only_to_an_acceptance_test_file_is_no_work(
     # TR-35, FR-597-4.
     assert (
         "without changing any file but acceptance tests.\n\nThe implementer changed"
-        " acceptance test files, and the run put each one back as its first commit"
-        " has it: `tests/needs_tiles.sh`."
+        " acceptance test files, and the run put each one back as it last took the"
+        " file in: `tests/needs_tiles.sh`."
     ) in str(ended.value)
     assert not github.pull_requests
 
@@ -253,7 +253,7 @@ def test_run_that_ends_without_a_pr_puts_back_the_acceptance_test_files(
     assert run_git("diff", "--name-only", first, left, cwd=remote) == "TILES.md"
     [comment] = issue_comments(github)
     # FR-597-4.
-    assert "the run put each one back as its first commit has it:" in comment
+    assert "the run put each one back as it last took the file in:" in comment
     assert "`tests/needs_tiles.sh`" in comment
 
 

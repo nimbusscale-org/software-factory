@@ -78,18 +78,6 @@ async def clone_working_copy(
     )
 
 
-async def clone_run_branch(copy: WorkingCopy) -> CommitId:
-    """Clones the remote at the path of `copy`, which no longer has a folder there, on
-    the run branch as the remote has it. Hands back the run branch's last commit."""
-    await clone_at(copy.path, copy.remote, copy.user)
-    await in_copy(
-        copy,
-        *("switch", "--quiet", "--no-track", "--create", copy.run_branch),
-        f"refs/remotes/origin/{copy.run_branch}",
-    )
-    return await head(copy)
-
-
 async def clone_at(path: Path, remote: Remote, user: RoleUser) -> None:
     """Clones the remote at `path`, on its default branch, as `user`, with access for no
     one but `user` and its group."""
@@ -219,18 +207,50 @@ async def commit_as(path: Path, user: RoleUser, message: str) -> CommitId | None
     # stage, so commit would then fail with nothing to commit.
     if not await git("diff", "--cached", "--name-only", cwd=path, user=user):
         return None
-    # Git runs as the role's user, with a clean environment, so the commit is given
-    # the workflow's identity.
+    await git(*await commit_command(message), cwd=path, user=user)
+    return CommitId(await git("rev-parse", "HEAD", cwd=path, user=user))
+
+
+async def commit_files(
+    working_copy: WorkingCopy, files: Sequence[str], message: str
+) -> None:
+    """Commits the staged changes to `files`, and leaves each other change in the
+    working copy uncommitted. Makes no commit when `files` have no change."""
+    staged = await in_copy(
+        working_copy,
+        *("--literal-pathspecs", "diff", "--cached", "--name-only", "-z"),
+        *("--no-renames", "HEAD", "--", *files),
+    )
+    # Only the changed ones, since git refuses a path that neither the last commit nor
+    # the index has.
+    changed = [file for file in staged.split("\0") if file]
+    if changed:
+        await in_copy(
+            working_copy,
+            "--literal-pathspecs",
+            *await commit_command(message),
+            *("--only", "--", *changed),
+        )
+
+
+async def commit_command(message: str) -> tuple[str, ...]:
+    """Git's arguments for a commit with the workflow's git identity."""
     author = await identity("GIT_AUTHOR_IDENT")
-    committer = await identity("GIT_COMMITTER_IDENT")
-    await git(
-        *("-c", f"user.name={committer.name}", "-c", f"user.email={committer.email}"),
+    return (
+        *await as_committer(),
         *("commit", "--quiet", f"--author={author.name} <{author.email}>"),
         *("--message", message),
-        cwd=path,
-        user=user,
     )
-    return CommitId(await git("rev-parse", "HEAD", cwd=path, user=user))
+
+
+async def as_committer() -> tuple[str, ...]:
+    """Git's options for the workflow's git identity. Git run as a role's user needs
+    them, since it gets a clean environment."""
+    committer = await identity("GIT_COMMITTER_IDENT")
+    return (
+        *("-c", f"user.name={committer.name}"),
+        *("-c", f"user.email={committer.email}"),
+    )
 
 
 @dataclass(frozen=True)

@@ -1,26 +1,31 @@
 """What a run's implementation phase works with, and how it keeps and checks each of
 the implementer's results."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal
 
 from software_factory.git.command import CommitId
 from software_factory.git.working_copy import commit, head, in_copy
-from software_factory.github.review_findings import FixRequestFinding, NumberedFinding
 from software_factory.loop.acceptance import put_back
 from software_factory.loop.check_step import (
     CheckedResult,
     CheckFailure,
     CheckStepError,
+    ComparedWith,
     check_step,
     ending_reason,
     retry_message,
     with_protected_files_checked_again,
 )
+from software_factory.loop.continued_acceptance import changed_by_others
 from software_factory.loop.job_list import as_json, from_json
 from software_factory.loop.messages import TaskIssue
 from software_factory.loop.progress import CHECK_STEP, counted
-from software_factory.roles.implementer import ImplementerResult, declined_by_id
+from software_factory.roles.implementer import (
+    ImplementerResult,
+    declined_by_id,
+    implementer,
+)
 from software_factory.roles.run import RoleOutcome
 
 if TYPE_CHECKING:
@@ -30,15 +35,15 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from software_factory.config import Settings
+    from software_factory.git.run_branch import OnGitHub
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.github.issue import Issue
-    from software_factory.github.review_findings import AnsweredFinding
     from software_factory.loop.acceptance import TakenTests
     from software_factory.loop.job_list import JobList, NextJob
+    from software_factory.loop.kept import Kept
     from software_factory.loop.progress import EndJob, Progress
     from software_factory.role_users import RoleUsers
     from software_factory.roles.definition import RoleDefinition
-    from software_factory.roles.implementer import DeclinedFinding
     from software_factory.roles.run import Query, RoleRunner
     from software_factory.roles.workflow_tool import WorkflowTool
 
@@ -57,9 +62,7 @@ class RunContext:
     run_folder_name: str
     # The run folder's list of reviews (FR-63).
     review_list: Path | None
-    # The acceptance test files, once the run has committed them, or None when the
-    # issue has none.
-    taken: TakenTests | None
+    taken: TakenTests
     # Given to the fact checker.
     issue_tool: WorkflowTool
     # The folder of the standards plugin, which holds the doc check script.
@@ -74,73 +77,39 @@ class RunContext:
     # The run's copies folder (TD-381-1).
     copies: Path
     progress: Progress
+    # None unless a continuation goes.
+    on_github: OnGitHub | None = None
 
 
 def implementer_work_start(context: RunContext) -> CommitId:
     """The commit the implementer's work starts from. It comes after the acceptance
     test files, since they aren't the implementer's work."""
-    taken = context.taken
-    return context.working_copy.start if taken is None else taken.first_commit
+    return context.taken.first_commit or context.working_copy.start
+
+
+def compared_with(context: RunContext) -> ComparedWith:
+    """What the check step compares the run's work with."""
+    if context.on_github is None:
+        return ComparedWith(context.working_copy.start, implementer_work_start(context))
+    # The run branch can have taken in newer commits of the default branch, and what
+    # they changed isn't the run's work. No one commit then comes after both them and
+    # the acceptance test files, so those files are left out by path.
+    held = context.on_github.default_held
+    return ComparedWith(held, held, context.taken.files)
+
+
+def implementer_role(context: RunContext) -> RoleDefinition[ImplementerResult]:
+    """The implementer, with the acceptance test files the run has now."""
+    return replace(
+        implementer(context.taken.files),
+        turn_budget=context.settings.turn_budgets.implementer,
+    )
 
 
 def task_issue(context: RunContext) -> TaskIssue:
     """The number and body of the run's issue, which TR-21, TR-22, TR-601-1 and
     TR-439-1 give the roles."""
     return TaskIssue(context.issue.body, context.issue.number)
-
-
-@dataclass
-class Kept:
-    """What a run keeps from the implementer's results, its round and the
-    implementer's answers to it."""
-
-    # The commit the implementer's next job starts from: the one its last job's changes
-    # end at, the one its first job starts from, or the one that a working copy made
-    # again starts from (TD-744-2), which can be a commit the run didn't make.
-    work_end: CommitId
-    # As `FactChecked.findings` holds them, with the fix validator's last verdict on
-    # each one it checked, and the mark FR-440-6 or FR-590-12 gives.
-    findings: list[NumberedFinding] = field(default_factory=list)
-    # Each fix request whose answer the fix validator checked, with its last verdict, by
-    # ID.
-    fix_requests: dict[str, FixRequestFinding] = field(default_factory=dict)
-    # Each finding whose last answer from the implementer is a decline, by its ID
-    # (TD-5), and each fix request it declined a problem of, by the fix request's ID.
-    declined: dict[str, DeclinedFinding] = field(default_factory=dict)
-    # The IDs of the findings and the fix requests the workflow gave the implementer.
-    given: set[str] = field(default_factory=set)
-    # The IDs of the findings the fact checker made dropped candidates.
-    dropped: set[str] = field(default_factory=set)
-
-    def counted(self) -> list[NumberedFinding]:
-        """The findings, with each dropped one left out (FR-113)."""
-        return [n for n in self.findings if n.finding_id not in self.dropped]
-
-    def give(self, findings: Sequence[AnsweredFinding]) -> None:
-        """Keeps that the implementer gets `findings`. Its answer to each one counts as
-        a fix until one of its results declines it."""
-        for answered in findings:
-            self.given.add(answered.finding_id)
-            self.declined.pop(answered.finding_id, None)
-
-    def decline_reasons(self, findings: Sequence[AnsweredFinding]) -> dict[str, str]:
-        """The reason for each of `findings` whose last answer is a decline."""
-        return {
-            n.finding_id: self.declined[n.finding_id].reason
-            for n in findings
-            if n.finding_id in self.declined
-        }
-
-    def update(self, findings: Sequence[AnsweredFinding]) -> None:
-        """Puts each of `findings` in place of the kept finding with its ID, and keeps
-        each fix request among them."""
-        changed: dict[str, NumberedFinding] = {}
-        for answered in findings:
-            if isinstance(answered, FixRequestFinding):
-                self.fix_requests[answered.finding_id] = answered
-            else:
-                changed[answered.finding_id] = answered
-        self.findings = [changed.get(n.finding_id, n) for n in self.findings]
 
 
 @dataclass(frozen=True)
@@ -194,7 +163,7 @@ async def implementer_job(
     """
     job = context.jobs.next_job("implementer")
     if job.handed_back is not None:
-        return replayed_implementer_job(context, kept, job.handed_back)
+        return await replayed_implementer_job(context, kept, job.handed_back)
     with context.progress.job(f"Implementer, {prompt.answers}") as end:
         outcome = await run_implementer(context, session, prompt.text, job)
         return outcome, await keep_result(context, outcome, kept, end)
@@ -223,15 +192,22 @@ async def run_implementer(
     return await runner.start(session, prompt, copy.path, copy.user)
 
 
-def replayed_implementer_job(
+async def replayed_implementer_job(
     context: RunContext, kept: Kept, handed_back: dict[str, JsonValue]
 ) -> tuple[RoleOutcome[ImplementerResult], CommitId | None]:
     """What a job of the implementer whose finish the job list holds hands back, kept
     as `keep_result` keeps it."""
     result = from_json(ImplementerResult, handed_back.get("result"))
     kept.declined.update(declined_by_id(result))
-    if context.taken is not None:
-        context.taken.changed.update(from_json(list[str], handed_back.get("put_back")))
+    put_back_files = set(from_json(list[str], handed_back.get("put_back")))
+    if put_back_files and context.on_github is not None:
+        # Meets FR-744-19 for a file someone changed on the run branch after the job.
+        since_value = handed_back.get("run_branch")
+        since = None if since_value is None else from_json(CommitId, since_value)
+        put_back_files -= await changed_by_others(
+            context.working_copy, since, context.on_github
+        )
+    context.taken.changed |= put_back_files
     commit_value = handed_back.get("commit")
     made = None if commit_value is None else from_json(CommitId, commit_value)
     kept.work_end = made or from_json(CommitId, handed_back.get("started_from"))
@@ -268,7 +244,7 @@ async def checked(
         return CheckedResult(
             outcome.result,
             context.issue.number,
-            implementer_work_start(context),
+            compared_with(context),
             context.settings.protected_files.paths,
         )
 
@@ -279,7 +255,9 @@ async def checked(
         with context.progress.job(CHECK_STEP) as end:
             result = checked_result(outcome)
             failures = (
-                await check_step(copy, context.taken, context.standards_plugin, result)
+                await check_step(
+                    copy, context.taken.files, context.standards_plugin, result
+                )
                 if in_full
                 else await with_protected_files_checked_again(copy, [], result)
             )
@@ -341,14 +319,14 @@ async def keep_result(
     file.
 
     Puts back the acceptance test files that FR-597-1 puts back first, so the commit
-    leaves them as the run's first commit has them.
+    leaves them as the run last took them in.
     """
     copy, taken, result = context.working_copy, context.taken, outcome.result
     kept.declined.update(declined_by_id(result))
     # Not the working copy's last commit, which can be the commit of this job's changes
     # that TD-9 gives a run that stopped during the job.
     started_from = kept.work_end
-    put_back_files = [] if taken is None else await put_back(copy, taken)
+    put_back_files = await put_back(copy, taken)
     await commit(copy, result.commit_message)
     end = await head(copy)
     made = None if await same_files(copy, started_from, end) else end
@@ -360,10 +338,14 @@ async def keep_result(
             "result": as_json(result),
             "session_id": outcome.session_id,
             "started_from": started_from,
-            # None when the job changed no file.
+            # None when the job changed no file. Not None when a merge of someone else's
+            # commits came after the job started, so the check step then runs in full.
             "commit": made,
             # Each acceptance test file the run put back after the job (FR-597-1).
             "put_back": list(put_back_files),
+            # The last commit on GitHub whose changes to those files the run had when it
+            # put them back.
+            "run_branch": taken.run_branch,
         },
     )
     return made
