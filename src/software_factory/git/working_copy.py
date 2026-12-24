@@ -19,7 +19,7 @@ from software_factory.git.command import CommitId, GitError, git
 from software_factory.role_users import remove_as, run_as, share_folder
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Sequence
+    from collections.abc import AsyncIterator, Mapping, Sequence
     from datetime import datetime
 
     from software_factory.role_users import RoleUser
@@ -76,18 +76,6 @@ async def clone_working_copy(
     return WorkingCopy(
         path=path, remote=remote, run_branch=run_branch, start=start, user=user
     )
-
-
-async def clone_run_branch(copy: WorkingCopy) -> CommitId:
-    """Clones the remote at the path of `copy`, which no longer has a folder there, on
-    the run branch as the remote has it. Hands back the run branch's last commit."""
-    await clone_at(copy.path, copy.remote, copy.user)
-    await in_copy(
-        copy,
-        *("switch", "--quiet", "--no-track", "--create", copy.run_branch),
-        f"refs/remotes/origin/{copy.run_branch}",
-    )
-    return await head(copy)
 
 
 async def clone_at(path: Path, remote: Remote, user: RoleUser) -> None:
@@ -219,18 +207,77 @@ async def commit_as(path: Path, user: RoleUser, message: str) -> CommitId | None
     # stage, so commit would then fail with nothing to commit.
     if not await git("diff", "--cached", "--name-only", cwd=path, user=user):
         return None
-    # Git runs as the role's user, with a clean environment, so the commit is given
-    # the workflow's identity.
     author = await identity("GIT_AUTHOR_IDENT")
-    committer = await identity("GIT_COMMITTER_IDENT")
     await git(
-        *("-c", f"user.name={committer.name}", "-c", f"user.email={committer.email}"),
+        *await as_committer(),
         *("commit", "--quiet", f"--author={author.name} <{author.email}>"),
         *("--message", message),
         cwd=path,
         user=user,
     )
     return CommitId(await git("rev-parse", "HEAD", cwd=path, user=user))
+
+
+async def commit_versions(
+    working_copy: WorkingCopy,
+    files: Mapping[str, CommitId],
+    deleted: Sequence[str],
+    message: str,
+) -> None:
+    """Writes each of `files` as the commit it names has it, deletes each of `deleted`,
+    and commits that. Leaves each other change in the working copy as it is, staged or
+    not, and a merge that isn't finished. Makes no commit when it changes nothing."""
+    # A new commit is made by hand from an index of its own, since `git commit` refuses
+    # to commit only some files during a merge.
+    index = working_copy.path / ".git" / "software-factory-index"
+    author = await identity("GIT_AUTHOR_IDENT")
+
+    async def with_index(*args: str) -> str:
+        printed = await run_as(
+            working_copy.user,
+            *("env", f"GIT_INDEX_FILE={index}", f"GIT_AUTHOR_NAME={author.name}"),
+            *(f"GIT_AUTHOR_EMAIL={author.email}", "git", "-C", str(working_copy.path)),
+            *("--literal-pathspecs", *args),
+        )
+        return printed.decode().strip()
+
+    try:
+        await with_index("read-tree", "HEAD")
+        if deleted:
+            # Before the files are written, since one can go where a folder was, or the
+            # other way round.
+            await in_copy(
+                working_copy,
+                *("--literal-pathspecs", "rm", "--quiet", "--force"),
+                *("--ignore-unmatch", "--", *deleted),
+            )
+            await with_index(
+                *("rm", "--quiet", "--cached", "--ignore-unmatch", "--", *deleted)
+            )
+        for file, source in files.items():
+            await in_copy(
+                working_copy, "--literal-pathspecs", "checkout", source, "--", file
+            )
+            await with_index("checkout", source, "--", file)
+        tree = await with_index("write-tree")
+        if tree == await in_copy(working_copy, "rev-parse", "HEAD^{tree}"):
+            return
+        made = await with_index(
+            *await as_committer(), "commit-tree", tree, "-p", "HEAD", "-m", message
+        )
+        await in_copy(working_copy, "update-ref", "HEAD", made)
+    finally:
+        await run_as(working_copy.user, "rm", "-f", "--", str(index))
+
+
+async def as_committer() -> tuple[str, ...]:
+    """Git's options for the workflow's git identity, for git run in an environment that
+    doesn't set it."""
+    committer = await identity("GIT_COMMITTER_IDENT")
+    return (
+        *("-c", f"user.name={committer.name}"),
+        *("-c", f"user.email={committer.email}"),
+    )
 
 
 @dataclass(frozen=True)

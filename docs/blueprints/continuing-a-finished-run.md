@@ -136,8 +136,7 @@ The parts below say what each step needs beyond the specs.
   changes that aren't committed. It counts as failed when it conflicts, or when git refuses it because
   of those changes, and the workflow then leaves the copy as it was. A resume with no new fix request
   then ends with that reason, before the implementer starts. A new fix request has the copy made
-  again from GitHub (TD-744-2). The message then tells the implementer that its changes for the
-  earlier fix requests are gone.
+  again from GitHub (TD-744-2), and the message then has the notice TR-756-2 calls for.
 - **A merge after some jobs have a finish.** Those jobs keep their records, and the check step doesn't
   run again only because of the merge. The PR's own checks on GitHub cover the merged work, as they
   cover any commit someone pushes to the PR.
@@ -147,10 +146,9 @@ The parts below say what each step needs beyond the specs.
   merge aren't jobs with a finish. They run each time, as the board's move and the project setup do.
 - **Commits the run didn't make.** TR-744-2 has the workflow name them by ID and subject line, only
   as they are on the run branch's own line, as `git log --first-parent` gives them. A merge is then
-  one entry, however many commits it brought in. The message also lists the files they changed that
-  the run's work had changed too, since those are the ones the implementer's session remembers
-  wrongly. An empty commit, such as one that starts the PR's checks, changes no file, so the
-  implementer isn't told of it.
+  one entry, however many commits it brought in. The message also has the files TR-756-1 lists. An
+  empty commit, such as one that starts the PR's checks, changes no file, so the implementer isn't
+  told of it.
 - **A run branch that holds newer commits of the default branch,** such as from a merge that
   resolved a conflict. Each check has to leave out other people's changes:
   - The doc check and the check of new spec item IDs compare the work with the commit the run started
@@ -183,8 +181,8 @@ The parts below say what each step needs beyond the specs.
 
 ### The answer and its check
 
-- **What the implementer gets.** The fix request, the commits TR-744-2 names, and the acceptance test
-  files that changed. The message says that the PR is already open, and that no round follows. The
+- **What the implementer gets.** The fix request, the commits TR-744-2 names, and the files
+  TR-756-1 lists. The message says that the PR is already open, and that no round follows. The
   implementer fixes each problem in it, or declines the problem with a reason (FR-744-17). As for any
   result, its fields for the PR cover the whole of the run's work, not only this change.
 - **An answer that fixes some problems and declines others.** The implementer declines the fix

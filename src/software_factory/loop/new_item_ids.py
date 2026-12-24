@@ -10,6 +10,7 @@ from software_factory.loop.comment_check import spec_item_texts
 from software_factory.loop.contract import SPECS
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
     from software_factory.git.command import CommitId
@@ -25,17 +26,19 @@ class MisnumberedItem:
 
 
 async def misnumbered_items(
-    working_copy: WorkingCopy, issue_number: int
+    working_copy: WorkingCopy, issue_number: int, earlier: Sequence[CommitId]
 ) -> list[MisnumberedItem]:
     """Each spec item that the specs define at the working copy's last commit, and not
-    where the run branch started, whose ID isn't in the issue form for
+    at any of the commits `earlier`, whose ID isn't in the issue form for
     `issue_number`.
 
     An item that moves keeps its ID, so it isn't new.
     """
     last = await head(working_copy)
     async with reading_repo(working_copy) as repo:
-        before = {item_id for _, item_id in await item_ids(repo, working_copy.start)}
+        before = {
+            item_id for commit in earlier for _, item_id in await item_ids(repo, commit)
+        }
         after = await item_ids(repo, last)
     misnumbered = []
     for spec, item_id in after:

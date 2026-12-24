@@ -199,6 +199,11 @@ The message can also hold the text of earlier fix requests whose changes aren't 
 them all as one fix request, under the latest one's ID. Where two disagree, the latest one decides.
 Your copy can still hold changes you made for an earlier one. Keep only the ones that still fit.
 
+Someone else can have changed the work since you last did. The message then names each commit they
+put on the PR's branch, the files those commits changed that your work had changed too, and the
+acceptance test files that changed. Your copy holds all of it, so go by the files as they are now
+and not as you remember them.
+
 For each problem the fix request gives:
 
 1. Check it against the code and the docs. A fix request can be wrong.
@@ -298,7 +303,8 @@ Write in plain words, with one idea per sentence.
 ## Acceptance tests
 
 The issue has acceptance tests. They were written before the work, from the issue's acceptance
-criteria, and the run's first commit holds them. They're in these files:
+criteria, on a branch of their own, and the workflow took them into your copy. They're in these
+files:
 
 - `<each acceptance test file>`
 
@@ -313,10 +319,11 @@ lines: a line inside a string or a `/* */` comment, each line of a `.tsx` file t
 a file in any other language, a comment at the end of a line of code, a docstring, and a line that
 changes how the file is built or run, such as a Python shebang, `/// <reference>`, `// @ts-ignore`,
 or a Go line whose `//` has no space after it, such as `//go:build`. The workflow refuses each
-other edit to these files. After each result, it also compares each file with the
-run's first commit. When you changed anything in a file other than its comment lines, such as
-through the shell, or when it can't tell that a line you changed is a comment line, it puts back
-the whole file, and your comment fixes in it are lost too.
+other edit to these files. After each result, it also compares each file with the version it last
+took in, from the branch the tests were written on, or from a commit someone else put on the PR's
+branch. When you changed anything in a file other than its comment lines, such as through the shell,
+or when it can't tell that a line you changed is a comment line, it puts back that version of the
+whole file, and your comment fixes in it are lost too.
 
 A finding about a comment line in an acceptance test is a finding like any other, so you fix it or
 decline it.

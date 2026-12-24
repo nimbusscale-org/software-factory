@@ -547,7 +547,7 @@ no letter before the number, so it can't be taken for a finding label.
 working copy, the factory standards, the findings the workflow gives it, with the fix validator's
 reason for each one FR-440-4 gives it, the code comments the comment check flagged, what failed in
 the check step with its output (FR-163), a continuation's fix request, the commits TR-744-2 names,
-and the web through web search and web fetch.
+the files TR-756-1 lists, the notice TR-756-2 gives, and the web through web search and web fetch.
 
 *Why:* an agent in a run is short-lived and may work on any machine, so anything it needs has to be
 written where every agent can read it, not in Claude Code's memory. It gets the issue's number,
@@ -741,6 +741,22 @@ implementer which commits they are.
 *Why:* the implementer's session holds the files as it left them. It would otherwise work from what
 it remembers, and could undo someone else's change, such as the owner's fix or a merge that resolved
 a conflict.
+
+**TR-756-1.** When the workflow gives the implementer its first message after a continuation starts,
+or after one is resumed with newer commits on the run branch, the workflow shall list in the message
+each acceptance test file that was added, changed or deleted since the run last put work on its PR, on
+the acceptance branch or by someone else on the run branch, and each other file of the run's work that
+someone else changed on the run branch since then.
+
+*Why:* these are the files the implementer's session remembers wrongly. The commits TR-744-2 names
+don't show a change on the acceptance branch, or which of the files the implementer has to read again.
+
+**TR-756-2.** When a continuation whose fix request takes in earlier ones (FR-744-22) makes the
+working copy again (TD-744-2), the workflow shall tell the implementer that its changes for the
+earlier ones are gone.
+
+*Why:* the implementer's session remembers making those changes. It would otherwise count on them, and
+answer only the latest fix request.
 
 **TR-744-1.** When the factory is asked for a continuation of a run whose job list (TD-381-4) has no
 record that the run opened its PR, the factory shall refuse the continuation.

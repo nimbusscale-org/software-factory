@@ -1,4 +1,4 @@
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -11,6 +11,7 @@ from software_factory.loop.copies import fix_check_copies, round_copies
 from software_factory.loop.decision_review import decision_reviewer_with, listed_text
 from software_factory.loop.fix_checks import AnsweredFindings, validate_fixes
 from software_factory.loop.job_list import ROLE_JOB_KINDS, as_json
+from software_factory.loop.kept import Kept
 from software_factory.loop.listed_review import review_listed
 from software_factory.loop.messages import (
     findings_message,
@@ -33,10 +34,11 @@ from software_factory.loop.reviewers import (
 from software_factory.loop.run_context import (
     ImplementerPrompt,
     ImplementerSession,
-    Kept,
     checked,
     checked_answer,
+    compared_with,
     implementer_job,
+    implementer_role,
     implementer_work_start,
     session_to_carry_on,
     task_issue,
@@ -47,7 +49,6 @@ from software_factory.loop.run_findings import (
     numbered,
     reviewed_work,
 )
-from software_factory.roles.implementer import implementer
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
@@ -82,10 +83,7 @@ async def work_and_rounds(context: RunContext) -> IssueWork:
     commit (FR-162).
     """
     taken = context.taken
-    implementer_role = replace(
-        implementer(() if taken is None else taken.tests.files),
-        turn_budget=context.settings.turn_budgets.implementer,
-    )
+    role = implementer_role(context)
     copy = context.working_copy
     # The review diff and the comment check start where the implementer's work does
     # (TR-3, FR-444-1).
@@ -94,22 +92,20 @@ async def work_and_rounds(context: RunContext) -> IssueWork:
     outcome, made = await implementer_job(
         context,
         kept,
-        implementer_role,
+        role,
         ImplementerPrompt(implementer_message(task_issue(context)), "the issue's work"),
     )
     # Meets TR-35.
     if made is None:
-        changed = "" if taken is None or not taken.changed else " but acceptance tests"
+        changed = "" if not taken.changed else " but acceptance tests"
         message = (
             "The implementer handed back its result without changing any file"
             f"{changed}."
         )
         raise NothingToReviewError(message)
-    outcome = await checked(
-        context, ImplementerSession(implementer_role, outcome), kept
-    )
+    outcome = await checked(context, ImplementerSession(role, outcome), kept)
     outcome = await answer_comment_check(
-        context, ImplementerSession(implementer_role, outcome), kept, work_start
+        context, ImplementerSession(role, outcome), kept, work_start
     )
     # Meets FR-444-6. The review diff holds the answer to the comment check too (TR-3).
     diff = ReviewDiff(work_start, kept.work_end)
@@ -120,7 +116,7 @@ async def work_and_rounds(context: RunContext) -> IssueWork:
         kept.give(given)
         outcome = await checked_answer(
             context,
-            ImplementerSession(implementer_role, outcome),
+            ImplementerSession(role, outcome),
             kept,
             ImplementerPrompt(findings_message(given), "the round's findings"),
         )
@@ -149,7 +145,7 @@ async def work_and_rounds(context: RunContext) -> IssueWork:
         listed_review = partial(review_listed, context, kept, listed_diff, listed)
     outcome = await validate_fixes(
         context,
-        ImplementerSession(implementer_role, outcome),
+        ImplementerSession(role, outcome),
         kept,
         AnsweredFindings(
             important,
@@ -163,7 +159,7 @@ async def work_and_rounds(context: RunContext) -> IssueWork:
     )
     # Meets FR-90.
     record = await run_record(context, kept, reviewer_names(reviewers), outcome.result)
-    return IssueWork(ImplementerSession(implementer_role, outcome), kept, record)
+    return IssueWork(ImplementerSession(role, outcome), kept, record)
 
 
 async def run_record(
@@ -172,6 +168,7 @@ async def run_record(
     """What the run keeps for its PR, up to `kept.work_end`. `reviewers` is as
     `RunRecord.reviewers`, and `result` is the implementer's last one."""
     copy, taken = context.working_copy, context.taken
+    compared = await compared_with(context)
     return RunRecord(
         issue=context.issue,
         run_branch=copy.run_branch,
@@ -181,13 +178,15 @@ async def run_record(
         findings=kept.counted(),
         given=frozenset(kept.given),
         reviewers=reviewers,
-        put_back_acceptance_files=None if taken is None else taken.changed_files(),
+        put_back_acceptance_files=taken.changed_files() if taken.files else None,
         starts=list(context.runner.starts),
-        protected_files=await changed_protected_files(
-            copy,
-            ReviewDiff(implementer_work_start(context), kept.work_end),
-            context.settings.protected_files.paths,
-            result,
+        protected_files=compared.own(
+            await changed_protected_files(
+                copy,
+                ReviewDiff(compared.protected_files_from, kept.work_end),
+                context.settings.protected_files.paths,
+                result,
+            )
         ),
     )
 

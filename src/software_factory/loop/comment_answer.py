@@ -20,7 +20,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from software_factory.git.command import CommitId
-    from software_factory.loop.run_context import ImplementerSession, Kept, RunContext
+    from software_factory.loop.kept import Kept
+    from software_factory.loop.run_context import ImplementerSession, RunContext
     from software_factory.roles.implementer import ImplementerResult
     from software_factory.roles.run import RoleOutcome
 

@@ -128,12 +128,23 @@ def fix_request_text(fix_request: FixRequestFinding) -> str:
     return "\n\n".join(parts)
 
 
-def fix_request_message(fix_request: FixRequestFinding) -> str:
+def fix_request_message(
+    fix_request: FixRequestFinding, *, earlier_changes_gone: bool
+) -> str:
     """The message that gives the implementer the fix request (FR-744-1). Its sentence
-    on what to do with each problem restates FR-744-17."""
-    return (
+    on what to do with each problem restates FR-744-17. `earlier_changes_gone` says
+    whether the working copy was made again without the changes for the earlier fix
+    requests it takes in."""
+    text = (
         "The run's PR is already open, and this is a fix request for it,"
         f" `{fix_request.finding_id}`. Fix each problem it gives, or decline the"
         " problem with a reason. No round of reviews follows your answer."
-        f"\n\n{fix_request_text(fix_request)}\n"
+        f"\n\n{fix_request_text(fix_request)}"
     )
+    if earlier_changes_gone:
+        # Meets TR-756-2.
+        text += (
+            "\n\nAny change you made for one of the earlier fix requests is gone, since"
+            " your copy was made again. Make each one again that a fix still needs."
+        )
+    return f"{text}\n"

@@ -6,16 +6,18 @@ import asyncio
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
-from software_factory.git.review_copy import ReviewDiff, remove_job_copy
+from software_factory.git.review_copy import ReviewDiff, commit_with, remove_job_copy
 from software_factory.git.working_copy import head, reading_repo
 from software_factory.github.review_findings import FixRequestFinding
 from software_factory.loop.answer_messages import FindingAnswers, given_back_message
+from software_factory.loop.continued_acceptance import not_on_github
 from software_factory.loop.fix_validation import (
     apply_fix_validation,
     run_fix_validator,
 )
 from software_factory.loop.job_list import as_json, from_json
 from software_factory.loop.protected_files import changed_protected_files
+from software_factory.loop.pushes import last_pushed
 from software_factory.loop.review_list import add_entry
 from software_factory.loop.reviewers import ResumedJobs, ReviewContext
 from software_factory.loop.run_context import (
@@ -37,9 +39,10 @@ if TYPE_CHECKING:
         NumberedFinding,
     )
     from software_factory.loop.fix_validation import FixValidated
+    from software_factory.loop.kept import Kept
     from software_factory.loop.protected_files import ChangedProtectedFile
     from software_factory.loop.review_list import CheckListEntry
-    from software_factory.loop.run_context import JobAnswers, Kept, RunContext
+    from software_factory.loop.run_context import JobAnswers, RunContext
     from software_factory.roles.implementer import ImplementerResult
     from software_factory.roles.run import RoleOutcome
 
@@ -74,8 +77,10 @@ class AnsweredFindings:
     # None when the decision reviewer doesn't start.
     listed_review: ListedReview | None = None
     # Whether each check gets every change from `start` to the working copy's last
-    # commit, and the reason for each protected file they touch (TR-744-4), in place of
-    # only the changes of the answer it checks (TR-439-1).
+    # commit, other than the acceptance test files as the run took them in, and the
+    # reason for each protected file they touch that isn't one of those files
+    # (TR-744-4). When it's False, a check gets only the changes of the answer it checks
+    # (TR-439-1).
     every_change: bool = False
 
 
@@ -206,7 +211,22 @@ async def changes_to_check(
     changed = await changed_protected_files(
         copy, diff, context.settings.protected_files.paths, check.result
     )
-    return diff, changed
+    left_out = {*context.taken.files, *context.taken.deleted}
+    return diff, [change for change in changed if change.file not in left_out]
+
+
+async def with_taken_tests(
+    context: RunContext, repo: Path, diff: ReviewDiff
+) -> ReviewDiff:
+    """`diff`, from the PR's last commit on GitHub, without the acceptance test files as
+    a continuation took them in (TR-744-4, TD-439-3). Its new start is a commit in
+    `repo`."""
+    copy, taken = context.working_copy, context.taken
+    pushed = last_pushed(context.jobs)
+    files = await not_on_github(copy, taken, diff.start, pushed)
+    return replace(
+        diff, start=await commit_with(repo, diff.start, files, taken.deleted)
+    )
 
 
 async def fix_check(context: RunContext, kept: Kept, check: FixCheck) -> FixValidated:
@@ -227,6 +247,8 @@ async def fix_check(context: RunContext, kept: Kept, check: FixCheck) -> FixVali
         kept.decline_reasons(check.findings), check.earlier_reasons, protected_files
     )
     async with reading_repo(context.working_copy) as repo:
+        if check.answered.every_change:
+            diff = await with_taken_tests(context, repo, diff)
         review_context = ReviewContext(
             context.runner,
             repo,

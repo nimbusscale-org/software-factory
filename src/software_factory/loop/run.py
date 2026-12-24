@@ -15,7 +15,7 @@ from software_factory.github.pull_request import (
     PullRequest,
     transcripts_line,
 )
-from software_factory.loop.acceptance import take_once
+from software_factory.loop.acceptance import TakenTests, take_once
 from software_factory.loop.admission import (
     AdmittedRun,
     RunRefusedError,
@@ -52,10 +52,7 @@ from software_factory.loop.run_errors import (
 )
 from software_factory.loop.run_start import before_implementation, resume_in_phase
 from software_factory.loop.work_on_github import with_work_on_github
-from software_factory.role_users import (
-    SFE_ROLE_USERS,
-    RoleUsers,
-)
+from software_factory.role_users import SFE_ROLE_USERS, RoleUsers
 from software_factory.roles.definition import STANDARDS_PLUGIN
 from software_factory.roles.issue_tool import github_issue_tool
 
@@ -304,16 +301,16 @@ async def run_in(
     except Exception as error:
         await end_run(services, issue, ending_of(error, continuation))
         raise
-    taken = None
+    taken = TakenTests()
     try:
         if jobs.next_job("issue_move").handed_back is None:
             await move_issue(services.graphql, issue, Moment.RUN_STARTED)
             jobs.finished("issue_move", {})
         if acceptance is not None:
             taken = await take_once(copy, acceptance, jobs)
-        copy_start = None
+        on_github = None
         if resumed_in_phase:
-            copy_start = await resume_in_phase(services, admitted, jobs, continuation)
+            on_github = await resume_in_phase(services, admitted, jobs, continuation)
         runner = services.runner.telling(jobs)
         runner.copy_made_for = jobs.copy_made_for
         context = RunContext(
@@ -333,11 +330,12 @@ async def run_in(
             jobs,
             services.copies,
             records.progress,
+            on_github,
         )
         work = await work_and_rounds(context)
         opened = await pull_request_job(services, request.repo, context, work.record)
         if continuation is not None:
-            update = await answer_fix_requests(context, work, continuation, copy_start)
+            update = await answer_fix_requests(context, work, continuation)
             opened = await pull_request_job(services, request.repo, context, update)
     except OpenedPullRequestError as error:
         record_on_pr(services.run_end, error.pull_request, error.changes)
