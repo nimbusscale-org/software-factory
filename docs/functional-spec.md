@@ -52,6 +52,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Docs.** A project's specs, blueprints and code comments.
 - **Dropped candidate.** A possible problem that a reviewer or the fact checker looked into and
   didn't keep as a finding, such as one whose claim turned out to be false.
+- **End-to-end test.** A test that uses a project's app in a real browser, as a user would.
 - **Fact checker.** The agent that finds out the facts outside a project's repo that findings to
   check turn on.
 - **Factory.** The app this spec describes, which does a project's work from its issues and docs.
@@ -2076,6 +2077,9 @@ pushes it.
 
 *Why:* a test that passes before the work may not check it, and the factory refuses such a run
 (FR-126).
+
+**FR-790-1.** Where only a real browser can show whether one of an issue's acceptance criteria is
+met, the acceptance test writer shall write that criterion's acceptance test as an end-to-end test.
 
 **FR-651-5.** The acceptance test writer shall push an issue's acceptance tests only when every
 failure that the project checks other than the project tests, such as its linter and its type

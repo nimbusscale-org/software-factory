@@ -112,7 +112,7 @@ def test_a_copy_that_failed_partway_is_never_run(machine: Machine) -> None:
     assert ended.stdout == f"aaaaaaaaaaaa {image} {REPO} 2\n"
 
 
-@pytest.mark.parametrize("command", ["run-sfe", *CONTAINER_COMMANDS])
+@pytest.mark.parametrize("command", ["run-sfe", "run-in-image", *CONTAINER_COMMANDS])
 def test_a_signal_that_stops_a_command_stops_its_container(
     machine: Machine, command: str
 ) -> None:

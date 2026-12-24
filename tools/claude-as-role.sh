@@ -3,9 +3,9 @@
 # Code that FACTORY_CLAUDE_CODE names, as the role user that FACTORY_ROLE_USER names, through
 # as-role.sh, with the arguments the SDK gives it.
 #
-# Of this script's environment, Claude Code gets only the variables whose names start with
-# CLAUDE_, such as its token and the Agent SDK's settings for it, so it gets no GitHub token
-# (AD-7).
+# Besides the few variables every command run through as-role.sh gets, Claude Code gets only those of
+# this script's environment whose names start with CLAUDE_, such as its token and the Agent SDK's
+# settings for it, so it gets no GitHub token (AD-7).
 set -euo pipefail
 
 names="$(compgen -e | grep '^CLAUDE_' | paste -sd , -)" || true

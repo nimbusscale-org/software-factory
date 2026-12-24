@@ -244,12 +244,12 @@ no reason goes.
 marker, and skips unless the environment variable `FACTORY_CONTAINER_TESTS` is `1`. No marker
 leaves it out of a test run by default.
 
-*Why:* such a test checks the factory end to end, so it's the only kind that needs the SFE. The
-other tests are expected to pass in any environment, so CI's run in the SFE picks out just these
-tests by their marker. A run can't build the SFE's image, so its project checks and acceptance
-tests pass such a test without running it. When pytest is given one file and a marker leaves out
-every test in it, pytest finds no test to run and fails. So an acceptance test file of such tests
-would fail for the whole run, if a marker left them out by default.
+*Why:* such a test checks the factory as it runs in its image, so it's the only kind that needs
+the SFE. The other tests are expected to pass in any environment, so CI's run in the SFE picks
+out just these tests by their marker. A run can't build the SFE's image, so its project checks
+and acceptance tests pass such a test without running it. When pytest is given one file and a
+marker leaves out every test in it, pytest finds no test to run and fails. So an acceptance test
+file of such tests would fail for the whole run, if a marker left them out by default.
 
 **CS-13.** The factory's own `[check_tests] ignore` setting matches only the eval cases' files.
 
@@ -978,6 +978,21 @@ older than the one the last published image came from.
 
 *Why:* a run uses the newest published image, so an older one published last would take back changes
 that runs already have.
+
+**TR-790-1.** When a role runs a project's tests that use Chromium or WebKit through the version of
+Playwright that the SFE's image holds, the SFE shall give the tests a browser they can start, with
+no download.
+
+**TR-790-2.** When the acceptance test writer runs an end-to-end test, the factory shall run it with
+no browser, and no library a browser needs, installed on the owner's machine.
+
+**TD-790-1.** The SFE's image holds Playwright, with its own builds of Chromium and WebKit. This
+meets TR-790-1 and TR-790-2.
+
+*Why:* one image then serves every project, with nothing to set up on the machine. A second image,
+for projects with a UI, would only spare the others the browsers' download. The browsers are in a
+layer near the start of the image, so a machine downloads them again only when that layer or one
+before it changes, such as for a new version of Playwright or of Node.
 
 ## T-SEC-8. The board, the init script and deployed projects
 

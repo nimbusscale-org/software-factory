@@ -9,7 +9,8 @@ files:
 {{acceptance_test_files}}
 
 You can read them and run them. `make test FILE=<path>` runs the tests in one file. `make check`
-runs them too, with the project's other checks.
+runs them too, with the project's other checks, except the end-to-end tests, which use the project's
+app in a real browser. Only `make test FILE=<path>` runs those, so run each such file on its own.
 
 You may fix a comment line in them, such as a test's rule comment that names the wrong spec item,
 and change nothing else in them. A comment line here is a line that holds a comment and nothing

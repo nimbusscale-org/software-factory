@@ -16,11 +16,8 @@ RUN apt-get update \
     && apt-get install --yes --no-install-recommends gh \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=ghcr.io/astral-sh/uv:0.9.21 /uv /usr/local/bin/uv
-
-# Node 24, with its npm, and Python 3.14 for the projects to use, apart from the factory's own
-# Python, since the projects the factory runs on need them. Debian's nodejs package isn't
-# Node 24.
+# Node 24, with its npm, since the projects the factory runs on need it. Debian's nodejs package
+# isn't Node 24.
 ARG NODE_VERSION=24.21.0
 RUN case "$(dpkg --print-architecture)" in \
         amd64) arch=x64 sha256=6e1db87ef58b8819e5d5402eff1536491b18edd8eb7bee5ef7897876e88dc5ff ;; \
@@ -34,6 +31,20 @@ RUN case "$(dpkg --print-architecture)" in \
     && tar --extract --gzip --file "/tmp/$tarball" --directory /usr/local --strip-components 1 \
         --exclude CHANGELOG.md --exclude LICENSE --exclude README.md \
     && rm "/tmp/$tarball"
+
+# Meets TD-790-1.
+#
+# The browsers are outside the package, so a project's own copy of the same version finds them
+# through PLAYWRIGHT_BROWSERS_PATH.
+ARG PLAYWRIGHT_VERSION=1.66.1
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright
+RUN npm install --global "playwright@$PLAYWRIGHT_VERSION" \
+    && playwright install --with-deps --no-progress chromium webkit \
+    && rm -rf /root/.npm /var/lib/apt/lists/*
+
+COPY --from=ghcr.io/astral-sh/uv:0.9.21 /uv /usr/local/bin/uv
+
+# Python 3.14 for the projects to use, since the projects the factory runs on need it.
 # uv links python3.14 into /usr/local/bin, where a project's `uv sync` finds it on the PATH, so
 # it downloads no Python. This runs before the factory's uv settings below, so the projects'
 # Python stays apart from the factory's.
@@ -90,6 +101,9 @@ RUN groupadd --gid 64000 sfe \
 # checker in a check copy and the fix validator in a validation copy, each of which the workflow's
 # user owns, and git refuses to work in a repo another user owns unless the user's git config
 # trusts it.
+#
+# sudo drops each variable no rule keeps, so env_keep is what gets the browsers' folder to a role
+# (TR-790-1).
 RUN id=64001 \
     && for role in implementer quality-reviewer doc-reviewer decision-reviewer fact-checker fix-validator planner plan-reviewer; do \
         groupadd --gid "$id" "$role" \
@@ -102,7 +116,8 @@ RUN id=64001 \
         git config --file "/home/$role/.gitconfig" safe.directory '*' \
         && chown "$role:$role" "/home/$role/.gitconfig"; \
     done \
-    && echo 'sfe ALL=(implementer,quality-reviewer,doc-reviewer,decision-reviewer,fact-checker,fix-validator,planner,plan-reviewer) NOPASSWD: ALL' \
+    && printf '%s\n' 'Defaults env_keep += "PLAYWRIGHT_BROWSERS_PATH"' \
+        'sfe ALL=(implementer,quality-reviewer,doc-reviewer,decision-reviewer,fact-checker,fix-validator,planner,plan-reviewer) NOPASSWD: ALL' \
         > /etc/sudoers.d/software-factory \
     && chmod 0440 /etc/sudoers.d/software-factory \
     && visudo --check --quiet --file /etc/sudoers.d/software-factory

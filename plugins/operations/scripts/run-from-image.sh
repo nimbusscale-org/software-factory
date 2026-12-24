@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Pulls the newest published image, and runs a script or a command that it holds (AD-689-2), with
-# its arguments, output and exit status:
+# Pulls the newest published image, and runs a script or a command from it (AD-689-2), with its
+# arguments, output and exit status:
 #
-#   run-from-image.sh script <name> [arguments]   runs the image's tools/<name>.sh on this machine
-#   run-from-image.sh command <name> [arguments]  runs the image's command <name> in a new container
+#   run-from-image.sh script <name> [arguments]     runs the image's tools/<name>.sh on this machine
+#   run-from-image.sh command <name> [arguments]    runs the image's command <name> in a new container
+#   run-from-image.sh folder <command> [arguments]  runs any command, such as make, in a new container,
+#                                                   on the folder this script is called from
 #
 # Keep it small, since anything here can be older than the image.
 set -euo pipefail
@@ -48,6 +50,31 @@ if [[ "$kind" == script ]]; then
   SFE_PULLED_IMAGE="$image_id" exec bash "$folder/tools/$name.sh" "$@"
 fi
 
+# Docker takes this shell's place, so it gets each signal itself and passes it to the container.
+# --init is needed too, since a container's first process ignores a signal it has no handler for.
+run_container() {
+  exec docker run --rm --init --env "SFE_UID=$(id -u)" "$@"
+}
+
+if [[ "$kind" == folder ]]; then
+  # It gets no token, since the command runs a project's code (AD-7). The folder has the same path in
+  # the container, so a path the command prints opens on this machine too.
+  volumes=(--volume="$PWD:$PWD")
+  # In a git worktree, .git is a file that points to a folder of the main checkout, and git fails
+  # without that folder.
+  if [[ -f .git ]]; then
+    git_folder="$(git rev-parse --path-format=absolute --git-common-dir)"
+    volumes+=(--volume="$git_folder:$git_folder")
+  fi
+  run_container \
+    --interactive \
+    "${volumes[@]}" \
+    --workdir="$PWD" \
+    --env "SFE_COMMAND=$name" \
+    "$image_id" \
+    "$@"
+fi
+
 docker_args=()
 for part in name email; do
   if ! value="$(git config --get "user.$part")"; then
@@ -61,12 +88,8 @@ GH_TOKEN="$(gh auth token)"
 export GH_TOKEN
 # --env with a name and no value keeps the token off the command line, where other users of the
 # machine could see it.
-#
-# Docker takes this shell's place, so it gets each signal itself and passes it to the container.
-# --init is needed too, since a container's first process ignores a signal it has no handler for.
-exec docker run --rm --init \
+run_container \
   --workdir=/factory \
-  --env "SFE_UID=$(id -u)" \
   --env "SFE_COMMAND=/opt/sfe/venv/bin/$name" \
   --env GH_TOKEN \
   "${docker_args[@]}" \

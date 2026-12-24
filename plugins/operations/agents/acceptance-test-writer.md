@@ -28,7 +28,8 @@ skills:
 # - "You know what the tests need", and the rule that someone else's test file stays as it is, meet
 #   FR-651-2.
 # - "The issue's Design names what the tests call" meets FR-651-3.
-# - "Each test is written, and fails" meets FR-651-4.
+# - "Each test is written, and fails" meets FR-651-4 and FR-790-1. Its use of `run-in-image` helps
+#   meet TR-790-2.
 # - "The project's code checks pass on the test files" and "The tests are on the issue's acceptance
 #   branch" meet FR-651-5. The case of someone else's test file meets FR-651-6.
 # - "A fix changes only the tests it's about" meets FR-651-7.
@@ -106,6 +107,25 @@ issue's Design. Write them in the issue's Design, so the implementer builds to t
 
 Write the issue's acceptance tests, as "An issue's acceptance tests" in `github.md` and "How an
 acceptance test is written" in `tests.md` say. Run each test file on its own, and see it fail.
+
+Write a criterion's test as an end-to-end test, one that uses the project's app in a real browser,
+when only a real browser can show whether the criterion is met, as "Which kind of test a UI
+criterion gets" in `tests.md` says. Write every other test as a fast one. Before you write an
+end-to-end test, read "End-to-end tests" in `project-contract.md`, in the same folder as `tests.md`.
+
+Run an end-to-end test file with the `run-in-image` command, from the root of your worktree. It runs
+a command in the factory's image, which has the browsers, so never install one on the machine:
+
+```bash
+run-in-image make setup
+run-in-image make test FILE=<path>
+```
+
+Run `make setup` that way first, since an environment built on the machine may not work in the image.
+One built in the image may not work on the machine either, so run `make setup` on the machine again
+before you next run the project's tools there. A failure that says no browser could start doesn't
+show that the test fails as it should. "End-to-end tests" says which version of Playwright the
+project needs.
 
 ## The project's code checks pass on the test files
 
