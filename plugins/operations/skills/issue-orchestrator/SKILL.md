@@ -15,6 +15,9 @@ description: See a list of GitHub issues through the factory to merge, starting 
 #   `update-issue-status`, helps meet FR-689-17.
 # - In "Each run supervisor's summary is acted on", "Split" meets FR-652-5, and "Needs the owner"
 #   meets FR-652-6 and FR-652-7.
+# - "The owner allows another continuation" meets FR-762-1 and FR-762-10. In "Needs the owner",
+#   telling the owner that they can allow another continuation meets FR-762-11, and telling them that
+#   the run can't be continued meets FR-762-12.
 # - "Each blueprint the list finished is retired" meets FR-691-1.
 # - "The owner's checkout of the issues' repo is up to date" meets FR-694-1. "The list and
 #   the owner's checkout are known" finds the checkout.
@@ -208,7 +211,9 @@ reserved before each run supervisor starts" says.
   are unblocked.
 - **Needs the owner:** move the issue to Needs attention on the board, as below. Bring the
   question or the report to the owner, with its evidence. Hold every issue that the waiting issue
-  blocks. The other issues go on.
+  blocks. The other issues go on. When the summary leaves an open PR with something left to fix, say
+  that the owner can allow another continuation, which has the issue's run fix it on the same PR. When
+  the summary says that the run can't be continued, tell the owner that instead, with the reasons.
 
 A merged summary can say the issue waits on the owner, for a PR that's part of its issue. The work
 is on the default branch, so start the issues it unblocks as for any merged summary. The run has
@@ -223,6 +228,26 @@ update-issue-status <owner/name> <issue number> needs-attention
 ```
 
 When a summary doesn't say enough to act on, read that run supervisor's transcript.
+
+### The owner allows another continuation
+
+The owner can allow another continuation of an issue's run, however many it has had. It changes the
+work on the PR the run opened, on the same PR and branch. When the owner allows one:
+
+1. Add the issue to the list when it isn't there, such as in a session that didn't run it.
+2. Reserve a slot for it, as "A free slot is reserved before each run supervisor starts" says. Wait
+   for nothing else.
+3. Start a run supervisor on the issue. Give it, in its prompt, what "Each issue starts once the
+   issues blocking it have merged" lists, and these too:
+   - that the owner has allowed one more continuation of the issue's run
+   - what to fix: what the owner said, with each problem it's about as the last summary gave it, and
+     how the problem was found
+   - each other point on the PR that the owner decided, such as that a change to a protected file is
+     fine, with what they decided
+
+Then act on its summary like any other. Each permission covers one continuation. When the issue needs
+the owner again, don't start another continuation until the owner allows it. When the final report has
+already gone out, do the later steps again once the issue is done, with a new report.
 
 ## Each blueprint the list finished is retired
 
@@ -271,7 +296,8 @@ Once the step above is done, report to the owner:
 - each issue that the waiting ones hold
 - each blueprint an issue on the list follows, with the PR that retired it, or with what keeps it
   active: each issue that's still open, and each thing the owner has to decide or do first
+- each continuation that a run supervisor's summary names, with its issue, what it fixed and why
 - each new run that a run supervisor's summary names as made after a fix, with its issue, what the
-  fix changed and why
+  fix changed and why, and what the summary gives on why it wasn't a continuation
 - when the owner's checkout of the issues' repo couldn't be brought up to date, why
 - follow-up work the run supervisors found that no issue covers

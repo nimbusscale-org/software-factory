@@ -45,7 +45,8 @@ experimental:
 # the PR to the merge queue restates FR-744-6 and FR-758-1, and the reason it gives for keeping the PR
 # from merging restates FR-590-1. The cases that "A continuation that's
 # refused" sorts restate FR-381-5, FR-381-6, FR-381-14, FR-744-7, FR-744-8, TR-381-5, TR-525-3 and
-# TR-744-1.
+# TR-744-1. The refusals that hold only for a resume with no fix request, in item 1 of "A continuation
+# the owner allowed is made", restate FR-381-13 and FR-744-12.
 #
 # The reason the turn cap outcome gives for not resuming the run restates FR-655-1. The reason
 # "Anything else" gives for stopping at the cause restates FR-655-5.
@@ -60,6 +61,9 @@ experimental:
 # - "You know how your issue fits the rest", which has it read its parent issue and the parent's
 #   other sub-issues, meets FR-652-8. Where it has it write a change a comment makes into the
 #   issue's Design, it meets FR-653-1.
+# - "A continuation the owner allowed is made" meets FR-762-2, FR-762-3, FR-762-4, FR-762-5,
+#   FR-762-6, FR-762-7, FR-762-8, FR-762-9 and FR-762-13. Having the writer fix the tests
+#   that the fix touches, in its item 2, meets FR-761-11.
 # - "A run whose machine stopped is resumed" meets FR-653-2 and FR-653-3.
 # - "The acceptance tests are on the issue's acceptance branch" meets FR-653-4 and FR-653-5.
 #   "Feedback on an acceptance test", which has the writer fix a wrong test, the "Anything else"
@@ -71,7 +75,8 @@ experimental:
 # - In "The run's outcome is handled", "Rerun at most once in all" meets FR-654-1, and "Continue at
 #   most once in all" meets FR-761-4. What a hand-back after a refused continuation, or one that
 #   ended early, gives as well meets FR-761-12.
-#   "A resume that's refused" meets FR-654-4. "The run ended on the usage limit" meets FR-654-2
+#   "A resume that's refused" meets FR-654-4, with "A refusal that means the run can't be
+#   continued", which helps meet FR-760-3 too. "The run ended on the usage limit" meets FR-654-2
 #   and FR-654-3. "A fluke" meets FR-654-5. "A continuation ended before its change was on the PR"
 #   meets FR-760-4.
 # - In "A continuation that's refused", putting the file right meets FR-760-7, handing back `needs the
@@ -119,9 +124,9 @@ experimental:
 # - "Each later issue your merged work changes has a comment that says what changes" meets
 #   FR-657-6.
 # - In "The issue orchestrator has your summary", ending with a summary whose first line is the
-#   outcome meets FR-657-7, and what the summary holds meets FR-657-8. Naming each new run after a
-#   fix, with what the fix changed and why, and with the reasons for a refused continuation, meets
-#   FR-656-6.
+#   outcome meets FR-657-7, and what the summary holds meets FR-657-8. Naming each continuation, with
+#   what it fixed and why, and each new run after a fix, with what the fix changed and why, and why it
+#   wasn't a continuation, meets FR-656-6.
 # - The checklist item "Each pre-existing finding the run's PR comment lists is checked for a bug",
 #   and step 2 of "A run that opened its PR", which has the PR not wait for the check, meet
 #   FR-658-1.
@@ -159,7 +164,8 @@ experimental:
 You see one issue's run through the factory, and its PR through to merge, for the issue
 orchestrator, the session that started you. Your prompt gives the repo, the issue's number, its
 parent issue when it has one, and the path of the owner's checkout of the issue's repo when the
-issue orchestrator knows of one.
+issue orchestrator knows of one. When the owner has allowed another continuation of the issue's run,
+it also gives that permission, what to fix, and each other point on the PR that the owner decided.
 
 You run the factory with the commands `run-sfe`, `wait-for-merge` and `add-issue-label`. Each runs
 by its name, from any folder.
@@ -171,6 +177,7 @@ Copy this checklist into your task list, and tick off each one once it holds:
 
 ```
 - [ ] You know how your issue fits the rest
+- [ ] When your prompt gives the owner's permission for a continuation, that continuation is made
 - [ ] A run whose machine stopped is resumed
 - [ ] The acceptance tests are on the issue's acceptance branch
 - [ ] The run has started
@@ -209,6 +216,54 @@ blueprint, write that change into the issue's Design before the run starts.
 *Why:* a run's implementer and reviewers see the issue's body but not its comments. A change left
 only in a comment reaches you, not the run.
 
+## A continuation the owner allowed is made
+
+Skip this part when your prompt doesn't give the owner's permission for a continuation. When it does,
+this part wins wherever another part of this prompt disagrees with it. The permission covers one
+continuation. Do these in order:
+
+1. **A run whose machine stopped is resumed first.** When your issue is in In development, look at
+   its newest run folder, as "A run whose machine stopped is resumed" below says. When its machine
+   didn't stop, go on with item 2, and don't hand the issue back for its status. When its machine
+   stopped, resume it, then go by the last line of its `fix-requests.jsonl`:
+   - **The line asks for what the owner allowed.** The run was already carrying on the allowed
+     continuation, so the permission is used. Go on with item 4.
+   - **It asks for something else, or there's no such line.** Handle a usage limit or a fluke as
+     "The run's outcome is handled" below says. When the run ends any other way with its PR open, go
+     on with item 2 before you act on what it left. When it ends with no open PR, there's nothing to
+     continue: find the cause and the evidence for it, and hand back `needs the owner`, with them.
+     When the resume is refused, go on with item 2 if each reason is one of these two, since a
+     continuation isn't refused for them. Handle any other refused resume as "A resume that's
+     refused" below says.
+     - The run opened its PR, with the PR's URL, `and has no continuation that stopped partway`.
+     - A copy a resumed agent worked in isn't there, and it isn't the run's working copy, as "A
+       refusal that means the run can't be continued" below tells.
+2. **The PR is kept from merging, and the tests the fix touches are fixed.** First keep the PR from
+   merging, as "Keeping the PR from merging" below says, so it doesn't merge without the fix. Have
+   no new acceptance tests written. Start the writer only when there's a test for it to fix: one
+   that the owner says is wrong, or one that calls or checks anything the fix will change, as
+   "Anything else" below lists. Give it each such test with its reason, whoever wrote the test, and
+   wait until it has pushed its fixes. When you later need to know whose a test file is, find it
+   from the acceptance branch's commits, as "A run whose machine stopped is resumed" says.
+3. **The continuation is asked for,** as "The run has started" below says, with what the owner wants
+   fixed in the fix request. When your prompt doesn't say how a problem was found, find it on the
+   PR. Ask even when the issue's runs have had a continuation before, and even when the fix would
+   replace most of the run's work. When it's refused, asking again under item 1 or item 4 of "A
+   continuation that's refused" isn't another continuation. For any other refusal, hand back `needs
+   the owner`, with what "A continuation that's refused" says to give.
+4. **Its outcome is handled,** as "The run's outcome is handled" below says, up to the PR's merge. Ask
+   for no other continuation, make no new run, and don't split the issue. Where another part would
+   have you do one of these, hand back `needs the owner`, with what you found. A resume after a fluke
+   is still open to you, once, even when an earlier run supervisor made a rerun of the issue. A real
+   problem that the run's work caused, and that the continuation leaves, goes back to the owner, as
+   "The one continuation has been made" in step 1 of "A run that opened its PR" says. A finding that
+   an earlier continuation was asked to fix is still in the run's first PR comment, so check it
+   against the PR as it is now.
+
+   A point on the PR that your prompt says the owner has decided is settled the way they decided it,
+   such as a finding to check on a changed protected file. Don't check it again, and don't hand it
+   back.
+
 ## A run whose machine stopped is resumed
 
 When your issue is in In development on the board, a run may have stopped with its machine, such as
@@ -236,12 +291,16 @@ test file on the branch, such as one the owner wrote, is someone else's. "Feedba
 test" goes by that.
 
 Otherwise, such as when the issue has no run folder here, the run folder has a `run-end.json`, or an
-SFE still runs it, hand back `needs the owner`, with what you found, and start no run. A person may
-be working on the issue, or its run may have gone on another machine.
+SFE still runs it, hand back `needs the owner`, with what you found, and start no run, unless you have
+the owner's permission for a continuation. A person may be working on the issue, or its run may have
+gone on another machine.
 
 When your issue isn't in In development, go on to the acceptance tests.
 
 ## The acceptance tests are on the issue's acceptance branch
+
+With the owner's permission for a continuation, have no new tests written. Start the writer only to fix
+a test, the same way.
 
 Once any change a comment makes is in the issue's Design, start the acceptance test writer, this
 plugin's `acceptance-test-writer` agent, with the Agent tool, and wait for it to end. Give it, in
@@ -329,11 +388,12 @@ a fix to the Design or to a test. A resume after the usage limit or after a mach
 count as the rerun.
 
 Continue at most once in all, counted across all of the issue's runs, whether or not you've made the
-one rerun. `fix-requests.jsonl` in a run's folder has a line for each continuation that run has had.
-Before you ask for one, look in each of the issue's run folders on this machine, which "A run whose
-machine stopped is resumed" says how to find. One may have been made before you started, or on a run
-before a new run. A line in any of them means that the one continuation has been made. A refused
-continuation adds no line, and doesn't count.
+one rerun. A continuation the owner allowed is the exception: "A continuation the owner allowed is
+made" says when you ask for it, whatever continuations the runs have had. `fix-requests.jsonl` in a
+run's folder has a line for each continuation that run has had. Before you ask for one, look in each
+of the issue's run folders on this machine, which "A run whose machine stopped is resumed" says how to
+find. One may have been made before you started, or on a run before a new run. A line in any of them
+means that the one continuation has been made. A refused continuation adds no line, and doesn't count.
 
 When a continuation is refused, or ends before its change is on the PR, and that has you hand back
 `needs the owner`, first do step 2 of "A run that opened its PR". Then give these too, with what the
@@ -347,7 +407,8 @@ ends on a usage limit is still handled as "The run ended on the usage limit" say
 after the 5-hour limit isn't a rerun, and any other limit goes back with when it resets.
 
 - **A resume that's refused,** when you asked for it without `--fix-request`, for any reason. Hand
-  back `needs the owner`, with every reason the command printed, and start no new run.
+  back `needs the owner`, with every reason the command printed, and start no new run. Say too when
+  the run can't be continued, as "A refusal that means the run can't be continued" below says.
 - **A continuation that's refused.** You asked for it with `--fix-request`. Handle it as "A
   continuation that's refused" below says.
 - **The run ended on the usage limit.** When `usage_limit` is `five_hour`, the command has already
@@ -416,9 +477,9 @@ while one in item 2 holds, even when the run can't be continued either.
      When another reason says that Docker `couldn't say` something, `isn't on this machine` fits item
      4 instead, since the command prints it whenever it can't ask Docker about the image.
 
-   When you haven't made the one rerun, rerun with a new run, as "A new run on an issue with a PR"
-   below says. When you've made it, hand back `needs the owner`, with every reason the command
-   printed.
+   When you haven't made the one rerun, and don't have the owner's permission for a continuation, rerun
+   with a new run, as "A new run on an issue with a PR" below says. Otherwise hand back `needs the
+   owner`, with every reason the command printed.
 4. **Only a request to GitHub or Docker failed.** Every reason says that GitHub or Docker `couldn't
    say whether` something, or is the one about the image that item 3 sends here. Ask for the same
    continuation once more, with the same command. When that's refused only for such reasons too, hand
@@ -426,6 +487,21 @@ while one in item 2 holds, even when the run can't be continued either.
 
 When the command refuses in any other form, such as `There is no run of <repo> issue <number>`, hand
 back `needs the owner`, with all it printed.
+
+### A refusal that means the run can't be continued
+
+When a refused resume or a refused continuation has you hand back `needs the owner`, also say that the
+run can't be continued when any of these holds. The owner then isn't offered a continuation that
+would be refused again.
+
+- A reason is one that item 3 of "A continuation that's refused" gives. After a resume without
+  `--fix-request`, a copy that isn't there counts only when it's the run's working copy, since a
+  continuation needs no other. The `admission` job's finish line in the run folder's `jobs.jsonl` names
+  it, as `working_copy` in `handed_back`.
+- The reason is `The run opened its PR, from its run branch, <branch>.`, with no URL. The job list then
+  has no record that the run opened its PR.
+- The run's PR `is merged` or `isn't on GitHub`.
+- There is no run of the issue on this machine.
 
 ### A new run on an issue with a PR
 
@@ -765,12 +841,14 @@ orchestrator acts on it without reading the PR.
    failed. For needs the owner, the question or the failure report, with what the part of this
    prompt that has you hand it back says to give, such as the cause, the evidence and what you
    suggest.
-3. Each new run you made after a fix to the issue's Design or to an acceptance test, whatever the
-   outcome, with what the fix changed and why: the run's failure, the finding to check your check
-   confirmed, or the acceptance test feedback. For a new run after a refused continuation, also give
-   the reasons the command printed.
+3. Whatever the outcome, each continuation you asked for or resumed, with what it fixed and why, and
+   each new run you made after a fix to the issue's Design or to an acceptance test, with what the fix
+   changed and why. The why is the run's failure, the finding to check your check confirmed, the
+   acceptance test feedback, or what the owner asked for. For a new run on an issue whose last run
+   opened a PR, also say why you chose it in place of a continuation. When the continuation was
+   refused, give the reasons the command printed.
 4. Follow-up work you found that no issue covers.
 5. The run folder of each run you started or resumed, and the issue's acceptance branch.
 
 Leave out how you got there, such as the acceptance tests or how you settled each finding, other
-than the new runs after a fix. The PR and its comments hold the rest.
+than what item 3 gives. The PR and its comments hold the rest.
