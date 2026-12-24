@@ -134,6 +134,11 @@ output of `make check` names. Also run the linters and type checks, and the test
 as "What to run" says, and do the checks in `reviewing.md` on what your fix changed. Don't run the
 rest. Do the checks in "Before you hand back a result", then hand back your result.
 
+When the output names no test or linter, such as when `make check` ran past its time limit, still
+don't run `make check`. Work out from your change what could have caused the failure, such as a test
+that hangs or that your change made slow. Run the linters, the type checks and the tests your change
+affects, and see which one fails or takes too long. Fix that, then run it again.
+
 ## Answering the comment check
 
 When your work on the issue passes the workflow's checks, the comment check checks each code

@@ -579,7 +579,8 @@ match it without a library.
 check, its changes in answer to a round's findings, to the findings that FR-440-4 or FR-590-11 gives
 it or to a fix request, or a try that FR-794-1 gives it, the implementer shall run the project's
 linters and type checks, the tests its change affects, and the checks the factory standards give for
-its change.
+its change, where the tests its change affects are the tests it added or changed, the tests of the
+code it changed and of the code that uses that code, and the issue's acceptance tests.
 
 *Why:* the check step runs all of the project's checks on each result (FR-162). A full run of them
 by the implementer would take as long again, on the same code.
