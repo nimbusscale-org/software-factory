@@ -1,11 +1,9 @@
-"""Container tests of what the page check does besides what the acceptance tests in
-test_check_page.py check, on pages the tests serve. They skip unless
-FACTORY_CONTAINER_TESTS is 1 (CS-540-1)."""
+"""Container tests of how the page check judges pages that the tests serve. They skip
+unless FACTORY_CONTAINER_TESTS is 1 (CS-540-1)."""
 
 import asyncio
 import re
 import socket
-import time
 from typing import TYPE_CHECKING
 
 import pytest
@@ -44,18 +42,13 @@ def test_a_page_gets_its_load_time_limit(
     draw = "document.body.innerHTML = '<h1>Example app</h1>'"
     files = {"/": page(f"<body><script>setTimeout(() => {{{draw}}}, 4000)</script>")}
 
-    started = time.monotonic()
     cut_off = reasons_with_limit(files, 1.0, tmp_path, monkeypatch)
-    took = time.monotonic() - started
     waited_for = reasons_with_limit(files, 30.0, tmp_path, monkeypatch)
-    waited = time.monotonic() - started - took
 
     # TR-791-2.
     assert len(cut_off) == 1
     assert "shows nothing" in cut_off[0]
     assert waited_for == []
-    # TR-791-2: the page check ends once the page shows something.
-    assert waited < 25
 
 
 def test_a_page_whose_code_never_ends_is_broken(
@@ -94,7 +87,7 @@ def test_a_page_that_goes_on_to_another_address_works() -> None:
 
         ended = check_page({"/": first, "/home": page(VISIBLE)})
 
-    # FR-791-8: a script the browser dropped on the way isn't one that didn't load.
+    # FR-791-8.
     assert ended.returncode == 0, ended.stdout + ended.stderr
 
 

@@ -2259,7 +2259,9 @@ the app server's own.
 **FR-791-8.** When a page is broken, the page check shall fail. A page is broken if its address gives
 an error status or no page, if it shows nothing once it has loaded, if its code throws an error nothing
 catches, or if a script or a stylesheet it asks for doesn't load, and in no other case, such as an image
-that doesn't load. A page shows nothing if a screenshot of the part of it that fits the browser's
+that doesn't load. A script or a stylesheet doesn't load if its address gives an error status, no answer
+or an HTML page, but not if the browser drops it because the page goes on to another address. A page
+shows nothing if a screenshot of the part of it that fits the browser's
 window is all one color, or if the browser can't make the screenshot.
 
 **FR-791-9.** When the page check fails, the page check shall give each reason it found, with the

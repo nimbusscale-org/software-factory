@@ -155,8 +155,7 @@ def test_a_page_that_works_passes() -> None:
 def test_a_page_with_a_missing_image_passes() -> None:
     ended = check_page({"/": page(f'{VISIBLE}<img src="/missing.png">')})
 
-    # FR-791-8: only a script or a stylesheet that doesn't load makes the page check
-    # fail.
+    # FR-791-8: an image that doesn't load doesn't make the page check fail.
     assert ended.returncode == 0, ended.stdout + ended.stderr
 
 
