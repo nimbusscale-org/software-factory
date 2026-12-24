@@ -1,8 +1,8 @@
 <!-- Restates FR-48, FR-49, FR-80, FR-81, FR-117, FR-406-1, FR-406-2, FR-406-5, FR-406-6, FR-406-15,
 FR-406-18, FR-406-19, FR-406-22, FR-406-25, FR-406-32, FR-406-33, FR-406-34, FR-429-1, FR-528-1,
 FR-528-2, FR-528-3, FR-651-1, FR-651-2, FR-664-3, FR-689-1, FR-691-2, FR-744-2, FR-744-7, FR-770-1,
-FR-770-4, FR-770-5, FR-770-6, FR-770-7, FR-770-8, FR-770-10, TD-406-5 and TR-21 for projects, which
-can't read the factory's specs. -->
+FR-770-4, FR-770-5, FR-770-6, FR-770-7, FR-770-8, FR-770-10, FR-770-11, FR-770-12, FR-770-13,
+TD-406-5 and TR-21 for projects, which can't read the factory's specs. -->
 
 # GitHub work
 
@@ -227,9 +227,11 @@ Once all the work behind an interactive issue has merged, the agent in its sessi
 
 1. Where the project is deployed, check that the default branch's newest commit has been deployed,
    and that the app answers at its address.
-2. Tell the owner what to try and how, with the app's address if it has one. Don't remind them.
-3. Close the issue once the owner has tried the work or declined to, and the issue's other
-   acceptance criteria hold.
+2. Tell the owner what to try and how, with the app's address if it has one. Don't remind them. When
+   the issue says there's nothing to try yet, give its reason instead.
+3. Close the issue once its acceptance criteria hold and each fix the owner's feedback asked for has
+   merged. When the issue has something for the owner to try, wait until they've tried it or declined
+   to.
 
 ### When the owner declines
 
@@ -237,9 +239,13 @@ The owner can decline to try the work, at any point. They decline for one issue 
 decline for a whole project with a line in the project's CLAUDE.md that says the agent tries the
 work. Don't ask the owner to try the work after that.
 
-The agent in the interactive issue's session then tries the work itself, where it can, and posts on
-the issue what it saw, or why it couldn't try it. That meets the criterion that says what the owner
-will try.
+The agent in the session then tries the work itself, where it can, and posts on the issue what it
+saw, or why it couldn't try it. For a task issue or a bug issue with no interactive issue behind it,
+that's the session that sent it to the factory. A problem the agent finds is fixed as "The owner's
+feedback" below says.
+
+The criterion that says what the owner will try is met once the agent has seen the work do it, or has
+posted why it couldn't try it.
 
 *Why:* trying the work is there for the owner's sake, so it never holds them up.
 

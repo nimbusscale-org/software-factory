@@ -22,9 +22,10 @@ description: See a list of GitHub issues through the factory to merge, starting 
 # - "The owner's checkout of the issues' repo is up to date" meets FR-694-1. "The list and
 #   the owner's checkout are known" finds the checkout.
 # - "The new version is up" meets FR-770-1 and FR-770-2.
-# - "The owner has the final report" meets FR-691-5, FR-691-4, FR-694-2, FR-770-3 and FR-770-4.
-# - "The parent issue is closed" meets FR-770-5 and FR-770-6. "The owner's feedback is acted on" in it
-#   meets FR-770-7, FR-770-8, FR-770-9 and FR-770-10.
+# - "The owner has the final report" meets FR-691-5, FR-691-4, FR-694-2, FR-770-3, FR-770-4 and
+#   FR-770-12.
+# - "The work is tried and the parent is closed" meets FR-770-5, FR-770-6, FR-770-11 and FR-770-13.
+#   "The owner's feedback is acted on" in it meets FR-770-7, FR-770-8, FR-770-9 and FR-770-10.
 #
 # Notes for whoever edits this skill:
 # - A run supervisor does each issue's work, because an issue's work, such as its tests, its run
@@ -43,8 +44,6 @@ description: See a list of GitHub issues through the factory to merge, starting 
 #   `.github/workflows/publish-image.yml`.
 # - It gives `gh run watch` no `--exit-status`, so the command fails only when the watch itself
 #   does, not when the build does.
-# - "The new version is up" gets the app's address from the line that `app-server/deploy.sh` prints
-#   when a deploy works.
 # - "A free slot is reserved before each run supervisor starts" carries out FR-630-2, FR-630-3 and
 #   TR-630-1.
 ---
@@ -77,7 +76,7 @@ Copy this checklist into your task list, and tick off each one once it holds:
 - [ ] The owner's checkout of the issues' repo is up to date
 - [ ] The new version is up
 - [ ] The owner has the final report
-- [ ] The parent issue is closed
+- [ ] The work is tried and the parent is closed
 ```
 
 ## The list and the owner's checkout are known
@@ -301,22 +300,26 @@ Do this step only when an issue on the list merged and the project is deployed, 
    `gh api repos/<owner/name>/commits/<branch> --jq .sha`.
 2. Get the newest run of the workflow that deploys the app:
    `gh run list --repo <owner/name> --workflow deploy.yml --branch <branch> --limit 1 --json databaseId,headSha,status,conclusion,url`.
-   When its `headSha` isn't that commit, GitHub may not have started the workflow run yet. Wait a
-   minute, with `sleep 60` in the background, and look once more.
+   When its `headSha` isn't that commit, GitHub may not have started the workflow run yet, or another
+   PR may have merged. Wait a minute, with `sleep 60` in the background, and go back to step 1. When
+   they still differ the second time in a row, the newest commit has no deploy, so stop here.
 3. When it hasn't completed, wait for it with this command in the background. Don't check on it while
-   it runs. Then do step 2 again.
+   it runs. Then go back to step 1.
 
    ```bash
    gh run watch <databaseId> --repo <owner/name> --interval 30
    ```
 
 4. When its conclusion isn't `success`, have GitHub try it again, at most once, with
-   `gh run rerun <databaseId> --repo <owner/name>`. Then go back to step 3.
-5. Get the app's address, and check that it answers. The second command fails when it doesn't:
+   `gh run rerun <databaseId> --repo <owner/name>`. Wait a minute the same way, so GitHub shows it as
+   going, and go back to step 1. When it fails again, stop here.
+5. Get the app's address, then ask it for its page. The second command tries for about a minute,
+   since a new address can take a moment to work. The app answers when the command prints a status
+   from 200 to 499:
 
    ```bash
    gh run view <databaseId> --repo <owner/name> --log | grep -o 'runs at https://[^ ]*'
-   curl --fail --silent --show-error --output /dev/null <address>
+   curl --silent --show-error --output /dev/null --write-out '%{http_code}' --retry 6 --retry-delay 10 --retry-all-errors <address>
    ```
 
 When the new version still isn't up, or the address doesn't answer, keep the reason and the workflow
@@ -354,23 +357,28 @@ meets a functional requirement. Otherwise:
 Give the app's address when the project is deployed. When the new version isn't up, say that first,
 with the reason and the workflow run's `url`.
 
-## The parent issue is closed
+## The work is tried and the parent is closed
 
-Do this step when the list came from a parent issue and every sub-issue is closed. For any other
-list, do only "The owner's feedback is acted on" below, when the owner gives feedback.
+For an issue with no parent, wait for nothing. When the owner has declined to try its work, and the
+work meets a functional requirement, try it yourself, where you can. Post on the issue what you saw,
+or why you couldn't try it.
 
-Close the parent once these hold:
+For a parent issue, do the rest of this step once every sub-issue is closed:
 
-1. The owner has tried the work or declined to, or the parent says there's nothing to try yet. Don't
-   remind the owner. When they've declined, try the work yourself, where you can, and post on the
+1. When the parent has something for the owner to try, wait until they've tried it or declined to.
+   Don't remind the owner. When they've declined, try it yourself, where you can, and post on the
    parent what you saw, or why you couldn't try it.
-2. Each fix the owner's feedback asked for has merged, except what they put off.
-3. You've checked each of the parent's acceptance criteria, and posted what you found on the parent,
-   as "A parent issue" in `github.md` says. When a criterion isn't met, tell the owner, and leave the
-   parent open.
+2. See that each fix the owner's feedback asked for has merged, except what they put off.
+3. When a blueprint that retires under the parent is still active, do "Each blueprint the list
+   finished is retired" again, since the owner trying the work may be what it waited for. When the
+   blueprint still can't retire, tell the owner why, and leave the parent open.
+4. Check each of the parent's acceptance criteria, and post what you found on the parent, as "A
+   parent issue" in `github.md` says. When a criterion isn't met, tell the owner, and leave the parent
+   open.
+5. Close the parent.
 
-Leave the parent open when it's the issue that a blueprint on the list retires under and the blueprint
-is still active.
+When you find a problem as you try the work yourself, have it fixed as "The owner's feedback is acted
+on" says, as if the owner had raised it.
 
 ### The owner's feedback is acted on
 
@@ -380,8 +388,10 @@ what you did with it:
 - **It goes through the factory.** Open the issue, add it to the list and start it like any other.
   Once it's done, do the later steps again, with a new report.
 - **You make the change yourself.** Make it in a worktree of your own, run `make check`, and open the
-  PR. Merge it without asking the owner, as "The PR is merged" in this plugin's `retire-blueprint`
-  skill says. When Claude Code asks the owner about the merge, wait for the answer. Once it has
-  merged, do "The new version is up" again, and tell the owner what to look at.
+  PR. Merge it without asking the owner, with the commands and the waits that "The PR is merged" in
+  this plugin's `retire-blueprint` skill gives. When something stops the PR, such as a failed check
+  or a conflict, fix it, whichever files the fix changes. When you can't, leave the PR open, and tell
+  the owner what stopped it. When Claude Code asks the owner about the merge, wait for the answer.
+  Once it has merged, do "The new version is up" again, and tell the owner what to look at.
 - **The owner puts it off.** Add it to an open issue that covers it, else open a new issue. Don't add
   that issue to the list.
