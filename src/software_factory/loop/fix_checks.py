@@ -76,8 +76,10 @@ class AnsweredFindings:
     # None when the decision reviewer doesn't start.
     listed_review: ListedReview | None = None
     # Whether each check gets every change from `start` to the working copy's last
-    # commit, and the reason for each protected file they touch (TR-744-4), in place of
-    # only the changes of the answer it checks (TR-439-1).
+    # commit, other than the acceptance test files as the run took them in, and the
+    # reason for each protected file they touch that isn't one of those files
+    # (TR-744-4). When it's False, a check gets only the changes of the answer it checks
+    # (TR-439-1).
     every_change: bool = False
 
 
@@ -219,7 +221,8 @@ async def with_taken_tests(
     a continuation took them in (TR-744-4, TD-439-3). Its new start is a commit in
     `repo`."""
     copy, taken = context.working_copy, context.taken
-    files = await not_on_github(copy, taken, diff.start)
+    pushed = context.jobs.last_pushed()
+    files = await not_on_github(copy, taken, diff.start, pushed)
     return replace(
         diff, start=await commit_with(repo, diff.start, files, taken.deleted)
     )

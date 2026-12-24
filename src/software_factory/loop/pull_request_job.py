@@ -13,6 +13,7 @@ from software_factory.github.pull_request import (
 )
 from software_factory.loop.acceptance import TakenTests
 from software_factory.loop.job_list import as_json, from_json
+from software_factory.loop.own_work import own_files
 from software_factory.loop.run_end import RecordedChange, recorded
 
 if TYPE_CHECKING:
@@ -47,18 +48,19 @@ async def pull_request_job(
             services.graphql, repo, record, services.factory_version
         )
     except OpenedPullRequestError as error:
-        finished(context, pushed, error.pull_request, error.changes)
+        await finished(context, pushed, error.pull_request, error.changes)
         raise
-    finished(context, pushed, opened.pull_request, opened.changes)
+    await finished(context, pushed, opened.pull_request, opened.changes)
     return opened
 
 
-def finished(
+async def finished(
     context: RunContext,
     pushed: CommitId,
     pull_request: PullRequest,
     changes: Sequence[GitHubChange],
 ) -> None:
+    own = sorted(await own_files(context))
     context.taken.run_branch = pushed
     context.jobs.finished(
         "pull_request",
@@ -67,6 +69,7 @@ def finished(
             "commit": pushed,
             "changes": [as_json(change) for change in recorded(changes)],
             "taken": as_json(context.taken),
+            "own_files": as_json(own),
         },
     )
 

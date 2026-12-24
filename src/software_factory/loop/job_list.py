@@ -17,6 +17,7 @@ from pydantic import (
     ValidationError,
 )
 
+from software_factory.git.command import CommitId
 from software_factory.roles.decision_reviewer import DECISION_REVIEWER
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fact_checker import FACT_CHECKER
@@ -205,6 +206,22 @@ class JobList:
             message = "The job list has no finish of opening the run's PR."
             raise JobListError(message)
         return pushes[-1]
+
+    def last_pushed(self) -> CommitId:
+        """The commit that `last_push`'s job pushed."""
+        return from_json(CommitId, self.last_push().get("commit"))
+
+    def commits_on_github(self) -> list[CommitId]:
+        """Each last commit of the run branch on GitHub that a finish names, as the
+        resumed run started."""
+        finishes = [] if self.recorded is None else self.recorded.finishes.values()
+        names = {"pull_request": "commit", "implementer": "run_branch"}
+        found = [
+            line.handed_back.get(names[line.kind])
+            for line in finishes
+            if line.kind in names
+        ]
+        return [from_json(CommitId, commit) for commit in found if commit is not None]
 
     def held_job_of(self, fix_request: str) -> bool:
         """Whether the list held a line of a job for the fix request with the ID

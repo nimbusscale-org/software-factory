@@ -4,15 +4,14 @@
 from typing import TYPE_CHECKING
 
 from software_factory.git.command import CommitId
-from software_factory.git.run_branch import commits_between, holds
-from software_factory.git.working_copy import commit_files, head, in_copy
+from software_factory.git.run_branch import changes_since, holds
+from software_factory.git.working_copy import commit_versions, head
 from software_factory.loop.acceptance import (
     AcceptanceBranchError,
     TakenTests,
     acceptance_branch_name,
     branch_changes,
     branch_tip,
-    check_out,
     clash_reason,
     clashes_with,
     finished,
@@ -36,7 +35,7 @@ async def take_in(context: RunContext, on_github: OnGitHub) -> None:
     `context.taken` up to date with the run branch on GitHub.
 
     Raises AcceptanceBranchError when a file clashes with the default branch
-    (FR-744-18).
+    (FR-744-18), or the acceptance branch shares no commit with it.
     """
     copy, taken, jobs = context.working_copy, context.taken, context.jobs
     job = jobs.next_job("acceptance_commit")
@@ -81,12 +80,11 @@ async def take_in_others(
 async def changed_by_others(
     copy: WorkingCopy, since: CommitId | None, on_github: OnGitHub
 ) -> frozenset[str]:
-    """Each path that the commits on the run branch on GitHub after `since` changed. No
+    """Each path that changed on the run branch on GitHub after its commit `since`. No
     path when `since` is None."""
     if since is None:
         return frozenset()
-    commits = await commits_between(copy, since, on_github.run_branch)
-    return frozenset().union(*(commit.files for commit in commits))
+    return (await changes_since(copy, since, on_github)).files
 
 
 async def take_from_branch(
@@ -100,7 +98,12 @@ async def take_from_branch(
     branch, tip = acceptance
     fork = await fork_of(copy, branch, tip, default_branch)
     added, others = await branch_changes(copy, fork, tip)
-    now = await paths_at(copy, tip)
+    now = {
+        path: details
+        for path, details in (await paths_at(copy, tip)).items()
+        # A folder can have the name of a file that's gone.
+        if " tree " not in details
+    }
     before = {
         commit: await paths_at(copy, commit)
         for commit in set(taken.from_branch.values())
@@ -127,19 +130,8 @@ async def take_from_branch(
     if not to_take:
         return
     changed = [file for file in to_take if file in now]
-    if changed:
-        await check_out(copy, tip, changed)
-    if gone:
-        await in_copy(
-            copy,
-            *("--literal-pathspecs", "rm", "--quiet", "--force", "--ignore-unmatch"),
-            *("--", *gone),
-        )
-    # Only these files, since a kept working copy can hold changes the implementer
-    # hasn't finished.
-    await commit_files(
-        copy, to_take, f"Take in the changed acceptance tests from `{branch}`"
-    )
+    message = f"Take in the changed acceptance tests from `{branch}`"
+    await commit_versions(copy, dict.fromkeys(changed, tip), gone, message)
     count_as_taken(taken, changed, gone, await head(copy))
 
 
@@ -158,12 +150,13 @@ def count_as_taken(
 
 
 async def not_on_github(
-    copy: WorkingCopy, taken: TakenTests, on_the_pr: CommitId
+    copy: WorkingCopy, taken: TakenTests, *on_the_pr: CommitId
 ) -> dict[str, CommitId]:
-    """Each acceptance test file in `taken.versions` whose version isn't in the PR's
-    last commit on GitHub, `on_the_pr`, or its history."""
-    held = {
-        version: await holds(copy, on_the_pr, version)
+    """Each acceptance test file in `taken.versions` whose version isn't in the history
+    of any of `on_the_pr`, commits the run's PR has or had on GitHub."""
+    new = {
+        version
         for version in set(taken.versions.values())
+        if not any([await holds(copy, commit, version) for commit in on_the_pr])
     }
-    return {file: v for file, v in taken.versions.items() if not held[v]}
+    return {file: v for file, v in taken.versions.items() if v in new}

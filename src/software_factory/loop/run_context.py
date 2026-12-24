@@ -20,6 +20,8 @@ from software_factory.loop.check_step import (
 from software_factory.loop.continued_acceptance import changed_by_others
 from software_factory.loop.job_list import as_json, from_json
 from software_factory.loop.messages import TaskIssue
+from software_factory.loop.newer_work import newer_work, newer_work_text
+from software_factory.loop.own_work import own_files
 from software_factory.loop.progress import CHECK_STEP, counted
 from software_factory.roles.implementer import (
     ImplementerResult,
@@ -87,15 +89,18 @@ def implementer_work_start(context: RunContext) -> CommitId:
     return context.taken.first_commit or context.working_copy.start
 
 
-def compared_with(context: RunContext) -> ComparedWith:
-    """What the check step compares the run's work with."""
-    if context.on_github is None:
-        return ComparedWith(context.working_copy.start, implementer_work_start(context))
-    # The run branch can have taken in newer commits of the default branch, and what
-    # they changed isn't the run's work. No one commit then comes after both them and
-    # the acceptance test files, so those files are left out by path.
-    held = context.on_github.default_held
-    return ComparedWith(held, held, context.taken.files)
+async def compared_with(context: RunContext) -> ComparedWith:
+    on_github = context.on_github
+    if on_github is None:
+        start = context.working_copy.start
+        return ComparedWith(start, (start,), implementer_work_start(context))
+    # Other people's commits, and newer ones of the default branch, can come between the
+    # run's own, so no one commit comes just before the run's work.
+    held = on_github.default_held
+    own = (await own_files(context)).difference(context.taken.files)
+    # A spec item on GitHub is either someone else's, or passed the check before the run
+    # put it there.
+    return ComparedWith(held, (held, on_github.run_branch), held, own)
 
 
 def implementer_role(context: RunContext) -> RoleDefinition[ImplementerResult]:
@@ -156,7 +161,10 @@ async def implementer_job(
 ) -> tuple[RoleOutcome[ImplementerResult], CommitId | None]:
     """One job of the implementer, with `prompt`: it resumes the session, or starts the
     role in a new one. Keeps the job's result (`keep_result`), and hands back its
-    outcome and the commit its changes end at, or None when it changed no file.
+    outcome and the commit that `keep_result` does.
+
+    In a continuation, the prompt also gets what changed since the run last put its work
+    on the PR, unless the implementer was told of it already (TR-744-2).
 
     A job whose finish a resumed run's job list holds hands back its record in place
     of running (TD-381-6).
@@ -164,8 +172,13 @@ async def implementer_job(
     job = context.jobs.next_job("implementer")
     if job.handed_back is not None:
         return await replayed_implementer_job(context, kept, job.handed_back)
+    text, on_github = prompt.text, context.on_github
+    if on_github is not None and kept.told_of != on_github.run_branch:
+        if newer := newer_work_text(await newer_work(context, on_github)):
+            text = f"{text}\n{newer}\n"
+        kept.told_of = on_github.run_branch
     with context.progress.job(f"Implementer, {prompt.answers}") as end:
-        outcome = await run_implementer(context, session, prompt.text, job)
+        outcome = await run_implementer(context, session, text, job)
         return outcome, await keep_result(context, outcome, kept, end)
 
 
@@ -200,10 +213,11 @@ async def replayed_implementer_job(
     result = from_json(ImplementerResult, handed_back.get("result"))
     kept.declined.update(declined_by_id(result))
     put_back_files = set(from_json(list[str], handed_back.get("put_back")))
+    since_value = handed_back.get("run_branch")
+    since = None if since_value is None else from_json(CommitId, since_value)
+    kept.told_of = since
     if put_back_files and context.on_github is not None:
         # Meets FR-744-19 for a file someone changed on the run branch after the job.
-        since_value = handed_back.get("run_branch")
-        since = None if since_value is None else from_json(CommitId, since_value)
         put_back_files -= await changed_by_others(
             context.working_copy, since, context.on_github
         )
@@ -238,13 +252,13 @@ async def checked(
     copy = context.working_copy
     implementer_role, outcome = session.role, session.outcome
 
-    def checked_result(
+    async def checked_result(
         outcome: RoleOutcome[ImplementerResult],
     ) -> CheckedResult:
         return CheckedResult(
             outcome.result,
             context.issue.number,
-            compared_with(context),
+            await compared_with(context),
             context.settings.protected_files.paths,
         )
 
@@ -253,7 +267,7 @@ async def checked(
         if job.handed_back is not None:
             return from_json(list[CheckFailure], job.handed_back.get("failures"))
         with context.progress.job(CHECK_STEP) as end:
-            result = checked_result(outcome)
+            result = await checked_result(outcome)
             failures = (
                 await check_step(
                     copy, context.taken.files, context.standards_plugin, result
@@ -315,8 +329,9 @@ async def keep_result(
 ) -> CommitId | None:
     """Keeps what the run needs from one of the implementer's results, commits its
     changes, ends the implementer's job with `end_job`, and adds the job's finish to the
-    job list. Hands back the commit the job's changes end at, or None when it changed no
-    file.
+    job list. Hands back the working copy's last commit, or None when its files are the
+    same as at `kept.work_end`. So a job that changed no file hands back a commit when
+    someone else's commits were merged after the last job.
 
     Puts back the acceptance test files that FR-597-1 puts back first, so the commit
     leaves them as the run last took them in.
@@ -338,8 +353,8 @@ async def keep_result(
             "result": as_json(result),
             "session_id": outcome.session_id,
             "started_from": started_from,
-            # None when the job changed no file, and no merge of someone else's commits
-            # came after it started.
+            # None when the files are the same as at `started_from`. A merge of someone
+            # else's commits after that commit makes them differ too.
             "commit": made,
             # Each acceptance test file the run put back after the job (FR-597-1).
             "put_back": list(put_back_files),

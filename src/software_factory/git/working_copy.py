@@ -19,7 +19,7 @@ from software_factory.git.command import CommitId, GitError, git
 from software_factory.role_users import remove_as, run_as, share_folder
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Sequence
+    from collections.abc import AsyncIterator, Mapping, Sequence
     from datetime import datetime
 
     from software_factory.role_users import RoleUser
@@ -207,40 +207,67 @@ async def commit_as(path: Path, user: RoleUser, message: str) -> CommitId | None
     # stage, so commit would then fail with nothing to commit.
     if not await git("diff", "--cached", "--name-only", cwd=path, user=user):
         return None
-    await git(*await commit_command(message), cwd=path, user=user)
-    return CommitId(await git("rev-parse", "HEAD", cwd=path, user=user))
-
-
-async def commit_files(
-    working_copy: WorkingCopy, files: Sequence[str], message: str
-) -> None:
-    """Commits the staged changes to `files`, and leaves each other change in the
-    working copy uncommitted. Makes no commit when `files` have no change."""
-    staged = await in_copy(
-        working_copy,
-        *("--literal-pathspecs", "diff", "--cached", "--name-only", "-z"),
-        *("--no-renames", "HEAD", "--", *files),
-    )
-    # Only the changed ones, since git refuses a path that neither the last commit nor
-    # the index has.
-    changed = [file for file in staged.split("\0") if file]
-    if changed:
-        await in_copy(
-            working_copy,
-            "--literal-pathspecs",
-            *await commit_command(message),
-            *("--only", "--", *changed),
-        )
-
-
-async def commit_command(message: str) -> tuple[str, ...]:
-    """Git's arguments for a commit with the workflow's git identity."""
     author = await identity("GIT_AUTHOR_IDENT")
-    return (
+    await git(
         *await as_committer(),
         *("commit", "--quiet", f"--author={author.name} <{author.email}>"),
         *("--message", message),
+        cwd=path,
+        user=user,
     )
+    return CommitId(await git("rev-parse", "HEAD", cwd=path, user=user))
+
+
+async def commit_versions(
+    working_copy: WorkingCopy,
+    files: Mapping[str, CommitId],
+    deleted: Sequence[str],
+    message: str,
+) -> None:
+    """Writes each of `files` as the commit it names has it, deletes each of `deleted`,
+    and commits that. Leaves each other change in the working copy as it is, staged or
+    not, and a merge that isn't finished. Makes no commit when it changes nothing."""
+    # A new commit is made by hand from an index of its own, since `git commit` refuses
+    # to commit only some files during a merge.
+    index = working_copy.path / ".git" / "software-factory-index"
+    author = await identity("GIT_AUTHOR_IDENT")
+
+    async def with_index(*args: str) -> str:
+        printed = await run_as(
+            working_copy.user,
+            *("env", f"GIT_INDEX_FILE={index}", f"GIT_AUTHOR_NAME={author.name}"),
+            *(f"GIT_AUTHOR_EMAIL={author.email}", "git", "-C", str(working_copy.path)),
+            *("--literal-pathspecs", *args),
+        )
+        return printed.decode().strip()
+
+    try:
+        await with_index("read-tree", "HEAD")
+        if deleted:
+            # Before the files are written, since one can go where a folder was, or the
+            # other way round.
+            await in_copy(
+                working_copy,
+                *("--literal-pathspecs", "rm", "--quiet", "--force"),
+                *("--ignore-unmatch", "--", *deleted),
+            )
+            await with_index(
+                *("rm", "--quiet", "--cached", "--ignore-unmatch", "--", *deleted)
+            )
+        for file, source in files.items():
+            await in_copy(
+                working_copy, "--literal-pathspecs", "checkout", source, "--", file
+            )
+            await with_index("checkout", source, "--", file)
+        tree = await with_index("write-tree")
+        if tree == await in_copy(working_copy, "rev-parse", "HEAD^{tree}"):
+            return
+        made = await with_index(
+            *await as_committer(), "commit-tree", tree, "-p", "HEAD", "-m", message
+        )
+        await in_copy(working_copy, "update-ref", "HEAD", made)
+    finally:
+        await run_as(working_copy.user, "rm", "-f", "--", str(index))
 
 
 async def as_committer() -> tuple[str, ...]:

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from software_factory.conftest import run_git
+from software_factory.conftest import commit_file, run_git
 from software_factory.loop.conftest import (
     ACCEPTANCE_BRANCH,
     RUN_BRANCH,
@@ -207,6 +207,61 @@ def test_file_someone_deleted_on_the_pr_is_no_longer_an_acceptance_test_file(
     # FR-162: the check step runs no file that's gone.
     [check] = handed_back(tmp_path, "check_step", FIRST_ID)
     assert check["failures"] == []
+
+
+def test_file_the_acceptance_branch_replaced_with_a_folder_is_gone(
+    author: Path, remote: Path, tmp_path: Path
+) -> None:
+    in_folder = f"{DELETED}/inner.py"
+    push_acceptance_branch(author, dict.fromkeys((DELETED, UNCHANGED), WANTS_TILES))
+    github = fake_github()
+    finish_with(github, remote, tmp_path, {})
+    commit_to(author, ACCEPTANCE_BRANCH, {DELETED: None})
+    commit_to(author, ACCEPTANCE_BRANCH, {in_folder: WANTS_TILES})
+    roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))
+
+    resume(run_services(github, roles, remote, tmp_path))
+
+    # FR-744-2.
+    assert (working_copy(tmp_path) / in_folder).read_text() == WANTS_TILES
+    # FR-162: the check step runs each file the run has, and not the one that's gone.
+    [check] = handed_back(tmp_path, "check_step", FIRST_ID)
+    assert check["failures"] == []
+
+
+def test_files_are_taken_in_while_the_copy_holds_an_unfinished_merge(
+    author: Path, remote: Path, tmp_path: Path
+) -> None:
+    push_acceptance_branch(author, {CHANGED: WANTS_TILES})
+    github = fake_github()
+    finish_with(github, remote, tmp_path, {})
+
+    stopped = ScriptedQuery([fails(IMPLEMENTER.name)])
+    resume(run_services(github, stopped, remote, tmp_path))
+    copy = working_copy(tmp_path)
+    run_git("switch", "--quiet", "--create", "side", cwd=copy)
+    commit_file(copy, "SIDE.md", "Side\n")
+    run_git("switch", "--quiet", RUN_BRANCH, cwd=copy)
+    run_git("merge", "--quiet", "--no-ff", "--no-commit", "side", cwd=copy)
+    commit_to(author, ACCEPTANCE_BRANCH, {CHANGED: WRITERS_FIX})
+    ask_for_a_fix(tmp_path, SECOND_FIX)
+    seen: list[tuple[str, bool]] = []
+
+    def looks(cwd: Path) -> None:
+        merging = (cwd / ".git" / "MERGE_HEAD").exists()
+        seen.append(((cwd / CHANGED).read_text(), merging))
+
+    roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}, looks), SECOND_ID)
+
+    resume(run_services(github, roles, remote, tmp_path))
+
+    # FR-744-2, and the merge the implementer began is still there.
+    assert seen == [(WRITERS_FIX, True)]
+    [taken_in] = handed_back(tmp_path, "acceptance_commit", SECOND_ID)
+    commit = str(taken_in["commit"])
+    files = run_git("show", "--name-only", "--format=", commit, cwd=copy)
+    # Bug: git refused to commit the files during a merge.
+    assert files.split() == [CHANGED]
 
 
 def test_run_keeps_its_files_when_the_acceptance_branch_is_gone(

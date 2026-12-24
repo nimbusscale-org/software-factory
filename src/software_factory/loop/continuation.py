@@ -14,7 +14,6 @@ from software_factory.loop.copies import fix_request_check_copies
 from software_factory.loop.fix_checks import AnsweredFindings, validate_fixes
 from software_factory.loop.fix_requests import fix_request_given, fix_request_message
 from software_factory.loop.job_list import NoFinishError
-from software_factory.loop.newer_work import newer_work
 from software_factory.loop.pull_request_job import recorded_tests
 from software_factory.loop.review_list import fix_check_entry
 from software_factory.loop.run_context import (
@@ -90,6 +89,7 @@ async def answer_and_check(
     # The files as they were taken in, and other people's commits, aren't the answer's
     # changes.
     kept.work_end = await head(context.working_copy)
+    kept.told_of = None
     kept.give([fix_request])
     made_again = context.jobs.copy_made_for == fix_request.finding_id
     outcome = await checked_answer(
@@ -99,12 +99,11 @@ async def answer_and_check(
         ImplementerPrompt(
             fix_request_message(
                 fix_request,
-                await newer_work(context, on_github),
                 earlier_changes_gone=takes_in_others and made_again,
             ),
             "a fix request",
-            # The copy can hold changes from an earlier continuation that never passed
-            # the check step.
+            # The acceptance test files can have changed, or the copy can hold changes
+            # from an earlier continuation that never passed the check step.
             check_in_full=True,
         ),
     )

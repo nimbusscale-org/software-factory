@@ -28,7 +28,7 @@ from software_factory.loop.protected_files import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Collection, Sequence
     from pathlib import Path
 
     from software_factory.git.command import CommitId
@@ -62,16 +62,16 @@ class CheckFailure:
 
 @dataclass(frozen=True)
 class ComparedWith:
-    """What the check step compares the run's work with, so that it counts no one
-    else's changes as the run's."""
+    """What the check step compares the run's work with."""
 
-    # The commit of the default branch that the doc check and the check of new spec
-    # items' IDs compare with.
+    # The commit of the default branch that the doc check compares with.
     default_branch: CommitId
+    # The commits whose spec items the check of new items' IDs doesn't count as new.
+    items_from: Sequence[CommitId]
     # The commit that the check of reasons for protected files compares with.
     protected_files_from: CommitId
-    # Each path that check leaves out.
-    left_out: Sequence[str] = ()
+    # The only paths that check counts, or None when it counts each one that differs.
+    own_files: Collection[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -106,14 +106,14 @@ async def check_step(
         how = await target_failure(working_copy, ("test", f"FILE={file}"))
         if how is not None:
             failures.append(CheckFailure(f"The acceptance test file `{file}`", how))
-    default_branch = checked.compared.default_branch
-    how = await doc_check_failure(working_copy, standards_plugin, default_branch)
+    base = checked.compared.default_branch
+    how = await doc_check_failure(working_copy, standards_plugin, base)
     if how is not None:
         failures.append(CheckFailure("The doc check", how))
     how = await failed_test_check(working_copy, standards_plugin)
     if how is not None:
         failures.append(CheckFailure("The test check", how))
-    how = await new_item_ids_failure(working_copy, checked.issue_number, default_branch)
+    how = await new_item_ids_failure(working_copy, checked)
     if how is not None:
         failures.append(CheckFailure("The check of new spec items' IDs", how))
     failure = await protected_files_failure(working_copy, checked)
@@ -136,7 +136,7 @@ async def protected_files_failure(
         for change in await changed_protected_files(
             working_copy, work, checked.protected_paths, checked.result
         )
-        if change.file not in compared.left_out
+        if compared.own_files is None or change.file in compared.own_files
     ]
     how = no_reason_failure(changed, work.start)
     return None if how is None else CheckFailure(PROTECTED_FILES_CHECK, how)
@@ -301,11 +301,13 @@ async def failed_test_check(
 
 
 async def new_item_ids_failure(
-    working_copy: WorkingCopy, issue_number: int, default_branch: CommitId
+    working_copy: WorkingCopy, checked: CheckedResult
 ) -> str | None:
     """How the check of new spec items' IDs failed on the last commit, or None when it
     passed (FR-468-1)."""
-    misnumbered = await misnumbered_items(working_copy, issue_number, default_branch)
+    misnumbered = await misnumbered_items(
+        working_copy, checked.issue_number, checked.compared.items_from
+    )
     if not misnumbered:
         return None
     lines = [
@@ -314,9 +316,9 @@ async def new_item_ids_failure(
     ]
     return (
         "The run's work adds these spec items, and their IDs don't have the issue form"
-        f" for this run's issue, #{issue_number}: the item's prefix, the issue's number"
-        " and a count, as `changing-items.md` in the factory standards says. Each"
-        " line names a spec, an item's ID, and the form its ID should have:"
+        f" for this run's issue, #{checked.issue_number}: the item's prefix, the"
+        " issue's number and a count, as `changing-items.md` in the factory standards"
+        " says. Each line names a spec, an item's ID, and the form its ID should have:"
     ) + fenced(lines, "items")
 
 

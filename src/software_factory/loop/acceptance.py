@@ -73,7 +73,7 @@ class TakenTests:
 
 
 class AcceptanceBranchError(Exception):
-    """The issue's acceptance branch fails a check of the admission phase. The message
+    """The issue's acceptance branch fails one of the run's checks of it. The message
     says why."""
 
 
@@ -189,11 +189,12 @@ async def take_once(
     working_copy: WorkingCopy, tests: AcceptanceTests, jobs: JobList
 ) -> TakenTests:
     """`take`, as a job of the run. In a resumed run whose job list holds its finish, it
-    hands back what its record holds, and commits nothing (TD-381-6)."""
+    commits nothing, and hands back the files as recorded: when the run's PR opened, if
+    it did, or else when this job finished (TD-381-6)."""
     job = jobs.next_job("acceptance_commit")
     if job.handed_back is not None:
-        # The files as they stood when the PR opened, when it did, so a continuation
-        # that ends as it starts still names each one put back (FR-597-4).
+        # So a continuation that ends as it starts still names each file that was put
+        # back before the PR opened (FR-597-4).
         opened = jobs.finish_held("pull_request")
         return from_json(TakenTests, (opened or job.handed_back).get("taken"))
     first_commit = await take(working_copy, tests)

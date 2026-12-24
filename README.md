@@ -255,8 +255,8 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   count. The `pull_request` job opens the run's PR. It has no start line, and its finish comes once
   each of its requests to GitHub was tried. The finish's `handed_back` holds the `pull_request`, with
   its `id`, `number` and `url`, the `commit` the job pushed, `changes`, each change the job made
-  on GitHub after the PR opened, with whether it got through, and `taken`, the acceptance test files
-  as the run then had them. The `acceptance_commit` job takes files from the acceptance branch. Its
+  on GitHub after the PR opened, with whether it got through, `taken`, the acceptance test files as
+  the run then had them, and `own_files`, each file the run's own work had changed. The `acceptance_commit` job takes files from the acceptance branch. Its
   `handed_back` holds the branch's last commit in `acceptance_tip`, the run's `commit` that holds the
   files, and `taken`, whose `versions` gives the commit each file is put back from. A job that didn't finish has no
   finish line. If it's a role's job, its start is there.

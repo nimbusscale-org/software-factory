@@ -20,6 +20,10 @@ class Kept:
     # end at, the one its first job starts from, or the working copy's last commit when
     # its answer to a fix request starts, which can be a commit the run didn't make.
     work_end: CommitId
+    # The run branch's last commit on GitHub when the implementer was last told of the
+    # commits there that the run didn't make (TR-744-2). None when it has to be told
+    # again, or when the run has no PR.
+    told_of: CommitId | None = None
     # The round's findings, with the fix validator's last verdict on each one it
     # checked, and the mark FR-440-6 or FR-590-12 gives.
     findings: list[NumberedFinding] = field(default_factory=list)

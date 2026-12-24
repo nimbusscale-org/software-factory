@@ -8,14 +8,12 @@ from typing import TYPE_CHECKING
 from pydantic import AwareDatetime, BaseModel, ConfigDict, ValidationError
 
 from software_factory.github.review_findings import FixRequestFinding
-from software_factory.loop.newer_work import newer_work_text
 from software_factory.loop.pull_request_job import recorded_pull_request
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from software_factory.loop.job_list import JobList
-    from software_factory.loop.newer_work import NewerWork
 
 
 class FixRequestsError(Exception):
@@ -119,7 +117,7 @@ def fix_request_given(continuation: Continuation) -> FixRequestFinding:
 
 
 def fix_request_message(
-    fix_request: FixRequestFinding, newer: NewerWork, *, earlier_changes_gone: bool
+    fix_request: FixRequestFinding, *, earlier_changes_gone: bool
 ) -> str:
     """The message that gives the implementer the fix request (FR-744-1). Its sentence
     on what to do with each problem restates FR-744-17. `earlier_changes_gone` says
@@ -136,6 +134,4 @@ def fix_request_message(
             "\n\nAny change you made for one of the earlier fix requests is gone, since"
             " your copy was made again. Make each one again that a fix still needs."
         )
-    if changed := newer_work_text(newer):
-        text += f"\n\n{changed}"
     return f"{text}\n"

@@ -63,8 +63,9 @@ async def changed_protected_files(
 def no_reason_failure(
     changed: Sequence[ChangedProtectedFile], before: CommitId
 ) -> str | None:
-    """How the check of FR-647-2 failed, or None when it passed. `before` is the commit
-    that has the files as they were before the run's work."""
+    """How the check of FR-647-2 failed, or None when it passed. `before` is a commit
+    that has the files as they were before the run's work and before anyone else changed
+    them on its branch."""
     unexplained = [f"- `{change.file}`" for change in changed if change.reason is None]
     if not unexplained:
         return None
@@ -72,6 +73,7 @@ def no_reason_failure(
         "The run's work changes these protected files, and your result gives no reason"
         " for them. Each is a path from the repo's root. List each one in"
         " `protected_files` in your result, with why your change needs to change it,"
-        f" or put the file back as the commit `{before}` has it:\n\n"
-        + "\n".join(unexplained)
+        " or undo your own change to the file, and keep any change someone else made to"
+        f" it. The commit `{before}` has the files from before any change on this"
+        " branch:\n\n" + "\n".join(unexplained)
     )
