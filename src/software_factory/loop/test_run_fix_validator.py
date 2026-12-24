@@ -23,7 +23,6 @@ from software_factory.loop.contract import ContractError
 from software_factory.loop.fix_validation import run_fix_validator
 from software_factory.loop.messages import TaskIssue
 from software_factory.loop.reviewers import ReviewContext
-from software_factory.roles.definition import OPUS
 from software_factory.roles.fake_agent_sdk import (
     RoleTurn,
     ScriptedQuery,
@@ -284,6 +283,5 @@ def test_fix_validator_has_only_the_tools_tr_439_1_gives_it(tmp_path: Path) -> N
     assert {"Read", "Glob", "Grep", "Bash"} <= tools
     # TR-439-1: no tool that edits, and no web.
     assert not {"Edit", "Write", "NotebookEdit", "WebSearch", "WebFetch"} & tools
-    # AD-8.
-    assert options.model == OPUS
+    # AD-518-1.
     assert options.effort == "high"

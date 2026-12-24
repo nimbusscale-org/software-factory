@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from software_factory.config import factory_config
-from software_factory.roles.definition import OPUS, RoleDefinition, role_options
+from software_factory.roles.definition import RoleDefinition, role_options
 from software_factory.roles.fake_issue_tool import fake_issue_tool
 from software_factory.roles.fake_pull_request_tool import fake_pull_request_tool
 from software_factory.roles.planner import (
@@ -20,11 +20,9 @@ def a_planner() -> RoleDefinition[PlannerResult]:
     return planner(fake_issue_tool(()), fake_pull_request_tool(()))
 
 
-def test_planner_is_a_role_on_opus_that_hands_back_its_result() -> None:
+def test_planner_is_a_role_that_hands_back_its_result() -> None:
     definition = a_planner()
 
-    # AD-8.
-    assert definition.model == OPUS
     # TR-1: the workflow checks the planner's result against its own schema.
     assert definition.name == PLANNER
     assert definition.result_model is PlannerResult
