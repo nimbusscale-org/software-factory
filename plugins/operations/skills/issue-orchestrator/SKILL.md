@@ -21,7 +21,10 @@ description: See a list of GitHub issues through the factory to merge, starting 
 # - "Each blueprint the list finished is retired" meets FR-691-1.
 # - "The owner's checkout of the issues' repo is up to date" meets FR-694-1. "The list and
 #   the owner's checkout are known" finds the checkout.
-# - "The owner has the final report" meets FR-691-5, FR-691-4 and FR-694-2.
+# - "The new version is up" meets FR-770-1 and FR-770-2.
+# - "The owner has the final report" meets FR-691-5, FR-691-4, FR-694-2, FR-770-3 and FR-770-4.
+# - "The parent issue is closed" meets FR-770-5 and FR-770-6. "The owner's feedback is acted on" in it
+#   meets FR-770-7, FR-770-8, FR-770-9 and FR-770-10.
 #
 # Notes for whoever edits this skill:
 # - A run supervisor does each issue's work, because an issue's work, such as its tests, its run
@@ -40,18 +43,20 @@ description: See a list of GitHub issues through the factory to merge, starting 
 #   `.github/workflows/publish-image.yml`.
 # - It gives `gh run watch` no `--exit-status`, so the command fails only when the watch itself
 #   does, not when the build does.
+# - "The new version is up" gets the app's address from the line that `app-server/deploy.sh` prints
+#   when a deploy works.
 # - "A free slot is reserved before each run supervisor starts" carries out FR-630-2, FR-630-3 and
 #   TR-630-1.
 ---
 
 # The issue orchestrator
 
-The issue orchestrator is a session the owner starts and gives a list of issues: one issue,
-several issues, or a parent issue's sub-issues. It sees each one through the factory to merge. It
-doesn't do an issue's work itself. For each issue, it starts a run supervisor, an agent that does
-everything one issue's run needs: it has the acceptance test writer, an agent of its own, write the
-issue's acceptance tests, starts the run, settles the run's PR when it isn't clean, sees the PR
-through to merge, and hands back a short summary.
+The issue orchestrator is a session the owner starts and gives a list of issues: one issue, several
+issues, or a parent issue's sub-issues. It sees each one through the factory to merge. It doesn't do
+an issue's work itself, other than a small change the owner's feedback asks for. For each issue, it
+starts a run supervisor, an agent that does everything one issue's run needs: it has the acceptance
+test writer, an agent of its own, write the issue's acceptance tests, starts the run, settles the
+run's PR when it isn't clean, sees the PR through to merge, and hands back a short summary.
 
 The run supervisor is this plugin's `run-supervisor` agent. Start it with the Agent tool,
 in the background, even for a list of one issue.
@@ -70,7 +75,9 @@ Copy this checklist into your task list, and tick off each one once it holds:
 - [ ] Each run supervisor's summary is acted on
 - [ ] Each blueprint the list finished is retired
 - [ ] The owner's checkout of the issues' repo is up to date
+- [ ] The new version is up
 - [ ] The owner has the final report
+- [ ] The parent issue is closed
 ```
 
 ## The list and the owner's checkout are known
@@ -285,11 +292,42 @@ When the fetch, a check or the merge fails, stop there, and keep which one, with
 final report. Never switch the checkout to another branch, reset it, or change its files any other
 way, since other sessions work in it.
 
+## The new version is up
+
+Do this step only when an issue on the list merged and the project is deployed, which is when
+`software-factory.toml` on the default branch of the issues' repo has the line `deployed = true`.
+
+1. Get the newest commit on the default branch, `<branch>` below:
+   `gh api repos/<owner/name>/commits/<branch> --jq .sha`.
+2. Get the newest run of the workflow that deploys the app:
+   `gh run list --repo <owner/name> --workflow deploy.yml --branch <branch> --limit 1 --json databaseId,headSha,status,conclusion,url`.
+   When its `headSha` isn't that commit, GitHub may not have started the workflow run yet. Wait a
+   minute, with `sleep 60` in the background, and look once more.
+3. When it hasn't completed, wait for it with this command in the background. Don't check on it while
+   it runs. Then do step 2 again.
+
+   ```bash
+   gh run watch <databaseId> --repo <owner/name> --interval 30
+   ```
+
+4. When its conclusion isn't `success`, have GitHub try it again, at most once, with
+   `gh run rerun <databaseId> --repo <owner/name>`. Then go back to step 3.
+5. Get the app's address, and check that it answers. The second command fails when it doesn't:
+
+   ```bash
+   gh run view <databaseId> --repo <owner/name> --log | grep -o 'runs at https://[^ ]*'
+   curl --fail --silent --show-error --output /dev/null <address>
+   ```
+
+When the new version still isn't up, or the address doesn't answer, keep the reason and the workflow
+run's `url` for the final report.
+
 ## The owner has the final report
 
 Once the step above is done, report to the owner:
 
 - each issue that merged, with its PR
+- what's new and how the owner can try it, as below
 - each start or resume that a run supervisor's summary names as past its turn budget, with its
   issue, the agent and the turns it took
 - each issue that waits on the owner, and why
@@ -301,3 +339,49 @@ Once the step above is done, report to the owner:
   fix changed and why, and what the summary gives on why it wasn't a continuation
 - when the owner's checkout of the issues' repo couldn't be brought up to date, why
 - follow-up work the run supervisors found that no issue covers
+
+"Trying the work" in `github.md` says how the owner tries the work and how they decline to. Leave
+what's new and how to try it out of the report when they've declined, or when no issue that merged
+meets a functional requirement. Otherwise:
+
+- For a parent issue, say it once every sub-issue is closed. Take what to try from the parent's
+  acceptance criteria. When the parent says there's nothing to try yet, give its reason instead.
+- For an issue with no parent, work out what to try from the functional requirements in its
+  Acceptance criteria and from its PR. Don't ask the owner to answer. When its Why names the
+  interactive issue that settled it, take what to try from that issue instead. When this session is
+  the one working on that interactive issue, close it as "Trying the work" says.
+
+Give the app's address when the project is deployed. When the new version isn't up, say that first,
+with the reason and the workflow run's `url`.
+
+## The parent issue is closed
+
+Do this step when the list came from a parent issue and every sub-issue is closed. For any other
+list, do only "The owner's feedback is acted on" below, when the owner gives feedback.
+
+Close the parent once these hold:
+
+1. The owner has tried the work or declined to, or the parent says there's nothing to try yet. Don't
+   remind the owner. When they've declined, try the work yourself, where you can, and post on the
+   parent what you saw, or why you couldn't try it.
+2. Each fix the owner's feedback asked for has merged, except what they put off.
+3. You've checked each of the parent's acceptance criteria, and posted what you found on the parent,
+   as "A parent issue" in `github.md` says. When a criterion isn't met, tell the owner, and leave the
+   parent open.
+
+Leave the parent open when it's the issue that a blueprint on the list retires under and the blueprint
+is still active.
+
+### The owner's feedback is acted on
+
+Sort each thing the owner raises as "The owner's feedback" in `github.md` says, and tell the owner
+what you did with it:
+
+- **It goes through the factory.** Open the issue, add it to the list and start it like any other.
+  Once it's done, do the later steps again, with a new report.
+- **You make the change yourself.** Make it in a worktree of your own, run `make check`, and open the
+  PR. Merge it without asking the owner, as "The PR is merged" in this plugin's `retire-blueprint`
+  skill says. When Claude Code asks the owner about the merge, wait for the answer. Once it has
+  merged, do "The new version is up" again, and tell the owner what to look at.
+- **The owner puts it off.** Add it to an open issue that covers it, else open a new issue. Don't add
+  that issue to the list.
