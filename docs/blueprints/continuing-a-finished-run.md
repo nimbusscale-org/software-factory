@@ -1,6 +1,6 @@
 ---
-status: active
-retired:
+status: retired
+retired: 2026-12-24
 issues: [752, 753, 754, 755, 756, 757, 758, 759, 760, 761, 762]
 ---
 
