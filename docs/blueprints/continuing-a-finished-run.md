@@ -15,10 +15,10 @@ the run supervisor and the issue orchestrator use a continuation.
 
 ## Why
 
-When the run supervisor finds one real problem in a finished run's PR, it closes the PR and reruns
-the issue with a new run (FR-641-1, FR-656-3). The new run does the whole issue again for what's
-often a change of a few lines. It costs about as much as the first run, and it can lose something
-the first run's reviews had fixed. In the first run, an answer to the round's findings and the fix
+Without a continuation, the run supervisor has only one way to have a real problem in a finished
+run's PR fixed: it closes the PR and reruns the issue with a new run. The new run does the whole
+issue again for what's often a change of a few lines. It costs about as much as the first run, and it
+can lose something the first run's reviews had fixed. In the first run, an answer to the round's findings and the fix
 validator's check of it cost a small part of that.
 
 ## What's settled
@@ -291,9 +291,9 @@ The parts below say what each step needs beyond the specs.
   or when the factory refuses the continuation because the run can't be continued. A new run is still
   its one rerun, and its summary says why it chose one. When it has made its rerun already, the issue
   goes to the owner.
-- **Before such a new run,** it does what FR-641-1 and the items beside it have it do today. It checks
-  the PR's items for a bug, writes what it found and how it checked in the issue's Design section, has
-  the acceptance test writer fix each test that touches, and closes the PR.
+- **Before such a new run,** it checks the PR's items for a bug, writes what it found and how it
+  checked in the issue's Design section (FR-761-8), has the acceptance test writer fix each test that
+  touches (FR-655-4), and closes the PR (FR-761-9).
 - **What it does with a refusal** depends on the reasons:
   - The run can't be continued: its image can't continue a run or is gone, a copy is gone, it used a
     checkout of the factory's repo, or its job list is missing or has no finish for opening the PR. It
@@ -336,11 +336,11 @@ These items stay as they are until the phase that changes the run supervisor and
 orchestrator, since those agents' instructions carry them out today. Each new item gets its ID from
 that phase's issue.
 
-- **FR-641-1** and **FR-656-3** have the run supervisor close the PR and make a new run. The items
-  that replace them have it continue the run. FR-656-3's reason, that a resumed run doesn't take in a
-  fixed test, holds only for a run with no PR.
-- **FR-641-2** and **FR-656-2** go by whether the run supervisor has made its rerun. They have to go
-  by whether it has made its continuation too.
+- **FR-761-1** and **FR-761-2** have the run supervisor continue the run in place of closing the PR and
+  making a new run. **FR-761-3** keeps the new run for a run with no PR, since only there does a
+  resumed run not take in a fixed test.
+- **FR-761-5** and **FR-761-6** go by whether the run supervisor has made its continuation, and not
+  only by whether it has made its rerun.
 - **FR-654-4** has every refused resume go to the owner. A refused continuation is handled by its
   reasons, as "The run supervisor" says.
 - **FR-655-1** has the run supervisor split the issue at a turn cap. It has to leave out a
