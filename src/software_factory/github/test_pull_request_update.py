@@ -60,7 +60,7 @@ def test_failed_description_stops_none_of_the_other_changes() -> None:
     with pytest.raises(OpenedPullRequestError) as error:
         asyncio.run(update_pull_request(github, REPO, update, VERSION))
 
-    # FR-160: the continuation opened no PR.
+    # FR-744-15: the continuation put its work on the PR, and opened none.
     assert "brought its PR up to date" in str(error.value)
     assert "opened its PR" not in str(error.value)
     # FR-429-2.

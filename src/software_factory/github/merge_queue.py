@@ -38,6 +38,22 @@ mutation EnqueuePullRequest($pullRequestId: ID!) {
 }
 """
 
+READ_AUTO_MERGE = """
+query ReadPullRequestAutoMerge($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) { autoMergeRequest { enabledAt } }
+  }
+}
+"""
+
+DISABLE_AUTO_MERGE = """
+mutation DisablePullRequestAutoMerge($pullRequestId: ID!) {
+  disablePullRequestAutoMerge(input: {pullRequestId: $pullRequestId}) {
+    clientMutationId
+  }
+}
+"""
+
 
 class MergeQueuePullRequest(Reply):
     is_merge_queue_enabled: bool
@@ -67,6 +83,31 @@ class EnqueueReply(Reply):
     enqueue_pull_request: Enqueued
 
 
+class AutoMergeRequest(Reply):
+    enabled_at: str | None
+
+
+class AutoMergePullRequest(Reply):
+    # None when the PR's auto-merge is off.
+    auto_merge_request: AutoMergeRequest | None
+
+
+class AutoMergeRepository(Reply):
+    pull_request: AutoMergePullRequest
+
+
+class ReadAutoMergeReply(Reply):
+    repository: AutoMergeRepository
+
+
+class DisabledAutoMerge(Reply):
+    client_mutation_id: str | None
+
+
+class DisableAutoMergeReply(Reply):
+    disable_pull_request_auto_merge: DisabledAutoMerge
+
+
 async def join_merge_queue(
     graphql: GraphQL, repo: Repo, number: int, node_id: str
 ) -> None:
@@ -92,3 +133,23 @@ async def join_merge_queue(
 async def add_to_merge_queue(graphql: GraphQL, node_id: str) -> None:
     """Adds the PR to the merge queue at once. `node_id` is its GraphQL node ID."""
     await ask(graphql, ENQUEUE, {"pullRequestId": node_id}, EnqueueReply)
+
+
+async def turn_off_auto_merge(
+    graphql: GraphQL, repo: Repo, number: int, node_id: str
+) -> None:
+    """Turns off the PR's auto-merge when it's on. A PR that's in the merge queue stays
+    there.
+
+    `number` is the PR's number, and `node_id` its GraphQL node ID.
+    """
+    variables: dict[str, JsonValue] = {
+        "owner": repo.owner,
+        "name": repo.name,
+        "number": number,
+    }
+    reply = await ask(graphql, READ_AUTO_MERGE, variables, ReadAutoMergeReply)
+    if reply.repository.pull_request.auto_merge_request is None:
+        return
+    variables = {"pullRequestId": node_id}
+    await ask(graphql, DISABLE_AUTO_MERGE, variables, DisableAutoMergeReply)

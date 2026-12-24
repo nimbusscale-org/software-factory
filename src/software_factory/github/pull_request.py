@@ -14,19 +14,20 @@ from software_factory.github.listed_calls import (
     PROTECTED_FILES,
     UNMET_CRITERIA,
     decision_lines,
+    declined_lines,
     disagreement_lines,
     missing_reason_lines,
     protected_file_lines,
     unmet_criterion_lines,
 )
-from software_factory.github.merge_queue import join_merge_queue
+from software_factory.github.merge_queue import join_merge_queue, turn_off_auto_merge
 from software_factory.github.owner_comments import left_for_owner, waits_on_owner
 from software_factory.github.pull_request_comment import (
     fix_request_comment,
     review_comment,
 )
 from software_factory.github.pull_request_update import change_description
-from software_factory.github.review_findings import to_check, where
+from software_factory.github.review_findings import to_check
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
@@ -87,7 +88,8 @@ class RunRecord:
     # Each protected file the run's work changes.
     protected_files: Sequence[ChangedProtectedFile]
     # Each fix request whose answer the fix validator's last check didn't accept, which
-    # makes it a finding to check (FR-440-6, FR-744-3).
+    # makes it a finding to check (FR-440-6, FR-744-3). Leaves out one that a later fix
+    # request took in, since it's part of that one (FR-744-22).
     fix_requests_to_check: Sequence[FixRequestFinding] = ()
 
     def has_finding_to_check(self) -> bool:
@@ -242,6 +244,15 @@ async def update_pull_request(
         ),
         *follow_ups(graphql, repo, record, pull_request),
     ]
+    if not is_clean(record):
+        # Meets FR-758-1.
+        turn_off: Step = (
+            "Turn off the PR's auto-merge when it's on",
+            lambda: turn_off_auto_merge(
+                graphql, repo, pull_request.number, pull_request.id
+            ),
+        )
+        steps.insert(0, turn_off)
     return await take_steps(pull_request, steps)
 
 
@@ -370,21 +381,3 @@ def description(record: RunRecord, factory_version: str) -> str:
 
 def transcripts_line(run_folder_name: str) -> str:
     return f"The run's transcripts are in the run folder `{run_folder_name}`."
-
-
-def declined_lines(record: RunRecord) -> list[str]:
-    """Meets FR-18."""
-    findings = {n.finding_id: n.finding for n in record.findings}
-    lines = []
-    for declined in record.declined:
-        finding = findings.get(declined.finding_id)
-        about = (
-            "no review reported a finding with this ID."
-            if finding is None
-            else f"{where(finding)}: {indent(finding.problem)}"
-        )
-        lines.append(
-            f"- **{declined.finding_id}**, {about}\n\n"
-            f"  Declined because: {indent(declined.reason)}"
-        )
-    return lines

@@ -3,7 +3,12 @@
 from typing import TYPE_CHECKING
 
 from software_factory.conftest import run_git
-from software_factory.loop.conftest import RUN_BRANCH, fake_github, issue_comments
+from software_factory.loop.conftest import (
+    RUN_BRANCH,
+    board_status,
+    fake_github,
+    issue_comments,
+)
 from software_factory.loop.test_continued_run import (
     FIRST_FIX,
     FIRST_ID,
@@ -85,3 +90,21 @@ def test_earlier_fix_request_to_check_is_given_with_the_one_it_took_in(
     assert lines_missing(FIRST_FIX, comment) == []
     assert lines_missing(SECOND_FIX, comment) == []
     assert THIRD_ID not in comment
+
+
+def test_answer_that_isnt_accepted_stops_the_pr_from_merging_on_its_own(
+    author: Path, remote: Path, tmp_path: Path
+) -> None:
+    github = fake_github()
+    github.requires_merge_queue = True
+    finish_a_run(github, author, remote, tmp_path)
+    [opened] = github.pull_requests
+    assert opened.auto_merge
+    ask_for_a_fix(tmp_path, FIRST_FIX)
+
+    resume(run_services(github, rejected_twice(), remote, tmp_path))
+
+    # FR-744-6, FR-29.
+    assert board_status(github) == "Needs attention"
+    # FR-758-1.
+    assert not opened.auto_merge

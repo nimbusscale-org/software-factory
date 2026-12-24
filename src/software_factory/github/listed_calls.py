@@ -1,14 +1,14 @@
-"""The lists of a run's PR description that come from the implementer's last result: its
-disagreements and decisions, the protected files the work changes, the missing reasons
-and the unmet criteria."""
+"""The lists in the description of a run's PR."""
 
 from typing import TYPE_CHECKING
 
 from software_factory.github.finding_lists import indent
+from software_factory.github.review_findings import where
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from software_factory.github.pull_request import RunRecord
     from software_factory.loop.protected_files import ChangedProtectedFile
     from software_factory.roles.implementer import (
         Decision,
@@ -21,6 +21,24 @@ DECISIONS = "Decisions on open points"
 PROTECTED_FILES = "Changes to protected files"
 MISSING_REASONS = "Missing reasons"
 UNMET_CRITERIA = "Acceptance criteria the implementer couldn't meet or show it met"
+
+
+def declined_lines(record: RunRecord) -> list[str]:
+    """Meets FR-18."""
+    findings = {n.finding_id: n.finding for n in record.findings}
+    lines = []
+    for declined in record.declined:
+        finding = findings.get(declined.finding_id)
+        about = (
+            "no review reported a finding with this ID."
+            if finding is None
+            else f"{where(finding)}: {indent(finding.problem)}"
+        )
+        lines.append(
+            f"- **{declined.finding_id}**, {about}\n\n"
+            f"  Declined because: {indent(declined.reason)}"
+        )
+    return lines
 
 
 def disagreement_lines(disagreements: Sequence[DocCodeDisagreement]) -> list[str]:

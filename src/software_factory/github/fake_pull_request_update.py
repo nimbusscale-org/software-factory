@@ -18,6 +18,8 @@ def update_handlers(github: FakeGitHub) -> dict[str, Handler]:
     return {
         "ReadPullRequestState": lambda v: read_pull_request_state(github, v),
         "UpdatePullRequest": lambda v: update_pull_request(github, v),
+        "ReadPullRequestAutoMerge": lambda v: read_auto_merge(github, v),
+        "DisablePullRequestAutoMerge": lambda v: disable_auto_merge(github, v),
     }
 
 
@@ -34,3 +36,20 @@ def update_pull_request(
     pull_request = pull_request_by_id(github, variables)
     pull_request.body = text(variables, "body")
     return {"updatePullRequest": {"pullRequest": {"id": pull_request.id}}}
+
+
+def read_auto_merge(
+    github: FakeGitHub, variables: Mapping[str, JsonValue]
+) -> JsonValue:
+    pull_request = github.pull_request_or_error(integer(variables, "number"))
+    request: JsonValue = (
+        {"enabledAt": "2026-12-08T11:40:00Z"} if pull_request.auto_merge else None
+    )
+    return {"repository": {"pullRequest": {"autoMergeRequest": request}}}
+
+
+def disable_auto_merge(
+    github: FakeGitHub, variables: Mapping[str, JsonValue]
+) -> JsonValue:
+    pull_request_by_id(github, variables).auto_merge = False
+    return {"disablePullRequestAutoMerge": {"clientMutationId": None}}
