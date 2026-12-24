@@ -212,6 +212,10 @@ eval cases for a new agent's prompt. "Tiers" below says what that means.
 
 *Why:* eval cases are costly to write and to keep working.
 
+An eval case gets no test of its own. `make check` already checks that every eval case in the repo
+loads, so an issue that adds one has no acceptance criterion about loading it or what it holds, such
+as how many graders it has.
+
 ## Tiers
 
 Each eval case is core or extended. TR-48 says which eval cases each kind of eval run picks. When to
