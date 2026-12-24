@@ -356,8 +356,8 @@ part of the work.**
   it, such as whether the run supervisor made at most one rerun (FR-654-1). Joe asked: "if it's a
   functional requirement without a test, is it really a functional requirement?" He agreed to this
   answer.
-- The requirements for the app server, FR-773-1, FR-773-2 and FR-773-3, have no test for now. Caddy and
-  Docker meet them, as the server's setup and its deploy script start them.
+- The requirements for the app server, FR-773-1, FR-773-2 and FR-773-3, have no test for now. Caddy
+  and Docker meet them, as the server's setup and its deploy script start them.
 - Decided in: #12, in discussion with the owner. #785 for a requirement an agent meets.
 - Who writes them: the supervisor writes an issue's acceptance tests just before the issue's run,
   as the first entry under "The supervisor" says, and the run takes them from a branch. The
@@ -368,8 +368,8 @@ part of the work.**
   sees that choice.
 - Decided in: #101 for the planning session, and an interactive session on 2026-12-04 for the
   supervisor.
-- Likely home: `tests.md` for which requirements have a test; the rest with the workflow's
-  acceptance checks.
+- Likely home: `specs.md` for which requirements have a test, which already holds it; the rest with
+  the workflow's acceptance checks.
 
 **Two items are the same fact if changing one would force a change to the other, and are merged.
 If each would change for a different reason, both stay, even when they limit the same action.**
@@ -459,10 +459,11 @@ each functional requirement it protects instead of repeating it.**
 **A list of tests or checks the app must pass, including a goal for the whole app, isn't written
 as a list. An entry the requirements already cover adds nothing. One that tests something no
 requirement states is a missing requirement.**
-- Why: each test checks a requirement, so a list of what the tests cover repeats the requirements.
-  Without this, a writer turns Dust Law's list of engine tests into technical requirements that repeat the functional ones, or drops it, which is a cut the task didn't ask
-  for. A goal like "two people can play a game to the end" isn't an open item either, so it isn't
-  something to suggest an issue for. Each step in it is already a requirement.
+- Why: every requirement that code meets has at least one test, so a list of what the tests cover
+  repeats the requirements. Without this, a writer turns Dust Law's list of engine tests into
+  technical requirements that repeat the functional ones, or drops it, which is a cut the task
+  didn't ask for. A goal like "two people can play a game to the end" isn't an open item either, so
+  it isn't something to suggest an issue for. Each step in it is already a requirement.
 - Decided in: #19, in discussion with the owner.
 - Likely home: `TD`.
 

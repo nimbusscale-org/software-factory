@@ -4,10 +4,12 @@
 
 The standards for a project's tests: which tests are written, how each one names the rule it
 checks, and how an acceptance test is written. They cover each test a change adds or changes.
-Tests already in a repo aren't changed to meet them, with two exceptions. A comment that names a
+Tests already in a repo aren't changed to meet them, with three exceptions. A comment that names a
 rule, and names the wrong one, or sits in the wrong place or form, is fixed wherever it's found,
 since a reader trusts it. A test that names no rule gets a comment that names one, since the test
-check script below flags it.
+check script below flags it. An older test that checks what an issue's acceptance tests check is
+deleted, or keeps only the part they don't check, as "A rule isn't tested twice for the same case"
+below says.
 
 A test is worth its cost when its expected value comes from somewhere the code's author didn't
 write, such as a spec item or a test written before the work. A test written after the code copies

@@ -1,5 +1,5 @@
-"""Test that the waiting script applies each of its settings in the factory's config,
-whatever its value."""
+"""Tests that the waiting script applies its request time limit, its failed look limit
+and its retry limit from the factory's config, whatever their values."""
 
 import asyncio
 import re
@@ -107,8 +107,6 @@ class Wait:
     pauses: int = 0
     # The slow requests that were stopped before they ended.
     stopped: int = 0
-    # The seconds passed at each request that adds the PR to the merge queue.
-    added_at: list[float] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.github = FakeGitHub(
@@ -125,8 +123,6 @@ class Wait:
                 raise GitHubError(REFUSAL)
             if self.slow == "read" and self.reads > 1:
                 await self.take_a_while()
-        if "EnqueuePullRequest" in query:
-            self.added_at.append(self.passed)
         return await self.github(query, variables)
 
     async def post(self, path: str, /) -> JsonValue:
