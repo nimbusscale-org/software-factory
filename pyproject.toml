@@ -19,6 +19,7 @@ plan = "software_factory.plan.command:main"
 wait-for-merge = "software_factory.github.wait_for_merge:main"
 update-issue-status = "software_factory.github.status_command:main"
 add-issue-label = "software_factory.github.label_command:main"
+check-page = "software_factory.page_check.command:main"
 
 [tool.pytest.ini_options]
 markers = [

@@ -90,6 +90,13 @@ description = "This bug came from a finding to check, left on a run's PR."
 # How long a request to post or update the comment can take (TR-745-1).
 request_time_limit_seconds = 30
 
+# How the page check opens a page. It's outside [settings], so a project can't set it.
+
+[page_check]
+# How long the page check gives a page to load and show something (TR-791-2). Most pages take a few
+# seconds. A page that's blank, or that never stops asking for data, takes all of it.
+load_time_limit_seconds = 20
+
 [claude_code]
 # The message limit (TR-741-1), 10 MB. It leaves room for about 3.7 MB of pictures in one turn.
 # A limit that's too low ends a whole run, and a higher one costs almost nothing, since it only
@@ -120,6 +127,9 @@ retry_limit = 1
 time_zone = "America/New_York"
 # Whether the project is deployed (FR-774-1).
 deployed = false
+# Whether the page check is made of a deployed project's app (FR-791-2). It does nothing for a project
+# that isn't deployed.
+check_deployed_page = true
 
 # Each role's turn budget, which its turn cap is set from (FR-528-1).
 [settings.turn_budgets]

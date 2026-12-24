@@ -116,7 +116,7 @@ def test_check_page_opens_the_page_from_the_newest_image(machine: Machine) -> No
     # AD-7: the app's page can't use the factory's access to GitHub.
     assert GITHUB_LOGIN not in container.env.values()
     assert CLAUDE_LOGIN not in container.env.values()
-    # FR-791-3: whoever calls it sees that the page check failed, and why.
+    # FR-791-9: whoever calls it sees that the page check failed, and why.
     assert ended.returncode == 1
     assert ended.stdout == "printed in the container\n"
 
@@ -126,7 +126,7 @@ def test_check_page_says_it_couldnt_check_when_theres_no_image(
 ) -> None:
     ended = machine.call("check-page", ADDRESS)
 
-    # FR-791-3: a page check that couldn't start isn't one that failed.
+    # FR-791-10: a page check that couldn't start isn't one that failed.
     assert machine.containers() == []
     assert ended.returncode == 2, ended.stderr
 
@@ -146,7 +146,7 @@ def test_a_page_that_works_passes() -> None:
 
     ended = check_page(files)
 
-    # FR-791-1: the page check opens the page in a real browser, and a page that works
+    # FR-791-8: the page check opens the page in a real browser, and a page that works
     # passes it.
     assert ended.returncode == 0, ended.stdout + ended.stderr
 
@@ -155,7 +155,7 @@ def test_a_page_that_works_passes() -> None:
 def test_a_page_with_a_missing_image_passes() -> None:
     ended = check_page({"/": page(f'{VISIBLE}<img src="/missing.png">')})
 
-    # FR-791-3: only a script or a stylesheet that doesn't load makes the page check
+    # FR-791-8: only a script or a stylesheet that doesn't load makes the page check
     # fail.
     assert ended.returncode == 0, ended.stdout + ended.stderr
 
@@ -198,9 +198,9 @@ def test_a_broken_page_fails_with_the_reason(
     ended = check_page({"/": home_page})
 
     printed = ended.stdout + ended.stderr
-    # FR-791-3: each way a page is broken makes the page check fail.
+    # FR-791-8: each way a page is broken makes the page check fail.
     assert ended.returncode == 1, printed
-    # FR-791-4: the reason is there to find the cause from.
+    # FR-791-9.
     assert printed.strip()
     assert reason in printed
 
@@ -215,7 +215,7 @@ def test_a_page_broken_in_two_ways_gets_both_reasons() -> None:
     ended = check_page({"/": page(html)})
 
     printed = ended.stdout + ended.stderr
-    # FR-791-4: each reason is there to find the cause from.
+    # FR-791-9.
     assert ended.returncode == 1, printed
     assert "missing.css" in printed
     assert "no such unit" in printed
@@ -227,5 +227,5 @@ def test_a_browser_that_doesnt_start_isnt_a_broken_page(tmp_path: Path) -> None:
 
     ended = check_page({"/": page(VISIBLE)}, no_browsers)
 
-    # FR-791-3: a page check that couldn't open the page isn't one that failed.
+    # FR-791-10: a page check that couldn't open the page isn't one that failed.
     assert ended.returncode == 2, ended.stdout + ended.stderr

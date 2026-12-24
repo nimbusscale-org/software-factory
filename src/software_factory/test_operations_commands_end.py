@@ -22,6 +22,7 @@ COMMANDS = (
     "run-sfe",
     "wait-and-reserve-sfe-slot",
     "run-in-image",
+    "check-page",
     *CONTAINER_COMMANDS,
 )
 

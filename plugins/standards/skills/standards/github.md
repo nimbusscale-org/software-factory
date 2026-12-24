@@ -1,8 +1,9 @@
 <!-- Restates FR-48, FR-49, FR-80, FR-81, FR-117, FR-406-1, FR-406-2, FR-406-5, FR-406-6, FR-406-15,
 FR-406-18, FR-406-19, FR-406-22, FR-406-25, FR-406-32, FR-406-33, FR-406-34, FR-429-1, FR-528-1,
 FR-528-2, FR-528-3, FR-651-1, FR-651-2, FR-664-3, FR-689-1, FR-691-2, FR-744-2, FR-744-7, FR-770-1,
-FR-770-4, FR-770-5, FR-770-6, FR-770-7, FR-770-8, FR-770-10, FR-770-11, FR-770-12, FR-770-13,
-TD-406-5 and TR-21 for projects, which can't read the factory's specs. -->
+FR-770-2, FR-770-4, FR-770-5, FR-770-6, FR-770-7, FR-770-8, FR-770-10, FR-770-11, FR-770-12, FR-770-13,
+FR-791-1, FR-791-3, FR-791-4, FR-791-5, FR-791-6, FR-791-7, FR-791-8, FR-791-10, FR-791-11,
+FR-791-12, FR-791-13, TD-406-5 and TR-21 for projects, which can't read the factory's specs. -->
 
 # GitHub work
 
@@ -225,13 +226,46 @@ line about it in the issue would leave an agent unsure whether to stop and ask.
 
 Once all the work behind an interactive issue has merged, the agent in its session does these:
 
-1. Where the project is deployed, check that the default branch's newest commit has been deployed,
-   and that the app answers at its address.
+1. Where the project is deployed, check that the app is up and works, as "A deployed app is checked"
+   below says.
 2. Tell the owner what to try and how, with the app's address if it has one. Don't remind them. When
    the issue says there's nothing to try yet, give its reason instead.
 3. Close the issue once its acceptance criteria hold and each fix the owner's feedback asked for has
    merged. When the issue has something for the owner to try, wait until they've tried it or declined
    to.
+
+### A deployed app is checked
+
+Where the project is deployed, the session that sent the work to the factory does these once the work
+has merged, before it tells the owner what to try. That covers a task issue or a bug issue with no
+interactive issue behind it too.
+
+1. Check that the default branch's newest commit has been deployed. When the deploy failed, have
+   GitHub try it again, at most once.
+2. Check that the app answers at its address.
+3. Make the page check, unless the project's settings file has the line `check_deployed_page = false`.
+   It opens the app's page in a real browser. Run it from any folder, with the factory's operations
+   plugin's `check-page`:
+
+   ```bash
+   check-page <address>
+   ```
+
+   It exits with 0 when the page works. It exits with 1 when the page is broken, and prints each
+   reason. Any other status means it couldn't check. When it doesn't exit with 0, run it once more,
+   since a page can fail to load on a fluke. The page is broken when the second try exits with 1 too.
+   When the second try couldn't check either, tell the owner that the page wasn't checked, and why.
+
+When the newest commit isn't up, the app doesn't answer or its page is broken, find the cause and
+have it fixed, without waiting for the owner:
+
+- **A small change whose cause is clear,** one of a few lines. Make it in the session, in a PR of its
+  own. Add a test that fails without it, when the project's tests can show the problem.
+- **Anything else.** Open a bug issue, and send it through the factory.
+
+After each fix merges, do these checks again. When two fixes have merged and the app is still broken,
+or a fix needs something only the owner can do, stop. Tell the owner what's broken, with the cause if
+you know it, and what you tried.
 
 ### When the owner declines
 

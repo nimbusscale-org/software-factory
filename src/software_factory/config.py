@@ -121,6 +121,8 @@ class Settings(ConfigModel):
     time_zone: TimeZoneName
     # Meets FR-774-1.
     deployed: bool
+    # Meets FR-791-2.
+    check_deployed_page: bool
     turn_budgets: TurnBudgets
     # The doc check script and the test check script read these from the settings file
     # themselves. They're here so the factory checks them, and doesn't treat them as
@@ -136,6 +138,11 @@ class ProgressCommentConfig(ConfigModel):
     request_time_limit_seconds: int = Field(ge=1)
 
 
+class PageCheckConfig(ConfigModel):
+    # Meets TR-791-2.
+    load_time_limit_seconds: float = Field(gt=0, allow_inf_nan=False)
+
+
 class FactoryConfig(ConfigModel):
     board: BoardName
     statuses: dict[StatusKey, BoardStatus]
@@ -148,6 +155,7 @@ class FactoryConfig(ConfigModel):
     # The factory's default for each setting, such as each turn budget (FR-528-2).
     settings: Settings
     progress_comment: ProgressCommentConfig
+    page_check: PageCheckConfig
 
     @field_validator("statuses")
     @classmethod

@@ -11,8 +11,8 @@ description: See a list of GitHub issues through the factory to merge, starting 
 # - "Each issue starts once the issues blocking it have merged" meets FR-714-1, with "The published
 #   image has each factory fix an issue needs". Its rule on an issue that fixes a known problem
 #   meets FR-652-4.
-# - Running the factory only with the operations plugin's commands, `wait-and-reserve-sfe-slot` and
-#   `update-issue-status`, helps meet FR-689-17.
+# - Running the factory only with the operations plugin's commands, `wait-and-reserve-sfe-slot`,
+#   `update-issue-status` and `check-page`, helps meet FR-689-17.
 # - In "Each run supervisor's summary is acted on", "Split" meets FR-652-5, and "Needs the owner"
 #   meets FR-652-6 and FR-652-7.
 # - "The owner allows another continuation" meets FR-762-1 and FR-762-10. In "Needs the owner",
@@ -21,9 +21,10 @@ description: See a list of GitHub issues through the factory to merge, starting 
 # - "Each blueprint the list finished is retired" meets FR-691-1.
 # - "The owner's checkout of the issues' repo is up to date" meets FR-694-1. "The list and
 #   the owner's checkout are known" finds the checkout.
-# - "The new version is up" meets FR-770-1 and FR-770-2.
-# - "The owner has the final report" meets FR-691-5, FR-691-4, FR-694-2, FR-770-3, FR-770-4 and
-#   FR-770-12.
+# - "The new version is up" meets FR-770-1, FR-770-2, FR-791-1 and FR-791-3. "A broken app is fixed"
+#   in it meets FR-791-4, FR-791-5, FR-791-6, FR-791-12 and FR-791-13, and helps meet FR-770-9.
+# - "The owner has the final report" meets FR-691-5, FR-691-4, FR-694-2, FR-770-4, FR-770-12,
+#   FR-791-7 and FR-791-11.
 # - "The work is tried and the parent is closed" meets FR-770-5, FR-770-6, FR-770-11 and FR-770-13.
 #   "The owner's feedback is acted on" in it meets FR-770-7, FR-770-8, FR-770-9 and FR-770-10.
 #
@@ -52,7 +53,8 @@ description: See a list of GitHub issues through the factory to merge, starting 
 
 The issue orchestrator is a session the owner starts and gives a list of issues: one issue, several
 issues, or a parent issue's sub-issues. It sees each one through the factory to merge. It doesn't do
-an issue's work itself, other than a small change the owner's feedback asks for. For each issue, it
+an issue's work itself, other than a small change that the owner's feedback asks for or that a broken
+app needs. For each issue, it
 starts a run supervisor, an agent that does everything one issue's run needs: it has the acceptance
 test writer, an agent of its own, write the issue's acceptance tests, starts the run, settles the
 run's PR when it isn't clean, sees the PR through to merge, and hands back a short summary.
@@ -60,8 +62,8 @@ run's PR when it isn't clean, sees the PR through to merge, and hands back a sho
 The run supervisor is this plugin's `run-supervisor` agent. Start it with the Agent tool,
 in the background, even for a list of one issue.
 
-You run the factory with the commands `wait-and-reserve-sfe-slot` and `update-issue-status`. Each
-runs by its name, from any folder.
+You run the factory with the commands `wait-and-reserve-sfe-slot`, `update-issue-status` and
+`check-page`. Each runs by its name, from any folder.
 
 `github.md` is a file of the factory standards, which this session gets from the path the repo's
 CLAUDE.md gives, else from the standards plugin's skill.
@@ -302,7 +304,8 @@ Do this step only when an issue on the list merged and the project is deployed, 
    `gh run list --repo <owner/name> --workflow deploy.yml --branch <branch> --limit 1 --json databaseId,headSha,status,conclusion,url`.
    When its `headSha` isn't that commit, GitHub may not have started the workflow run yet, or another
    PR may have merged. Wait a minute, with `sleep 60` in the background, and go back to step 1. When
-   they still differ the second time in a row, the newest commit has no deploy, so stop here.
+   they still differ the second time in a row, the newest commit has no deploy, so the new version
+   isn't up.
 3. When it hasn't completed, wait for it with this command in the background. Don't check on it while
    it runs. Then go back to step 1.
 
@@ -312,7 +315,7 @@ Do this step only when an issue on the list merged and the project is deployed, 
 
 4. When its conclusion isn't `success`, have GitHub try it again, at most once, with
    `gh run rerun <databaseId> --repo <owner/name>`. Wait a minute the same way, so GitHub shows it as
-   going, and go back to step 1. When it fails again, stop here.
+   going, and go back to step 1. When it fails again, the new version isn't up.
 5. Get the app's address, then ask it for its page. The second command tries for about a minute,
    since a new address can take a moment to work. The app answers when the command prints a status
    from 200 to 499:
@@ -322,8 +325,41 @@ Do this step only when an issue on the list merged and the project is deployed, 
    curl --silent --show-error --output /dev/null --write-out '%{http_code}' --retry 6 --retry-delay 10 --retry-all-errors <address>
    ```
 
-When the new version still isn't up, or the address doesn't answer, keep the reason and the workflow
-run's `url` for the final report.
+6. Make the page check, which opens the app's page in a real browser. Skip it when
+   `software-factory.toml` has the line `check_deployed_page = false`. Run this command with a time
+   limit of 10 minutes, since it can download the factory's image first:
+
+   ```bash
+   check-page <address>
+   ```
+
+   - **0:** the page works.
+   - **1:** the page is broken, and the command prints each reason. Run it once more, since a page can
+     fail to load on a fluke. When it exits with 1 again, the app is broken.
+   - **Any other status:** it couldn't check the page. Run it once more. When it can't check then
+     either, keep its error for the final report, and go on. That isn't a broken app.
+
+When the new version isn't up, the address doesn't answer or the page is broken, do "A broken app is
+fixed" below.
+
+### A broken app is fixed
+
+Find the cause, and have it fixed, without waiting for the owner. Start from the reasons `check-page`
+printed, the log of the workflow run, with `gh run view <databaseId> --repo <owner/name> --log-failed`
+for a failed deploy, and what merged since the app last worked. Then do one of these:
+
+- **It's a small change whose cause is clear,** one of a few lines. Make it as "You make the change
+  yourself" below says. Add a test that fails without it, when the project's tests can show the
+  problem.
+- **It's anything else,** such as when you can't find the cause. Open a bug issue, as `github.md`
+  says, with what you found and the `agent-created` label. Add it to the list and start it like any
+  other.
+- **It needs something only the owner can do,** such as a change to a secret or to the server. Keep it
+  for the final report, and go on.
+
+After each fix merges, do "The new version is up" again from step 1. When two fixes have merged and
+the app is still broken, stop fixing it. Keep what's broken for the final report, with the cause if
+you know it, what you tried and the workflow run's `url`.
 
 ## The owner has the final report
 
@@ -354,8 +390,10 @@ meets a functional requirement. Otherwise:
   interactive issue that settled it, take what to try from that issue instead. When this session is
   the one working on that interactive issue, close it as "Trying the work" says.
 
-Give the app's address when the project is deployed. When the new version isn't up, say that first,
-with the reason and the workflow run's `url`.
+Give the app's address when the project is deployed. When the app is still broken, say that first:
+what's broken, with the cause if you know it, what you tried, what the owner has to do if a fix needs
+them, and the workflow run's `url`. When `check-page` couldn't check the page, say that the page wasn't
+checked, and why.
 
 ## The work is tried and the parent is closed
 
@@ -392,6 +430,7 @@ what you did with it:
   this plugin's `retire-blueprint` skill gives. When something stops the PR, such as a failed check
   or a conflict, fix it, whichever files the fix changes. When you can't, leave the PR open, and tell
   the owner what stopped it. When Claude Code asks the owner about the merge, wait for the answer.
-  Once it has merged, do "The new version is up" again, and tell the owner what to look at.
+  Once it has merged, do "The new version is up" again. When the owner raised it, tell them what to
+  look at.
 - **The owner puts it off.** Add it to an open issue that covers it, else open a new issue. Don't add
   that issue to the list.
