@@ -1,7 +1,7 @@
 <!-- Restates FR-26, FR-35, FR-36, FR-37, FR-38, FR-58, FR-65, FR-79, FR-80, FR-99, FR-162, FR-166,
 FR-360-1, FR-360-2, FR-430-1, FR-645-1, FR-647-1, FR-647-2, FR-647-3, FR-664-1, FR-664-3,
 FR-664-5, FR-690-1, FR-690-2, FR-690-3, FR-774-1, FR-774-2, FR-774-3, FR-774-4, FR-774-5, FR-774-6,
-FR-774-7, FR-791-1, FR-791-2, FR-791-8, TR-526-1, TR-774-1, TR-774-2, TR-790-1, AD-13, TD-430-1, TD-647-1, TD-774-1 and
+FR-774-7, FR-791-1, FR-791-2, FR-791-4, FR-791-8, TR-526-1, TR-774-1, TR-774-2, TR-790-1, AD-13, TD-430-1, TD-647-1, TD-774-1 and
 TD-790-1 for projects, which can't read the factory's specs. -->
 
 # Project contract

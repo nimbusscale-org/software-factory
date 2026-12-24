@@ -31,42 +31,142 @@ async function ended(wait) {
   }
 }
 
-// Collects the scripts and stylesheets that don't load, and the errors that nothing catches.
+// Runs in the page, and tells `couldntUse` of each script or stylesheet of the page that the browser
+// couldn't use. The browser refuses some, such as a module script with a wrong content type, without
+// failing the request.
+function tellOfUnusedFiles() {
+  // An error of an element reaches the window only in the capture phase.
+  const tell = ({ target }) => {
+    if (target instanceof HTMLScriptElement && target.getAttribute("src")) {
+      window.couldntUse("script", target.src);
+    } else if (target instanceof HTMLLinkElement && target.relList.contains("stylesheet")) {
+      window.couldntUse("stylesheet", target.href);
+    }
+  };
+  if (window === window.top) window.addEventListener("error", tell, true);
+}
+
+// The address the page asked for, before any redirect.
+function askedAddress(request) {
+  let first = request;
+  while (first.redirectedFrom()) first = first.redirectedFrom();
+  return first.url();
+}
+
+// Collects what breaks the page. It leaves out a page embedded in a frame, which isn't the app's page.
 class Watch {
   constructor(page) {
-    this.reasons = new Set();
-    this.waiting = new Set();
-    page.on("pageerror", (error) => this.addError(error));
+    this.page = page;
+    this.found = new Set();
+    // Each script or stylesheet that didn't load, by its address, so it's reported once.
+    this.unloaded = new Map();
+    this.unused = new Map();
+    this.wrongTypeStylesheets = [];
+    // When the page asked for each script or stylesheet, while it has no answer.
+    this.waiting = new Map();
     page.on("request", (request) => {
-      if (NEEDED.has(request.resourceType())) this.waiting.add(request);
+      if (this.isNeeded(request)) this.waiting.set(request, Date.now());
     });
     page.on("requestfinished", (request) => this.waiting.delete(request));
     page.on("requestfailed", (request) => {
       this.waiting.delete(request);
       const { errorText } = request.failure();
-      // The browser drops a script itself when the page goes on to another address.
-      if (errorText !== "net::ERR_ABORTED") this.addUnloaded(request, errorText);
+      // The browser drops a request itself when the page goes on to another address.
+      if (errorText !== "net::ERR_ABORTED") this.addFailure(request, errorText);
     });
     page.on("response", (response) => {
-      const type = response.headers()["content-type"] ?? "";
-      if (response.status() >= 400) {
-        this.addUnloaded(response.request(), `status ${response.status()}`);
-      } else if (response.ok() && type.startsWith("text/html")) {
-        // Many apps answer an address they don't have with their HTML page and status 200.
-        this.addUnloaded(response.request(), "its address gave an HTML page");
+      const status = response.status();
+      if (status >= 400) this.addFailure(response.request(), `status ${status}`);
+      const type = response.headers()["content-type"]?.split(";")[0].trim().toLowerCase();
+      if (response.ok() && type && type !== "text/css") {
+        const request = response.request();
+        if (request.resourceType() === "stylesheet") {
+          this.wrongTypeStylesheets.push({ request, address: response.url(), type });
+        }
       }
     });
   }
 
-  addError(error) {
-    const place = (error.stack ?? "").split("\n").find((line) => /^\s*at /.test(line));
-    const where = place ? ` (${place.trim()})` : "";
-    this.reasons.add(`The page's code threw an error: ${error.message}${where}`);
+  async start(devtools) {
+    await this.page.exposeFunction("couldntUse", (kind, address) => this.unused.set(address, kind));
+    await this.page.addInitScript(tellOfUnusedFiles);
+    const { frameTree } = await devtools.send("Page.getFrameTree");
+    const frames = new Map();
+    devtools.on("Runtime.executionContextCreated", ({ context }) => {
+      frames.set(context.id, context.auxData?.frameId);
+    });
+    // Playwright's own event for an error doesn't say which frame it's from.
+    devtools.on("Runtime.exceptionThrown", ({ exceptionDetails }) => {
+      const frame = frames.get(exceptionDetails.executionContextId) ?? frameTree.frame.id;
+      if (frame === frameTree.frame.id) this.addError(exceptionDetails);
+    });
+    await devtools.send("Runtime.enable");
   }
 
-  addUnloaded(request, why) {
-    const kind = request.resourceType();
-    if (NEEDED.has(kind)) this.reasons.add(`A ${kind} didn't load: ${request.url()} (${why})`);
+  isOfThePage(request) {
+    // A service worker's request has no frame.
+    return !request.serviceWorker() && request.frame() === this.page.mainFrame();
+  }
+
+  isNeeded(request) {
+    return NEEDED.has(request.resourceType()) && this.isOfThePage(request);
+  }
+
+  addError({ text, exception, url, lineNumber }) {
+    const thrown = exception?.description ?? String(exception?.value ?? text);
+    const lines = thrown.split("\n");
+    const place = lines.find((line) => /^\s*at /.test(line))?.trim();
+    const message = lines.filter((line) => !/^\s*at /.test(line)).join(" ");
+    const where = place ?? (url ? `at ${url}:${lineNumber + 1}` : "");
+    this.found.add(`The page's code threw an error: ${message}${where && ` (${where})`}`);
+  }
+
+  addFailure(request, why) {
+    if (this.isNeeded(request)) {
+      const address = askedAddress(request);
+      const reason = `A ${request.resourceType()} didn't load: ${address} (${why})`;
+      if (!this.unloaded.has(address)) this.unloaded.set(address, reason);
+    } else if (request.isNavigationRequest() && this.isOfThePage(request)) {
+      this.found.add(`The address ${request.url()} gave no working page (${why}).`);
+    }
+  }
+
+  // An app that goes on asking for scripts always has one that was asked for a moment ago, so only
+  // one that has waited long counts.
+  addWaiting(milliseconds) {
+    for (const [request, asked] of this.waiting) {
+      if (Date.now() - asked >= milliseconds) {
+        this.addFailure(request, `no answer after ${milliseconds / 1000} seconds`);
+      }
+    }
+  }
+
+  // The browser refuses a stylesheet of a wrong type with no error event. It takes one only from the
+  // page's own origin, for a page with no doctype.
+  async addRefusedStylesheets(milliseconds) {
+    if (this.wrongTypeStylesheets.length === 0) return;
+    let lenientOrigin = null;
+    const read = this.page.evaluate(() => [document.compatMode, location.origin]);
+    await ended(
+      within(milliseconds, read).then(([mode, origin]) => {
+        if (mode === "BackCompat") lenientOrigin = origin;
+      }),
+    );
+    for (const { request, address, type } of this.wrongTypeStylesheets) {
+      if (new URL(address).origin !== lenientOrigin) {
+        this.addFailure(request, `its content type is ${type}`);
+      }
+    }
+  }
+
+  reasons() {
+    for (const [address, kind] of this.unused) {
+      if (!this.unloaded.has(address)) {
+        const why = "the browser couldn't use it, such as for its content type";
+        this.unloaded.set(address, `A ${kind} didn't load: ${address} (${why})`);
+      }
+    }
+    return [...this.found, ...this.unloaded.values()];
   }
 }
 
@@ -89,6 +189,7 @@ async function reasonsPageIsBroken(browser, address, limit) {
   const page = await browser.newPage();
   const devtools = await page.context().newCDPSession(page);
   const watch = new Watch(page);
+  await watch.start(devtools);
   const deadline = Date.now() + limit;
   // Playwright takes a timeout of 0 as no limit.
   const left = () => Math.max(deadline - Date.now(), 1);
@@ -108,35 +209,35 @@ async function reasonsPageIsBroken(browser, address, limit) {
     return (await isOneColor(canvas, screenshot.data)) ? "a screenshot of it is all one color" : null;
   };
 
-  let response;
   try {
-    response = await page.goto(address, { waitUntil: "commit", timeout: limit });
+    await page.goto(address, { waitUntil: "commit", timeout: limit });
   } catch (error) {
     if (isTimeout(error)) return [`The address gave no answer within ${limit / 1000} seconds.`];
     const [failure] = error.message.match(/net::ERR_\w+/) ?? [];
     if (!failure || NO_NETWORK.test(failure)) throw error;
     return [`The address gave no page: ${failure}`];
   }
-  if (response.status() >= 400) {
-    watch.reasons.add(`The address gave the error status ${response.status()}.`);
-  }
 
-  if (await ended(page.waitForLoadState("load", { timeout: left() }))) {
+  try {
     // An app often gets its data, and draws with it, after the load event.
-    await ended(page.waitForLoadState("networkidle", { timeout: left() }));
-  } else {
-    for (const request of watch.waiting) {
-      watch.addUnloaded(request, `no answer within ${limit / 1000} seconds`);
-    }
-  }
+    const isQuiet =
+      (await ended(page.waitForLoadState("load", { timeout: left() }))) &&
+      (await ended(page.waitForLoadState("networkidle", { timeout: left() })));
+    if (!isQuiet) watch.addWaiting(limit / 2);
+    await watch.addRefusedStylesheets(limit / 2);
 
-  let why = await whyNothingShows();
-  while (why && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    why = await whyNothingShows();
+    let why = await whyNothingShows();
+    while (why && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      why = await whyNothingShows();
+    }
+    if (why) watch.found.add(`The page shows nothing: ${why}.`);
+  } catch (error) {
+    // The page's code can crash its tab, such as when it uses up the memory.
+    if (!/crashed/i.test(error.message)) throw error;
+    watch.found.add("The page shows nothing: its tab crashed.");
   }
-  if (why) watch.reasons.add(`The page shows nothing: ${why}.`);
-  return [...watch.reasons];
+  return watch.reasons();
 }
 
 async function main() {

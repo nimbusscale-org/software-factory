@@ -2,8 +2,8 @@
 FR-406-18, FR-406-19, FR-406-22, FR-406-25, FR-406-32, FR-406-33, FR-406-34, FR-429-1, FR-528-1,
 FR-528-2, FR-528-3, FR-651-1, FR-651-2, FR-664-3, FR-689-1, FR-691-2, FR-744-2, FR-744-7, FR-770-1,
 FR-770-2, FR-770-4, FR-770-5, FR-770-6, FR-770-7, FR-770-8, FR-770-10, FR-770-11, FR-770-12, FR-770-13,
-FR-791-1, FR-791-3, FR-791-4, FR-791-5, FR-791-6, FR-791-7, FR-791-8, FR-791-10, FR-791-11,
-FR-791-12, FR-791-13, TD-406-5 and TR-21 for projects, which can't read the factory's specs. -->
+FR-791-1, FR-791-2, FR-791-3, FR-791-4, FR-791-5, FR-791-6, FR-791-7, FR-791-8, FR-791-9, FR-791-10,
+FR-791-11, FR-791-12, FR-791-13, FR-791-14, TD-406-5 and TR-21 for projects, which can't read the factory's specs. -->
 
 # GitHub work
 
@@ -251,10 +251,13 @@ interactive issue behind it too.
    check-page <address>
    ```
 
-   It exits with 0 when the page works. It exits with 1 when the page is broken, and prints each
-   reason. Any other status means it couldn't check. When it doesn't exit with 0, run it once more,
-   since a page can fail to load on a fluke. The page is broken when the second try exits with 1 too.
-   When the second try couldn't check either, tell the owner that the page wasn't checked, and why.
+   - **0:** the page works.
+   - **1:** the page is broken, and it prints each reason. Run it once more, since a page can fail to
+     load on a fluke. The app is broken only when that try exits with 1 too.
+   - **Any other status:** it couldn't check the page. When that was the first try, run it once more.
+     When that try exits with 1, run it a last time, as above. When any try after the first can't
+     check, stop there, and tell the owner that the page wasn't
+     checked, and why.
 
 When the newest commit isn't up, the app doesn't answer or its page is broken, find the cause and
 have it fixed, without waiting for the owner:

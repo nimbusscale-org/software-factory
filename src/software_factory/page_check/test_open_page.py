@@ -69,13 +69,89 @@ def test_a_page_whose_code_never_ends_is_broken(
         '<link rel="stylesheet" href="/app">',
     ],
 )
-def test_a_file_answered_with_an_html_page_didnt_load(tag: str) -> None:
-    ended = check_page({"/": page(f"{VISIBLE}{tag}"), "/app": page(VISIBLE)})
+@pytest.mark.parametrize("content_type", ["text/html", "text/plain"])
+def test_a_file_the_browser_refuses_didnt_load(tag: str, content_type: str) -> None:
+    ended = check_page({"/": page(f"{VISIBLE}{tag}"), "/app": (200, content_type, "")})
 
-    # FR-791-8: the browser refuses an HTML page in place of a script or a stylesheet.
+    # FR-791-8.
     assert ended.returncode == 1, ended.stdout + ended.stderr
     # FR-791-9.
     assert "/app" in ended.stdout
+
+
+def test_a_file_the_browser_takes_loaded_whatever_its_content_type() -> None:
+    draw = "document.body.innerHTML = '<h1>Example app</h1>'"
+    # With no doctype, the browser takes a stylesheet of any type from the page's own
+    # origin.
+    html = (
+        '<link rel="stylesheet" href="/app.css"><body><script src="/app.js"></script>'
+    )
+    files = {
+        "/": (200, "text/html", html),
+        "/app.css": (200, "text/plain", "h1 { color: navy; }"),
+        "/app.js": (200, "text/html", draw),
+    }
+
+    ended = check_page(files)
+
+    # FR-791-8.
+    assert ended.returncode == 0, ended.stdout + ended.stderr
+
+
+def test_an_error_page_the_page_goes_on_to_is_broken() -> None:
+    files = {
+        "/": page('<script>location = "/home"</script>'),
+        "/home": page(VISIBLE, status=500),
+    }
+
+    ended = check_page(files)
+
+    # FR-791-8, FR-791-9.
+    assert ended.returncode == 1, ended.stdout + ended.stderr
+    assert "500" in ended.stdout
+
+
+def test_a_script_asked_for_after_the_load_event_has_to_load(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # It takes the browser's connection, and never answers.
+    with socket.create_server(("127.0.0.1", 0)) as silent:
+        script = f"http://127.0.0.1:{silent.getsockname()[1]}/app.js"
+        add = (
+            "const tag = document.createElement('script');"
+            f"tag.src = '{script}'; document.body.append(tag);"
+        )
+        late = f"onload = () => setTimeout(() => {{{add}}}, 100)"
+        files = {"/": page(f"<body>{VISIBLE}<script>{late}</script>")}
+
+        reasons = reasons_with_limit(files, 4.0, tmp_path, monkeypatch)
+
+    # FR-791-8, FR-791-9.
+    [reason] = reasons
+    assert script in reason
+
+
+def test_an_embedded_page_doesnt_break_the_page() -> None:
+    embedded = (
+        '<script src="/missing.js"></script><script>throw new Error("inside")</script>'
+    )
+    files = {
+        "/": page(f'{VISIBLE}<iframe src="/embedded"></iframe>'),
+        "/embedded": page(embedded),
+    }
+
+    ended = check_page(files)
+
+    # FR-791-8.
+    assert ended.returncode == 0, ended.stdout + ended.stderr
+
+
+def test_a_file_that_doesnt_load_gets_one_reason() -> None:
+    ended = check_page({"/": page(f'{VISIBLE}<script>new Worker("/w.js")</script>')})
+
+    # FR-791-9.
+    assert ended.returncode == 1, ended.stdout + ended.stderr
+    assert ended.stdout.count("/w.js") == 1
 
 
 def test_a_page_that_goes_on_to_another_address_works() -> None:

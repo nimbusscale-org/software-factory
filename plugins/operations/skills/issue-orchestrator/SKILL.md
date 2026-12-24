@@ -21,8 +21,9 @@ description: See a list of GitHub issues through the factory to merge, starting 
 # - "Each blueprint the list finished is retired" meets FR-691-1.
 # - "The owner's checkout of the issues' repo is up to date" meets FR-694-1. "The list and
 #   the owner's checkout are known" finds the checkout.
-# - "The new version is up" meets FR-770-1, FR-770-2, FR-791-1 and FR-791-3. "A broken app is fixed"
-#   in it meets FR-791-4, FR-791-5, FR-791-6, FR-791-12 and FR-791-13, and helps meet FR-770-9.
+# - "The new version is up" meets FR-770-1, FR-770-2, FR-791-1, FR-791-3 and FR-791-14. "A
+#   broken app is fixed" in it meets FR-791-4, FR-791-5, FR-791-6, FR-791-12 and FR-791-13, and helps
+#   meet FR-770-9.
 # - "The owner has the final report" meets FR-691-5, FR-691-4, FR-694-2, FR-770-4, FR-770-12,
 #   FR-791-7 and FR-791-11.
 # - "The work is tried and the parent is closed" meets FR-770-5, FR-770-6, FR-770-11 and FR-770-13.
@@ -335,9 +336,11 @@ Do this step only when an issue on the list merged and the project is deployed, 
 
    - **0:** the page works.
    - **1:** the page is broken, and the command prints each reason. Run it once more, since a page can
-     fail to load on a fluke. When it exits with 1 again, the app is broken.
-   - **Any other status:** it couldn't check the page. Run it once more. When it can't check then
-     either, keep its error for the final report, and go on. That isn't a broken app.
+     fail to load on a fluke. The app is broken only when that try exits with 1 too.
+   - **Any other status:** it couldn't check the page. When that was the first try, run it once more.
+     When that try exits with 1, run it a last time, as above. When any try after the first can't
+     check, stop there, and keep its error for the final
+     report, and go on. That isn't a broken app.
 
 When the new version isn't up, the address doesn't answer or the page is broken, do "A broken app is
 fixed" below.

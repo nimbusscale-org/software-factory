@@ -5,7 +5,7 @@
 #   run-from-image.sh script <name> [arguments]     runs the image's tools/<name>.sh on this machine
 #   run-from-image.sh command <name> [arguments]    runs the image's command <name> in a new container
 #   run-from-image.sh tokenless <name> [arguments]  does the same, but gives the command no token, and
-#                                                   exits with 2 when it can't get the image
+#                                                   exits with 2 when it can't start it
 #   run-from-image.sh folder <command> [arguments]  runs any command, such as make, in a new container,
 #                                                   on the folder this script is called from
 #
@@ -17,17 +17,17 @@ name="$2"
 shift 2
 
 # A tokenless command can use 1 for an answer, so 2 says that it never started.
-no_image_status=1
-[[ "$kind" != tokenless ]] || no_image_status=2
+not_started_status=1
+[[ "$kind" != tokenless ]] || not_started_status=2
 
 # What Docker prints goes to stderr, so stdout holds only what the script or the command prints.
 published_image=ghcr.io/nimbusscale-org/software-factory-sfe:latest
 if ! docker pull "$published_image" >&2; then
   echo "Couldn't pull the image $published_image, so $name wasn't started." >&2
-  exit "$no_image_status"
+  exit "$not_started_status"
 fi
 # The name can move to a newer image at any time, so everything below uses the ID.
-image_id="$(docker image inspect --format '{{.Id}}' "$published_image")" || exit "$no_image_status"
+image_id="$(docker image inspect --format '{{.Id}}' "$published_image")" || exit "$not_started_status"
 
 if [[ "$kind" == script ]]; then
   cache="${XDG_CACHE_HOME:-$HOME/.cache}/software-factory"
@@ -82,6 +82,11 @@ if [[ "$kind" == folder ]]; then
 fi
 
 if [[ "$kind" == tokenless ]]; then
+  # The image doesn't work for root (TR-689-1), and would end with 1.
+  if [[ "$(id -u)" == 0 ]]; then
+    echo "$name can't run as root. Run it as another user." >&2
+    exit "$not_started_status"
+  fi
   # The command can run code that isn't the factory's, such as a web page's (AD-7).
   run_container --env "SFE_COMMAND=/opt/sfe/venv/bin/$name" "$image_id" "$@"
 fi
