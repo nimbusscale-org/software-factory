@@ -40,7 +40,8 @@ experimental:
 #
 # What the prompt says a continuation leaves on the PR restates FR-744-4, FR-744-5, FR-744-14,
 # FR-744-15 and FR-744-21. The reason "A continuation that brought the PR up to date" gives for adding
-# the PR to the merge queue restates FR-744-6 and FR-758-1. The cases that "A continuation that's
+# the PR to the merge queue restates FR-744-6 and FR-758-1, and the reason it gives for keeping the PR
+# from merging restates FR-590-1. The cases that "A continuation that's
 # refused" sorts restate FR-381-5, FR-381-6, FR-381-14, FR-744-7, FR-744-8, TR-381-5, TR-525-3 and
 # TR-744-1.
 #
@@ -70,9 +71,11 @@ experimental:
 #   and FR-654-3. "A fluke" meets FR-654-5. "A continuation ended before its change was on the PR"
 #   meets FR-760-4.
 # - In "A continuation that's refused", putting the file right meets FR-760-7, handing back `needs the
-#   owner` meets FR-760-3, the new run meets FR-760-1, and asking once more meets FR-760-2.
+#   owner` meets FR-760-3, the new run meets FR-760-1, and asking once more meets FR-760-2. Writing
+#   each problem into the Design and closing the PR before the new run meets FR-760-8.
 # - In "A continuation that brought the PR up to date", deciding whether each problem is settled meets
-#   FR-760-5, and handing back `needs the owner` for one that isn't meets FR-760-6. Adding the PR to
+#   FR-760-5, and handing back `needs the owner` for one that isn't meets FR-760-6. Keeping the PR
+#   from merging first, with the commands in "Keeping the PR from merging", meets FR-760-9. Adding the PR to
 #   the merge queue or merging it once each is settled helps meet FR-657-2 and FR-657-3.
 # - In "The run's outcome is handled", handing back `needs the owner` when the run ends without a
 #   PR after the one rerun meets FR-655-6. The outcome for an agent that reached its turn cap or an
@@ -377,7 +380,8 @@ while one in item 2 holds, even when the run can't be continued either.
      4 instead, since the command prints it whenever it can't ask Docker about the image.
 
    When you haven't made the one rerun, rerun with a new run, as the first case in step 1 of "A run
-   that opened its PR" says, with everything it has you do before the new run. The new run doesn't get
+   that opened its PR" says, with everything it has you do before the new run, such as closing the
+   PR. The new run doesn't get
    the fix request, so write each problem it gives into the issue's Design, other than one the
    acceptance test writer has fixed in a test. When you've made the rerun, hand back `needs the
    owner`, with every reason the command printed.
@@ -503,6 +507,12 @@ implementer declined a problem, and the reason names each problem it declined. E
 reason doesn't name counts as fixed. The verdict is `Accepted: <reason>` or `Not accepted: <reason>`,
 and is one verdict on the whole answer.
 
+When the PR has no such comment, the request that posts it failed, and `github_changes` in
+`run-end.json` gives the error. Read the run folder instead, by the lines whose `fix_request` is the
+newest fix request's ID. The implementer's last line in `agents.jsonl` has its answer in `result`, as
+`how_fixed` and `declined`. The last such line in `reviews.jsonl` has the verdict. The implementer's
+finish lines in `jobs.jsonl` have the files put back.
+
 Decide whether each problem in the fix request is settled, whether it came from a finding to check or
 not:
 
@@ -520,15 +530,18 @@ description is up to date with the whole of the run's work.
 Then:
 
 - **A problem isn't settled.** The PR waits for the owner, even when you haven't made the one rerun:
-  leave it open and start no new run. Do step 2 of "A run that opened its PR", then hand back `needs
-  the owner`, with the problem, the implementer's reason or how it says it fixed the problem, the fix
-  validator's reason, and anything else left for the owner.
+  leave it open and start no new run. First keep it from merging, as "Keeping the PR from merging"
+  below says. When the fix validator accepted a decline, the factory can count the PR as clean, and
+  GitHub then merges it on its own. Next do step 2 of "A run that opened its PR", then hand back
+  `needs the owner`, with the problem, the implementer's reason or how it says it fixed the problem,
+  the fix validator's reason, and anything else left for the owner.
 - **Each problem is settled.** Go on with "A run that opened its PR" from step 1, for what the PR has
   left, such as a finding to check that wasn't in the fix request or a put-back file the new comment
   lists. Don't act again on a finding that's settled here, or on what you settled before the
   continuation. When the PR is settled, add it to the merge queue yourself, where its base branch
   requires it, even when nothing is left to check. An earlier finding to check keeps the factory from
-  adding the PR, even once it's fixed, and the factory turned off the PR's auto-merge.
+  adding the PR, even once it's fixed, and has it turn off the PR's auto-merge. Only when
+  `github_changes` says that the run had GitHub add the PR is there nothing to add.
 
 ### Feedback on an acceptance test
 
@@ -646,6 +659,32 @@ ends on it only once none are left.
 
 Put no `cd` before any of these commands, and join no other command to one with `&&`, `;` or `|`.
 Run any other command, such as one to check the merge, as a command of its own after it.
+
+### Keeping the PR from merging
+
+Do these in order, so the PR can't join the merge queue after you looked:
+
+1. Ask GitHub how the PR stands:
+
+   ```bash
+   gh api graphql -f query='query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { id state isInMergeQueue autoMergeRequest { enabledAt } } } }' -F owner=<owner> -F name=<name> -F number=<PR number>
+   ```
+
+2. When `autoMergeRequest` isn't null, turn off the PR's auto-merge:
+
+   ```bash
+   gh pr merge <number> --disable-auto --repo <owner/name>
+   ```
+
+3. Ask again, as in item 1. When `isInMergeQueue` is true, take the PR out of the merge queue, with
+   its `id`:
+
+   ```bash
+   gh api graphql -f query='mutation($id: ID!) { dequeuePullRequest(input: {id: $id}) { clientMutationId } }' -f id=<id>
+   ```
+
+4. Ask once more. When the PR has merged already, or you can't keep it from merging, say so in your
+   summary.
 
 ## Each later issue your merged work changes has a comment that says what changes
 

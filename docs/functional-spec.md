@@ -98,9 +98,10 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Project tests.** A project's own tests.
 - **Protected file.** A file in a project's repo that the project sets as protected (FR-647-1).
 - **Quality reviewer.** The agent that checks whether the code in the work it reviews works.
-- **Rerun.** Another try at an issue's run that its run supervisor makes after the run ends on a
-  fluke, after a fix to the issue's Design section or to an acceptance test, or after its check
-  confirms a finding to check on the run's PR (FR-641-1).
+- **Rerun.** Another try at an issue's run, other than a new continuation, that its run supervisor
+  makes after the run ends on a fluke, after a fix to the issue's Design section or to an acceptance
+  test, after its check confirms a finding to check on the run's PR (FR-641-1), or after the factory
+  refuses a continuation of the run (FR-760-1).
 - **Review command.** The factory's command that reviews an existing PR, one made outside the
   factory.
 - **Reviewer.** The quality reviewer, the doc reviewer or the decision reviewer.
@@ -1632,8 +1633,17 @@ needs the owner, with every reason the factory gave.
 
 **FR-760-1.** While the run supervisor hasn't made its rerun of its issue, when the factory refuses
 a continuation because the run can't be continued, such as under one of these items (FR-381-6,
-FR-381-14, FR-744-8, TR-381-5, TR-525-3, TR-744-1), the run supervisor shall rerun the issue with a
-new run.
+FR-381-14, FR-744-8, TR-381-5, TR-525-3, TR-744-1), and gives no other reason but a failed request
+to GitHub or Docker, the run supervisor shall rerun the issue with a new run.
+
+*Why:* a new run would be wrong while another reason holds, such as a PR that has merged (FR-744-7)
+or a run that's still going (FR-381-5), even when the run can't be continued either.
+
+**FR-760-8.** When FR-760-1 has the run supervisor rerun its issue, the run supervisor shall add each
+problem the fix request gives to the issue's Design section, other than one the acceptance test
+writer has fixed in a test, and close the run's PR, before the new run starts.
+
+*Why:* a new run doesn't get the fix request, so its implementer would never see the problem.
 
 **FR-760-2.** When the factory refuses a continuation only because a request to GitHub or Docker
 failed, the run supervisor shall ask for the same continuation once more.
@@ -1717,9 +1727,17 @@ implementer declined it for a reason that shows the run supervisor's check was w
 *Why:* the run supervisor's own check showed that the problem is real, so the fix validator
 accepting a decline doesn't settle it alone.
 
-**FR-760-6.** When a continuation leaves a problem in its fix request that isn't settled, the run
-supervisor shall hand back that the issue needs the owner, with the problem and the implementer's
-and the fix validator's reasons.
+**FR-760-6.** When a continuation leaves a problem in its fix request that isn't settled, by the test
+FR-760-5 gives, whether or not the problem came from a finding to check, the run supervisor shall
+hand back that the issue needs the owner, with the problem and the implementer's and the fix
+validator's reasons.
+
+**FR-760-9.** While GitHub is set to merge the run's PR on its own, when FR-760-6 has the run
+supervisor hand back that the issue needs the owner, the run supervisor shall first turn off the PR's
+auto-merge and take the PR out of the merge queue.
+
+*Why:* once the fix validator accepts a decline, the PR can be a clean PR, which the factory has
+GitHub merge (FR-590-1). It would then merge with the problem the owner has to settle.
 
 **FR-656-1.** When a run gives acceptance test feedback, the run supervisor shall decide whether the
 acceptance test is wrong, by the issue and the factory standards for acceptance tests.

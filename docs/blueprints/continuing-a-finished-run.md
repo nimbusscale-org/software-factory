@@ -300,6 +300,8 @@ The parts below say what each step needs beyond the specs.
     makes a new run.
   - Only a request to GitHub or Docker failed. It asks for the same continuation once more, and goes
     to the owner when that's refused too. A refused continuation doesn't count as its one.
+  - The fix request's file can't be used, such as a blank one. It puts the file right and asks for the
+    continuation again (FR-760-7).
   - Any other reason, such as a PR that's closed or merged, or an SFE that still runs the run. The
     issue goes to the owner.
 - **A finding to check that a continuation fixed** counts as settled only when the implementer fixed
