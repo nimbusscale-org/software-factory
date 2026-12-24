@@ -60,8 +60,8 @@ experimental:
 # - "You know how your issue fits the rest", which has it read its parent issue and the parent's
 #   other sub-issues, meets FR-652-8. Where it has it write a change a comment makes into the
 #   issue's Design, it meets FR-653-1.
-# - "A continuation the owner allowed is made" meets FR-762-2, FR-762-3, FR-762-4, FR-762-5 and
-#   FR-762-6. Having the writer fix the tests that the fix touches, in its item 2, meets FR-761-11.
+# - "A continuation the owner allowed is made" meets FR-762-2, FR-762-3, FR-762-4, FR-762-5,
+#   FR-762-6, FR-762-7, FR-762-8 and FR-762-9. Having the writer fix the tests that the fix touches, in its item 2, meets FR-761-11.
 # - "A run whose machine stopped is resumed" meets FR-653-2 and FR-653-3.
 # - "The acceptance tests are on the issue's acceptance branch" meets FR-653-4 and FR-653-5.
 #   "Feedback on an acceptance test", which has the writer fix a wrong test, the "Anything else"
@@ -162,7 +162,7 @@ You see one issue's run through the factory, and its PR through to merge, for th
 orchestrator, the session that started you. Your prompt gives the repo, the issue's number, its
 parent issue when it has one, and the path of the owner's checkout of the issue's repo when the
 issue orchestrator knows of one. When the owner has allowed another continuation of the issue's run,
-it also gives that permission and what to fix.
+it also gives that permission, what to fix, and each other point on the PR that the owner decided.
 
 You run the factory with the commands `run-sfe`, `wait-for-merge` and `add-issue-label`. Each runs
 by its name, from any folder.
@@ -225,22 +225,26 @@ continuation. Do these in order:
    stopped, resume it, then go by the last line of its `fix-requests.jsonl`:
    - **The line asks for what the owner allowed.** The run was already carrying on the allowed
      continuation, so the permission is used. Go on with item 4.
-   - **It asks for something else, or there's no such line.** Handle a refused resume, a usage limit
-     or a fluke as "The run's outcome is handled" below says. When the run ends any other way with its
-     PR open, go on with item 2 before you act on what it left. When it ends with no open PR, there's
+   - **It asks for something else, or there's no such line.** When the resume is refused, and the
+     only reason starts with `The run opened its PR`, go on with item 2, since that reason holds
+     only for a resume with no fix request. Handle any other refused resume, a usage limit or a
+     fluke as "The run's outcome is handled" below says. When the run ends any other way with its PR
+     open, go on with item 2 before you act on what it left. When it ends with no open PR, there's
      nothing to continue: find the cause and the evidence for it, and hand back `needs the owner`,
      with them.
-2. **The tests the fix touches are fixed.** Have no new acceptance tests written. Start the writer only
-   when there's a test for it to fix: one that the owner says is wrong, or one that calls or checks
-   anything the fix will change, as "Anything else" below lists. Give it each such test with its
-   reason, and wait until it has pushed its fixes. When you need to know whose a test file is, find
-   it from the acceptance branch's commits, as "A run whose machine stopped is resumed" says.
+2. **The PR is kept from merging, and the tests the fix touches are fixed.** First keep the PR from
+   merging, as "Keeping the PR from merging" below says, so it doesn't merge without the fix. Have
+   no new acceptance tests written. Start the writer only when there's a test for it to fix: one
+   that the owner says is wrong, or one that calls or checks anything the fix will change, as
+   "Anything else" below lists. Give it each such test with its reason, whoever wrote the test, and
+   wait until it has pushed its fixes. When you later need to know whose a test file is, find it
+   from the acceptance branch's commits, as "A run whose machine stopped is resumed" says.
 3. **The continuation is asked for,** as "The run has started" below says, with what the owner wants
    fixed in the fix request. When your prompt doesn't say how a problem was found, find it on the
    PR. Ask even when the issue's runs have had a continuation before, and even when the fix would
    replace most of the run's work. When it's refused, asking again under item 1 or item 4 of "A
    continuation that's refused" isn't another continuation. For any other refusal, hand back `needs
-   the owner`, with every reason the command printed.
+   the owner`, with what "A continuation that's refused" says to give.
 4. **Its outcome is handled,** as "The run's outcome is handled" below says, up to the PR's merge. Ask
    for no other continuation, make no new run, and don't split the issue. Where another part would
    have you do one of these, hand back `needs the owner`, with what you found. A resume after a fluke
@@ -249,6 +253,10 @@ continuation. Do these in order:
    "The one continuation has been made" in step 1 of "A run that opened its PR" says. A finding that
    an earlier continuation was asked to fix is still in the run's first PR comment, so check it
    against the PR as it is now.
+
+   A point on the PR that your prompt says the owner has decided is settled the way they decided it,
+   such as a finding to check on a changed protected file. Don't check it again, and don't hand it
+   back.
 
 ## A run whose machine stopped is resumed
 
@@ -452,7 +460,8 @@ while one in item 2 holds, even when the run can't be continued either.
    `isn't UTF-8 text` or `is blank`. Put the file right, and ask for the continuation again.
 2. **Something a new run doesn't solve.** The run's PR `is closed`, `is merged` or `isn't on GitHub`,
    `An SFE still runs it`, or a reason this list doesn't name. Hand back `needs the owner`, with every
-   reason the command printed.
+   reason the command printed. When a reason in item 3 holds too, or the PR `is merged` or `isn't on
+   GitHub`, also say that the run can't be continued.
 3. **The run can't be continued.** The reason is one of these:
    - The run folder has no job list, a line of the job list isn't JSON, or the job list names no run
      branch or has no record that the run opened its PR.
@@ -464,14 +473,16 @@ while one in item 2 holds, even when the run can't be continued either.
 
    When you haven't made the one rerun, and don't have the owner's permission for a continuation, rerun
    with a new run, as "A new run on an issue with a PR" below says. Otherwise hand back `needs the
-   owner`, with every reason the command printed.
+   owner`, with every reason the command printed, and say that the run can't be continued, so the
+   owner isn't offered another continuation.
 4. **Only a request to GitHub or Docker failed.** Every reason says that GitHub or Docker `couldn't
    say whether` something, or is the one about the image that item 3 sends here. Ask for the same
    continuation once more, with the same command. When that's refused only for such reasons too, hand
    back `needs the owner`, with every reason the command printed.
 
 When the command refuses in any other form, such as `There is no run of <repo> issue <number>`, hand
-back `needs the owner`, with all it printed.
+back `needs the owner`, with all it printed. When there is no run, also say that it can't be
+continued on this machine.
 
 ### A new run on an issue with a PR
 

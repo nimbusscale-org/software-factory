@@ -1643,13 +1643,32 @@ back that the issue needs the owner, with what it found.
 
 *Why:* the owner chose to keep the run's work and its PR, and a new run or a split would give them up.
 
-**FR-762-6.** Where the run supervisor has the owner's permission for a continuation, when a run that
-FR-653-2 had it resume, and that wasn't yet carrying on that continuation, ends with its PR open,
-other than on a usage limit (FR-654-2, FR-654-3) or a fluke (FR-654-5), the run supervisor shall ask
-for the continuation the owner allowed before it acts on what the run left.
+**FR-762-6.** Where the run supervisor has the owner's permission for a continuation, when a run
+that FR-653-2 had it resume, and that wasn't yet carrying on that continuation, ends with its PR
+open, other than on a usage limit (FR-654-2, FR-654-3) or a fluke (FR-654-5), the run supervisor
+shall ask for the continuation the owner allowed before it acts on what the run left.
 
 *Why:* the owner has already said what to fix, so handing back what the run left would only ask the
 owner again.
+
+**FR-762-7.** Where the run supervisor has the owner's permission for a continuation, the run
+supervisor shall count each point on the run's PR that the owner has already decided, such as a
+finding to check on a protected file, as settled the way the owner decided it, in place of handing
+it back.
+
+**FR-762-8.** Where the run supervisor has the owner's permission for a continuation, when the
+factory refuses to resume a run under FR-653-2 only because the run has opened its PR and has
+nothing to carry on (FR-381-13), and the run hadn't been carrying on that continuation, the run
+supervisor shall ask for the continuation the owner allowed.
+
+*Why:* that refusal holds only for a resume with no fix request.
+
+**FR-762-9.** Where the run supervisor has the owner's permission for a continuation, while GitHub
+is set to merge the run's PR on its own, when the run supervisor is about to have a test fixed for
+that continuation or to ask for it, whichever comes first, the run supervisor shall first turn off
+the PR's auto-merge and take the PR out of the merge queue.
+
+*Why:* the PR could otherwise merge without the fix the owner asked for.
 
 **FR-654-2.** When its issue's run ends on the 5-hour usage limit, the run supervisor shall resume
 the run.
@@ -1660,8 +1679,9 @@ supervisor shall hand back that the issue needs the owner, with the limit and wh
 *Why:* the reset can be days away.
 
 **FR-654-4.** When the factory refuses a resume asked for with no fix request, such as one that
-carries on a continuation that stopped partway, the run supervisor shall hand back that the issue
-needs the owner, with every reason the factory gave.
+carries on a continuation that stopped partway, and FR-762-8 doesn't have the run supervisor ask for
+a continuation, the run supervisor shall hand back that the issue needs the owner, with every reason
+the factory gave.
 
 **FR-760-1.** Where the run supervisor doesn't have the owner's permission for a continuation, while
 it hasn't made its rerun of its issue, when the factory refuses a continuation because the run can't
@@ -1680,7 +1700,7 @@ such as a blank one, the run supervisor shall put the file right and ask for the
 
 **FR-760-3.** When the factory refuses a continuation, and none of FR-760-1, FR-760-2 and FR-760-7
 says what the run supervisor does next, the run supervisor shall hand back that the issue needs the
-owner, with every reason the factory gave.
+owner, with every reason the factory gave, and whether they mean that the run can't be continued.
 
 **FR-654-5.** When its issue's run ends on a fluke, the run supervisor shall make its rerun a resume
 of the run, not a new run.
@@ -1719,8 +1739,8 @@ rerun (FR-654-1), other than on a usage limit (FR-654-2, FR-654-3), the run supe
 back that the issue needs the owner, with the cause and the evidence.
 
 **FR-760-4.** When a continuation ends before its change is on the run's PR, and none of FR-654-2,
-FR-654-3 and FR-654-5 has the run supervisor act on it, the run supervisor shall hand back that the
-issue needs the owner, with the cause and the evidence.
+FR-654-3, FR-654-5 and FR-762-6 has the run supervisor act on it, the run supervisor shall hand back
+that the issue needs the owner, with the cause and the evidence.
 
 **FR-761-12.** When the run supervisor hands back that the issue needs the owner because the factory
 refused a continuation, or because one ended before its change was on the run's PR, the run
@@ -1792,10 +1812,10 @@ implementer declined it for a reason that shows the run supervisor's check was w
 *Why:* the run supervisor's own check showed that the problem is real, so the fix validator
 accepting a decline doesn't settle it alone.
 
-**FR-760-6.** When a continuation leaves a problem in its fix request that isn't settled, by the test
-FR-760-5 gives, whether or not the problem came from a finding to check, the run supervisor shall
-hand back that the issue needs the owner, with the problem and the implementer's and the fix
-validator's reasons.
+**FR-760-6.** When a continuation leaves a problem in its fix request that isn't settled, by the
+test FR-760-5 gives, whether or not the problem came from a finding to check, and FR-762-6 doesn't
+have the run supervisor ask for another continuation, the run supervisor shall hand back that the
+issue needs the owner, with the problem and the implementer's and the fix validator's reasons.
 
 **FR-760-9.** While GitHub is set to merge the run's PR on its own, when FR-760-6 has the run
 supervisor hand back that the issue needs the owner, the run supervisor shall first turn off the PR's
@@ -1840,15 +1860,15 @@ what the fix changed and why. For a rerun of an issue whose last run opened a PR
 says why the run supervisor chose a new run in place of a continuation, with the factory's reasons
 when the rerun follows a refused continuation (FR-760-1).
 
-**FR-657-2.** Where the base branch of its run's PR requires the merge queue, when the run supervisor
-finds that none of the PR's findings to check, other than one FR-760-5 counts as settled, is a real
-problem the run's work caused, and nothing on the PR waits for the owner, the run supervisor shall
-add the PR to the merge queue.
+**FR-657-2.** Where the base branch of its run's PR requires the merge queue, when the run
+supervisor finds that none of the PR's findings to check, other than one FR-760-5 or FR-762-7 counts
+as settled, is a real problem the run's work caused, and nothing on the PR waits for the owner, the
+run supervisor shall add the PR to the merge queue.
 
 **FR-657-3.** Where the base branch of its run's PR doesn't require the merge queue, while the PR is
 a clean PR, or the run supervisor has found that none of its findings to check, other than one
-FR-760-5 counts as settled, is a real problem the run's work caused and nothing on it waits for the
-owner, when every check on the PR passes, the run supervisor shall merge the PR.
+FR-760-5 or FR-762-7 counts as settled, is a real problem the run's work caused and nothing on it
+waits for the owner, when every check on the PR passes, the run supervisor shall merge the PR.
 
 **FR-657-4.** When its run's PR doesn't merge, such as a PR that's closed, conflicts with its base
 branch, or fails a check with none of TR-607-2's tries left, the run supervisor shall find out why,

@@ -210,7 +210,8 @@ reserved before each run supervisor starts" says.
 - **Needs the owner:** move the issue to Needs attention on the board, as below. Bring the
   question or the report to the owner, with its evidence. Hold every issue that the waiting issue
   blocks. The other issues go on. When the summary leaves an open PR with something left to fix, say
-  that the owner can allow another continuation, which has the issue's run fix it on the same PR.
+  that the owner can allow another continuation, which has the issue's run fix it on the same PR. When
+  the summary says that the run can't be continued, tell the owner that instead, with the reasons.
 
 A merged summary can say the issue waits on the owner, for a PR that's part of its issue. The work
 is on the default branch, so start the issues it unblocks as for any merged summary. The run has
@@ -237,8 +238,10 @@ work on the PR the run opened, on the same PR and branch. When the owner allows 
 3. Start a run supervisor on the issue. Give it, in its prompt, what "Each issue starts once the
    issues blocking it have merged" lists, and these too:
    - that the owner has allowed one more continuation of the issue's run
-   - what to fix: what the owner said, with each problem it's about as the last summary gave it, how
-     the problem was found, and anything else the owner decided about the PR
+   - what to fix: what the owner said, with each problem it's about as the last summary gave it, and
+     how the problem was found
+   - each other point on the PR that the owner decided, such as that a change to a protected file is
+     fine, with what they decided
 
 Then act on its summary like any other. Each permission covers one continuation. When the issue needs
 the owner again, don't start another continuation until the owner allows it. When the final report has
