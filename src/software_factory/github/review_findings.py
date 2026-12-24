@@ -63,6 +63,24 @@ class NumberedFinding:
     finding: ReviewerFinding
 
 
+@dataclass(frozen=True)
+class FixRequestFinding:
+    """A continuation's fix request, which the check of its answer takes as one
+    important finding (FR-744-3)."""
+
+    # The fix request's ID, such as `fix-request-1`.
+    finding_id: str
+    # What the implementer and the fix validator read, with the text of each fix request
+    # it takes in (FR-744-22).
+    text: str
+    # As `ReviewerFinding.fix_verdict`.
+    fix_verdict: FixVerdict | None = None
+
+
+# What the implementer answers, and the fix validator checks the answer to.
+type AnsweredFinding = NumberedFinding | FixRequestFinding
+
+
 def not_given(
     findings: Sequence[NumberedFinding], given: Collection[str]
 ) -> list[NumberedFinding]:

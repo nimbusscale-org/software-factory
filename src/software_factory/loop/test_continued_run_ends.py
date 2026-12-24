@@ -36,6 +36,7 @@ from software_factory.loop.test_continued_run import (
     FIX_REQUESTS,
     JOB_LIST,
     MARKS_MAKEFILE,
+    accepted_answer,
     answer_turn,
     ask_for_a_fix,
     finish_a_run,
@@ -47,6 +48,7 @@ from software_factory.loop.test_continued_run import (
 from software_factory.loop.test_continued_run_stopped import (
     HALF_DONE,
     SECOND_FIX,
+    SECOND_ID,
     stop_in_the_answer,
 )
 from software_factory.loop.test_run_progress_comment import progress_github
@@ -102,7 +104,7 @@ def test_answered_fix_request_that_isnt_on_the_pr_leaves_the_run_branch_on_githu
     finish_a_run(github, author, remote, tmp_path)
     before = run_git("rev-parse", RUN_BRANCH, cwd=remote)
     ask_for_a_fix(tmp_path, FIRST_FIX)
-    roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"})])
+    roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))
 
     resume(run_services(github, roles, remote, tmp_path))
 
@@ -119,7 +121,7 @@ def test_new_fix_request_isnt_given_as_a_job_that_stopped(
     given = stop_before_the_result(github, author, remote, tmp_path)
     add_to_transcript(tmp_path, given)
     ask_for_a_fix(tmp_path, SECOND_FIX)
-    roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"})])
+    roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}), SECOND_ID)
 
     resume(run_services(github, roles, remote, tmp_path))
 
@@ -136,7 +138,7 @@ def test_stopped_answer_is_carried_on_without_its_message_again(
     github = fake_github()
     given = stop_before_the_result(github, author, remote, tmp_path)
     add_to_transcript(tmp_path, given)
-    roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"})])
+    roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))
 
     resume(run_services(github, roles, remote, tmp_path))
 
@@ -158,7 +160,7 @@ def test_answer_whose_message_never_arrived_is_told_of_its_new_copy_once(
     resume(run_services(github, carried_on, remote, tmp_path))
     [first] = carried_on.prompts_of(IMPLEMENTER.name)
     add_to_transcript(tmp_path, first)
-    roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"})])
+    roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))
 
     resume(run_services(github, roles, remote, tmp_path))
 
@@ -177,7 +179,7 @@ def test_newer_fix_request_tells_of_the_copy_when_the_earlier_message_never_arri
     github = fake_github()
     stop_before_the_result(github, author, remote, tmp_path)
     ask_for_a_fix(tmp_path, SECOND_FIX)
-    roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"})])
+    roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}), SECOND_ID)
 
     resume(run_services(github, roles, remote, tmp_path))
 
@@ -219,7 +221,7 @@ def test_protected_file_a_continuation_changed_starts_no_job_of_the_issues_work(
     answer = gives_reasons(
         answer_turn({"ruff.toml": "line-length = 120\n"}), {"ruff.toml": RUFF_REASON}
     )
-    resume(run_services(github, ScriptedQuery([answer]), remote, tmp_path))
+    resume(run_services(github, accepted_answer(answer), remote, tmp_path))
     roles = ScriptedQuery([])
 
     resume(run_services(github, roles, remote, tmp_path))
@@ -254,7 +256,7 @@ def test_continuation_that_ends_early_says_so_with_the_runs_pr(
     github = progress_github()
     finish_a_run(github, author, remote, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
-    roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"})])
+    roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))
     services = replace(
         run_services(github, roles, remote, tmp_path), run_end=tmp_path / RUN_END
     )
@@ -291,7 +293,7 @@ def test_copy_made_by_a_resume_whose_setup_failed_is_told_of_by_the_next_one(
     resume(services)
     assert first.calls == []
     fails.unlink()
-    roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"})])
+    roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))
 
     resume(run_services(github, roles, remote, tmp_path))
 
@@ -317,7 +319,7 @@ def test_continuation_that_ends_names_the_acceptance_test_files_put_back(
     )
     start_run(run_services(github, whole_run, remote, tmp_path))
     ask_for_a_fix(tmp_path, FIRST_FIX)
-    roles = ScriptedQuery([answer_turn({test_file: "true\n"})])
+    roles = accepted_answer(answer_turn({test_file: "true\n"}))
 
     resume(run_services(github, roles, remote, tmp_path))
 

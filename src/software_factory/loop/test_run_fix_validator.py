@@ -17,10 +17,11 @@ from software_factory.github.review_findings import (
     NumberedFinding,
     ReviewerFinding,
 )
+from software_factory.loop.answer_messages import FindingAnswers
 from software_factory.loop.conftest import SeenReviewCopies
 from software_factory.loop.contract import ContractError
 from software_factory.loop.fix_validation import run_fix_validator
-from software_factory.loop.messages import FindingAnswers, TaskIssue
+from software_factory.loop.messages import TaskIssue
 from software_factory.loop.reviewers import ReviewContext
 from software_factory.roles.definition import OPUS
 from software_factory.roles.fake_agent_sdk import (

@@ -33,7 +33,7 @@ def fix_validator_prompt() -> str:
 
 
 def fix_validator(given_ids: Sequence[str]) -> RoleDefinition[FixValidatorResult]:
-    """The fix validator, given the findings with `given_ids`."""
+    """The fix validator, given the findings, or the fix request, with `given_ids`."""
     return RoleDefinition(
         name=FIX_VALIDATOR,
         model=OPUS,
@@ -51,7 +51,7 @@ def fix_validator(given_ids: Sequence[str]) -> RoleDefinition[FixValidatorResult
 
 class Verdict(ResultModel):
     finding_id: str
-    # Whether the fix solves its finding, or the decline's reason holds.
+    # Whether the answer to the finding, or to the fix request, holds.
     accepted: bool
     # For an answer it didn't accept, what's still wrong. For one it accepted, why.
     reason: str
@@ -67,7 +67,7 @@ def aborts_job_for(
     given_ids: Sequence[str],
 ) -> Callable[[FixValidatorResult], str | None]:
     """Why a fix validator's result aborts its job, for a fix validator given the
-    findings with `given_ids`, or None when it doesn't.
+    findings, or the fix request, with `given_ids`, or None when it doesn't.
 
     Meets TR-439-5 and TR-439-6.
     """
@@ -85,8 +85,8 @@ def aborts_job_for(
 
 
 def unfit_ids(result: FixValidatorResult, given_ids: Sequence[str]) -> str | None:
-    """Why the result's verdicts don't fit the findings the fix validator was given,
-    or None when each one has exactly one verdict and no other ID has one."""
+    """Why the result's verdicts don't fit `given_ids`, or None when each one has
+    exactly one verdict and no other ID has one."""
     handed = Counter(v.finding_id for v in result.verdicts)
     problems = []
     if left_out := [i for i in given_ids if i not in handed]:
@@ -98,6 +98,6 @@ def unfit_ids(result: FixValidatorResult, given_ids: Sequence[str]) -> str | Non
     if not problems:
         return None
     return (
-        f"The {FIX_VALIDATOR}'s result doesn't fit the findings it was given. "
+        f"The {FIX_VALIDATOR}'s result doesn't fit what it was given to check. "
         + " ".join(problems)
     )

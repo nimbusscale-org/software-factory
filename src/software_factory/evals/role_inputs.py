@@ -10,7 +10,7 @@ from software_factory.evals.reviewer_findings import REVIEWER_FINDING
 from software_factory.github.issue_details import IssueDetails
 from software_factory.github.pull_request_details import PullRequestDetails
 from software_factory.github.review_findings import NumberedFinding
-from software_factory.loop.messages import FindingAnswers
+from software_factory.loop.answer_messages import FindingAnswers
 from software_factory.loop.reviewers import REVIEWERS, Reviewer
 
 if TYPE_CHECKING:

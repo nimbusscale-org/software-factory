@@ -223,10 +223,13 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   makes. A review's line has its `round_number`, which is 1 for the review command, the
   `reviewer`, the `result` the reviewer handed back, and `finding_ids`, which maps the ID the
   workflow gave each finding to where the finding is in the result, as a JSON Pointer such as
-  `/findings/0`. A check's line has its `round_number`, the `checker`, which is the fact checker
-  or the fix validator, the `result` the checker handed back, which names each finding by its ID,
-  and `reviewers`, which maps the ID of each finding it was given to the reviewer the finding came
-  from. It has no `reviewer` and no `finding_ids`.
+  `/findings/0`. A check's line has its `round_number`, its `fix_request`, the `checker`, which is
+  the fact checker or the fix validator, the `result` the checker handed back, which names each
+  finding by its ID, and `reviewers`, which maps the ID of each finding it was given to the reviewer
+  the finding came from. It has no `reviewer` and no `finding_ids`. The `fix_request` is `null` for a
+  round's check. For a check of the answer to a fix request, it holds the fix request's ID, such as
+  `fix-request-1`, which the `result` names in place of a finding's. The `round_number` is then
+  `null`, and `reviewers` is empty.
 - `flagged-comments.jsonl`, with a line for each code comment the comment check flagged: the
   comment's `path`, its first and last lines as `start` and `end`, counted from 1, its `text` as
   its file holds it, and `breaks`, which says each rule it breaks, with the words that break it.

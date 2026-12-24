@@ -37,6 +37,12 @@ def fix_check_copies(copies: Path, round_number: int, check_number: int) -> Path
     return copies / f"round-{round_number}-fix-check-{check_number}"
 
 
+def fix_request_check_copies(copies: Path, fix_request: str, check_number: int) -> Path:
+    """The folder of the fix validator's validation copy for one of its checks of the
+    answer to the fix request with the ID `fix_request`, at its user's name."""
+    return copies / f"{fix_request}-check-{check_number}"
+
+
 async def empty_copies(copies: Path, users: RoleUsers) -> None:
     """Removes each copy in the copies folder, and each folder that holds one, but not
     the copies folder itself. The SFE mounts the copies folder (TD-381-1), so it can't

@@ -1,5 +1,5 @@
-"""The fix requests in the run folder, which of them a resume carries on, and the
-message that gives it to the implementer."""
+"""The fix requests in the run folder, which of them a resume carries on, and how it's
+given to the implementer and the fix validator."""
 
 from dataclasses import dataclass
 from itertools import takewhile
@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, ValidationError
 
+from software_factory.github.review_findings import FixRequestFinding
 from software_factory.loop.pull_request_job import recorded_pull_request
 
 if TYPE_CHECKING:
@@ -95,28 +96,33 @@ def read_fix_requests(path: Path, pull_request: str) -> list[FixRequest]:
     return requests
 
 
-def fix_request_message(continuation: Continuation) -> str:
-    """The message that gives the implementer the fix request (FR-744-1), after the text
-    of each one it takes in (FR-744-22). Its sentence on what to do with each problem
-    restates FR-744-17."""
+def fix_request_given(continuation: Continuation) -> FixRequestFinding:
+    """The newest fix request, as the implementer answers it and the fix validator
+    checks the answer. Its text comes after the text of each one it takes in
+    (FR-744-22)."""
     newest, taken_in = continuation.newest, continuation.taken_in
-    parts = [
-        (
-            f"The run's PR is already open, and this is a fix request for it,"
-            f" `{newest.id}`. Fix each problem it gives, or decline the problem with a"
-            " reason. No round of reviews follows your answer."
-        )
-    ]
+    parts = []
     if taken_in:
         parts.append(
-            "The fix request takes in each earlier one whose change isn't on the PR."
-            " Their texts come first, in the order they were asked for, and the latest"
-            " one's text comes last. Where two disagree, the latest one decides. Answer"
-            f" them all as `{newest.id}`."
+            f"The fix request `{newest.id}` takes in each earlier one whose change"
+            " isn't on the PR. Their texts come first, in the order they were asked"
+            " for, and the latest one's text comes last. Where two disagree, the latest"
+            f" one decides. They have one answer together, as `{newest.id}`."
         )
     # Tags, not headings, since a fix request can have headings of its own.
     parts.extend(
         f"<fix_request>\n{request.text}\n</fix_request>"
         for request in (*taken_in, newest)
     )
-    return "\n\n".join(parts) + "\n"
+    return FixRequestFinding(newest.id, "\n\n".join(parts))
+
+
+def fix_request_message(fix_request: FixRequestFinding) -> str:
+    """The message that gives the implementer the fix request (FR-744-1). Its sentence
+    on what to do with each problem restates FR-744-17."""
+    return (
+        "The run's PR is already open, and this is a fix request for it,"
+        f" `{fix_request.finding_id}`. Fix each problem it gives, or decline the"
+        " problem with a reason. No round of reviews follows your answer."
+        f"\n\n{fix_request.text}\n"
+    )

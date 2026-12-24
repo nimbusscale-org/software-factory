@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from software_factory.git.review_copy import ReviewDiff, remove_job_copy
 from software_factory.git.working_copy import reading_repo
 from software_factory.github.pull_request import RunRecord
+from software_factory.loop.answer_messages import ROUND_GIVEN_BACK
 from software_factory.loop.comment_answer import answer_comment_check
 from software_factory.loop.copies import fix_check_copies, round_copies
 from software_factory.loop.decision_review import decision_reviewer_with, listed_text
@@ -151,10 +152,11 @@ async def work_and_rounds(context: RunContext) -> IssueWork:
         kept,
         AnsweredFindings(
             important,
-            "the round's important findings",
+            ROUND_GIVEN_BACK,
+            "the fix validator's and decision reviewer's findings",
             diff.end,
             partial(fix_check_copies, context.copies, ROUND_NUMBER),
-            partial(fix_check_entry, ROUND_NUMBER),
+            partial(fix_check_entry, round_number=ROUND_NUMBER),
             listed_review,
         ),
     )

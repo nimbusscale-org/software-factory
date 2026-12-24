@@ -27,7 +27,7 @@ from software_factory.evals.role_inputs import (
     refuse_planning_case_without_its_start,
     reviewer_named,
 )
-from software_factory.loop.messages import FindingAnswers
+from software_factory.loop.answer_messages import FindingAnswers
 
 if TYPE_CHECKING:
     from pathlib import Path

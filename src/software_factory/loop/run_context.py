@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Literal
 
 from software_factory.git.command import CommitId
 from software_factory.git.working_copy import commit, head, in_copy
+from software_factory.github.review_findings import FixRequestFinding, NumberedFinding
 from software_factory.loop.acceptance import put_back
 from software_factory.loop.check_step import (
     CheckedResult,
@@ -31,7 +32,7 @@ if TYPE_CHECKING:
     from software_factory.config import Settings
     from software_factory.git.working_copy import WorkingCopy
     from software_factory.github.issue import Issue
-    from software_factory.github.review_findings import NumberedFinding
+    from software_factory.github.review_findings import AnsweredFinding
     from software_factory.loop.acceptance import TakenTests
     from software_factory.loop.job_list import JobList, NextJob
     from software_factory.loop.progress import EndJob, Progress
@@ -100,10 +101,13 @@ class Kept:
     # As `FactChecked.findings` holds them, with the fix validator's last verdict on
     # each one it checked, and the mark FR-440-6 or FR-590-12 gives.
     findings: list[NumberedFinding] = field(default_factory=list)
+    # Each fix request whose answer the fix validator checked, with its last verdict, by
+    # ID.
+    fix_requests: dict[str, FixRequestFinding] = field(default_factory=dict)
     # Each finding whose last answer from the implementer is a decline, by its ID
     # (TD-5), and each fix request it declined a problem of, by the fix request's ID.
     declined: dict[str, DeclinedFinding] = field(default_factory=dict)
-    # The IDs of the findings the workflow gave the implementer.
+    # The IDs of the findings and the fix requests the workflow gave the implementer.
     given: set[str] = field(default_factory=set)
     # The IDs of the findings the fact checker made dropped candidates.
     dropped: set[str] = field(default_factory=set)
@@ -112,14 +116,14 @@ class Kept:
         """The findings, with each dropped one left out (FR-113)."""
         return [n for n in self.findings if n.finding_id not in self.dropped]
 
-    def give(self, findings: Sequence[NumberedFinding]) -> None:
+    def give(self, findings: Sequence[AnsweredFinding]) -> None:
         """Keeps that the implementer gets `findings`. Its answer to each one counts as
         a fix until one of its results declines it."""
-        for numbered in findings:
-            self.given.add(numbered.finding_id)
-            self.declined.pop(numbered.finding_id, None)
+        for answered in findings:
+            self.given.add(answered.finding_id)
+            self.declined.pop(answered.finding_id, None)
 
-    def decline_reasons(self, findings: Sequence[NumberedFinding]) -> dict[str, str]:
+    def decline_reasons(self, findings: Sequence[AnsweredFinding]) -> dict[str, str]:
         """The reason for each of `findings` whose last answer is a decline."""
         return {
             n.finding_id: self.declined[n.finding_id].reason
@@ -127,9 +131,15 @@ class Kept:
             if n.finding_id in self.declined
         }
 
-    def update(self, findings: Sequence[NumberedFinding]) -> None:
-        """Puts each of `findings` in place of the kept finding with its ID."""
-        changed = {n.finding_id: n for n in findings}
+    def update(self, findings: Sequence[AnsweredFinding]) -> None:
+        """Puts each of `findings` in place of the kept finding with its ID, and keeps
+        each fix request among them."""
+        changed: dict[str, NumberedFinding] = {}
+        for answered in findings:
+            if isinstance(answered, FixRequestFinding):
+                self.fix_requests[answered.finding_id] = answered
+            else:
+                changed[answered.finding_id] = answered
         self.findings = [changed.get(n.finding_id, n) for n in self.findings]
 
 
@@ -140,18 +150,21 @@ class ImplementerSession:
     outcome: RoleOutcome[ImplementerResult]
 
 
+# What a job of the implementer answers, as the progress comment names it (FR-745-9).
+type JobAnswers = Literal[
+    "the issue's work",
+    "a failed check step",
+    "the comment check",
+    "the round's findings",
+    "the fix validator's and decision reviewer's findings",
+    "a fix request",
+]
+
+
 @dataclass(frozen=True)
 class ImplementerPrompt:
     text: str
-    # What the job it starts answers, as the progress comment names it.
-    answers: Literal[
-        "the issue's work",
-        "a failed check step",
-        "the comment check",
-        "the round's findings",
-        "the fix validator's and decision reviewer's findings",
-        "a fix request",
-    ]
+    answers: JobAnswers
     # Whether the check step runs in full on the answer even when it changed no file.
     check_in_full: bool = False
 
