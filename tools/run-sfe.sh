@@ -25,16 +25,18 @@
 # --resume carries on the issue's newest run on this machine (FR-381-1), in a new SFE made from the
 # image the run started with (TD-381-5), with the run's own run folder and copies folder. It
 # refuses, with every reason that holds and with no change made (FR-381-7), when the issue has no
-# run here, the run opened its PR and has no continuation that stopped partway, an SFE still runs
-# it, it used --factory, a copy a resumed agent worked in is gone, its run.json records no image ID
-# or its image is gone, or its run folder has no jobs.jsonl, and when it can't ask GitHub or Docker.
-# It takes --env, and no other option that picks the factory code or the command.
+# run here, an SFE still runs it, it used --factory, a copy a resumed agent worked in is gone for any
+# reason but TR-524-1, its run.json records no image ID or its image is gone, or its run folder has
+# no jobs.jsonl, and when it can't ask GitHub or Docker. Without --fix-request, it also refuses when
+# the run opened its PR and has no continuation that stopped partway (FR-381-13). It takes --env, and
+# no other option that picks the factory code or the command.
 # --fix-request, with --resume, continues a run that opened its PR (FR-744-1). FILE is a Markdown
 # file in UTF-8 that says what's wrong with the PR, and what has to be true once it's fixed. The
-# script adds all of its text to fix-requests.jsonl in the run folder. It also refuses when the file
-# can't be read or is blank, the run's PR isn't open, jobs.jsonl has no record that the run opened
-# it, or the run's image has no label software-factory.continues-runs with the value true. A
-# continuation that stopped partway is carried on with --resume alone, while the PR is open.
+# script adds all of its text to fix-requests.jsonl in the run folder. Besides the cases that hold
+# for any resume, it refuses when the file can't be read or is blank, the run's PR isn't open,
+# jobs.jsonl has no record that the run opened it, or the run's image has no label
+# software-factory.continues-runs with the value true. A continuation that stopped partway is
+# carried on with --resume alone, while the PR is open.
 # --wait-for-reset, for a run or a resume, waits once the SFE has ended, when the run ended on the
 # 5-hour usage limit, until the reset margin has passed since the limit reset (TR-525-1). The reset
 # margin is FACTORY_RESET_MARGIN_SECONDS in this script's environment, in whole seconds, else 60.
@@ -290,17 +292,15 @@ copies_folder = pathlib.Path(f"{folder}-copies") / "copies"
 jobs = None
 jobs_path = folder / "jobs.jsonl"
 if jobs_path.exists():
-    # Bytes, since str.splitlines also splits at characters JSON allows in a string.
-    lines = jobs_path.read_bytes().splitlines()
+    # Bytes, since a machine stop can cut the last line off inside a character. A last line with no
+    # line end counts as not written, even when it is whole JSON.
+    lines = jobs_path.read_bytes().split(b"\n")[:-1]
     jobs = []
     for number, line in enumerate(lines, 1):
         try:
             jobs.append(json.loads(line))
-        # Not only JSONDecodeError, since a machine stop can cut the last line off inside a
-        # character. That line then counts as not written.
         except ValueError:
-            if number < len(lines):
-                reasons.append(f"Line {number} of {jobs_path} isn'\''t JSON.")
+            reasons.append(f"Line {number} of {jobs_path} isn'\''t JSON.")
 else:
     reasons.append(f"The run folder has no job list, {jobs_path}.")
 run_branch = next(
@@ -351,6 +351,11 @@ def prs_on_github():
 if fix_request_path or stopped_partway:
     # Meets FR-744-7.
     prs = prs_on_github() if run_branch else None
+    if jobs is not None and not run_branch:
+        reasons.append(
+            f"The job list, {jobs_path}, names no run branch, so nothing can say whether the"
+            " run has an open PR."
+        )
     if prs and "number" in recorded_pr:
         # Someone can have opened another PR from the run branch.
         prs = [pr for pr in prs if pr["number"] == recorded_pr["number"]]
@@ -582,6 +587,9 @@ fix_request = json.load(sys.stdin)
 if fix_request is not None:
     requests = pathlib.Path(folder) / "fix-requests.jsonl"
     earlier = requests.read_bytes() if requests.exists() else b""
+    # A file edited by hand can lack the last line end.
+    if earlier and not earlier.endswith(b"\n"):
+        earlier += b"\n"
     line = json.dumps({"text": fix_request, "asked_at": resumed_at}) + "\n"
     # Written whole, then moved into place, so a stop never leaves half a line.
     whole = requests.with_name(requests.name + ".new")

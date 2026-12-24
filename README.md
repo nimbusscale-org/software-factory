@@ -164,17 +164,18 @@ thrown away when the run ends.
 - `bash tools/run-sfe.sh --resume <owner/name> <issue number>` resumes the issue's newest run on
   this machine, in a new SFE made from the image the run started with, with the run's own run
   folder and copies. It refuses, with every reason, and changes nothing, when the issue has no run
-  here, the run opened its PR and has no continuation that stopped partway, an SFE still runs it, it
-  ran with `--factory`, a copy a resumed agent worked in is gone, its image is gone or its
-  `run.json` has no `image_id`, or its run folder has no `jobs.jsonl`, and when it can't ask GitHub
-  or Docker. It takes `--env`, but not `--factory`, `--image`, `--review`, `--plan`,
-  `--entrypoint` or `--checkout`. `run-sfe.sh` labels each SFE's container with
+  here, an SFE still runs it, it ran with `--factory`, a copy a resumed agent worked in is gone for
+  any reason but that the run removed its copies once its work was on its PR (TR-524-1), its image
+  is gone or its `run.json` has no `image_id`, or its run folder has no `jobs.jsonl`, and when it
+  can't ask GitHub or Docker. Without `--fix-request`, it also refuses when the run opened its PR
+  and has no continuation that stopped partway (FR-381-13). It takes `--env`, but not `--factory`,
+  `--image`, `--review`, `--plan`, `--entrypoint` or `--checkout`. `run-sfe.sh` labels each SFE's container with
   `software-factory.run-folder=<run folder's name>`, which is how it finds an SFE that still runs
   the run.
 - `bash tools/run-sfe.sh --resume --fix-request <file> <owner/name> <issue number>` continues a run
   that opened its PR (FR-744-1). The file is Markdown, in UTF-8. It says what's wrong with the PR,
   how it was found, and what has to be true once it's fixed. The implementer gets all of it, and the
-  change goes on the same PR. Besides the cases above for any resume, it refuses when the file can't
+  change goes on the same PR. Besides the cases above that hold for any resume, it refuses when the file can't
   be read or is blank, the run's PR isn't open, `jobs.jsonl` has no record that the run opened it, or
   the run's image has no label `software-factory.continues-runs` with the value `true`. An image
   whose factory code can continue a run has that label. To carry on a continuation that stopped
@@ -314,7 +315,8 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   PR as `pull_request`, or `null` when it has none, and `github_changes`, each `change` the run made
   on GitHub as it ended, with whether it `got_through` and the `error`. `usage_limit` and
   `usage_limit_resets_at` say which usage limit the run ended on and when it resets, in UTC, or are
-  `null`. A run that's still going, or whose machine stopped, has no such file.
+  `null`. A run that's still going, that was stopped with Ctrl-C, or whose
+  machine stopped, has no such file.
 - `factory-changes.diff`, for a run with `--factory`, with the checkout's changes not committed,
   new files included. A PR's commits stay on GitHub under `refs/pull/<number>/head` after a squash
   merge, so a factory version's commit can still be fetched later once it's pushed.

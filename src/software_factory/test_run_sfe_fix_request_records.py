@@ -9,6 +9,7 @@ from software_factory.test_run_sfe_fix_request import (
     finish,
     finished_jobs,
     finished_run,
+    make_continued,
     refused,
     resume,
 )
@@ -61,3 +62,36 @@ def test_reads_a_job_list_with_a_line_separator_in_a_result(tmp_path: Path) -> N
     # Bug: a line separator in what a job handed back split its line in two, and the
     # resume was refused for a line that isn't JSON.
     assert ended.returncode == 0, ended.stderr
+
+
+def test_counts_a_last_line_with_no_line_end_as_not_written(tmp_path: Path) -> None:
+    folder = make_run(tmp_path, finished_run())
+    jobs = folder / "jobs.jsonl"
+    jobs.write_bytes(jobs.read_bytes().removesuffix(b"\n"))
+
+    stderr = refused(tmp_path, fix_request="Fix it.\n")
+
+    # TR-744-1: the stop cut off the record that the run opened its PR.
+    assert "jobs.jsonl" in stderr
+
+
+def test_refuses_when_the_job_list_names_no_run_branch(tmp_path: Path) -> None:
+    make_run(tmp_path, finished_run(finished_jobs()[1:]))
+
+    stderr = refused(tmp_path, fix_request="Fix it.\n")
+
+    # FR-744-7: with no run branch, nothing can show that the PR is open.
+    assert "run branch" in stderr
+
+
+def test_keeps_fix_requests_apart_after_a_missing_line_end(tmp_path: Path) -> None:
+    folder = make_continued(tmp_path, finished_run(), 1)
+    requests = folder / "fix-requests.jsonl"
+    requests.write_bytes(requests.read_bytes().removesuffix(b"\n"))
+
+    ended = resume(tmp_path, fix_request="Fix 2.\n")
+
+    assert ended.returncode == 0, ended.stderr
+    # Bug: a fix request joined the last line of a file with no line end.
+    texts = [json.loads(line)["text"] for line in requests.read_text().splitlines()]
+    assert texts == ["Fix 1.\n", "Fix 2.\n"]
