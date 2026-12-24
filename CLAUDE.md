@@ -81,6 +81,11 @@ Memory stays on one machine, and subagents never see it, so most rules belong in
   or a fact about this machine. Tell me in one sentence that you saved it.
 - When a memory's rule lands in a doc, delete the memory in the same change.
 
+## Trying the work
+
+The owner doesn't try the factory's own work. The agent tries it in the owner's place, as "When the
+owner declines" in `github.md` says.
+
 ## While a run goes
 
 While a factory run goes, start the next piece of work we've agreed on that doesn't need the run's

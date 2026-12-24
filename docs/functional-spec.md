@@ -1568,10 +1568,10 @@ orchestrator shall merge the PR without waiting for the owner.
 opened (FR-691-2) to a blueprint's list of issues, the issue orchestrator shall merge the PR without
 waiting for the owner.
 
-**FR-688-4.** When the issue orchestrator finds, after its wait on a PR that FR-691-3 or FR-691-6 has
-it merge ran out of time (TR-688-1), that nothing is wrong with the PR and the PR is still on its
-way to merge, such as in the merge queue with its checks running, the issue orchestrator shall wait
-again, at most once for each PR.
+**FR-688-4.** When the issue orchestrator finds, after its wait on a PR that FR-691-3, FR-691-6 or
+FR-770-9 has it merge ran out of time (TR-688-1), that nothing is wrong with the PR and the PR is
+still on its way to merge, such as in the merge queue with its checks running, the issue
+orchestrator shall wait again, at most once for each PR.
 
 *Why:* the PR usually merges on its own soon after, so the owner has nothing to do yet.
 
@@ -1602,6 +1602,74 @@ branch in the checkout up to date with GitHub's.
 orchestrator's list, when the issue orchestrator doesn't bring the checkout up to date before its
 final report (FR-691-5), such as because a condition in FR-694-1 doesn't hold or because the update
 fails, the final report shall say why.
+
+**FR-770-1.** Where a project is deployed, when the issue orchestrator is about to give its final
+report (FR-691-5) on work that merged, the issue orchestrator shall check that the newest commit on
+the project's default branch has been deployed and that the deployed app answers at its address.
+
+*Why:* the owner tries the work in the deployed app, and would otherwise try an older version
+without knowing it.
+
+*Accepted gap:* an app whose page loads blank passes the check. This is accepted because the owner
+sees it as soon as they open the app, and a broken version that's up for a while does no harm.
+
+**FR-770-2.** When the check in FR-770-1 finds that the deploy failed, the issue orchestrator shall
+have the deploy workflow try the deploy again, at most once.
+
+*Why:* a deploy can fail on a fluke, such as GitHub's container registry refusing the image.
+
+**FR-770-3.** When the check in FR-770-1 finds that the newest commit on the project's default branch
+isn't up on the app server, or that the deployed app doesn't answer at its address, the issue
+orchestrator's final report (FR-691-5) shall say so, with the reason.
+
+**FR-770-4.** While each sub-issue of the parent issue that the issue orchestrator was given, if it
+was given one, is closed, when work that meets a functional requirement has merged for an issue on
+its list, and the owner hasn't declined to try the work, the issue orchestrator's final report
+(FR-691-5) shall say what's new and how the owner can try it.
+
+**FR-770-12.** Where the parent issue that the issue orchestrator was given says there's nothing the
+owner can try yet, when each of its sub-issues is closed, the issue orchestrator's final report
+(FR-691-5) shall give the parent issue's reason in place of what FR-770-4 asks for.
+
+**FR-770-5.** While the owner has declined to try the work of the parent issue that the issue
+orchestrator was given, for that issue or for the whole project, when the parent issue's last open
+sub-issue has closed, the issue orchestrator shall try the work itself where it can, and post on the
+parent issue what it saw, or why it couldn't try it.
+
+**FR-770-11.** While the owner has declined to try the work, for the issue or for the whole project,
+when work that meets a functional requirement has merged for an issue on its list that has no parent
+issue, the issue orchestrator shall try the work itself where it can, and post on that issue what it
+saw, or why it couldn't try it.
+
+**FR-770-13.** When the issue orchestrator finds a problem as it tries the work itself (FR-770-5,
+FR-770-11), the issue orchestrator shall have the problem fixed as FR-770-7 and FR-770-8 say for the
+owner's feedback.
+
+**FR-770-6.** While every sub-issue of the parent issue that the issue orchestrator was given is
+closed, each fix that FR-770-7, FR-770-8 and FR-770-13 call for has merged, each of the parent
+issue's acceptance criteria is met, and no active blueprint is to be retired under it, when the
+owner has tried the work or declined to, or the parent issue asks the owner to try nothing, the
+issue orchestrator shall close the parent issue without waiting for the owner to ask.
+
+**FR-770-7.** When the owner's feedback on work that merged asks for a change to what the specs say
+or how the app behaves, and the owner doesn't put the change off, the issue orchestrator shall add a
+new issue for the change to its list.
+
+*Why:* the owner is looking at the work at that moment, and the issue orchestrator is already
+running, so nothing is gained by waiting.
+
+**FR-770-8.** When the owner's feedback on work that merged asks for a change that alters neither
+what the specs say nor how the app behaves, such as a color or some wording, and the owner doesn't
+put the change off, the issue orchestrator shall make the change itself, in a PR.
+
+*Why:* a run costs more than a change that small is worth.
+
+**FR-770-9.** When every required check on a PR that FR-770-8 calls for passes, and neither FR-664-1
+nor FR-664-3 has the owner allow the merge, the issue orchestrator shall merge the PR without
+waiting for the owner.
+
+**FR-770-10.** When the owner puts off a change that their feedback asks for, the issue orchestrator
+shall add the change to an open issue that covers it, or to a new issue when none does.
 
 ## F-SEC-13. The run supervisor
 

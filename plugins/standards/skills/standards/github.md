@@ -1,18 +1,19 @@
-<!-- Restates FR-48, FR-49, FR-80, FR-81, FR-117, FR-406-1, FR-406-2, FR-406-5, FR-406-6,
-FR-406-15, FR-406-18, FR-406-19, FR-406-22, FR-406-25, FR-406-32, FR-406-33, FR-406-34, FR-429-1,
-FR-528-1, FR-528-2, FR-528-3, FR-651-1, FR-651-2, FR-664-3, FR-689-1, FR-691-2, FR-744-2, FR-744-7,
+<!-- Restates FR-48, FR-49, FR-80, FR-81, FR-117, FR-406-1, FR-406-2, FR-406-5, FR-406-6, FR-406-15,
+FR-406-18, FR-406-19, FR-406-22, FR-406-25, FR-406-32, FR-406-33, FR-406-34, FR-429-1, FR-528-1,
+FR-528-2, FR-528-3, FR-651-1, FR-651-2, FR-664-3, FR-689-1, FR-691-2, FR-744-2, FR-744-7, FR-770-1,
+FR-770-4, FR-770-5, FR-770-6, FR-770-7, FR-770-8, FR-770-10, FR-770-11, FR-770-12, FR-770-13,
 TD-406-5 and TR-21 for projects, which can't read the factory's specs. -->
 
 # GitHub work
 
 The standards for working with a project's GitHub issues, its board and its PRs: what each kind of
 issue holds, where an issue holds the owner's decisions, how an issue that follows a blueprint is
-recorded, what a parent issue is, how big an issue can be and how to split one, how an issue's
-title is written, how issues are linked, which issue type and labels an issue has, what the
-board's statuses mean, who moves an issue's status, how an issue is updated and closed, how a branch
-is named and that no agent deletes one on GitHub, how an issue's acceptance tests are pushed, how a
-PR's title and description are written, how a PR is merged in a person's session, and how a PR gets
-the factory's review or plan.
+recorded, what a parent issue is, how the owner tries an issue's work and what happens to their
+feedback, how big an issue can be and how to split one, how an issue's title is written, how issues
+are linked, which issue type and labels an issue has, what the board's statuses mean, who moves an
+issue's status, how an issue is updated and closed, how a branch is named and that no agent deletes
+one on GitHub, how an issue's acceptance tests are pushed, how a PR's title and description are
+written, how a PR is merged in a person's session, and how a PR gets the factory's review or plan.
 
 ## A task issue
 
@@ -170,7 +171,8 @@ A sub-issue is one piece of a larger change that was split up, such as one phase
 An issue becomes a sub-issue when the owner asks for it. In a session, the agent can also suggest
 one, when it splits up work. It raises the idea with the owner, and makes the sub-issue once the
 owner agrees. When the issue that would be the parent isn't interactive, its issue type changes to
-Interactive. The one sub-issue an agent makes without asking is for a thing that's still missing when
+Interactive. The owner's feedback on the parent's work counts as asking, as "Trying the work" says.
+The one sub-issue an agent makes without asking is for a thing that's still missing when
 it retires a blueprint, as "Retiring" in `blueprints.md` says. It's a sub-issue of the issue that
 retires the blueprint.
 
@@ -196,6 +198,76 @@ settled in #123." GitHub then shows the link on both issues.
 *Why:* a run's reviewers leave out work a sub-issue doesn't ask for, since other sub-issues may do
 it. A task that does the whole change gets the full check, since the factory's review is the check
 the owner relies on.
+
+## Trying the work
+
+When the work behind an interactive issue meets functional requirements, the issue says what the
+owner will try once that work has merged. The work can be the issue's sub-issues, or one task issue
+that does the whole change. An interactive issue that only settles a blueprint's design leaves this
+to the parent that builds the blueprint.
+
+The owner tries the work in the app itself, or by running the command it added, not in a demo made
+for it. What they'll try is an acceptance criterion, such as "The owner can find an old order by its
+date." Name one thing or a few, not one for each requirement, since the tests check each of those.
+When there's nothing the owner can try yet, the Goal says why, and names the later issue that shows
+the work, if there is one.
+
+*Why:* the owner sees the app as it's built, while a change to it is still cheap.
+
+A task issue or a bug issue says nothing about trying the work, and no agent asks the owner about it
+before the run. A sub-issue leaves it to its parent. For any other, the session that sent the issue
+to the factory tells the owner, once the PR merges, what's new and how to try it. It doesn't wait
+for an answer. When the owner wants the work held open until they've tried it, the work gets an
+interactive issue.
+
+*Why:* a run can't have the owner try anything, and GitHub closes its issue when the PR merges. A
+line about it in the issue would leave an agent unsure whether to stop and ask.
+
+Once all the work behind an interactive issue has merged, the agent in its session does these:
+
+1. Where the project is deployed, check that the default branch's newest commit has been deployed,
+   and that the app answers at its address.
+2. Tell the owner what to try and how, with the app's address if it has one. Don't remind them. When
+   the issue says there's nothing to try yet, give its reason instead.
+3. Close the issue once its acceptance criteria hold and each fix the owner's feedback asked for has
+   merged. When the issue has something for the owner to try, wait until they've tried it or declined
+   to.
+
+### When the owner declines
+
+The owner can decline to try the work, at any point. They decline for one issue by saying so. They
+decline for a whole project with a line in the project's CLAUDE.md that says the agent tries the
+work. Don't ask the owner to try the work after that.
+
+The agent in the session then tries the work itself, where it can, and posts on the issue what it
+saw, or why it couldn't try it. For a task issue or a bug issue with no interactive issue behind it,
+that's the session that sent it to the factory. A problem the agent finds is fixed as "The owner's
+feedback" below says.
+
+The criterion that says what the owner will try is met once the agent has seen the work do it, or has
+posted why it couldn't try it.
+
+*Why:* trying the work is there for the owner's sake, so it never holds them up.
+
+### The owner's feedback
+
+What the owner's feedback asks for is fixed right away, whether the work is broken or the owner
+wants it different. The owner can put any of it off.
+
+- **It changes what a spec says or how the app behaves.** Open a bug issue when the work doesn't do
+  what its issue asked, else a task issue, and send it through the factory. When the feedback is on
+  the work of an open interactive issue, the new issue is a sub-issue of it.
+- **It changes neither,** such as a color or some wording that no spec gives. Make the change in the
+  session, in a PR of its own whose description's first line is `Part of #<number>`, for the issue
+  the feedback is on.
+- **The owner puts it off.** Add it to an open issue that covers it, else open a new issue. It no
+  longer holds the interactive issue open.
+
+Tell the owner which of these you did with each thing they raised. Once the fixes have merged, tell
+the owner what to try again.
+
+*Why:* the owner is looking at the work at that moment, and the session that built it is still
+there, so nothing is gained by waiting.
 
 ## An issue's size
 
