@@ -2,11 +2,13 @@
 from working."""
 
 import json
+import re
 
 DEPLOY_WORKFLOW_FILE = ".github/workflows/deploy.yml"
 DOCKERFILE = "Dockerfile"
 
-# Meets FR-774-3. DEFAULT_BRANCH is replaced with the repo's.
+# Meets FR-774-3, FR-774-7, TR-774-2, TD-774-1 and TD-774-2. DEFAULT_BRANCH is replaced
+# with the repo's, and BRANCH_PATTERN with a pattern that matches only that branch.
 DEPLOY_WORKFLOW = """\
 # Runs this project's app on the owner's server, as it is on the default branch. The
 # software factory's init script writes this file, and writes it again when it differs.
@@ -17,7 +19,7 @@ name: Deploy
 
 on:
   push:
-    branches: [DEFAULT_BRANCH]
+    branches: [BRANCH_PATTERN]
 
 permissions:
   contents: read
@@ -54,7 +56,10 @@ jobs:
           docker build --platform linux/amd64 --tag "$image" .
           docker push "$image"
 
+      # A later deploy waits for this one to end. With no time limit here, a server that
+      # never answers would hold up a fix for the 6 hours GitHub lets a job run.
       - name: Have the server run the image
+        timeout-minutes: 15
         env:
           DEPLOY_KEY: ${{ secrets.SFE_DEPLOY_KEY }}
           DEPLOY_HOST: ${{ vars.SFE_DEPLOY_HOST }}
@@ -74,9 +79,17 @@ jobs:
 
 
 def deploy_workflow(default_branch: str) -> str:
-    # In quotes, since YAML reads some branch names, such as `1.0`, as another type.
-    quoted = json.dumps(default_branch, ensure_ascii=False)
-    return DEPLOY_WORKFLOW.replace("DEFAULT_BRANCH", quoted)
+    # GitHub reads each of a push's branches as a pattern, in which `+` and a `!` at the
+    # start aren't themselves. Git allows no other special character in a branch name.
+    pattern = re.sub(r"^!|\+", r"\\\g<0>", default_branch)
+    return DEPLOY_WORKFLOW.replace("BRANCH_PATTERN", yaml_string(pattern)).replace(
+        "DEFAULT_BRANCH", yaml_string(default_branch)
+    )
+
+
+def yaml_string(text: str) -> str:
+    """In quotes, since YAML reads some branch names, such as `1.0`, as another type."""
+    return json.dumps(text, ensure_ascii=False)
 
 
 def deploy_warnings(

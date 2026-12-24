@@ -955,7 +955,7 @@ older than the one the last published image came from.
 *Why:* a run uses the newest published image, so an older one published last would take back changes
 that runs already have.
 
-## T-SEC-8. The board and the init script
+## T-SEC-8. The board, the init script and deployed projects
 
 **TD-30.** The board's settings that GitHub's API can set, the organization's issue types and each
 linked repo's issue labels are set by the factory's own code, not by Terraform or Pulumi. This
@@ -987,6 +987,20 @@ leave the repo as it is.
 
 **TR-774-1.** The container of a deployed project shall serve the app over HTTP on the port that the
 environment variable `PORT` gives.
+
+**TR-774-2.** When the owner's server hasn't finished a deploy after the deploy workflow's time limit
+for it, the deploy workflow shall stop waiting and count the deploy as failed (FR-774-7).
+
+*Why:* a later deploy waits for the one that's going, so a stuck one would hold up the commit that
+fixes it.
+
+**TD-774-1.** The deploy workflow publishes a deployed project's image in GitHub's container registry
+as `ghcr.io/<owner>/<repo>:latest`, in lowercase, and the owner's server runs the image with that
+name. This meets FR-774-3.
+
+**TD-774-2.** The deploy workflow asks the owner's server for a deploy over SSH, with the server's
+host key checked, as the user `deploy`, with `<owner>/<repo>` as the SSH command and the workflow's
+own GitHub token on standard input. This meets FR-774-3.
 
 ## T-SEC-9. The review command
 

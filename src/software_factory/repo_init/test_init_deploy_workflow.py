@@ -256,7 +256,7 @@ def test_the_workflow_fails_when_the_server_cant_run_the_new_version(
 
     result = deploy(workflow, author, tmp_path, ssh_fails=True)
 
-    # FR-774-3: a failed deploy fails the workflow.
+    # FR-774-7.
     assert [call.name for call in result.calls][-1:] == ["ssh"]
     assert not result.passed
     assert not workflow.job.continue_on_error
