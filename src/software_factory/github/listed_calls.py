@@ -1,5 +1,6 @@
-"""The lists of the implementer's disagreements and decisions, and of the protected
-files the work changes, in a run's PR description."""
+"""The lists of a run's PR description that come from the implementer's last result: its
+disagreements and decisions, the protected files the work changes, the missing reasons
+and the unmet criteria."""
 
 from typing import TYPE_CHECKING
 
@@ -9,11 +10,17 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from software_factory.loop.protected_files import ChangedProtectedFile
-    from software_factory.roles.implementer import Decision, DocCodeDisagreement
+    from software_factory.roles.implementer import (
+        Decision,
+        DocCodeDisagreement,
+        ImplementerResult,
+    )
 
 DISAGREEMENTS = "Doc and code disagreements"
 DECISIONS = "Decisions on open points"
 PROTECTED_FILES = "Changes to protected files"
+MISSING_REASONS = "Missing reasons"
+UNMET_CRITERIA = "Acceptance criteria the implementer couldn't meet or show it met"
 
 
 def disagreement_lines(disagreements: Sequence[DocCodeDisagreement]) -> list[str]:
@@ -46,6 +53,29 @@ def reason_given(reason: str | None) -> str:
     if reason is None:
         return "The implementer's last result gives no reason."
     return reason
+
+
+def missing_reason_lines(result: ImplementerResult) -> list[str]:
+    """Meets FR-21."""
+    return [
+        f"- What's the reason for this decision?\n\n{quote(m.decision)}\n\n"
+        f"  {indent(suggestion(m.suggested_reason))}"
+        for m in result.missing_reasons
+    ]
+
+
+def unmet_criterion_lines(result: ImplementerResult) -> list[str]:
+    """Meets FR-590-2."""
+    return [
+        f"- On this criterion:\n\n{quote(u.criterion)}\n\n  Why: {indent(u.reason)}"
+        for u in result.unmet_criteria
+    ]
+
+
+def suggestion(suggested_reason: str | None) -> str:
+    if suggested_reason is None:
+        return "The implementer has no reason to suggest."
+    return f"The implementer suggests: {suggested_reason}"
 
 
 def quote(text: str) -> str:

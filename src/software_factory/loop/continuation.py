@@ -2,11 +2,13 @@
 them."""
 
 from contextlib import suppress
+from dataclasses import replace
 from functools import partial
 from typing import TYPE_CHECKING
 
 from software_factory.git.command import CommitId
-from software_factory.github.review_findings import FixRequestFinding
+from software_factory.git.working_copy import head
+from software_factory.github.pull_request import PullRequestUpdate
 from software_factory.loop.answer_messages import fix_request_given_back
 from software_factory.loop.check_step import CheckStepError
 from software_factory.loop.copies import fix_request_check_copies
@@ -14,6 +16,7 @@ from software_factory.loop.fix_checks import AnsweredFindings, validate_fixes
 from software_factory.loop.fix_requests import fix_request_given, fix_request_message
 from software_factory.loop.job_list import NoFinishError, from_json
 from software_factory.loop.review_list import fix_check_entry
+from software_factory.loop.rounds import run_record
 from software_factory.loop.run_context import (
     ImplementerPrompt,
     ImplementerSession,
@@ -21,15 +24,12 @@ from software_factory.loop.run_context import (
 )
 
 if TYPE_CHECKING:
+    from software_factory.github.review_findings import FixRequestFinding
     from software_factory.loop.fix_requests import Continuation
     from software_factory.loop.job_list import JobList
     from software_factory.loop.rounds import IssueWork
     from software_factory.loop.run_context import RunContext
-
-
-class AnswerNotOnPullRequestError(Exception):
-    """The last check of the implementer's answer to a fix request ended, and the answer
-    isn't on the run's PR. The message says whether the fix validator accepted it."""
+    from software_factory.roles.implementer import ImplementerResult
 
 
 async def answer_fix_requests(
@@ -37,15 +37,14 @@ async def answer_fix_requests(
     work: IssueWork,
     continuation: Continuation,
     copy_start: CommitId | None,
-) -> None:
+) -> PullRequestUpdate:
     """Has the implementer answer the continuation's newest fix request in its own
-    session, and the fix validator check the answer (FR-744-3).
+    session, and the fix validator check the answer (FR-744-3). Hands back what then
+    goes on the run's PR.
 
     Each earlier fix request's finished jobs first hand back their records (TD-381-6),
     as far as they go (FR-744-12). `copy_start` is the commit the working copy starts
     from when this resume made it again, or None when it kept the copy.
-
-    Raises AnswerNotOnPullRequestError once the last check of the answer ends.
     """
     jobs, kept = context.jobs, work.kept
     # The commit the newest copy was made from, which was the PR's last one on GitHub at
@@ -59,17 +58,15 @@ async def answer_fix_requests(
         # The check step can have failed after its last try there (FR-164).
         with suppress(NoFinishError, CheckStepError):
             await answer_and_check(
-                context, work, FixRequestFinding(earlier.id, earlier.text), on_the_pr
+                context, work, fix_request_given(continuation, earlier), on_the_pr
             )
     jobs.finished_only = False
-    fix_request = fix_request_given(continuation)
+    fix_request = fix_request_given(continuation, continuation.newest)
     jobs.fix_request = fix_request.finding_id
     if (start := copy_start or recorded_copy_start(jobs)) is not None:
         on_the_pr = kept.work_end = start
-    await answer_and_check(context, work, fix_request, on_the_pr)
-    raise AnswerNotOnPullRequestError(
-        not_on_the_pr(kept.fix_requests[fix_request.finding_id])
-    )
+    result = await answer_and_check(context, work, fix_request, on_the_pr)
+    return await pull_request_update(context, work, continuation, result)
 
 
 async def answer_and_check(
@@ -77,9 +74,10 @@ async def answer_and_check(
     work: IssueWork,
     fix_request: FixRequestFinding,
     on_the_pr: CommitId,
-) -> None:
+) -> ImplementerResult:
     """Has the implementer answer `fix_request`, and the fix validator check the answer.
-    `on_the_pr` is the commit of the PR that the working copy was made from."""
+    `on_the_pr` is the commit of the PR that the working copy was made from. Hands back
+    the implementer's last result."""
     session, kept = work.session, work.kept
     kept.give([fix_request])
     outcome = await checked_answer(
@@ -95,7 +93,7 @@ async def answer_and_check(
         ),
     )
     fix_request_id = fix_request.finding_id
-    await validate_fixes(
+    last = await validate_fixes(
         context,
         ImplementerSession(session.role, outcome),
         kept,
@@ -109,23 +107,54 @@ async def answer_and_check(
             every_change=True,
         ),
     )
+    return last.result
 
 
-def not_on_the_pr(fix_request: FixRequestFinding) -> str:
-    """Why a continuation ended whose `fix_request` has its last verdict."""
-    verdict = fix_request.fix_verdict
-    accepted, reason = "The fix validator accepted the answer.", ""
-    if verdict is not None and not verdict.accepted:
-        accepted = (
-            "The fix validator didn't accept the answer, even after it gave the fix"
-            " request back to the implementer once."
-        )
-        reason = f"\n\nWhat to check: {verdict.reason}"
-    return (
-        f"The implementer answered `{fix_request.finding_id}`, and its answer passed"
-        f" the check step. {accepted} The factory put nothing on the run's PR. The"
-        " change is in the run's working copy, on the machine that ran the run."
-        f"{reason}"
+async def pull_request_update(
+    context: RunContext,
+    work: IssueWork,
+    continuation: Continuation,
+    result: ImplementerResult,
+) -> PullRequestUpdate:
+    """What goes on the run's PR once the last check of the answer to the newest fix
+    request ends. `result` is the implementer's last one."""
+    kept, taken = work.kept, context.taken
+    newest = continuation.newest.id
+    # Not where the last job's changes end, since every commit in the copy goes on the
+    # PR, even one whose job stopped before its finish.
+    kept.work_end = await head(context.working_copy)
+    record = await run_record(context, kept, work.record.reviewers, result)
+    fix_requests = {newest, *(earlier.id for earlier in continuation.earlier)}
+    # A fix request that isn't done has no answer of its own, since the newest one took
+    # it in (FR-744-22).
+    answered = {newest, *continuation.done}
+    record = replace(
+        record,
+        declined=[d for d in record.declined if d.finding_id not in fix_requests],
+        fix_requests_to_check=[
+            each
+            for each in kept.fix_requests.values()
+            if each.finding_id in answered
+            and each.fix_verdict is not None
+            and not each.fix_verdict.accepted
+        ],
+    )
+    put_back = {
+        file
+        for handed_back in context.jobs.all_handed_back("implementer")
+        for file in from_json(list[str], handed_back.get("put_back"))
+    }
+    declined = kept.declined.get(newest)
+    return PullRequestUpdate(
+        record=record,
+        pull_request=continuation.pull_request,
+        fix_request=kept.fix_requests[newest],
+        how_fixed=result.how_fixed,
+        decline_reason=None if declined is None else declined.reason,
+        put_back_acceptance_files=(
+            None if taken is None else [f for f in taken.tests.files if f in put_back]
+        ),
+        starts=[each for each in context.runner.starts if each.fix_request == newest],
     )
 
 

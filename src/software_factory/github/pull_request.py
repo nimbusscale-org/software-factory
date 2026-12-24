@@ -5,22 +5,27 @@ from software_factory.config import factory_config
 from software_factory.github.api import GitHubError, GraphQL, Reply, Repo, ask
 from software_factory.github.board import STATUS_AT, Moment, move_issue
 from software_factory.github.changes import GitHubChange, make_change
-from software_factory.github.finding_lists import (
-    indent,
-    to_check_lines,
-)
+from software_factory.github.finding_lists import indent
 from software_factory.github.issue import Issue, post_comment
 from software_factory.github.listed_calls import (
     DECISIONS,
     DISAGREEMENTS,
+    MISSING_REASONS,
     PROTECTED_FILES,
+    UNMET_CRITERIA,
     decision_lines,
     disagreement_lines,
+    missing_reason_lines,
     protected_file_lines,
-    quote,
+    unmet_criterion_lines,
 )
 from software_factory.github.merge_queue import join_merge_queue
-from software_factory.github.pull_request_comment import review_comment
+from software_factory.github.owner_comments import left_for_owner, waits_on_owner
+from software_factory.github.pull_request_comment import (
+    fix_request_comment,
+    review_comment,
+)
+from software_factory.github.pull_request_update import change_description
 from software_factory.github.review_findings import to_check, where
 
 if TYPE_CHECKING:
@@ -28,10 +33,16 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from software_factory.github.review_findings import NumberedFinding
+    from software_factory.github.review_findings import (
+        FixRequestFinding,
+        NumberedFinding,
+    )
     from software_factory.loop.protected_files import ChangedProtectedFile
     from software_factory.roles.agent_list import AgentListEntry
     from software_factory.roles.implementer import DeclinedFinding, ImplementerResult
+
+# Words that say what a change on GitHub is, and what makes the change.
+type Step = tuple[str, Callable[[], Awaitable[object]]]
 
 READ_REPO = """
 query ReadRepo($owner: String!, $name: String!) {
@@ -75,14 +86,36 @@ class RunRecord:
     starts: Sequence[AgentListEntry]
     # Each protected file the run's work changes.
     protected_files: Sequence[ChangedProtectedFile]
+    # Each fix request that counts as a finding to check (FR-744-6), since the fix
+    # validator's last check didn't accept its answer.
+    fix_requests_to_check: Sequence[FixRequestFinding] = ()
 
-    def to_check(self) -> list[NumberedFinding]:
-        return to_check(self.findings)
+    def has_finding_to_check(self) -> bool:
+        return bool(to_check(self.findings) or self.fix_requests_to_check)
 
     def leaves_for_owner(self) -> bool:
         """Whether the last result lists a missing reason or an unmet criterion."""
         result = self.last_result
         return bool(result.missing_reasons or result.unmet_criteria)
+
+
+@dataclass(frozen=True)
+class PullRequestUpdate:
+    """What a continuation puts on the run's PR."""
+
+    record: RunRecord
+    pull_request: PullRequest
+    # With the fix validator's last verdict.
+    fix_request: FixRequestFinding
+    # The implementer's account of how it fixed the fix request's problems. Empty when
+    # it gave none.
+    how_fixed: str
+    # None when the implementer declined no problem of the fix request.
+    decline_reason: str | None
+    # As `RunRecord.put_back_acceptance_files` and `RunRecord.starts`, for the
+    # continuation alone.
+    put_back_acceptance_files: Sequence[str] | None
+    starts: Sequence[AgentListEntry]
 
 
 class BranchRef(Reply):
@@ -103,6 +136,19 @@ class PullRequest(Reply):
     number: int
     url: str
 
+    @property
+    def run_did(self) -> str:
+        """What the run did with the PR, in words that follow "the run"."""
+        return "opened its PR"
+
+
+class UpdatedPullRequest(PullRequest):
+    """The run's PR, once a continuation has put its work on it."""
+
+    @property
+    def run_did(self) -> str:
+        return "brought its PR up to date"
+
 
 class CreatedPullRequest(Reply):
     pull_request: PullRequest
@@ -113,10 +159,10 @@ class CreatePullRequestReply(Reply):
 
 
 class OpenedPullRequestError(GitHubError):
-    """The run's PR is open, and a request to GitHub after it failed.
+    """The run's work is on its PR, and a request to GitHub after that failed.
 
-    `changes` holds each change made on GitHub after the PR opened, the failed ones
-    included.
+    `changes` holds each change made on GitHub after the PR opened, or after the push
+    of a continuation's work, the failed ones included.
     """
 
     def __init__(
@@ -126,7 +172,7 @@ class OpenedPullRequestError(GitHubError):
         changes: Sequence[GitHubChange],
     ) -> None:
         super().__init__(
-            f"The run opened its PR, {pull_request.url}, and then: {error}"
+            f"The run {pull_request.run_did}, {pull_request.url}, and then: {error}"
         )
         self.pull_request = pull_request
         self.changes = changes
@@ -135,7 +181,8 @@ class OpenedPullRequestError(GitHubError):
 @dataclass(frozen=True)
 class OpenedPullRequest:
     pull_request: PullRequest
-    # Each change made on GitHub after the PR opened, with whether it got through.
+    # Each change made on GitHub after the PR opened, or after the push of a
+    # continuation's work, with whether it got through.
     changes: Sequence[GitHubChange]
 
 
@@ -160,19 +207,58 @@ async def open_pull_request(
     }
     reply = await ask(graphql, CREATE_PULL_REQUEST, variables, CreatePullRequestReply)
     pull_request = reply.create_pull_request.pull_request
+    comment: Step = (
+        "Post the comment on the PR",
+        lambda: post_comment(graphql, pull_request.id, review_comment(record)),
+    )
+    steps = [comment, *follow_ups(graphql, repo, record, pull_request)]
+    return await take_steps(pull_request, steps)
+
+
+async def update_pull_request(
+    graphql: GraphQL, repo: Repo, update: PullRequestUpdate, factory_version: str
+) -> OpenedPullRequest:
+    """Brings the run's PR up to date with a continuation's work: changes its
+    description, posts a new comment on it, and takes the same follow-ups as when the
+    PR opens (FR-744-6).
+
+    The run branch has to be pushed first.
+    """
+    record, before = update.record, update.pull_request
+    pull_request = UpdatedPullRequest(
+        id=before.id, number=before.number, url=before.url
+    )
+    steps: list[Step] = [
+        # Meets FR-744-4.
+        (
+            "Bring the PR's description up to date",
+            lambda: change_description(
+                graphql, pull_request.id, description(record, factory_version)
+            ),
+        ),
+        (
+            "Post the comment on the PR that answers the fix request",
+            lambda: post_comment(graphql, pull_request.id, fix_request_comment(update)),
+        ),
+        *follow_ups(graphql, repo, record, pull_request),
+    ]
+    return await take_steps(pull_request, steps)
+
+
+def follow_ups(
+    graphql: GraphQL, repo: Repo, record: RunRecord, pull_request: PullRequest
+) -> list[Step]:
+    """What the run does on the board, on the issue and in the merge queue once its
+    work is on its PR."""
     moment = board_moment(record)
     status = factory_config().statuses[STATUS_AT[moment]]
-    steps: list[tuple[str, Callable[[], Awaitable[object]]]] = [
-        (
-            "Post the comment on the PR",
-            lambda: post_comment(graphql, pull_request.id, review_comment(record)),
-        ),
+    steps: list[Step] = [
         (
             f"Move the issue to {status.name} on the board",
             lambda: move_issue(graphql, record.issue, moment),
         ),
     ]
-    if record.to_check():
+    if record.has_finding_to_check():
         # Meets FR-76.
         steps.append(
             (
@@ -205,6 +291,13 @@ async def open_pull_request(
                 ),
             )
         )
+    return steps
+
+
+async def take_steps(
+    pull_request: PullRequest, steps: Sequence[Step]
+) -> OpenedPullRequest:
+    """Raises OpenedPullRequestError when one of the steps fails."""
     # Each step runs even when another one fails, so one failed request doesn't lose
     # the others. Otherwise the board could show the issue as being worked on after
     # the run has ended.
@@ -219,16 +312,17 @@ async def open_pull_request(
 def is_clean(record: RunRecord) -> bool:
     """Whether none of FR-29, FR-597-2 and FR-120 applies to the run."""
     return not (
-        record.to_check()
+        record.has_finding_to_check()
         or record.put_back_acceptance_files
         or record.last_result.wrong_acceptance_tests
     )
 
 
 def board_moment(record: RunRecord) -> Moment:
-    """The moment the PR opens at, which decides the issue's status on the board."""
+    """The moment the PR opens at, or is brought up to date at, which decides the
+    issue's status on the board."""
     # Meets FR-29.
-    if record.to_check():
+    if record.has_finding_to_check():
         return Moment.PR_OPENED_WITH_FINDING_TO_CHECK
     # Meets FR-597-2.
     if record.put_back_acceptance_files:
@@ -274,27 +368,6 @@ def description(record: RunRecord, factory_version: str) -> str:
     return "\n\n".join(parts) + "\n"
 
 
-MISSING_REASONS = "Missing reasons"
-UNMET_CRITERIA = "Acceptance criteria the implementer couldn't meet or show it met"
-
-
-def missing_reason_lines(result: ImplementerResult) -> list[str]:
-    """Meets FR-21."""
-    return [
-        f"- What's the reason for this decision?\n\n{quote(m.decision)}\n\n"
-        f"  {indent(suggestion(m.suggested_reason))}"
-        for m in result.missing_reasons
-    ]
-
-
-def unmet_criterion_lines(result: ImplementerResult) -> list[str]:
-    """Meets FR-590-2."""
-    return [
-        f"- On this criterion:\n\n{quote(u.criterion)}\n\n  Why: {indent(u.reason)}"
-        for u in result.unmet_criteria
-    ]
-
-
 def transcripts_line(run_folder_name: str) -> str:
     return f"The run's transcripts are in the run folder `{run_folder_name}`."
 
@@ -315,38 +388,3 @@ def declined_lines(record: RunRecord) -> list[str]:
             f"  Declined because: {indent(declined.reason)}"
         )
     return lines
-
-
-def suggestion(suggested_reason: str | None) -> str:
-    if suggested_reason is None:
-        return "The implementer has no reason to suggest."
-    return f"The implementer suggests: {suggested_reason}"
-
-
-def waits_on_owner(record: RunRecord, pull_request: PullRequest) -> str:
-    """The comment on the issue whose PR has a finding to check. Meets FR-76 and
-    FR-121."""
-    return (
-        f"The factory's run on this issue opened its PR, {pull_request.url}. The PR"
-        " waits on the owner because of these findings to check.\n\n"
-        + "\n".join(to_check_lines(record.findings))
-        + "\n"
-    )
-
-
-def left_for_owner(record: RunRecord, pull_request: PullRequest) -> str:
-    """Meets FR-590-5."""
-    sections = {
-        MISSING_REASONS: missing_reason_lines(record.last_result),
-        UNMET_CRITERIA: unmet_criterion_lines(record.last_result),
-    }
-    return (
-        f"The factory's run on this issue opened its PR, {pull_request.url}. The PR"
-        " is part of this issue, and leaves these for the owner.\n\n"
-        + "\n\n".join(
-            f"## {heading}\n\n" + "\n".join(lines)
-            for heading, lines in sections.items()
-            if lines
-        )
-        + "\n"
-    )

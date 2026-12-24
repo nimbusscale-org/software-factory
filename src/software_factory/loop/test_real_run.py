@@ -21,7 +21,7 @@ from claude_agent_sdk import AssistantMessage, ResultMessage, ToolUseBlock, quer
 from software_factory.conftest import run_git
 from software_factory.git.working_copy import Remote
 from software_factory.github.fake_github import REPO, FakeGitHub, FakeIssue
-from software_factory.github.pull_request import MISSING_REASONS, UNMET_CRITERIA
+from software_factory.github.listed_calls import MISSING_REASONS, UNMET_CRITERIA
 from software_factory.loop.command import RUN_FOLDER as RUN_FOLDER_PATH
 from software_factory.loop.conftest import FACTORY_VERSION, RUN_FOLDER, STARTED
 from software_factory.loop.run import RunRequest, Services, run
