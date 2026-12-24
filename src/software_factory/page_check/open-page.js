@@ -62,10 +62,16 @@ class Watch {
     this.unloaded = new Map();
     this.unused = new Map();
     this.wrongTypeStylesheets = [];
+    // The page's request for each script, by the script's address after any redirect.
+    this.scripts = new Map();
+    this.workerScripts = new Set();
+    this.refusedScripts = new Set();
     // When the page asked for each script or stylesheet, while it has no answer.
     this.waiting = new Map();
     page.on("request", (request) => {
-      if (this.isNeeded(request)) this.waiting.set(request, Date.now());
+      if (!this.isNeeded(request)) return;
+      this.waiting.set(request, Date.now());
+      if (request.resourceType() === "script") this.scripts.set(request.url(), request);
     });
     page.on("requestfinished", (request) => this.waiting.delete(request));
     page.on("requestfailed", (request) => {
@@ -101,6 +107,17 @@ class Watch {
       if (frame === frameTree.frame.id) this.addError(exceptionDetails);
     });
     await devtools.send("Runtime.enable");
+    // For a module that another one imports, only the browser's log names the refused file. The error
+    // event is the importing element's, and an inline script has no address.
+    devtools.on("Log.entryAdded", ({ entry }) => {
+      if (entry.text.startsWith("Failed to load module script")) this.refusedScripts.add(entry.url);
+    });
+    await devtools.send("Log.enable");
+    // Only a worker's own script has no loader.
+    devtools.on("Network.requestWillBeSent", ({ type, loaderId, request }) => {
+      if (type === "Script" && !loaderId) this.workerScripts.add(request.url);
+    });
+    await devtools.send("Network.enable");
   }
 
   isOfThePage(request) {
@@ -132,10 +149,11 @@ class Watch {
   }
 
   // An app that goes on asking for scripts always has one that was asked for a moment ago, so only
-  // one that has waited long counts.
+  // one that has waited long counts. The browser doesn't always say that a worker's script got its
+  // answer, so none of those count.
   addWaiting(milliseconds) {
     for (const [request, asked] of this.waiting) {
-      if (Date.now() - asked >= milliseconds) {
+      if (Date.now() - asked >= milliseconds && !this.workerScripts.has(request.url())) {
         this.addFailure(request, `no answer after ${milliseconds / 1000} seconds`);
       }
     }
@@ -160,9 +178,13 @@ class Watch {
   }
 
   reasons() {
+    for (const address of this.refusedScripts) {
+      const request = this.scripts.get(address);
+      if (request) this.addFailure(request, "the browser refused its content type");
+    }
     for (const [address, kind] of this.unused) {
       if (!this.unloaded.has(address)) {
-        const why = "the browser couldn't use it, such as for its content type";
+        const why = "the browser couldn't use it, or a file it imports";
         this.unloaded.set(address, `A ${kind} didn't load: ${address} (${why})`);
       }
     }

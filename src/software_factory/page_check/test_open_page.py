@@ -79,6 +79,30 @@ def test_a_file_the_browser_refuses_didnt_load(tag: str, content_type: str) -> N
     assert "/app" in ended.stdout
 
 
+@pytest.mark.parametrize("content_type", ["text/html", "text/plain"])
+@pytest.mark.parametrize(
+    "tag",
+    [
+        '<script type="module">import "/imported"</script>',
+        '<script type="module" src="/app.js"></script>',
+        '<script>new Worker("/imported", {type: "module"})</script>',
+    ],
+)
+def test_a_module_the_browser_refuses_didnt_load(tag: str, content_type: str) -> None:
+    files = {
+        "/": page(f"{VISIBLE}{tag}"),
+        "/app.js": (200, "text/javascript", 'import "/imported"'),
+        "/imported": (200, content_type, ""),
+    }
+
+    ended = check_page(files)
+
+    # FR-791-8.
+    assert ended.returncode == 1, ended.stdout + ended.stderr
+    # FR-791-9.
+    assert "/imported" in ended.stdout
+
+
 def test_a_file_the_browser_takes_loaded_whatever_its_content_type() -> None:
     draw = "document.body.innerHTML = '<h1>Example app</h1>'"
     # With no doctype, the browser takes a stylesheet of any type from the page's own
@@ -131,13 +155,31 @@ def test_a_script_asked_for_after_the_load_event_has_to_load(
     assert script in reason
 
 
+def test_a_shared_worker_that_runs_loaded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The page never goes quiet, so the page check looks for scripts with no answer.
+    script = "new SharedWorker('/w.js'); setInterval(() => fetch('/w.js'), 100)"
+    files = {
+        "/": page(f"{VISIBLE}<script>{script}</script>"),
+        "/w.js": (200, "text/javascript", ""),
+    }
+
+    reasons = reasons_with_limit(files, 4.0, tmp_path, monkeypatch)
+
+    # FR-791-8.
+    assert reasons == []
+
+
 def test_an_embedded_page_doesnt_break_the_page() -> None:
     embedded = (
         '<script src="/missing.js"></script><script>throw new Error("inside")</script>'
+        '<script type="module">import "/refused"</script>'
     )
     files = {
         "/": page(f'{VISIBLE}<iframe src="/embedded"></iframe>'),
         "/embedded": page(embedded),
+        "/refused": (200, "text/plain", ""),
     }
 
     ended = check_page(files)
