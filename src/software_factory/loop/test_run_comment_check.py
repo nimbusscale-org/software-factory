@@ -272,7 +272,7 @@ def test_comment_check_checks_the_try_that_passes_the_check_step(
 
     assert not roles.turns
     [_, retry_prompt, flags_prompt] = roles.prompts_of(IMPLEMENTER.name)
-    # FR-163: the result that fails the check step goes back to the implementer
+    # FR-794-1: the result that fails the check step goes back to the implementer
     # before the comment check gives it anything.
     assert CHECK_FAILED in retry_prompt
     assert "BREAKS-MARK" not in retry_prompt
@@ -305,7 +305,7 @@ def test_answer_to_the_comment_check_goes_through_the_check_step_before_the_roun
     assert not roles.turns
     [_, flags_prompt, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert "BREAKS-MARK" in flags_prompt
-    # FR-444-6, FR-163: the answer failed the check step, so it went back to the
+    # FR-444-6, FR-794-1: the answer failed the check step, so it went back to the
     # implementer before the round started.
     assert CHECK_FAILED in retry_prompt
     assert roles_in_order(roles)[:3] == [IMPLEMENTER.name] * 3

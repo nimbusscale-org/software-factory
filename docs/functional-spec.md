@@ -312,16 +312,16 @@ that the result gives a reason for each protected file the run's work changes.
 changes one without saying so still has to give a reason, and the decision reviewer, or the fix
 validator in a continuation (FR-744-13), has one to check.
 
-**FR-163.** When the check step fails on one of the implementer's results, the factory shall give
+**FR-794-1.** When the check step fails on one of the implementer's results, the factory shall give
 the implementer what failed, with its output and none of a round's findings, as a try outside the
-run's rounds, up to 2 tries after its result for the work the issue asks for, after its answer to
+run's rounds, up to 4 tries after its result for the work the issue asks for, after its answer to
 the comment check, after each answer to a round's findings, and after its answer to the findings
 that FR-440-4 or FR-590-11 gives it.
 
-**FR-164.** When the check step still fails after the last try that FR-163 gives the implementer,
+**FR-164.** When the check step still fails after the last try that FR-794-1 gives the implementer,
 the factory shall end the run, with what failed and its output as the reason.
 
-**FR-444-1.** When the implementer's result for the work the issue asks for, or a try that FR-163
+**FR-444-1.** When the implementer's result for the work the issue asks for, or a try that FR-794-1
 gives it after that result, passes the check step, the factory shall have the comment check check
 each code comment the implementer added or changed in that work, other than a comment at the end of
 a line of code.
@@ -551,7 +551,7 @@ changes a file that the project's repo doesn't ignore, the factory shall count t
 file as failing.
 
 *Why:* the implementer's work can be what makes the test leave the file, so the implementer gets a
-try to fix it (FR-163), where ending the run would give it none.
+try to fix it (FR-794-1), where ending the run would give it none.
 
 **FR-109.** When an acceptance test file's run after one of the implementer's results adds or
 changes a file that the project's repo doesn't ignore, the factory shall put back each such file as
@@ -999,7 +999,7 @@ it put back (FR-597-1).
 waits for the owner.
 
 **FR-744-3.** The factory shall handle the implementer's answer to a fix request as it handles the
-implementer's answer to one important finding of the run's round (FR-163, FR-440-1, FR-440-4,
+implementer's answer to one important finding of the run's round (FR-794-1, FR-440-1, FR-440-4,
 FR-440-5, FR-440-6).
 
 **FR-744-21.** The fix validator shall accept the implementer's answer to a fix request only when,

@@ -147,7 +147,7 @@ def test_answer_that_isnt_accepted_goes_back_once_and_is_checked_again(
 
     resume(replace(services, review_list=tmp_path / REVIEW_LIST))
 
-    # FR-744-3, FR-440-4, FR-163, FR-440-5: the second answer passes the check step
+    # FR-744-3, FR-440-4, FR-794-1, FR-440-5: the second answer passes the check step
     # before its check, and no third answer follows.
     assert [call.role for call in roles.calls] == [
         IMPLEMENTER.name,

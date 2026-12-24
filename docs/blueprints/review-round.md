@@ -274,9 +274,9 @@ In F-SEC-1, Terms, change Round in place:
 >   findings, any answer the implementer gives to their findings, and any check the fix validator
 >   makes of those answers.
 
-In F-SEC-3, change FR-163 in place:
+In F-SEC-3, change the item on a failed check step in place:
 
-> **FR-163.** When the check step fails on one of the implementer's results, the factory shall give
+> When the check step fails on one of the implementer's results, the factory shall give
 > the implementer what failed, with its output and none of a round's findings, as a try outside the
 > run's rounds, up to 2 tries after its result for the work the issue asks for, after each answer
 > to a round's findings, and after its answer to the findings that FR-P3-4 gives it.
@@ -324,16 +324,16 @@ In F-SEC-5, change FR-30 in place:
 In F-SEC-5, delete FR-15's Scenario. It shows a PR that opens with no check of the implementer's
 last answer, which FR-P3-1 no longer allows.
 
-In T-SEC-4, change TD-P2-1's first paragraph to end "This meets FR-P3-1." Change TR-22, TR-12 and
-TD-3 in place:
+In T-SEC-4, change TD-P2-1's first paragraph to end "This meets FR-P3-1." Change TR-22,
+the item on the checks the implementer runs, and TD-3 in place:
 
 > **TR-22.** The implementer shall have access only to the body of the run's issue, the working
 > copy, the factory standards, the findings the workflow gives it, with the fix validator's reason
-> for each one FR-P3-4 gives it, what failed in the check step with its output (FR-163), and the
+> for each one FR-P3-4 gives it, what failed in the check step with its output (FR-794-1), and the
 > web through web search and web fetch.
 >
-> **TR-12.** When the implementer finishes the work the issue asks for, its changes in answer to a
-> round's findings or to the findings that FR-P3-4 gives it, or a try that FR-163 gives it, the
+> When the implementer finishes the work the issue asks for, its changes in answer to a
+> round's findings or to the findings that FR-P3-4 gives it, or a try that FR-794-1 gives it, the
 > implementer shall run the project's checks, and the checks the factory standards give for its
 > change.
 >
@@ -459,7 +459,7 @@ Change FR-23's Why in place. Its rule stays:
 Change the item on starting the run's round, FR-600-1 and FR-113 in place. The item on starting the
 run's round becomes:
 
-> When the implementer's result for the work the issue asks for, or a try that FR-163
+> When the implementer's result for the work the issue asks for, or a try that FR-794-1
 > gives it after that result, passes the check step, the factory shall start the run's round.
 >
 > **FR-600-1.** The factory shall have the quality reviewer and the doc reviewer each review the
@@ -699,7 +699,7 @@ In F-SEC-3, delete the item on starting the run's round, and add FR-P8-1 in its 
 FR-443-1:
 
 > **FR-P8-1.** When the implementer's result for the work the issue asks for, or a try that
-> FR-163 gives it after that result, passes the check step, the factory shall have the comment
+> FR-794-1 gives it after that result, passes the check step, the factory shall have the comment
 > check check each code comment the implementer added or changed in that work, other than a
 > comment at the end of a line of code.
 >
@@ -721,8 +721,8 @@ In F-SEC-3, add after FR-443-2:
 > **FR-P8-6.** When the comment check flags no code comment, or the implementer's answer to what
 > it flagged passes the check step, the factory shall start the run's round.
 
-In F-SEC-3, change FR-163 in place, adding "after its answer to the comment check," after "after
-its result for the work the issue asks for,".
+In F-SEC-3, change the item on a failed check step in place, adding "after its answer to the comment
+check," after "after its result for the work the issue asks for,".
 
 Add to F-SEC-6, after FR-P4-2:
 
@@ -740,10 +740,10 @@ In T-SEC-4, add after TD-P2-2:
 > that gets everything it needs in its message needs no session, tools, turn cap or user of its
 > own.
 
-Change TR-22 and TR-12 in place. TR-22 adds "the code comments the comment check flagged," after
-"the findings the workflow gives it, with the fix validator's reason for each one FR-P3-4 gives
-it,". TR-12 adds "its answer to the comment check," after "When the implementer finishes the work
-the issue asks for,".
+Change TR-22 and the item on the checks the implementer runs in place. TR-22 adds "the code comments
+the comment check flagged," after "the findings the workflow gives it, with the fix validator's
+reason for each one FR-P3-4 gives it,". The other item adds "its answer to the comment check," after
+"When the implementer finishes the work the issue asks for,".
 
 Done when a run in tests runs the comment check before its round and gives the implementer what it
 flagged, and `bash tools/check-code.sh` passes.

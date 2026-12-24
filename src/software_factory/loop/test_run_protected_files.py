@@ -112,7 +112,7 @@ def test_protected_file_changed_with_no_reason_goes_back_to_the_implementer(
 
     start_run(services(github, roles, remote, tmp_path / "home"))
 
-    # FR-647-1, FR-647-2, FR-163: the check step failed on the protected file the
+    # FR-647-1, FR-647-2, FR-794-1: the check step failed on the protected file the
     # result gave no reason for, and the retry's message named it.
     [_, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert "ruff.toml" in retry_prompt
@@ -150,7 +150,7 @@ def test_file_in_a_protected_folder_is_protected(
     start_run(services(github, roles, remote, tmp_path / "home"))
 
     # TD-647-1: an entry that ends in `/` protects each file in its folder.
-    # FR-647-2, FR-163.
+    # FR-647-2, FR-794-1.
     [_, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert "lint/rules.toml" in retry_prompt
     # FR-647-3.

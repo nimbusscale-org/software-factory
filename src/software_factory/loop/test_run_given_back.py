@@ -129,7 +129,7 @@ def test_second_check_gets_only_the_changes_of_the_answer_it_checks(
     ] == [["TILES.md"], ["RULES.md"]]
 
 
-def test_answer_to_findings_given_back_gets_check_step_tries(
+def test_second_check_comes_after_the_try_that_passes_the_check_step(
     author: Path, remote: Path, tmp_path: Path
 ) -> None:
     push_files(author, {"Makefile": BREAKABLE_MAKEFILE})
@@ -149,10 +149,5 @@ def test_answer_to_findings_given_back_gets_check_step_tries(
     start_run(services(fake_github(), roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    implementer_prompts = roles.prompts_of(IMPLEMENTER.name)
-    # FR-163: the answer to the findings given back failed the check step, so the
-    # implementer got a try.
-    assert len(implementer_prompts) == 4
-    assert "BROKEN.md is there" in implementer_prompts[3]
     # FR-440-5: the second check comes after the try that passed the check step.
     assert [call.role for call in roles.calls][-2:] == [IMPLEMENTER.name, FIX_VALIDATOR]

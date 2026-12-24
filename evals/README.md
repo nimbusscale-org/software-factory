@@ -53,7 +53,7 @@ An eval case is a folder `cases/<case>/`. It holds:
     the eval case's repo from `main` as the run's working copy, runs `make setup` there, then
     starts the implementer with `issue.md` as the run's issue. The repo is a project as the
     factory takes one, which meets `plugins/standards/skills/standards/project-contract.md`, so the
-    implementer's `make check` runs as in a run.
+    implementer's linters, type checks and tests run as in a run.
 
     A role run of the planner or the plan reviewer starts the role as the planning loop does, on
     a PR that changes a draft blueprint. Its eval case sets `blueprint`, `issues` and

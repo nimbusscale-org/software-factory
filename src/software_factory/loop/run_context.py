@@ -50,8 +50,8 @@ if TYPE_CHECKING:
     from software_factory.roles.workflow_tool import WorkflowTool
 
 # How many times a result that fails the check step goes back to the implementer
-# (FR-163).
-CHECK_STEP_TRIES = 2
+# (FR-794-1).
+CHECK_STEP_TRIES = 4
 
 
 @dataclass(frozen=True)
@@ -242,7 +242,7 @@ async def checked(
     in_full: bool = True,
 ) -> RoleOutcome[ImplementerResult]:
     """Runs the check step on the implementer's committed result, the last one of
-    `session`, and hands back the outcome whose result passes it. Meets FR-163 and
+    `session`, and hands back the outcome whose result passes it. Meets FR-794-1 and
     FR-164.
 
     `in_full` is False for a result whose work already passed the check step, since its

@@ -38,7 +38,7 @@ class DeclinedFinding(ResultModel):
 
 
 class DocCodeDisagreement(ResultModel):
-    item_id: str = Field(description="The doc item's ID, such as `TR-12`.")
+    item_id: str = Field(description="The doc item's ID, such as `TR-0-1`.")
     code: str = Field(description="Where the code is, such as a file and a function.")
     disagreement: str = Field(description="What the doc says, and what the code does.")
 
@@ -188,7 +188,8 @@ IMPLEMENTER_TOOLS = (
     # Edit and Write make the issue's changes.
     "Edit",
     "Write",
-    # Runs the project's checks and the doc check script on its change (TR-12).
+    # Runs the linters, the type checks, the tests and the factory standards' scripts on
+    # its change (TR-794-1).
     "Bash",
     # WebSearch and WebFetch look up what the repo doesn't hold, such as a library's
     # docs.

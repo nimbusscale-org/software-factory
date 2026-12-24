@@ -47,7 +47,7 @@ flowchart TD
    UTC, such as `factory/issue-79-20261124-213000`.
 4. **The work.** The workflow starts the implementer in a new session, with the issue's body
    (FR-2, TR-22). The implementer does the work, checks its own change, and fixes the problems its
-   change caused (TR-12, TR-13). It hands back its result as structured output.
+   change caused (TR-794-1, TR-13). It hands back its result as structured output.
 5. **Commit.** The workflow checks the result against the implementer's result schema (TR-1). It
    commits, with the message from the result (TD-7, TD-9, TD-8).
 6. **The rounds.** The first round starts when the work is committed. Each round has
@@ -73,7 +73,7 @@ flowchart TD
       finding, it's the run's last, and it ends here.
    5. **Answer.** The workflow resumes the implementer's session (TD-3), and gives it the findings
       FR-23 calls for. The implementer
-      fixes each finding or declines it with a reason (FR-9), checks its change (TR-12, TR-13), and
+      fixes each finding or declines it with a reason (FR-9), checks its change (TR-794-1, TR-13), and
       hands back its result. When its answer changes nothing, this round is the run's last.
    6. **Commit.** As in step 5.
 7. **The PR.** When the last round ends, the workflow pushes the run branch and opens the PR

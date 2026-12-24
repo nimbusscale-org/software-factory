@@ -133,7 +133,7 @@ What you check depends on the kind of doc:
 - **A spec, and code comments:** every check.
 - **An active blueprint:** only two. One is a fact whose home is a spec, written only in the
   blueprint (F10). The other is a fact in the blueprint that disagrees with a spec (F8). A fact that
-  names the spec item it changes, such as "a session lasts a week, which changes TR-12's one day",
+  names the spec item it changes, such as "a session lasts a week, which changes TR-0-1's one day",
   is a planned change, not a disagreement, since a blueprint holds changes until they reach the
   specs. A fact that says it meets a spec item disagrees with the item when it covers less than the
   item does, and nothing else in the blueprint covers the rest. So check it against each case the

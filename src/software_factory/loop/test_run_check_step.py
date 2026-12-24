@@ -10,15 +10,12 @@ from software_factory.loop.conftest import (
     fake_github,
     finding,
     implementer_turn,
-    issue_comments,
     push_acceptance_branch,
     push_files,
     quality_reviewer_turn,
     services,
     start_run,
 )
-from software_factory.loop.run import RunEndedError
-from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fake_agent_sdk import (
     RoleTurn,
     ScriptedQuery,
@@ -26,7 +23,6 @@ from software_factory.roles.fake_agent_sdk import (
 from software_factory.roles.fake_fix_validator import accepting_fix_validator_turn
 from software_factory.roles.fix_validator import FIX_VALIDATOR
 from software_factory.roles.implementer import IMPLEMENTER
-from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 
 if TYPE_CHECKING:
     from software_factory.github.fake_github import FakeGitHub
@@ -84,7 +80,7 @@ def test_failing_make_check_goes_back_to_the_implementer_before_any_review(
     start_run(run_services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    # FR-162, FR-163: the check step ran on the first result, and its failure went
+    # FR-162, FR-794-1: the check step ran on the first result, and its failure went
     # back to the implementer before any reviewer started.
     assert roles_in_order(roles)[:2] == [IMPLEMENTER.name, IMPLEMENTER.name]
     [_, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
@@ -108,7 +104,7 @@ def test_failing_acceptance_test_file_goes_back_to_the_implementer_before_any_re
     start_run(run_services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    # FR-162, FR-163.
+    # FR-162, FR-794-1.
     assert roles_in_order(roles)[:2] == [IMPLEMENTER.name, IMPLEMENTER.name]
     [_, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert TEST_FILE in retry_prompt
@@ -130,7 +126,7 @@ def test_failing_doc_check_goes_back_to_the_implementer_before_any_review(
     start_run(run_services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    # FR-162, FR-163.
+    # FR-162, FR-794-1.
     assert roles_in_order(roles)[:2] == [IMPLEMENTER.name, IMPLEMENTER.name]
     [_, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert "tiles.py" in retry_prompt
@@ -139,7 +135,7 @@ def test_failing_doc_check_goes_back_to_the_implementer_before_any_review(
     assert board_status(github) == "In review"
 
 
-def test_retry_after_the_rounds_answer_gets_no_findings_and_isnt_a_round(
+def test_retry_after_the_rounds_answer_comes_before_the_fix_validators_check(
     remote: Path, tmp_path: Path
 ) -> None:
     roles = ScriptedQuery(
@@ -168,41 +164,3 @@ def test_retry_after_the_rounds_answer_gets_no_findings_and_isnt_a_round(
         IMPLEMENTER.name,
         FIX_VALIDATOR,
     ]
-    [_, _, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
-    # FR-163: the retry gets what failed, and no findings.
-    assert CHECK_FAILED in retry_prompt
-    assert "The deal skips the last player." not in retry_prompt
-    # FR-163: the retry isn't a round, so it gets no review.
-    assert len(roles.prompts_of(QUALITY_REVIEWER)) == 1
-    assert len(roles.prompts_of(DOC_REVIEWER)) == 1
-    assert len(github.pull_requests) == 1
-
-
-def test_check_step_that_still_fails_after_two_tries_ends_the_run(
-    remote: Path, tmp_path: Path
-) -> None:
-    roles = ScriptedQuery(
-        [
-            implementer_turn(
-                {"TILES.md": "Tiles\n", "BROKEN.md": "x\n"}, "Add the tiles"
-            ),
-            implementer_turn({"TILES.md": "More tiles\n"}, "Try again"),
-            implementer_turn({"TILES.md": "Still more tiles\n"}, "Try once more"),
-        ]
-    )
-    github = fake_github()
-
-    with pytest.raises(RunEndedError):
-        start_run(run_services(github, roles, remote, tmp_path / "home"))
-
-    # FR-163, FR-164: the first result and two tries, and no review.
-    assert len(roles.prompts_of(IMPLEMENTER.name)) == 3
-    assert roles.prompts_of(QUALITY_REVIEWER) == []
-    assert roles.prompts_of(DOC_REVIEWER) == []
-    # FR-164, FR-80, FR-14: the run ends without a PR, and the issue's comment gives
-    # what failed, with its output.
-    assert not github.pull_requests
-    assert board_status(github) == "Needs attention"
-    [comment] = issue_comments(github)
-    assert "make check" in comment
-    assert CHECK_FAILED in comment

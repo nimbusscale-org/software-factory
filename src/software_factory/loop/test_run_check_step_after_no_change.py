@@ -50,10 +50,10 @@ def test_check_step_runs_again_after_a_try_that_changes_no_file(
     start_run(services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    # FR-163: the check step's failure went back to the implementer as a try.
+    # FR-794-1: the check step's failure went back to the implementer as a try.
     [_, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert FLAKY_FAILURE in retry_prompt
-    # FR-162, FR-163: the check step ran again on the try that changed no file, and
+    # FR-162, FR-794-1: the check step ran again on the try that changed no file, and
     # passed, so the run went on to the reviews and its PR opened, with no second try.
     assert len(github.pull_requests) == 1
     assert board_status(github) == "In review"

@@ -348,7 +348,7 @@ def failures_text(failures: Sequence[CheckFailure]) -> str:
 
 
 def retry_message(failures: Sequence[CheckFailure]) -> str:
-    """The message that gives the implementer the check step's failures (FR-163).
+    """The message that gives the implementer the check step's failures (FR-794-1).
 
     Its sentence on acceptance test files restates FR-597-1.
     """

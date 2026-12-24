@@ -254,7 +254,7 @@ def test_answer_that_changes_no_file_goes_through_the_whole_check_step(
 
     resume(run_services(github, roles, remote, tmp_path))
 
-    # FR-744-3, FR-163: a failed check step goes back to the implementer, as it does
+    # FR-744-3, FR-794-1: a failed check step goes back to the implementer, as it does
     # after an answer to a finding.
     assert len(roles.prompts_of(IMPLEMENTER.name)) == 2
     assert "`make check`" in roles.prompts_of(IMPLEMENTER.name)[1]
