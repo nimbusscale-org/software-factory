@@ -1619,8 +1619,8 @@ supervisor shall hand back that the issue needs the owner, with the failure.
 
 **FR-654-1.** The run supervisor shall make at most one rerun of its issue.
 
-**FR-761-4.** The run supervisor shall make at most one continuation of its issue's run on its own
-judgment.
+**FR-761-4.** The run supervisor shall make at most one continuation on its own judgment, counted
+across all of its issue's runs.
 
 **FR-654-2.** When its issue's run ends on the 5-hour usage limit, the run supervisor shall resume
 the run.
@@ -1707,8 +1707,8 @@ other than one on a protected file the run's work changes.
 and none of FR-761-1, FR-761-2 and FR-761-7 has it continue the run or rerun the issue, the run
 supervisor shall hand back that the issue needs the owner, with what's left and why.
 
-**FR-761-1.** While its issue's run has had no continuation, when the run supervisor's check of a
-finding to check on the run's PR shows that the problem the finding names is real, and the run's
+**FR-761-1.** While none of its issue's runs has had a continuation, when the run supervisor's check
+of a finding to check on the run's PR shows that the problem the finding names is real, and the run's
 work caused it, the run supervisor shall ask for a continuation of the run, with what its check
 found, and how it checked, in the fix request.
 
@@ -1726,16 +1726,16 @@ continuation.
 *Why:* the implementer can change only an acceptance test file's comment lines (FR-597-1), so the
 continuation would fail on a test that doesn't match the fix.
 
-**FR-761-5.** While its issue's run has had a continuation, when the run supervisor's check of a
-finding to check on the run's PR shows that the problem the finding names is real, and the run's
+**FR-761-5.** While any of its issue's runs has had a continuation, when the run supervisor's check
+of a finding to check on the run's PR shows that the problem the finding names is real, and the run's
 work caused it, the run supervisor shall hand back that the issue needs the owner, with what its
 check found, and leave the PR open.
 
-**FR-761-7.** While its issue's run has had no continuation, and the run supervisor hasn't made its
-rerun of its issue, when the approach of a run that opened its PR was wrong, or the issue has changed
-a lot since the run started, the run supervisor shall rerun the issue with a new run in place of a
-continuation. The approach was wrong, or the issue has changed a lot, when putting the PR right would
-replace most of the run's work.
+**FR-761-7.** While none of its issue's runs has had a continuation, and the run supervisor hasn't
+made its rerun of its issue, when the approach of a run that opened its PR was wrong, or the issue
+has changed a lot since the run started, the run supervisor shall rerun the issue with a new run in
+place of a continuation. The approach was wrong, or the issue has changed a lot, when putting the PR
+right would replace most of the run's work.
 
 *Why:* a continuation is for a small fix, and the run doesn't read the issue again, so it wouldn't
 see what changed there.

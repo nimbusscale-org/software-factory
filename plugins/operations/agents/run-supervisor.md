@@ -94,7 +94,7 @@ experimental:
 #   Claude Haiku it allows meets TD-641-1. Handing back `needs the owner` when a finding to check
 #   can't be settled meets FR-641-4. For a problem that's real and that the run's work caused,
 #   asking for a continuation, ahead of any finding that waits for the owner, meets FR-761-1, and
-#   handing back `needs the owner` once the run has been continued meets FR-761-5. Before the
+#   handing back `needs the owner` once the one continuation has been made meets FR-761-5. Before the
 #   continuation, having the writer fix the tests that what the fix request asks for touches meets
 #   FR-761-11, and having it fix each wrong test of its own, with the test and the reason, meets
 #   FR-761-6. Asking for the continuation once the writer has fixed a wrong test meets FR-761-2. When
@@ -328,9 +328,11 @@ acceptance tests the run read when it started. So on a run that opened no PR, on
 a fix to the Design or to a test. A resume after the usage limit or after a machine stop doesn't
 count as the rerun.
 
-Continue at most once in all, whether or not you've made the one rerun. `fix-requests.jsonl` in the
-run folder has a line for each continuation the run has had. Look there before you ask for one, since
-a run you resumed after a machine stop may have been continued before you started. A refused
+Continue at most once in all, counted across all of the issue's runs, whether or not you've made the
+one rerun. `fix-requests.jsonl` in a run's folder has a line for each continuation that run has had.
+Before you ask for one, look in each of the issue's run folders on this machine, which "A run whose
+machine stopped is resumed" says how to find. One may have been made before you started, or on a run
+before a new run. A line in any of them means that the one continuation has been made. A refused
 continuation adds no line, and doesn't count.
 
 When a continuation is refused, or ends before its change is on the PR, and that has you hand back
