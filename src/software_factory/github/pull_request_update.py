@@ -1,4 +1,4 @@
-"""The requests that only a continuation makes about the run's PR."""
+"""The requests that check whether a PR is open, and change its description."""
 
 from typing import TYPE_CHECKING
 

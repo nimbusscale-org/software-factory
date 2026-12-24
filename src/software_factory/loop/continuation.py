@@ -120,8 +120,8 @@ async def pull_request_update(
     request ends. `result` is the implementer's last one."""
     kept, taken = work.kept, context.taken
     newest = continuation.newest.id
-    # Not where the last job's changes end, since every commit in the copy goes on the
-    # PR, even one whose job stopped before its finish.
+    # The copy can hold a later commit than `work_end`, from a job that stopped before
+    # its finish.
     kept.work_end = await head(context.working_copy)
     record = await run_record(context, kept, work.record.reviewers, result)
     fix_requests = {newest, *(earlier.id for earlier in continuation.earlier)}

@@ -112,7 +112,8 @@ def fix_request_given(
 
 
 def fix_request_text(fix_request: FixRequestFinding) -> str:
-    """The fix request's text, as the implementer and the fix validator get it."""
+    """The fix request's texts as one, each in tags of its own. With more than one, it
+    opens by saying which one decides."""
     fix_request_id, texts = fix_request.finding_id, fix_request.texts
     parts = []
     if len(texts) > 1:

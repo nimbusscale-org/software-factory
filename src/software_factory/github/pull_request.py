@@ -86,8 +86,8 @@ class RunRecord:
     starts: Sequence[AgentListEntry]
     # Each protected file the run's work changes.
     protected_files: Sequence[ChangedProtectedFile]
-    # Each fix request that counts as a finding to check (FR-744-6), since the fix
-    # validator's last check didn't accept its answer.
+    # Each fix request whose answer the fix validator's last check didn't accept, which
+    # makes it a finding to check (FR-440-6, FR-744-3).
     fix_requests_to_check: Sequence[FixRequestFinding] = ()
 
     def has_finding_to_check(self) -> bool:
