@@ -998,9 +998,15 @@ fixes it.
 as `ghcr.io/<owner>/<repo>:latest`, in lowercase, and the owner's server runs the image with that
 name. This meets FR-774-3.
 
+*Why:* the server can work out the image's name from the repo's name alone. The workflow's own GitHub
+token can both publish and pull the image, so no registry needs a login of its own.
+
 **TD-774-2.** The deploy workflow asks the owner's server for a deploy over SSH, with the server's
 host key checked, as the user `deploy`, with `<owner>/<repo>` as the SSH command and the workflow's
 own GitHub token on standard input. This meets FR-774-3.
+
+*Why:* a deploy starts only when there's a new version to put up. A server that checked for one every
+minute would nearly always find none, and each check would add load on GitHub's API.
 
 ## T-SEC-9. The review command
 
