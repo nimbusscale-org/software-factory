@@ -30,6 +30,7 @@ DONE: dict[str, JsonValue] = {
     "wrong_acceptance_tests": [],
     "unmet_criteria": [],
     "protected_files": [],
+    "how_fixed": "",
     "commit_message": "Add the tiles",
 }
 

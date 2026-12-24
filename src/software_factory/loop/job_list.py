@@ -1,6 +1,7 @@
-"""The run folder's job list: the run's branch, each new session a role's job starts
-(TD-381-3), and what each job hands back when it finishes (TD-381-4), which it gives
-back to a resumed run."""
+"""The run folder's job list: the run's branch, each session a role's job starts or
+resumes (TD-381-3), each start of the job that makes the working copy again (TD-744-2),
+and what each job hands back when it finishes (TD-381-4), which it gives back to a
+resumed run."""
 
 import json
 from collections import Counter
@@ -32,6 +33,7 @@ type JobKind = Literal[
     "parent_issue_move",
     "issue_move",
     "acceptance_commit",
+    "working_copy",
     "implementer",
     "check_step",
     "comment_check",
@@ -62,6 +64,10 @@ class JobListError(Exception):
     message says why."""
 
 
+class NoFinishError(Exception):
+    """`JobList.finished_only` is set, and the next job has no finish."""
+
+
 class JobLine(BaseModel):
     model_config = ConfigDict(
         extra="forbid", frozen=True, validate_by_name=True, serialize_by_alias=True
@@ -80,10 +86,10 @@ class StartLine(JobLine):
     count: int
     # The ID of the fix request the job is for, or None for the issue's work.
     fix_request: str | None
-    # The ID the workflow gave the session.
-    session_id: str
-    # The folder the role runs in. Written as `copy`, a name BaseModel's own `copy`
-    # method keeps a field from taking.
+    # The ID of the job's session, or None for a job that no role does.
+    session_id: str | None
+    # The folder the role runs in, or the one the job makes. Written as `copy`, a name
+    # BaseModel's own `copy` method keeps a field from taking.
     copy_path: str = Field(alias="copy")
 
 
@@ -118,9 +124,6 @@ class NextJob:
     handed_back: dict[str, JsonValue] | None = None
     # The job's start, when it has one and no finish.
     start: StartLine | None = None
-    # Whether it's the resumed run's first job with no finish, which carries on where
-    # the run stopped.
-    first_unfinished: bool = False
 
 
 @dataclass
@@ -136,13 +139,17 @@ class JobList:
     # The ID of the fix request the jobs that come next are for, or None for the issue's
     # work.
     fix_request: str | None = None
+    # The ID of the fix request the run's working copy was made again for, when the copy
+    # is whole and the run's work wasn't put on its PR since, or None.
+    copy_made_for: str | None = None
     # How many jobs of each kind the run has begun for each fix request, a resumed run's
     # finished ones too.
     begun: Counter[tuple[str | None, JobKind]] = field(default_factory=Counter)
     # The jobs that have a start and no finish.
     unfinished_starts: set[JobKey] = field(default_factory=set)
-    # Whether the resumed run has come to a job with no finish.
-    passed_the_stop: bool = False
+    # Whether `next_job` raises NoFinishError for a job with no finish, so that a
+    # stopped continuation's unfinished jobs aren't carried on (FR-744-12).
+    finished_only: bool = False
 
     def run_branch(self, name: str) -> None:
         self._add(RunBranchLine(run_branch=name))
@@ -152,6 +159,8 @@ class JobList:
 
         A job with a finish counts as begun, and adds nothing to the list. Each other
         job adds its lines as in a run that isn't resumed.
+
+        Raises NoFinishError for a job with no finish while `finished_only` is set.
         """
         if self.recorded is None:
             return NextJob()
@@ -160,20 +169,41 @@ class JobList:
         if finish is not None:
             self._begin(kind)
             return NextJob(handed_back=finish.handed_back)
-        first = not self.passed_the_stop
-        self.passed_the_stop = True
-        return NextJob(start=self.recorded.starts.get(key), first_unfinished=first)
+        if self.finished_only:
+            raise NoFinishError
+        return NextJob(start=self.recorded.starts.get(key))
 
     def holds_finish(self, kind: JobKind) -> bool:
         """Whether the list held the finish of the next job of `kind` as the resumed
         run started."""
-        return (
-            self.recorded is not None and self._next_key(kind) in self.recorded.finishes
-        )
+        return self.finish_held(kind) is not None
+
+    def finish_held(self, kind: JobKind) -> dict[str, JsonValue] | None:
+        """What the next job of `kind` handed back, or None when the list held no finish
+        of it as the resumed run started. Unlike `next_job`, it doesn't count the job as
+        begun."""
+        if self.recorded is None:
+            return None
+        finish = self.recorded.finishes.get(self._next_key(kind))
+        return None if finish is None else finish.handed_back
+
+    def on_the_pr(self, fix_request: str) -> bool:
+        """Whether the fix request with the ID `fix_request` was done as the resumed run
+        started: the list held the finish of putting its change on the run's PR."""
+        key: JobKey = (fix_request, "pull_request", 1)
+        return self.recorded is not None and key in self.recorded.finishes
 
     def started(self, role: str, session_id: str, cwd: Path) -> None:
-        """Adds the start of a job of the role named `role`, in a new session."""
-        kind = ROLE_JOB_KINDS[role]
+        """Adds the start of a job of the role named `role`, in the session it starts or
+        resumes."""
+        self._start(ROLE_JOB_KINDS[role], session_id, cwd)
+
+    def copy_started(self, path: Path) -> None:
+        """Adds the start of the job that makes the working copy at `path` again."""
+        self.copy_made_for = None
+        self._start("working_copy", None, path)
+
+    def _start(self, kind: JobKind, session_id: str | None, cwd: Path) -> None:
         key = self._begin(kind)
         self.unfinished_starts.add(key)
         _, _, count = key
@@ -200,6 +230,8 @@ class JobList:
             self.unfinished_starts.remove(key)
         else:
             key = self._begin(kind)
+        if kind == "working_copy":
+            self.copy_made_for = self.fix_request
         _, _, count = key
         self._add(
             FinishLine(
@@ -251,7 +283,7 @@ def resumed_job_list(path: Path | None) -> JobList:
         except ValidationError as error:
             message = f"Line {number} of the job list doesn't fit its schema: {error}"
             raise JobListError(message) from error
-    return JobList(path, recorded_from(lines))
+    return JobList(path, recorded_from(lines), copy_made_for=copy_made_for(lines))
 
 
 def recorded_from(lines: list[RunBranchLine | StartLine | FinishLine]) -> Recorded:
@@ -272,6 +304,20 @@ def recorded_from(lines: list[RunBranchLine | StartLine | FinishLine]) -> Record
             if isinstance(line, FinishLine)
         },
     )
+
+
+def copy_made_for(lines: list[RunBranchLine | StartLine | FinishLine]) -> str | None:
+    """`JobList.copy_made_for` for a job list that holds `lines`."""
+    for line in reversed(lines):
+        if isinstance(line, RunBranchLine):
+            continue
+        if line.kind == "working_copy":
+            # A start with no finish after it means the copy is gone or half made, even
+            # when an older copy had a finish.
+            return line.fix_request if isinstance(line, FinishLine) else None
+        if line.kind == "pull_request":
+            return None
+    return None
 
 
 def as_json(value: object) -> JsonValue:

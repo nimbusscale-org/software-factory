@@ -93,14 +93,15 @@ class Kept:
     """What a run keeps from the implementer's results, its round and the
     implementer's answers to it."""
 
-    # The commit the implementer's last job's changes end at, or the one its first job
-    # starts from. The implementer's next job starts from it.
+    # The commit the implementer's next job starts from: the one its last job's changes
+    # end at, the one its first job starts from, or the one that a working copy made
+    # again starts from (TD-744-2), which can be a commit the run didn't make.
     work_end: CommitId
     # As `FactChecked.findings` holds them, with the fix validator's last verdict on
     # each one it checked, and the mark FR-440-6 or FR-590-12 gives.
     findings: list[NumberedFinding] = field(default_factory=list)
     # Each finding whose last answer from the implementer is a decline, by its ID
-    # (TD-5).
+    # (TD-5), and each fix request it declined a problem of, by the fix request's ID.
     declined: dict[str, DeclinedFinding] = field(default_factory=dict)
     # The IDs of the findings the workflow gave the implementer.
     given: set[str] = field(default_factory=set)
@@ -149,16 +150,20 @@ class ImplementerPrompt:
         "the comment check",
         "the round's findings",
         "the fix validator's and decision reviewer's findings",
+        "a fix request",
     ]
+    # Whether the check step runs in full on the answer even when it changed no file.
+    check_in_full: bool = False
 
 
 def session_to_carry_on(runner: RoleRunner, job: NextJob) -> str | None:
     """The session that a role's job of a resumed run carries on (TD-381-3): the one
     its start names, when the run folder holds a transcript of it. None when the job
     starts a new session."""
-    if job.start is None or not runner.has_transcript(job.start.session_id):
+    if job.start is None or job.start.session_id is None:
         return None
-    return job.start.session_id
+    session_id = job.start.session_id
+    return session_id if runner.has_transcript(session_id) else None
 
 
 async def implementer_job(
@@ -192,7 +197,8 @@ async def run_implementer(
     runner = context.runner
     if isinstance(session, ImplementerSession):
         role, last = session.role, session.outcome
-        if job.first_unfinished and runner.has_transcript(last.session_id):
+        if session_to_carry_on(runner, job) is not None:
+            context.jobs.carried_on("implementer")
             return await runner.carry_on(
                 role, prompt, copy.path, last.user, last.session_id
             )
@@ -230,14 +236,14 @@ async def checked(
     session: ImplementerSession,
     kept: Kept,
     *,
-    changed_files: bool = True,
+    in_full: bool = True,
 ) -> RoleOutcome[ImplementerResult]:
     """Runs the check step on the implementer's committed result, the last one of
     `session`, and hands back the outcome whose result passes it. Meets FR-163 and
     FR-164.
 
-    `changed_files` is False for a result whose job changed no file. Its work already
-    passed the check step, so only the parts that read the result run on it.
+    `in_full` is False for a result whose work already passed the check step, since its
+    job changed no file. Only the parts that read the result then run on it.
 
     Raises CheckStepError when the result still fails after the last try.
     """
@@ -254,7 +260,7 @@ async def checked(
             context.settings.protected_files.paths,
         )
 
-    async def check(*, changed_files: bool) -> list[CheckFailure]:
+    async def check(*, in_full: bool) -> list[CheckFailure]:
         job = context.jobs.next_job("check_step")
         if job.handed_back is not None:
             return from_json(list[CheckFailure], job.handed_back.get("failures"))
@@ -262,7 +268,7 @@ async def checked(
             result = checked_result(outcome)
             failures = (
                 await check_step(copy, context.taken, context.standards_plugin, result)
-                if changed_files
+                if in_full
                 else await with_protected_files_checked_again(copy, [], result)
             )
             end(check_step_end(failures))
@@ -271,7 +277,7 @@ async def checked(
         )
         return failures
 
-    failures = await check(changed_files=changed_files)
+    failures = await check(in_full=in_full)
     for _ in range(CHECK_STEP_TRIES):
         if not failures:
             return outcome
@@ -283,7 +289,7 @@ async def checked(
         )
         # A try that changes no file is checked again too (FR-162), since a check can
         # fail by chance, such as a flaky test.
-        failures = await check(changed_files=True)
+        failures = await check(in_full=True)
     if failures:
         raise CheckStepError(ending_reason(failures, CHECK_STEP_TRIES))
     return outcome
@@ -302,7 +308,7 @@ async def checked_answer(
         context,
         ImplementerSession(session.role, outcome),
         kept,
-        changed_files=made is not None,
+        in_full=made is not None or prompt.check_in_full,
     )
 
 

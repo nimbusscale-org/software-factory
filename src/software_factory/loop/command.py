@@ -42,6 +42,7 @@ MODEL_CALL_LIST = "model-calls.jsonl"
 RUN_END = "run-end.json"
 JOB_LIST = "jobs.jsonl"
 PROGRESS = "progress.json"
+FIX_REQUESTS = "fix-requests.jsonl"
 
 
 def factory_home() -> Path:
@@ -114,6 +115,7 @@ def main() -> None:
         run_end=RUN_FOLDER / RUN_END,
         job_list=RUN_FOLDER / JOB_LIST,
         progress=RUN_FOLDER / PROGRESS,
+        fix_requests=RUN_FOLDER / FIX_REQUESTS,
     )
     try:
         pull_request = asyncio.run(run(request, services))
@@ -134,6 +136,11 @@ def outcome_message(outcome: PullRequest | BaseException | None) -> str:
             return f"The run opened its PR: {outcome.url}"
         case RunRefusedError():
             return f"The run didn't start. {outcome}"
+        case RunEndedError(pull_request=str() as url):
+            return (
+                "The continuation ended before its change was on the run's PR:"
+                f" {url}\n\n{outcome}"
+            )
         case RunEndedError():
             return f"The run ended without a PR. {outcome}"
         case OpenedPullRequestError():

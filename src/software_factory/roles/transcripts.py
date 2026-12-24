@@ -177,6 +177,23 @@ def transcripts_of(folder: Path, session_id: str) -> list[Path]:
     return sorted(folder.glob(f"*/{session_id}.jsonl"))
 
 
+def messages_given(transcript: str) -> list[str]:
+    """Each message the session was given as text, by its transcript."""
+    messages = []
+    for line in transcript.splitlines():
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(entry, dict) or entry.get("type") != "user":
+            continue
+        given = entry.get("message")
+        content = given.get("content") if isinstance(given, dict) else None
+        if isinstance(content, str):
+            messages.append(content)
+    return messages
+
+
 def session_archive(project: Path, session_id: str) -> tuple[str, bytes]:
     """The session's transcript, and an archive of each of its files in `project`, by
     their paths in it."""

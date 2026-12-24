@@ -1,4 +1,4 @@
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -62,7 +62,16 @@ class NothingToReviewError(Exception):
     """The implementer's work changed no file."""
 
 
-async def work_and_rounds(context: RunContext) -> RunRecord:
+@dataclass(frozen=True)
+class IssueWork:
+    """What the issue's work and its round leave."""
+
+    session: ImplementerSession
+    kept: Kept
+    record: RunRecord
+
+
+async def work_and_rounds(context: RunContext) -> IssueWork:
     """Runs the implementer on the issue (FR-2), then the comment check (FR-444-1),
     then the run's one round (FR-458-1), then the fix validator and the decision
     reviewer, when FR-440-1, and FR-590-3 or FR-648-2, start them.
@@ -121,7 +130,12 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         outcome.result.disagreements,
         outcome.result.decisions,
         await changed_protected_files(
-            copy, work_start, context.settings.protected_files.paths, outcome.result
+            copy,
+            # Not up to the copy's last commit, so a resumed run lists the same files
+            # again (TD-527-2).
+            ReviewDiff(work_start, kept.work_end),
+            context.settings.protected_files.paths,
+            outcome.result,
         ),
     )
     reviewers: tuple[Reviewer, ...] = REVIEWERS
@@ -144,7 +158,7 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
             listed_review,
         ),
     )
-    return RunRecord(
+    record = RunRecord(
         issue=context.issue,
         run_branch=copy.run_branch,
         run_folder_name=context.run_folder_name,
@@ -158,11 +172,12 @@ async def work_and_rounds(context: RunContext) -> RunRecord:
         starts=list(context.runner.starts),
         protected_files=await changed_protected_files(
             copy,
-            work_start,
+            ReviewDiff(work_start, kept.work_end),
             context.settings.protected_files.paths,
             outcome.result,
         ),
     )
+    return IssueWork(ImplementerSession(implementer_role, outcome), kept, record)
 
 
 GIVEN_MARKS: frozenset[Mark] = frozenset({"important", "nit"})

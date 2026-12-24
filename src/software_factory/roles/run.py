@@ -1,24 +1,18 @@
 import asyncio
-import json
 import uuid
 from dataclasses import dataclass, replace
-from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
-import claude_agent_sdk
-from claude_agent_sdk import (
-    ClaudeAgentOptions,
-    Message,
-)
-
-from software_factory.role_users import CLAUDE_AS_ROLE
 from software_factory.roles.agent_list import (
     AgentListEntry,
     add_entry,
     model_uses,
     stopped_entry,
 )
+from software_factory.roles.as_role_user import as_role_user
+from software_factory.roles.copy_notice import made_again, new_copy
 from software_factory.roles.definition import ResultModel, RoleDefinition, role_options
+from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.role_result import (
     RoleFailedError,
     Streamed,
@@ -33,8 +27,8 @@ from software_factory.roles.transcripts import (
     TRANSCRIPTS,
     TranscriptError,
     TranscriptStore,
-    claude_config_folder,
     kept_transcript,
+    messages_given,
     put_back_session,
     transcripts_of,
 )
@@ -42,12 +36,14 @@ from software_factory.roles.usage_limit import with_limit
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
+    from pathlib import Path
+
+    from claude_agent_sdk import (
+        ClaudeAgentOptions,
+        Message,
+    )
 
     from software_factory.role_users import RoleUser
-
-# The Claude Code that comes with the Agent SDK, which the SDK runs when it's given no
-# other.
-CLAUDE_CODE = Path(claude_agent_sdk.__file__).parent / "_bundled" / "claude"
 
 # Meets TR-381-4.
 RESUMED_RUN_NOTICE = (
@@ -74,8 +70,8 @@ class NewSessions(Protocol):
         work."""
 
     def started(self, role: str, session_id: str, cwd: Path) -> None:
-        """Called as the role `role` starts a new session in `cwd`, before the role
-        gets its prompt."""
+        """Called as the role `role` starts a session in `cwd`, or resumes one for a new
+        job, before the role gets its prompt."""
 
 
 @dataclass(frozen=True)
@@ -107,8 +103,8 @@ class RoleRunner:
     ) -> None:
         """`agent_list` is the run folder's list of roles, or None to keep no list.
         `transcripts` is the run folder's folder of transcripts. `new_sessions` is told
-        of each new session the runner starts, and names the fix request that each
-        start and resume is for. It's None when nothing is told.
+        of each job the runner starts, in a new session or a resumed one, and names the
+        fix request that each start and resume is for. It's None when nothing is told.
         """
         self._query = query
         self._agent_list = agent_list
@@ -122,10 +118,13 @@ class RoleRunner:
         # that made it, started or resumed. `resume` takes a session not among them for
         # one from another SFE.
         self._sessions_here: set[str] = set()
+        # The ID of the fix request the implementer's copy was made again for
+        # (TD-744-2), or None when it's the copy the run started with.
+        self.copy_made_for: str | None = None
 
     def telling(self, new_sessions: NewSessions) -> RoleRunner:
-        """A runner that tells `new_sessions` of each new session it starts, and keeps
-        its starts and its sessions with this runner's."""
+        """A runner that tells `new_sessions` of each job it starts, and keeps its
+        starts and its sessions with this runner's."""
         runner = RoleRunner(
             self._query, self._agent_list, self._transcripts, new_sessions
         )
@@ -162,7 +161,7 @@ class RoleRunner:
         prompt: str,
         cwd: Path,
     ) -> RoleOutcome[ResultT]:
-        """Resumes the role's session in `cwd`, as the user it started as.
+        """Resumes the role's session in `cwd` for a new job, as the user it started as.
 
         A session from another SFE is first put back from its files in the run folder
         (TD-381-3), when the run folder holds them.
@@ -174,8 +173,14 @@ class RoleRunner:
             )
             if transcript is not None:
                 # Meets TR-381-4 and TR-524-4.
-                prompt = f"{RESUMED_RUN_NOTICE}\n\n{prompt}"
+                untold = self._untold_copy(definition.name, transcript)
+                notice = RESUMED_RUN_NOTICE if untold is None else new_copy(untold)
+                prompt = f"{notice}\n\n{prompt}"
         self._sessions_here.add(session_id)
+        if self._new_sessions is not None:
+            # Only once the session is put back, so a job that the role can't be given
+            # has no start.
+            self._new_sessions.started(definition.name, session_id, cwd)
         options = role_options(definition, cwd, session_id=session_id)
         call = RoleCall(definition, prompt, outcome.user, resumed=True)
         return await self._run(call, options)
@@ -199,13 +204,28 @@ class RoleRunner:
             message = f"The run folder holds no transcript of the session {session_id}."
             raise TranscriptError(message)
         # Meets TR-381-4 and TR-524-3.
-        message = f"{RESUMED_RUN_NOTICE}\n\n{CARRY_ON}"
-        if not holds_message(transcript, prompt):
+        message = carry_on_message(self._untold_copy(definition.name, transcript))
+        given_as = forms_of(prompt, self.copy_made_for)
+        if given_as.isdisjoint(messages_given(transcript)):
             message = f"{message}\n\n{prompt}"
         self._sessions_here.add(session_id)
         options = role_options(definition, cwd, session_id=session_id)
         call = RoleCall(definition, message, user, resumed=True)
         return await self._run(call, options)
+
+    def _untold_copy(self, role: str, transcript: str) -> str | None:
+        """`copy_made_for`, when the session of the role named `role` still has to be
+        told that its copy was made again, or None.
+
+        Goes by the messages in the transcript, since a job that has a start may have
+        stopped before its message reached the session.
+        """
+        copy = self.copy_made_for
+        if copy is None or role != IMPLEMENTER.name:
+            return None
+        text = made_again(copy)
+        told = any(text in message for message in messages_given(transcript))
+        return None if told else copy
 
     def has_transcript(self, session_id: str) -> bool:
         """Whether the run folder holds a transcript of the session with a line in
@@ -281,50 +301,20 @@ class RoleRunner:
             add_entry(self._agent_list, entry)
 
 
-def as_role_user(
-    options: ClaudeAgentOptions, user: RoleUser, store: TranscriptStore
-) -> ClaudeAgentOptions:
-    """The options, with Claude Code started as the role's user, and its transcript
-    written into the run folder as Claude Code writes it (FR-40).
-
-    The Agent SDK's own `user` option isn't used. It needs the workflow to run as root,
-    it leaves the role in root's group, and it hands the role the workflow's whole
-    environment.
-    """
-    return replace(
-        options,
-        cli_path=CLAUDE_AS_ROLE,
-        env={
-            **options.env,
-            # What CLAUDE_AS_ROLE starts.
-            "FACTORY_ROLE_USER": user.name,
-            "FACTORY_CLAUDE_CODE": str(CLAUDE_CODE),
-            # Where the role's Claude Code writes its sessions, which is where the
-            # Agent SDK looks for the transcript lines it hands to the store.
-            "CLAUDE_CONFIG_DIR": str(claude_config_folder(user)),
-        },
-        session_store=store,
-        # Each line as Claude Code writes it, not once a turn, so a run that stops
-        # partway leaves each step it took.
-        session_store_flush="eager",
-    )
+def carry_on_message(untold_copy: str | None) -> str:
+    """Asks an agent to carry on its job in a new SFE. `untold_copy` is the ID of the
+    fix request its copy was made again for, when it has to be told so, or None."""
+    copy = [] if untold_copy is None else [made_again(untold_copy)]
+    return "\n\n".join([RESUMED_RUN_NOTICE, *copy, CARRY_ON])
 
 
-def holds_message(transcript: str, message: str) -> bool:
-    """Whether the transcript holds `message` as a message the session was given."""
-    for line in transcript.splitlines():
-        try:
-            entry = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(entry, dict) or entry.get("type") != "user":
-            continue
-        given = entry.get("message")
-        content = given.get("content") if isinstance(given, dict) else None
-        # A job's message given on a resume in a resumed run's SFE follows the notice.
-        if content in {message, f"{RESUMED_RUN_NOTICE}\n\n{message}"}:
-            return True
-    return False
+def forms_of(prompt: str, copy_made_for: str | None) -> set[str]:
+    """Each text that gives a session the job's message `prompt`: the message alone, or
+    after a notice or the request to carry on."""
+    before = [RESUMED_RUN_NOTICE, carry_on_message(None)]
+    if copy_made_for is not None:
+        before += [new_copy(copy_made_for), carry_on_message(copy_made_for)]
+    return {prompt, *(f"{text}\n\n{prompt}" for text in before)}
 
 
 def agent_list_entry[ResultT: ResultModel](

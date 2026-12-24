@@ -1,5 +1,6 @@
 """The record in the run folder of how a run ended (FR-429-2)."""
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict
@@ -23,12 +24,27 @@ class RecordedChange(BaseModel):
     error: str | None
 
 
+@dataclass(frozen=True)
+class Ending:
+    """How a run ends whose work isn't on a PR."""
+
+    # Why it ends, for the owner.
+    reason: str
+    usage_limit: UsageLimit | None = None
+    # The URL of the run's PR when a continuation ends before its change is on it, or
+    # None when the run opened none.
+    pull_request: str | None = None
+
+
 class RunEnd(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    outcome: Literal["refused", "ended_without_pr", "opened_pr"]
-    # Why the run was refused or ended without a PR, as the run gives it to whoever
-    # started it. None when the run opened its PR.
+    outcome: Literal[
+        "refused", "ended_without_pr", "opened_pr", "ended_before_pr_update"
+    ]
+    # Why the run was refused, ended without a PR, or ended before a continuation's
+    # change was on its PR, as the run gives it to whoever started it. None when the run
+    # opened its PR.
     reason: str | None
     # The URL of the run's PR, or None when it opened none.
     pull_request: str | None
@@ -55,12 +71,10 @@ def record_refused(path: Path | None, reason: str) -> None:
     )
 
 
-def record_ended_without_pr(
-    path: Path | None,
-    reason: str,
-    changes: Sequence[GitHubChange],
-    usage_limit: UsageLimit | None,
+def record_ended(
+    path: Path | None, ending: Ending, changes: Sequence[GitHubChange]
 ) -> None:
+    usage_limit, pull_request = ending.usage_limit, ending.pull_request
     limit_type, resets_at = (
         (None, None)
         if usage_limit is None
@@ -69,9 +83,11 @@ def record_ended_without_pr(
     write(
         path,
         RunEnd(
-            outcome="ended_without_pr",
-            reason=reason,
-            pull_request=None,
+            outcome="ended_without_pr"
+            if pull_request is None
+            else "ended_before_pr_update",
+            reason=ending.reason,
+            pull_request=pull_request,
             github_changes=recorded(changes),
             usage_limit=limit_type,
             usage_limit_resets_at=resets_at,

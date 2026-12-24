@@ -1,5 +1,5 @@
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -26,6 +26,8 @@ from software_factory.loop.admission_phase import (
     admit,
     remove_copies,
 )
+from software_factory.loop.continuation import answer_fix_requests
+from software_factory.loop.fix_requests import continuation_of, continued_pr
 from software_factory.loop.issue_rules import check_issue
 from software_factory.loop.job_list import JobList, JobListError, resumed_job_list
 from software_factory.loop.progress import (
@@ -37,17 +39,18 @@ from software_factory.loop.pull_request_job import pull_request_job
 from software_factory.loop.rounds import work_and_rounds
 from software_factory.loop.run_context import RunContext
 from software_factory.loop.run_end import (
-    record_ended_without_pr,
+    Ending,
+    record_ended,
     record_last_update,
     record_opened_pr,
     record_refused,
 )
 from software_factory.loop.run_errors import (
     RUN_ENDING_ERRORS,
+    ending_of,
     unhandled_reason,
-    usage_limit_of,
 )
-from software_factory.loop.run_start import before_implementation, start_resume
+from software_factory.loop.run_start import before_implementation, resume_in_phase
 from software_factory.loop.work_on_github import with_work_on_github
 from software_factory.role_users import (
     SFE_ROLE_USERS,
@@ -63,15 +66,20 @@ if TYPE_CHECKING:
     from software_factory.github.api import GraphQL, Repo
     from software_factory.github.issue import Issue
     from software_factory.roles.run import Query, RoleRunner
-    from software_factory.roles.usage_limit import UsageLimit
 
 
 class RunEndedError(Exception):
-    """The run ended without a PR.
+    """The run ended without a PR, or its continuation ended with its change not on the
+    run's PR.
 
     The message says why, in words for the owner. When GitHub fails as the run ends,
-    the message says that too, since the issue may then not say why.
+    the message says that too, since the issue may then not say why. `pull_request` is
+    the URL of the run's PR when a continuation ended, or None otherwise.
     """
+
+    def __init__(self, message: str, pull_request: str | None = None) -> None:
+        super().__init__(message)
+        self.pull_request = pull_request
 
 
 @dataclass(frozen=True)
@@ -116,6 +124,9 @@ class Services:
     # The run folder's progress file, or None to keep no file and post no progress
     # comment.
     progress: Path | None = None
+    # The run folder's fix requests, or None when there's no such file to read. A path
+    # with no file at it holds none.
+    fix_requests: Path | None = None
     # Gives the current time, for when each job of the run's progress starts and ends.
     clock: Callable[[], datetime] = utc_now
     # The users the roles run as (TD-32).
@@ -132,8 +143,9 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
     """Meets FR-1, and FR-381-2 for a resumed run (TD-381-6). Hands back the run's PR.
 
     Raises RunRefusedError when the run doesn't start, RunEndedError when it ends
-    without a PR, OpenedPullRequestError when it ends after opening one, and
-    CopiesLeftError when its copies aren't removed after a PR or a refusal.
+    without a PR, or with a continuation's change not on it, OpenedPullRequestError
+    when it ends after opening one, and CopiesLeftError when its copies aren't removed
+    after a PR or a refusal.
     """
     kept = (
         resumed_progress(services.progress, request.started_at)
@@ -155,7 +167,9 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
             # An error the workflow doesn't handle kept the run from starting, so the
             # record counts the run as refused.
             record_refused(services.run_end, unhandled_reason(outcome))
-        update = await progress.run_ended(how_it_ended(outcome))
+        update = await progress.run_ended(
+            how_it_ended(outcome, progress.continued_pull_request)
+        )
         record_last_update(services.run_end, update)
         raise
     except asyncio.CancelledError:
@@ -168,8 +182,11 @@ async def run(request: RunRequest, services: Services) -> PullRequest:
     return pull_request
 
 
-def how_it_ended(outcome: PullRequest | BaseException) -> str:
-    """How the run ended, for its progress comment (FR-745-4)."""
+def how_it_ended(
+    outcome: PullRequest | BaseException, continued: str | None = None
+) -> str:
+    """How the run ended, for its progress comment (FR-745-4). `continued` is the URL
+    of the run's PR while a continuation goes, or None in any other run."""
     match outcome:
         case PullRequest():
             return f"**Run opened its PR:** {outcome.url}"
@@ -180,7 +197,13 @@ def how_it_ended(outcome: PullRequest | BaseException) -> str:
         case _:
             reason = str(outcome)
     first_line = next((line for line in reason.splitlines() if line.strip()), "")
-    return f"**Run ended without a PR:** {first_line}"
+    url = outcome.pull_request if isinstance(outcome, RunEndedError) else continued
+    if url is None:
+        return f"**Run ended without a PR:** {first_line}"
+    return (
+        "**Continuation ended before its change was on the run's PR:**"
+        f" {first_line}\n\nThe run's PR: {url}"
+    )
 
 
 async def run_from_start(
@@ -208,8 +231,8 @@ async def run_from_start(
             request, services, admitted, RunRecords(jobs, progress)
         )
     except Exception as error:
-        # A run that ends without a PR after its admission phase keeps its copies
-        # (TR-524-2).
+        # A run that ends without a PR after its admission phase keeps its copies, as
+        # does one whose continuation's change isn't on the PR (TR-524-2).
         if isinstance(error, OpenedPullRequestError):
             await remove_copies(services, error)
         raise
@@ -242,9 +265,9 @@ async def job_list_ended(
         services.graphql, request.repo, request.issue_number
     )
     if checked_issue.issue is None:
-        record_ended_without_pr(services.run_end, str(error), [], None)
+        record_ended(services.run_end, Ending(str(error)), [])
         return RunEndedError(str(error))
-    return await end_run(services, checked_issue.issue, str(error), None)
+    return await end_run(services, checked_issue.issue, Ending(str(error)))
 
 
 @dataclass(frozen=True)
@@ -264,19 +287,22 @@ async def run_in(
     jobs = records.jobs
     issue, settings = admitted.issue, admitted.settings
     acceptance, copy = admitted.acceptance, admitted.working_copy
-    # A resume of a run that was in its implementation phase starts in it, so a run
-    # that ends as it starts puts the stopped run's work on GitHub (FR-34).
+    # A resume of a run that was in its implementation phase starts in it, so a run with
+    # no PR that ends as it starts puts the stopped run's work on GitHub (FR-34).
     resumed_in_phase = admitted.before_resume and jobs.holds_finish("issue_move")
+    continuation = None
     try:
+        continuation = continuation_of(services.fix_requests, jobs)
+        records.progress.continued_pull_request = continued_pr(continuation)
         await before_implementation(request, services, admitted, jobs)
-    # The run branch holds no work before the implementation phase, so a run that ends
-    # here doesn't put it on GitHub (FR-34).
+    # Before the implementation phase, the run branch holds no work, so a run that ends
+    # here doesn't put it on GitHub (FR-34). Fix requests that don't fit their schema
+    # end a continuation here too, which leaves the run branch on GitHub as it was
+    # (FR-744-11).
     except RUN_ENDING_ERRORS as error:
-        raise await end_run(
-            services, issue, str(error), usage_limit_of(error)
-        ) from error
+        raise await end_run(services, issue, ending_of(error, continuation)) from error
     except Exception as error:
-        await end_run(services, issue, unhandled_reason(error), None)
+        await end_run(services, issue, ending_of(error, continuation))
         raise
     taken = None
     try:
@@ -285,15 +311,16 @@ async def run_in(
             jobs.finished("issue_move", {})
         if acceptance is not None:
             taken = await take_once(copy, acceptance, jobs)
-        # A run whose job of opening the PR has finished keeps the issue's status
-        # (FR-381-9).
-        if resumed_in_phase and not jobs.holds_finish("pull_request"):
-            await start_resume(services, admitted)
+        copy_start = None
+        if resumed_in_phase:
+            copy_start = await resume_in_phase(services, admitted, jobs, continuation)
+        runner = services.runner.telling(jobs)
+        runner.copy_made_for = jobs.copy_made_for
         context = RunContext(
             issue,
             copy,
             settings,
-            services.runner.telling(jobs),
+            runner,
             services.role_users,
             services.run_folder_name,
             services.review_list,
@@ -307,36 +334,37 @@ async def run_in(
             services.copies,
             records.progress,
         )
-        record = await work_and_rounds(context)
-        opened = await pull_request_job(services, request.repo, context, record)
+        work = await work_and_rounds(context)
+        opened = await pull_request_job(services, request.repo, context, work.record)
+        if continuation is not None:
+            await answer_fix_requests(context, work, continuation, copy_start)
     except OpenedPullRequestError as error:
         record_opened_pr(services.run_end, error.pull_request.url, error.changes)
         raise
     except RUN_ENDING_ERRORS as error:
-        reason = await with_work_on_github(copy, str(error), taken)
-        raise await end_run(services, issue, reason, usage_limit_of(error)) from error
+        ending = await with_work_on_github(copy, ending_of(error, continuation), taken)
+        raise await end_run(services, issue, ending) from error
     except Exception as error:
-        reason = await with_work_on_github(copy, unhandled_reason(error), taken)
-        await end_run(services, issue, reason, None)
+        ending = await with_work_on_github(copy, ending_of(error, continuation), taken)
+        await end_run(services, issue, ending)
         raise
     record_opened_pr(services.run_end, opened.pull_request.url, opened.changes)
     return opened.pull_request
 
 
-async def end_run(
-    services: Services, issue: Issue, reason: str, usage_limit: UsageLimit | None
-) -> RunEndedError:
+async def end_run(services: Services, issue: Issue, ending: Ending) -> RunEndedError:
     """Moves the issue to Needs attention and posts why, records how the run ended in
     the run folder, and hands back the error."""
     # Meets FR-43.
-    reason = f"{reason}\n\n{transcripts_line(services.run_folder_name)}"
+    url = ending.pull_request
+    reason = f"{ending.reason}\n\n{transcripts_line(services.run_folder_name)}"
     try:
-        changes = await end_without_pr(services.graphql, issue, reason)
+        changes = await end_without_pr(services.graphql, issue, reason, url)
     except GitHubChangesError as error:
         # Meets FR-161.
-        ended = RunEndedError(f"{reason}\n\n{error}")
+        ended = RunEndedError(f"{reason}\n\n{error}", url)
         changes = error.changes
     else:
-        ended = RunEndedError(reason)
-    record_ended_without_pr(services.run_end, str(ended), changes, usage_limit)
+        ended = RunEndedError(reason, url)
+    record_ended(services.run_end, replace(ending, reason=str(ended)), changes)
     return ended

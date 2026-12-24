@@ -9,6 +9,7 @@ import pytest
 
 from software_factory.conftest import run_git
 from software_factory.loop.conftest import (
+    IMPLEMENTER_SESSION,
     RUN_BRANCH,
     doc_reviewer_turn,
     fake_github,
@@ -140,8 +141,10 @@ def test_job_list_counts_each_job_of_a_kind(remote: Path, tmp_path: Path) -> Non
     finishes = lines_of(lines, "finish", "implementer")
     # TD-381-4: the implementer's answer to the round has a finish of its own.
     assert [f["count"] for f in finishes] == [1, 2]
-    # TD-381-3: the answer resumes the implementer's session, so it has no start.
-    assert [s["count"] for s in lines_of(lines, "start", "implementer")] == [1]
+    starts = lines_of(lines, "start", "implementer")
+    assert [s["count"] for s in starts] == [1, 2]
+    # TD-3: the answer resumes the implementer's session.
+    assert starts[1]["session_id"] == IMPLEMENTER_SESSION
     # TD-381-4.
     assert commit_of(remote, "Deal to every player") in handed_back(finishes[1])
     [start] = lines_of(lines, "start", "fix_validator")
