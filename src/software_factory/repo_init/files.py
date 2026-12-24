@@ -16,6 +16,10 @@ from software_factory.repo_init.delete_branches_workflow import (
     DELETE_BRANCHES_WORKFLOW,
     DELETE_BRANCHES_WORKFLOW_FILE,
 )
+from software_factory.repo_init.deploy_workflow import (
+    DEPLOY_WORKFLOW_FILE,
+    deploy_workflow,
+)
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -132,12 +136,15 @@ class FileChange:
     line: str
 
 
-def file_changes(repo: Path, templates: Path) -> list[FileChange]:
+def file_changes(
+    repo: Path, templates: Path, default_branch: str, *, deployed: bool
+) -> list[FileChange]:
     """The files that make the checkout at `repo` set up for the factory.
 
-    A file the repo already has is left as it is (FR-56), apart from three.
-    `.claude/settings.json` gets the factory's entries. The add-to-board workflow and
-    the workflow that deletes branches are each replaced whole when they differ.
+    A file the repo already has is left as it is (FR-56), apart from four.
+    `.claude/settings.json` gets the factory's entries. The add-to-board workflow, the
+    workflow that deletes branches and a deployed project's deploy workflow are each
+    replaced whole when they differ.
     """
     board = factory_config().board
     url = f"https://github.com/orgs/{board.owner}/projects/{board.number}"
@@ -146,6 +153,10 @@ def file_changes(repo: Path, templates: Path) -> list[FileChange]:
         workflow_change(repo, WORKFLOW_FILE, WORKFLOW.replace("BOARD_URL", url)),
         workflow_change(repo, DELETE_BRANCHES_WORKFLOW_FILE, DELETE_BRANCHES_WORKFLOW),
     ]
+    if deployed:
+        # Meets FR-774-2.
+        text = deploy_workflow(default_branch)
+        changes.append(workflow_change(repo, DEPLOY_WORKFLOW_FILE, text))
     # A project changes its checks workflow to fit its own setup, so one that's there
     # is never replaced.
     if not (repo / CHECKS_WORKFLOW_FILE).exists():

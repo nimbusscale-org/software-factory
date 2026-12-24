@@ -985,6 +985,9 @@ leave the repo as it is.
 
 *Why:* the init script's PR (FR-58) needs a branch to merge into.
 
+**TR-774-1.** The container of a deployed project shall serve the app over HTTP on the port that the
+environment variable `PORT` gives.
+
 ## T-SEC-9. The review command
 
 **TR-25.** While the review command runs, the review diff shall be the PR's changes since its head

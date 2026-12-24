@@ -118,6 +118,8 @@ retry_limit = 1
 [settings]
 # The time zone of the times in a run's progress comment and in the lines a run prints (FR-745-8).
 time_zone = "America/New_York"
+# Whether the project is deployed (FR-774-1).
+deployed = false
 
 # Each role's turn budget, which its turn cap is set from (FR-528-1).
 [settings.turn_budgets]

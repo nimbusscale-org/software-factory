@@ -1,13 +1,14 @@
 <!-- Restates FR-26, FR-35, FR-36, FR-37, FR-38, FR-65, FR-79, FR-80, FR-99, FR-162, FR-166,
 FR-360-1, FR-360-2, FR-430-1, FR-645-1, FR-647-1, FR-647-2, FR-647-3, FR-664-1, FR-664-3,
-FR-664-5, FR-690-1, FR-690-2, FR-690-3, TR-526-1, AD-13, TD-430-1 and TD-647-1 for projects, which
-can't read the factory's specs. -->
+FR-664-5, FR-690-1, FR-690-2, FR-690-3, FR-774-1, FR-774-2, FR-774-3, FR-774-4, FR-774-5, TR-526-1,
+TR-774-1, AD-13, TD-430-1 and TD-647-1 for projects, which can't read the factory's specs. -->
 
 # Project contract
 
 What a project's repo must hold for the software factory to run on it. When a run starts, the
 factory checks the contract, and refuses the run when the project doesn't meet it. It doesn't check
-for the workflow that deletes branches, and it doesn't check the project's git hooks.
+for the workflow that deletes branches, the project's git hooks, or what "A deployed project" below
+asks for.
 
 ## The specs
 
@@ -99,6 +100,36 @@ The GitHub Actions workflow `.github/workflows/delete-branches.yml` runs when an
 deletes on GitHub each run branch of the issue's runs and the issue's acceptance branch. The
 factory's init script adds it. A run on a repo that lacks it isn't refused, but the
 branches of the repo's closed issues stay on GitHub.
+
+## A deployed project
+
+A deployed project's app runs on the owner's server, at an address of its own. A project is deployed
+when its settings file has this line, above the file's first table, such as `[protected_files]`:
+
+```toml
+deployed = true
+```
+
+A project that doesn't set it isn't deployed. A deployed project provides:
+
+- a `Dockerfile` at the repo's root, which builds the app's image for x86-64 from the files in the
+  repo
+- a container that serves the app over HTTP on the port the environment variable `PORT` gives
+- a public repo. On GitHub Free, a private repo's workflows can't read the organization's secrets,
+  so its deploys fail.
+
+Once the setting is on the default branch, run the factory's init script on the repo. It adds the
+GitHub Actions workflow `.github/workflows/deploy.yml` through a PR, and replaces the file when it
+differs from its own. It warns when the default branch has no `Dockerfile` at the root, and when the
+repo is private.
+
+Each merge to the default branch then deploys the app. The workflow builds the image from the
+branch's newest commit, and publishes it as `ghcr.io/<owner>/<repo>:latest`, in lowercase. It then
+has the server run that image in place of the version it ran before. When the server can't, the
+workflow fails. To undo a broken version, revert its commit, which deploys again.
+
+Turning the setting off doesn't remove the workflow. Delete the file too, or each merge still
+deploys the app.
 
 ## What a run doesn't read
 
