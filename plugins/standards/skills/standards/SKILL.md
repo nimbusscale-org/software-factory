@@ -16,8 +16,9 @@ folder this file is in.
 Three files here aren't about docs, and the list below leaves them out. `project-contract.md` says
 what a project's repo must hold for the factory to run on it. `github.md` is about GitHub work, and
 CLAUDE.md points to it on its own. `tests.md` is about a project's tests.
-Whoever writes or changes a test reads it, and CLAUDE.md points to it on its own. The
-implementer's and the quality reviewer's prompts point to it too.
+Whoever writes or changes a test, or writes requirements or an issue for a project's UI, reads it,
+and CLAUDE.md points to it on its own. The implementer's and the quality reviewer's prompts point to
+it too.
 
 ## What to read for your task
 

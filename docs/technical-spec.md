@@ -979,6 +979,21 @@ older than the one the last published image came from.
 *Why:* a run uses the newest published image, so an older one published last would take back changes
 that runs already have.
 
+**TR-790-1.** When a role runs a project's tests that use Chromium or WebKit through the version of
+Playwright that the SFE's image holds, the SFE shall give the tests a browser they can start, with
+no download.
+
+**TR-790-2.** When the acceptance test writer runs an end-to-end test, the factory shall run it with
+no browser, and no library a browser needs, installed on the owner's machine.
+
+**TD-790-1.** The SFE's image holds Playwright, with its own builds of Chromium and WebKit. This
+meets TR-790-1 and TR-790-2.
+
+*Why:* one image then serves every project, with nothing to set up on the machine. A second image,
+for projects with a UI, would only spare the others the browsers' download. The browsers are in a
+layer near the start of the image, so a machine downloads them again only when the version of
+Playwright changes.
+
 ## T-SEC-8. The board, the init script and deployed projects
 
 **TD-30.** The board's settings that GitHub's API can set, the organization's issue types and each

@@ -10,8 +10,8 @@
 # could read them.
 #
 # It uses the SFE's sudo rule for the role users, which the Dockerfile sets. sudo resets the
-# environment to a few variables such as PATH and HOME, so nothing else in the workflow's
-# environment, such as the GitHub token, reaches the role (AD-7).
+# environment to a few variables, such as PATH, HOME and PLAYWRIGHT_BROWSERS_PATH, so nothing else in
+# the workflow's environment, such as the GitHub token, reaches the role (AD-7).
 set -euo pipefail
 
 keep=()

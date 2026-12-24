@@ -1,15 +1,15 @@
 <!-- Restates FR-26, FR-35, FR-36, FR-37, FR-38, FR-58, FR-65, FR-79, FR-80, FR-99, FR-162, FR-166,
 FR-360-1, FR-360-2, FR-430-1, FR-645-1, FR-647-1, FR-647-2, FR-647-3, FR-664-1, FR-664-3,
 FR-664-5, FR-690-1, FR-690-2, FR-690-3, FR-774-1, FR-774-2, FR-774-3, FR-774-4, FR-774-5, FR-774-6,
-FR-774-7, TR-526-1, TR-774-1, TR-774-2, AD-13, TD-430-1, TD-647-1 and TD-774-1 for projects, which
-can't read the factory's specs. -->
+FR-774-7, TR-526-1, TR-774-1, TR-774-2, TR-790-1, AD-13, TD-430-1, TD-647-1, TD-774-1 and
+TD-790-1 for projects, which can't read the factory's specs. -->
 
 # Project contract
 
 What a project's repo must hold for the software factory to run on it. When a run starts, the
 factory checks the contract, and refuses the run when the project doesn't meet it. It doesn't check
-for the workflow that deletes branches, the project's git hooks, or what "A deployed project" below
-asks for.
+for the workflow that deletes branches, the project's git hooks, or what "End-to-end tests" and "A
+deployed project" below ask for.
 
 ## The specs
 
@@ -40,6 +40,9 @@ A `Makefile` at the repo's root has three targets:
 - `make test` runs the project's tests, and `make test FILE=<path>` runs only the tests in that
   file. It fails when one of the tests it runs fails.
 
+A project's end-to-end tests are left out of `make check`, and of `make test` with no file, as
+"End-to-end tests" below says.
+
 No target adds or changes a file that git doesn't ignore. Whatever `make setup` builds is ignored,
 such as through `.gitignore`, and `make check` and `make test` change no file, such as by
 formatting the code. A run commits every change in its copy of the repo, so such a file would be
@@ -60,6 +63,38 @@ Each target gets 10 minutes, and one that runs longer counts as failed. Every ru
 longer needs a faster one.
 
 The targets get neither the GitHub token nor the Claude Code token in their environment.
+
+## End-to-end tests
+
+An end-to-end test uses the project's app in a real browser, as a user would. `tests.md` says when to
+write one. This section is for a project that has them.
+
+- **`make check`, and `make test` with no file, leave them out.** A run runs `make check` many times,
+  so they would slow each run down.
+- **`make test FILE=<path>` runs one file of them.** So a run runs only the ones written for its own
+  issue.
+- **A job of its own in the checks workflow,** `.github/workflows/checks.yml`, runs all of them, next
+  to the job that runs `make check`, on each PR and in the merge queue. The default branch requires
+  the job's check. The factory's init script doesn't add the job or require its check, so add both
+  yourself. Require the check only once the job is on the default branch, since a PR whose branch
+  lacks the job can't report it.
+- **They run in Chromium and WebKit.** WebKit is the engine of both Safari and Chrome on an iPad. The
+  browsers are a list in one file, such as `projects` in Playwright's config, so adding or switching
+  one is a small change.
+- **They use the same version of Playwright as the factory's image,** since each version works only
+  with its own browser builds. With the operations plugin, `run-in-image playwright --version` prints
+  the image's version.
+
+The image holds the Chromium and WebKit of its version of Playwright, and tests started in a run find
+them with no download. So `make setup` doesn't run `playwright install` for that version. In a run,
+it would fail, since the image's browser folder is read-only. The job in the checks workflow doesn't
+run in the image, so it has a step of its own that runs `npx playwright install --with-deps`. The
+step names no browser, so the list stays in one file.
+
+A project that needs another version of Playwright has `make setup` download that version's browsers.
+Its `Makefile` has the line `export PLAYWRIGHT_BROWSERS_PATH = 0`, and its `setup` target runs
+`npx playwright install` after it installs the project's packages. The setting has Playwright keep the
+browsers inside its own package, in `node_modules`, in place of the image's folder.
 
 ## The settings file
 

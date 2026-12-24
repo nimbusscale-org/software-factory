@@ -70,7 +70,7 @@ code or the check's config.
 
 On a machine with the operations plugin, a Claude Code session runs the factory with the plugin's
 commands, by name and from any folder (FR-689-1). Each one pulls the newest published image and runs
-the script or the command that the image holds (AD-689-2). When the pull fails, nothing starts. Each
+a script or a command from it (AD-689-2). When the pull fails, nothing starts. Each
 takes the same arguments as what it runs, and ends with the same output and exit status. A signal
 that stops one stops its container.
 
@@ -88,6 +88,11 @@ These run in a new container, which takes up no SFE slot:
   command's time runs out (TR-688-1), and prints which (TR-607-1). On a branch that doesn't require
   the merge queue, it ends once the PR's checks pass.
 - `init-repo`, `update-issue-status` and `add-issue-label` do what "Commands" above says.
+- `run-in-image <command> [arguments]` runs any command on the folder it's called from, such as
+  `run-in-image make test FILE=<path>` for a project's end-to-end test. The image has Playwright with
+  Chromium and WebKit, so the machine needs no browser (TR-790-2). The command runs as your user, and
+  gets no token. The container has only that folder, at the same path as on the machine, so git
+  doesn't work there when the folder is a git worktree.
 
 The machine needs:
 

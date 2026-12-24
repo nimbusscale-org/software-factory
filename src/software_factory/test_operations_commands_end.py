@@ -18,7 +18,12 @@ from software_factory.test_operations_commands import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-COMMANDS = ("run-sfe", "wait-and-reserve-sfe-slot", *CONTAINER_COMMANDS)
+COMMANDS = (
+    "run-sfe",
+    "wait-and-reserve-sfe-slot",
+    "run-in-image",
+    *CONTAINER_COMMANDS,
+)
 
 
 @pytest.fixture

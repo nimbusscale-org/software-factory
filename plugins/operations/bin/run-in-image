@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+if [[ -z "${1:-}" ]]; then
+  echo "Usage: run-in-image <command> [arguments]" >&2
+  exit 2
+fi
+exec bash "$(dirname "$0")/../scripts/run-from-image.sh" folder "$@"

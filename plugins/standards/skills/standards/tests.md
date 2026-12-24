@@ -1,15 +1,16 @@
-<!-- Restates TR-62, TR-63, FR-597-1 and FR-598-1 for projects, which can't read the factory's specs. -->
+<!-- Restates TR-62, TR-63, FR-597-1, FR-598-1 and FR-790-1 for projects, which can't read the
+factory's specs. -->
 
 # Tests
 
-The standards for a project's tests: which tests are written, how each one names the rule it
-checks, and how an acceptance test is written. They cover each test a change adds or changes.
-Tests already in a repo aren't changed to meet them, with three exceptions. A comment that names a
-rule, and names the wrong one, or sits in the wrong place or form, is fixed wherever it's found,
-since a reader trusts it. A test that names no rule gets a comment that names one, since the test
-check script below flags it. An older test that checks what an issue's acceptance tests check is
-deleted, or keeps only the part they don't check, as "A rule isn't tested twice for the same case"
-below says.
+The standards for a project's tests: which tests are written, how each one names the rule it checks,
+how a project's UI is tested, and how an acceptance test is written. They cover each test a change
+adds or changes. Tests already in a repo aren't changed to meet them, with three exceptions. A
+comment that names a rule, and names the wrong one, or sits in the wrong place or form, is fixed
+wherever it's found, since a reader trusts it. A test that names no rule gets a comment that names
+one, since the test check script below flags it. An older test that checks what an issue's
+acceptance tests check is deleted, or keeps only the part they don't check, as "A rule isn't tested
+twice for the same case" below says.
 
 A test is worth its cost when its expected value comes from somewhere the code's author didn't
 write, such as a spec item or a test written before the work. A test written after the code copies
@@ -127,6 +128,32 @@ the code applies it. It never depends on the value the project ships with.
 
 *Why:* the project can change the value for many reasons, such as what it costs, and still meet the
 requirement. A test that depends on the value would then fail with nothing broken.
+
+## How a project's UI is tested
+
+### UI requirements
+
+UI behavior that matters, such as a button's smallest size, is a requirement in the project's spec.
+It's also in the acceptance criteria of the issue that builds it. The agent that writes the spec or
+the issue proposes these requirements, and the owner approves them. A project with a UI also gets a
+short list of basic requirements for every screen, such as that nothing is cut off.
+
+### Which kind of test a UI criterion gets
+
+An acceptance criterion about the UI gets a fast test in a simulated browser, such as jsdom. It gets
+an end-to-end test, one that uses the project's app in a real browser as a user would, only when
+nothing else can show that it's met. That's so for size, layout, scrolling and touch, which a
+simulated browser doesn't work out.
+
+A project with a UI also has a few end-to-end tests that go through the whole app.
+
+"End-to-end tests" in `project-contract.md` says how a project runs them.
+
+### An end-to-end test runs the same every time
+
+- It fixes whatever is random, such as with a set seed.
+- It waits for what it needs to appear, never for a set time.
+- No agent takes part in it.
 
 ## How an acceptance test is written
 
