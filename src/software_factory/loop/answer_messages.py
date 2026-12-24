@@ -30,7 +30,8 @@ class FindingAnswers:
     """The implementer's answers to the findings the fix validator checks, and the
     fix validator's own reasons from its first check, by finding ID."""
 
-    # The reason for each finding the implementer declined. It fixed each other one.
+    # The reason for each finding the implementer declined. A finding with
+    # no reason here counts as fixed.
     declined: Mapping[str, str] = field(default_factory=dict)
     # Empty in a first check.
     earlier_reasons: Mapping[str, str] = field(default_factory=dict)

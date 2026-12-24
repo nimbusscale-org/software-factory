@@ -97,8 +97,7 @@ def read_fix_requests(path: Path, pull_request: str) -> list[FixRequest]:
 
 
 def fix_request_given(continuation: Continuation) -> FixRequestFinding:
-    """The newest fix request, as the implementer answers it and the fix validator
-    checks the answer. Its text comes after the text of each one it takes in
+    """The newest fix request, with its text after the text of each one it takes in
     (FR-744-22)."""
     newest, taken_in = continuation.newest, continuation.taken_in
     parts = []
