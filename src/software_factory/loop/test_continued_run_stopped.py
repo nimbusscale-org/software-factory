@@ -5,11 +5,16 @@ import json
 import shutil
 from typing import TYPE_CHECKING
 
-from software_factory.loop.conftest import board_status, fake_github
+from software_factory.loop.conftest import (
+    board_status,
+    fake_github,
+    issue_comments,
+)
 from software_factory.loop.test_continued_run import (
     FIRST_FIX,
     FIRST_ID,
     JOB_LIST,
+    accepted_answer,
     answer_turn,
     ask_for_a_fix,
     finish_a_run,
@@ -19,11 +24,13 @@ from software_factory.loop.test_continued_run import (
     run_services,
     working_copy,
 )
+from software_factory.loop.test_run_fix_checks import fix_validator_turn
 from software_factory.roles.fake_agent_sdk import (
     RoleTurn,
     ScriptedQuery,
     result_message,
 )
+from software_factory.roles.fix_validator import FIX_VALIDATOR
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.run import RESUMED_RUN_NOTICE
 
@@ -78,13 +85,13 @@ def test_resumed_continuation_carries_on_the_answer_in_the_copy_it_left(
         setup_ran.append((cwd / ".git" / "setup-ran").exists())
         statuses.append(board_status(github))
 
-    roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"}, looks)])
+    roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}, looks))
 
     resume(run_services(github, roles, remote, tmp_path))
 
     # FR-381-2: only the job that didn't finish is carried on, in the copy the stopped
     # continuation made.
-    assert [call.role for call in roles.calls] == [IMPLEMENTER.name]
+    assert [call.role for call in roles.calls] == [IMPLEMENTER.name, FIX_VALIDATOR]
     assert kept == [True]
     assert copies_made(tmp_path) == 1
     [prompt] = roles.prompts_of(IMPLEMENTER.name)
@@ -120,7 +127,7 @@ def test_continuation_stopped_while_it_made_its_copy_makes_the_copy_from_the_sta
         half_made.append((cwd / "HALF-MADE.md").exists())
         assert (cwd / "TILES.md").read_text() == "Tiles\n"
 
-    roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"}, looks)])
+    roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}, looks))
 
     resume(run_services(github, roles, remote, tmp_path))
 
@@ -144,7 +151,8 @@ def test_newer_fix_request_takes_in_the_one_of_a_stopped_continuation(
             answer_turn(
                 {"TILES.md": "7 tiles\n"},
                 lambda cwd: kept.append((cwd / HALF_DONE).exists()),
-            )
+            ),
+            fix_validator_turn({SECOND_ID: None}),
         ]
     )
 
@@ -188,8 +196,8 @@ def test_newer_fix_request_is_answered_after_one_whose_check_step_kept_failing(
     resume(run_services(github, failing, remote, tmp_path))
     assert len(failing.calls) == 3
     ask_for_a_fix(tmp_path, SECOND_FIX)
-    roles = ScriptedQuery(
-        [answer_turn({}, lambda cwd: (cwd / ".git" / "broken").unlink())]
+    roles = accepted_answer(
+        answer_turn({}, lambda cwd: (cwd / ".git" / "broken").unlink()), SECOND_ID
     )
 
     resume(run_services(github, roles, remote, tmp_path))
@@ -205,6 +213,36 @@ def test_newer_fix_request_is_answered_after_one_whose_check_step_kept_failing(
     assert SECOND_FIX in prompt
 
 
+def test_newer_fix_request_is_answered_after_one_whose_last_check_ended(
+    author: Path, remote: Path, tmp_path: Path
+) -> None:
+    github = fake_github()
+    finish_a_run(github, author, remote, tmp_path)
+    ask_for_a_fix(tmp_path, FIRST_FIX)
+    checked = ScriptedQuery(
+        [
+            answer_turn({"TILES.md": "7 tiles\n"}),
+            fix_validator_turn({FIRST_ID: "The scores page still says 6."}),
+            answer_turn({"SCORES.md": "7 tiles\n"}),
+            fix_validator_turn({FIRST_ID: None}),
+        ]
+    )
+    resume(run_services(github, checked, remote, tmp_path))
+    # FR-744-10, FR-14: the reason gives the last verdict, not the first check's.
+    assert "The fix validator accepted the answer." in issue_comments(github)[-1]
+    ask_for_a_fix(tmp_path, SECOND_FIX)
+    roles = ScriptedQuery(
+        [answer_turn({"RULES.md": "7 tiles\n"}), fix_validator_turn({SECOND_ID: None})]
+    )
+
+    resume(run_services(github, roles, remote, tmp_path))
+
+    # FR-744-12.
+    assert [call.role for call in roles.calls] == [IMPLEMENTER.name, FIX_VALIDATOR]
+    assert len(handed_back(tmp_path, "fix_validator", FIRST_ID)) == 2
+    assert len(handed_back(tmp_path, "fix_validator", SECOND_ID)) == 1
+
+
 def test_newer_fix_request_leaves_out_one_whose_change_is_on_the_pr(
     author: Path, remote: Path, tmp_path: Path
 ) -> None:
@@ -215,7 +253,7 @@ def test_newer_fix_request_leaves_out_one_whose_change_is_on_the_pr(
     ]
     ask_for_a_fix(tmp_path, FIRST_FIX)
     # It changes no file, so the run branch on GitHub already holds all its work.
-    resume(run_services(github, ScriptedQuery([answer_turn({})]), remote, tmp_path))
+    resume(run_services(github, accepted_answer(answer_turn({})), remote, tmp_path))
     # What a continuation that brought the PR up to date leaves: a finish of that job,
     # and no copies.
     with (tmp_path / JOB_LIST).open("a") as job_list:
@@ -223,7 +261,7 @@ def test_newer_fix_request_leaves_out_one_whose_change_is_on_the_pr(
     shutil.rmtree(tmp_path / "copies", ignore_errors=True)
     (tmp_path / "copies").mkdir()
     ask_for_a_fix(tmp_path, SECOND_FIX)
-    roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"})])
+    roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}), SECOND_ID)
 
     resume(run_services(github, roles, remote, tmp_path))
 

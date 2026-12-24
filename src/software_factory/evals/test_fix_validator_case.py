@@ -14,11 +14,10 @@ from software_factory.evals.test_case import write_case
 from software_factory.evals.test_eval_run import FakeJudges
 from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.github.review_findings import NumberedFinding
+from software_factory.loop.answer_messages import FindingAnswers, fix_validator_message
 from software_factory.loop.conftest import SeenReviewCopies
 from software_factory.loop.messages import (
-    FindingAnswers,
     TaskIssue,
-    fix_validator_message,
 )
 from software_factory.loop.test_run_fix_validator import fix_validator_turn
 from software_factory.roles.definition import OPUS

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, JsonValue
 
+from software_factory.github.review_findings import NumberedFinding
 from software_factory.roles.fact_checker import FACT_CHECKER
 from software_factory.roles.fix_validator import FIX_VALIDATOR
 
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
-    from software_factory.github.review_findings import NumberedFinding
+    from software_factory.github.review_findings import AnsweredFinding
     from software_factory.roles.definition import ResultModel
     from software_factory.roles.fact_checker import FactCheckerResult
     from software_factory.roles.fix_validator import FixValidatorResult
@@ -50,7 +51,10 @@ def review_entry(
 class CheckListEntry(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    round_number: int
+    # None for a check of the answer to a fix request.
+    round_number: int | None
+    # The ID of the fix request whose answer was checked, or None for a round's check.
+    fix_request: str | None
     # The agent that checked, which tells the entry from a review's, since a review's
     # entry has `reviewer` in its place.
     checker: str
@@ -58,6 +62,7 @@ class CheckListEntry(BaseModel):
     # finding by its ID.
     result: JsonValue
     # The ID of each finding the checker was given, with the reviewer it came from.
+    # Empty for a fix request.
     reviewers: dict[str, str]
 
 
@@ -69,6 +74,7 @@ def check_entry(
     """The entry for one fact check. `checked` holds the findings it was given."""
     return CheckListEntry(
         round_number=round_number,
+        fix_request=None,
         checker=FACT_CHECKER,
         result=result.model_dump(mode="json"),
         reviewers={n.finding_id: n.finding.reviewer for n in checked},
@@ -76,17 +82,24 @@ def check_entry(
 
 
 def fix_check_entry(
-    round_number: int,
     result: FixValidatorResult,
-    checked: Sequence[NumberedFinding],
+    checked: Sequence[AnsweredFinding],
+    *,
+    round_number: int | None = None,
+    fix_request: str | None = None,
 ) -> CheckListEntry:
     """The entry for one fix validator's check. `checked` holds the findings it was
-    given."""
+    given, which are the round's, or the fix request with the ID `fix_request`."""
     return CheckListEntry(
         round_number=round_number,
+        fix_request=fix_request,
         checker=FIX_VALIDATOR,
         result=result.model_dump(mode="json"),
-        reviewers={n.finding_id: n.finding.reviewer for n in checked},
+        reviewers={
+            n.finding_id: n.finding.reviewer
+            for n in checked
+            if isinstance(n, NumberedFinding)
+        },
     )
 
 

@@ -6,9 +6,10 @@ from typing import TYPE_CHECKING
 from software_factory.config import factory_config
 from software_factory.conftest import run_git
 from software_factory.fake_role_users import FAKE_ROLE_USERS
+from software_factory.loop.answer_messages import FindingAnswers
 from software_factory.loop.conftest import SeenReviewCopies
 from software_factory.loop.fix_validation import run_fix_validator
-from software_factory.loop.messages import FindingAnswers, TaskIssue
+from software_factory.loop.messages import TaskIssue
 from software_factory.loop.reviewers import ReviewContext
 from software_factory.loop.test_run_fix_validator import (
     DECLINE_REASON,

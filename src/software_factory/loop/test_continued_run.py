@@ -28,11 +28,13 @@ from software_factory.loop.conftest import (
 )
 from software_factory.loop.copies import working_copy_path
 from software_factory.loop.run import RunEndedError, RunRequest, run
+from software_factory.loop.test_run_fix_checks import fix_validator_turn
 from software_factory.loop.test_run_progress_comment import (
     lines_of,
     progress_github,
 )
 from software_factory.roles.fake_agent_sdk import RoleTurn, ScriptedQuery
+from software_factory.roles.fix_validator import FIX_VALIDATOR
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.run import RESUMED_RUN_NOTICE, RoleRunner
 
@@ -143,6 +145,12 @@ def answer_turn(
     return replace(turn, play=play)
 
 
+def accepted_answer(answer: RoleTurn, fix_request: str = FIRST_ID) -> ScriptedQuery:
+    """The implementer's turn `answer`, and then the fix validator accepts the answer to
+    `fix_request`."""
+    return ScriptedQuery([answer, fix_validator_turn({fix_request: None})])
+
+
 def job_lines(tmp_path: Path) -> list[Line]:
     return [json.loads(text) for text in (tmp_path / JOB_LIST).read_text().splitlines()]
 
@@ -165,12 +173,12 @@ def test_finished_runs_implementer_answers_the_fix_request_in_its_own_session(
     github = fake_github()
     finish_a_run(github, author, remote, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
-    roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"})])
+    roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))
 
     resume(run_services(github, roles, remote, tmp_path))
 
     # FR-381-2: each job of the issue's work had finished, so none runs again.
-    assert [call.role for call in roles.calls] == [IMPLEMENTER.name]
+    assert [call.role for call in roles.calls] == [IMPLEMENTER.name, FIX_VALIDATOR]
     [prompt] = roles.prompts_of(IMPLEMENTER.name)
     # FR-744-1.
     assert FIRST_FIX in prompt
@@ -209,7 +217,7 @@ def test_continuation_makes_the_removed_working_copy_again_from_the_run_branch(
         setup_ran.append((cwd / ".git" / "setup-ran").exists())
         statuses.append(board_status(github))
 
-    roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"}, looks)])
+    roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}, looks))
 
     resume(run_services(github, roles, remote, tmp_path))
 
@@ -241,6 +249,7 @@ def test_answer_that_changes_no_file_goes_through_the_whole_check_step(
         [
             answer_turn({}, lambda cwd: (cwd / ".git" / "broken").touch()),
             answer_turn({}, lambda cwd: (cwd / ".git" / "broken").unlink()),
+            fix_validator_turn({FIRST_ID: None}),
         ]
     )
 
@@ -254,16 +263,43 @@ def test_answer_that_changes_no_file_goes_through_the_whole_check_step(
     assert [bool(check["failures"]) for check in checks] == [True, False]
 
 
+def test_each_reason_of_a_fix_request_declined_twice_reaches_the_fix_validator(
+    author: Path, remote: Path, tmp_path: Path
+) -> None:
+    github = fake_github()
+    finish_a_run(github, author, remote, tmp_path)
+    ask_for_a_fix(tmp_path, FIRST_FIX)
+    reasons = ["A deal of 6 is right.", "The rules want blue tiles."]
+    answer = implementer_turn(
+        {}, "Decline", declined=[(FIRST_ID, reason) for reason in reasons]
+    )
+    roles = accepted_answer(answer)
+
+    resume(run_services(github, roles, remote, tmp_path))
+
+    [prompt] = roles.prompts_of(FIX_VALIDATOR)
+    # Bug: only the last reason was kept when a result listed one ID more than once, so
+    # the fix validator was told that the other problem was fixed.
+    assert [reason in prompt for reason in reasons] == [True, True]
+
+
 def test_progress_comment_names_the_implementers_job_of_answering_a_fix_request(
     author: Path, remote: Path, tmp_path: Path
 ) -> None:
     github = progress_github()
     finish_a_run(github, author, remote, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
-    roles = ScriptedQuery([answer_turn({"TILES.md": "7 tiles\n"})])
+    roles = ScriptedQuery(
+        [
+            answer_turn({"TILES.md": "6 or 7 tiles\n"}),
+            fix_validator_turn({FIRST_ID: "The deal still hands out 6 tiles."}),
+            answer_turn({"TILES.md": "7 tiles\n"}),
+            fix_validator_turn({FIRST_ID: None}),
+        ]
+    )
 
     resume(run_services(github, roles, remote, tmp_path))
 
-    # FR-745-9.
+    # FR-745-9: the second answer is to the fix request too.
     assert len(lines_of(github.progress(), "Implementer, the issue's work")) == 1
-    assert len(lines_of(github.progress(), "Implementer, a fix request")) == 1
+    assert len(lines_of(github.progress(), "Implementer, a fix request")) == 2

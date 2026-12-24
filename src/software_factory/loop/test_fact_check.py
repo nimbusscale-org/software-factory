@@ -204,6 +204,7 @@ def test_run_folder_keeps_each_check_with_each_findings_reviewer(
     # FR-63.
     assert entry == {
         "round_number": 2,
+        "fix_request": None,
         "checker": "fact checker",
         "result": checked.model_dump(mode="json"),
         "reviewers": {"R2-1": "quality reviewer", "R2-3": "doc reviewer"},

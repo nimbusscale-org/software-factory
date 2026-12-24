@@ -63,6 +63,22 @@ class NumberedFinding:
     finding: ReviewerFinding
 
 
+@dataclass(frozen=True)
+class FixRequestFinding:
+    """A continuation's fix request, in the form of one finding (FR-744-3)."""
+
+    # The fix request's ID, such as `fix-request-1`.
+    finding_id: str
+    # The fix request's text, which can have the text of each one it takes in before it
+    # (FR-744-22).
+    text: str
+    # As `ReviewerFinding.fix_verdict`.
+    fix_verdict: FixVerdict | None = None
+
+
+type AnsweredFinding = NumberedFinding | FixRequestFinding
+
+
 def not_given(
     findings: Sequence[NumberedFinding], given: Collection[str]
 ) -> list[NumberedFinding]:

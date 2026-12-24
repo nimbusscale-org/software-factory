@@ -161,6 +161,17 @@ class ImplementerResult(ResultModel):
     )
 
 
+def declined_by_id(result: ImplementerResult) -> dict[str, DeclinedFinding]:
+    """What the result declines, by ID. When it lists an ID more than once, such as once
+    for each problem of a fix request, the reasons are joined."""
+    declined: dict[str, DeclinedFinding] = {}
+    for each in result.declined:
+        before = declined.get(each.finding_id)
+        reason = each.reason if before is None else f"{before.reason}\n\n{each.reason}"
+        declined[each.finding_id] = each.model_copy(update={"reason": reason})
+    return declined
+
+
 def stopped_reason(result: ImplementerResult) -> str | None:
     """Meets TR-31, in each of the implementer's results."""
     if result.status == "stopped":

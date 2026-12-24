@@ -1,11 +1,11 @@
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from software_factory.github.review_findings import MARK_NAMES, where, with_article
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Sequence
 
     from software_factory.github.review_findings import NumberedFinding
     from software_factory.loop.comment_check import FlaggedComment
@@ -211,116 +211,6 @@ def decision_reviewer_message(
         f"The items listed with the work:\n\n<listed>\n{listed.strip()}\n</listed>"
     )
     return "\n\n".join(parts) + "\n"
-
-
-@dataclass(frozen=True)
-class FindingAnswers:
-    """The implementer's answers to the findings the fix validator checks, and the
-    fix validator's own reasons from its first check, by finding ID."""
-
-    # The reason for each finding the implementer declined. It fixed each other one.
-    declined: Mapping[str, str] = field(default_factory=dict)
-    # Empty in a first check.
-    earlier_reasons: Mapping[str, str] = field(default_factory=dict)
-
-
-ANSWER_CHANGED_NO_FILE = "The answer changed no file."
-
-
-def fix_validator_message(
-    issue: TaskIssue,
-    findings: Sequence[NumberedFinding],
-    answers: FindingAnswers,
-    *,
-    changed_no_file: bool,
-) -> str:
-    """The message that starts the fix validator on the answers to `findings`.
-
-    Of a finding the implementer fixed, it says only that it was fixed, with no
-    account of how (TR-439-1). `changed_no_file` says whether the answer's diff is
-    empty (TR-467-1).
-    """
-    findings_text = "\n\n".join(
-        finding_text(n) + fact_check_text(n) + answer_text(n, answers) for n in findings
-    )
-    changed = f"{ANSWER_CHANGED_NO_FILE}\n\n" if changed_no_file else ""
-    return (
-        f"{work_text(ReviewedWork(issue))}\n\n"
-        f"{changed}"
-        "The findings to validate, each with the implementer's answer:\n\n"
-        f"<findings_to_validate>\n{findings_text}\n</findings_to_validate>\n"
-    )
-
-
-def answer_text(numbered: NumberedFinding, answers: FindingAnswers) -> str:
-    """The part of the fix validator's message that gives the implementer's answer to
-    the finding, and the fix validator's reason from its first check, if it has one."""
-    reason = answers.declined.get(numbered.finding_id)
-    if reason is None:
-        text = "\n\n**The implementer's answer:** Fixed."
-    else:
-        text = (
-            "\n\n**The implementer's answer:** Declined, with this reason:"
-            f"\n\n{block_quote(reason)}"
-        )
-    earlier = answers.earlier_reasons.get(numbered.finding_id)
-    if earlier is not None:
-        text += f"\n\n**Your reason from your first check:**\n\n{block_quote(earlier)}"
-    return text
-
-
-def given_back_intro(checked: str) -> str:
-    return (
-        f"The fix validator checked your answers to {checked}, and"
-        " didn't accept your answer to these. Each one comes with your answer and the"
-        " fix validator's reason. Fix each one, or decline it with a reason."
-    )
-
-
-LISTED_FINDINGS_INTRO = (
-    "A review checked the items listed with your work, and found these problems in"
-    " them. Fix each one, or decline it with a reason."
-)
-
-
-def given_back_message(
-    findings: Sequence[NumberedFinding],
-    answers: FindingAnswers,
-    listed_findings: Sequence[NumberedFinding] = (),
-    *,
-    checked: str,
-) -> str:
-    """Meets FR-440-4, and FR-590-11 with the decision reviewer's important findings
-    in `listed_findings`. Leaves out the part for a list that's empty.
-
-    `checked` names, for the implementer, all the findings whose answers the fix
-    validator checked, such as "the round's important findings"."""
-    parts: list[str] = []
-    if findings:
-        parts.append(given_back_intro(checked))
-        parts.extend(
-            finding_text(n) + fact_check_text(n) + given_back_text(n, answers)
-            for n in findings
-        )
-    if listed_findings:
-        parts.append(LISTED_FINDINGS_INTRO)
-        parts.extend(finding_text(n) + fact_check_text(n) for n in listed_findings)
-    return "\n\n".join(parts) + "\n"
-
-
-def given_back_text(numbered: NumberedFinding, answers: FindingAnswers) -> str:
-    reason = answers.declined.get(numbered.finding_id)
-    if reason is None:
-        text = "\n\n**Your answer:** Fixed."
-    else:
-        text = (
-            f"\n\n**Your answer:** Declined, with this reason:\n\n{block_quote(reason)}"
-        )
-    rejected = answers.earlier_reasons[numbered.finding_id]
-    return (
-        f"{text}\n\n**Why the fix validator didn't accept it:**"
-        f"\n\n{block_quote(rejected)}"
-    )
 
 
 def work_text(work: ReviewedWork) -> str:
