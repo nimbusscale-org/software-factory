@@ -113,6 +113,8 @@ ARG FACTORY_VERSION
 ENV FACTORY_VERSION=$FACTORY_VERSION
 # run-sfe.sh reads it to record the version in the run folder.
 LABEL software-factory.version=$FACTORY_VERSION
+# The factory code in this image can carry out a continuation (FR-744-8).
+LABEL software-factory.continues-runs=true
 
 # The image sets no USER, since its start script has to start as root (TR-689-1).
 ENTRYPOINT ["bash", "/factory/tools/start-sfe.sh"]

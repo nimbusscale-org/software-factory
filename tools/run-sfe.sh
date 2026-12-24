@@ -5,7 +5,7 @@
 #   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] [--checkout PATH] <owner/name> <issue number>
 #   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] --review <owner/name> <PR number> [--reviewer NAME]
 #   bash tools/run-sfe.sh [--factory PATH] [--image IMAGE] --plan <owner/name> <PR number>
-#   bash tools/run-sfe.sh --resume <owner/name> <issue number>
+#   bash tools/run-sfe.sh --resume [--fix-request FILE] <owner/name> <issue number>
 #
 # --factory mounts the checkout of the factory's repo at PATH at /factory, in place of the image's
 # copy, to try a change before building an image. It runs software-factory-sfe:latest, the image
@@ -25,10 +25,16 @@
 # --resume carries on the issue's newest run on this machine (FR-381-1), in a new SFE made from the
 # image the run started with (TD-381-5), with the run's own run folder and copies folder. It
 # refuses, with every reason that holds and with no change made (FR-381-7), when the issue has no
-# run here, the run opened its PR, an SFE still runs it, it used --factory, a copy a resumed agent
-# worked in is gone, its run.json records no image ID or its image is gone, or its run folder has
-# no jobs.jsonl, and when it can't ask GitHub or Docker. It takes --env, and
-# no other option that picks the factory code or the command.
+# run here, the run opened its PR and has no continuation that stopped partway, an SFE still runs
+# it, it used --factory, a copy a resumed agent worked in is gone, its run.json records no image ID
+# or its image is gone, or its run folder has no jobs.jsonl, and when it can't ask GitHub or Docker.
+# It takes --env, and no other option that picks the factory code or the command.
+# --fix-request, with --resume, continues a run that opened its PR (FR-744-1). FILE is a Markdown
+# file in UTF-8 that says what's wrong with the PR, and what has to be true once it's fixed. The
+# script adds all of its text to fix-requests.jsonl in the run folder. It also refuses when the file
+# can't be read or is blank, the run's PR isn't open, jobs.jsonl has no record that the run opened
+# it, or the run's image has no label software-factory.continues-runs with the value true. A
+# continuation that stopped partway is carried on with --resume alone, while the PR is open.
 # --wait-for-reset, for a run or a resume, waits once the SFE has ended, when the run ended on the
 # 5-hour usage limit, until the reset margin has passed since the limit reset (TR-525-1). The reset
 # margin is FACTORY_RESET_MARGIN_SECONDS in this script's environment, in whole seconds, else 60.
@@ -41,8 +47,9 @@
 # so a shell that sources the file never hands the token to an interactive Claude Code session.
 #
 # Each run gets a run folder, which holds its transcripts, the list of its roles, run.json with
-# what the run used, and the --factory checkout's changes not committed (FR-39). It's made in the
-# folder FACTORY_RUNS_FOLDER names in the same file, else in
+# what the run used, the --factory checkout's changes not committed, the fix requests the run was
+# given, and how the run ended (FR-39). It's made in the folder FACTORY_RUNS_FOLDER names in the same
+# file, else in
 # ${XDG_DATA_HOME:-~/.local/share}/software-factory/runs. A run of the implementation loop also
 # gets a folder named for its run folder with -copies after it, next to it, which holds the copies
 # folder the SFE mounts at /home/sfe/copies. The script removes it when the run leaves the copies
@@ -61,6 +68,7 @@ command_flag=""
 factory=""
 version=""
 resume=""
+fix_request_file=""
 wait_for_reset=""
 checkout=""
 # Each option given that picks the factory code or the command, which --resume refuses.
@@ -72,6 +80,15 @@ while (($# > 0)); do
     --resume)
       resume=1
       shift
+      continue
+      ;;
+    --fix-request)
+      fix_request_file="${2:-}"
+      if [[ -z "$fix_request_file" ]]; then
+        echo "Give --fix-request the path of the file that holds the fix request." >&2
+        exit 1
+      fi
+      shift 2
       continue
       ;;
     --wait-for-reset)
@@ -135,6 +152,10 @@ if [[ -n "$checkout" && (-n "$resume" || -n "$entrypoint") ]]; then
     other_option=--resume
   fi
   echo "Give --checkout or $other_option, not both. Only a new run on an issue takes --checkout." >&2
+  exit 1
+fi
+if [[ -n "$fix_request_file" && -z "$resume" ]]; then
+  echo "Give --fix-request only with --resume, which continues the issue's newest run." >&2
   exit 1
 fi
 # A resume uses the run's own image (TD-381-5) and the implementation loop's command.
@@ -213,15 +234,29 @@ if [[ "$runs_folder" != /* ]]; then
 fi
 
 if [[ -n "$resume" ]]; then
-  # Finds the run, and prints its run folder, its image's name and its image's ID, one a line. It
-  # goes by run.json, not by the run folder's name, since a hyphen in a repo's owner or name lets
-  # two repos give the same name. It exits with 1 and prints every reason on stderr when it refuses
-  # (FR-381-7).
+  # Finds the run, and prints its run folder, its image's name, its image's ID, and the fix
+  # request's text as JSON, or null with no fix request, one a line. It goes by run.json, not by the
+  # run folder's name, since a hyphen in a repo's owner or name lets two repos give the same name. It
+  # exits with 1 and prints every reason on stderr when it refuses (FR-381-7).
   run_found="$(python3 -c '
 import json, pathlib, subprocess, sys
 
-runs_folder, repo, issue = sys.argv[1:]
+runs_folder, repo, issue, fix_request_path = sys.argv[1:]
 copies_mount = "/home/sfe/copies"
+reasons = []
+
+fix_request = None
+if fix_request_path:
+    try:
+        # Bytes, since read_text would change the line ends.
+        fix_request = pathlib.Path(fix_request_path).read_bytes().decode()
+    except OSError as error:
+        reasons.append(f"The fix request, {fix_request_path}, can'\''t be read: {error.strerror}.")
+    except UnicodeDecodeError:
+        reasons.append(f"The fix request, {fix_request_path}, isn'\''t UTF-8 text.")
+    else:
+        if not fix_request.strip():
+            reasons.append(f"The fix request, {fix_request_path}, is blank.")
 
 
 # A stop as a file is written can leave it cut off, so a file that isn'\''t JSON counts as not
@@ -242,26 +277,28 @@ for run_json in sorted(pathlib.Path(runs_folder).glob("*/run.json")):
         and run.get("arguments") == [repo, issue]
     ):
         runs.append((run.get("started_at") or "", run_json.parent.name, run))
-# Meets FR-381-4, and nothing else can be checked.
+# Meets FR-381-4, and nothing else about a run can be checked.
 if not runs:
-    print(f"There is no run of {repo} issue {issue} in {runs_folder}.", file=sys.stderr)
+    for reason in (f"There is no run of {repo} issue {issue} in {runs_folder}.", *reasons):
+        print(reason, file=sys.stderr)
     sys.exit(1)
 _, name, run = max(runs)
 folder = pathlib.Path(runs_folder) / name
 copies_folder = pathlib.Path(f"{folder}-copies") / "copies"
-reasons = []
 
 # Meets TR-525-3.
 jobs = None
 jobs_path = folder / "jobs.jsonl"
 if jobs_path.exists():
-    lines = jobs_path.read_text().splitlines()
+    # Bytes, since str.splitlines also splits at characters JSON allows in a string.
+    lines = jobs_path.read_bytes().splitlines()
     jobs = []
     for number, line in enumerate(lines, 1):
         try:
             jobs.append(json.loads(line))
-        except json.JSONDecodeError:
-            # A machine stop can cut off the last line, which then counts as not written.
+        # Not only JSONDecodeError, since a machine stop can cut the last line off inside a
+        # character. That line then counts as not written.
+        except ValueError:
             if number < len(lines):
                 reasons.append(f"Line {number} of {jobs_path} isn'\''t JSON.")
 else:
@@ -271,26 +308,66 @@ run_branch = next(
     None,
 )
 
-# Meets FR-381-13. GitHub covers a run that stopped after it opened its PR and before it
-# recorded its end.
+
+def job_key(job):
+    return job.get("fix_request"), job.get("kind"), job.get("count")
+
+
+finishes = {job_key(job): job for job in jobs or [] if job.get("line") == "finish"}
+opening = finishes.get((None, "pull_request", 1))
+requests_path = folder / "fix-requests.jsonl"
+requests = len(requests_path.read_bytes().splitlines()) if requests_path.exists() else 0
+# Only the newest fix request counts, since it takes in each earlier one that is not done
+# (FR-744-22).
+newest = f"fix-request-{requests}" if requests else None
+stopped_partway = (
+    opening is not None and newest is not None and (newest, "pull_request", 1) not in finishes
+)
 run_end = read_json(folder / "run-end.json")
-if isinstance(run_end, dict) and run_end.get("outcome") == "opened_pr":
-    pull_request = run_end.get("pull_request")
-    branch = run_branch or "which jobs.jsonl doesn'\''t name"
-    reasons.append(f"The run opened its PR, {pull_request}, from its run branch, {branch}.")
-elif run_branch:
+run_end = run_end if isinstance(run_end, dict) else {}
+recorded_pr = ((opening or {}).get("handed_back") or {}).get("pull_request") or {}
+
+# Meets TR-744-1.
+if fix_request_path and jobs is not None and opening is None:
+    reasons.append(f"The job list, {jobs_path}, has no record that the run opened its PR.")
+
+
+# The PRs GitHub has from the run branch, or None when it could not say, which is then a reason.
+def prs_on_github():
     asked = subprocess.run(
         ["gh", "pr", "list", "--repo", repo, "--head", run_branch, "--state", "all",
-         "--json", "number"],
+         "--json", "number,state"],
         capture_output=True, text=True,
     )
-    if asked.returncode != 0:
-        reasons.append(
-            f"GitHub couldn'\''t say whether the run branch, {run_branch}, has a PR:"
-            f" {asked.stderr.strip()}"
-        )
-    elif json.loads(asked.stdout or "[]"):
-        reasons.append(f"The run opened its PR, from its run branch, {run_branch}.")
+    if asked.returncode == 0:
+        return json.loads(asked.stdout or "[]")
+    reasons.append(
+        f"GitHub couldn'\''t say whether the run branch, {run_branch}, has a PR:"
+        f" {asked.stderr.strip()}"
+    )
+    return None
+
+
+if fix_request_path or stopped_partway:
+    # Meets FR-744-7.
+    prs = prs_on_github() if run_branch else None
+    if prs and "number" in recorded_pr:
+        # Someone can have opened another PR from the run branch.
+        prs = [pr for pr in prs if pr["number"] == recorded_pr["number"]]
+    if prs is not None and not any(pr["state"] == "OPEN" for pr in prs):
+        state = "is " + prs[0]["state"].lower() if prs else "isn'\''t on GitHub"
+        reasons.append(f"The run'\''s PR, from its run branch, {run_branch}, {state}.")
+# Meets FR-381-13. GitHub covers a run that stopped after it opened its PR and before it
+# recorded that.
+elif opening is not None or run_end.get("outcome") in ("opened_pr", "updated_pr"):
+    url = recorded_pr.get("url") or run_end.get("pull_request")
+    branch = run_branch or "which jobs.jsonl doesn'\''t name"
+    reasons.append(
+        f"The run opened its PR, {url}, from its run branch, {branch}, and has no continuation"
+        " that stopped partway."
+    )
+elif run_branch and prs_on_github():
+    reasons.append(f"The run opened its PR, from its run branch, {run_branch}.")
 
 # Meets FR-381-5.
 asked = subprocess.run(
@@ -309,18 +386,31 @@ if factory_version.endswith("-local"):
         f"It used a checkout of the factory'\''s repo, at the factory version {factory_version}."
     )
 
-def job_key(job):
-    return job.get("fix_request"), job.get("kind"), job.get("count")
+
+# Whether the run has a whole working copy since it last put work on its PR. A start with no finish
+# after it means the copy is gone or half made, even when an older copy had a finish.
+def copy_made_again():
+    for job in reversed(jobs):
+        if job.get("kind") == "working_copy":
+            return job["line"] == "finish"
+        if job.get("kind") == "pull_request":
+            return False
+    return False
 
 
-# Meets TR-381-5, for the working copy once the admission phase has finished, and for the copy of
-# each job that started and didn'\''t finish.
-finished = {job_key(job) for job in jobs or [] if job.get("line") == "finish"}
+# Meets TR-381-5. The resume carries on in the working copy once the admission phase has finished,
+# unless TR-524-1 had the copy removed and it was not made again.
 carried_on = []
+admission = finishes.get((None, "admission", 1))
+if admission is not None and (opening is None or copy_made_again()):
+    carried_on.append((admission.get("handed_back") or {}).get("working_copy"))
 for job in jobs or []:
-    if job.get("line") == "finish" and job.get("kind") == "admission":
-        carried_on.append((job.get("handed_back") or {}).get("working_copy"))
-    elif job.get("line") == "start" and job_key(job) not in finished:
+    # A start with no session is no agent'\''s.
+    if job.get("line") != "start" or job.get("session_id") is None or job_key(job) in finishes:
+        continue
+    # Once the run opened its PR, only the newest fix request'\''s jobs are carried on, and none of
+    # them when there is a new fix request (FR-744-12).
+    if opening is None or (stopped_partway and not fix_request_path and job_key(job)[0] == newest):
         carried_on.append(job.get("copy"))
 for copy in dict.fromkeys(carried_on):
     relative = str(copy or "").removeprefix(f"{copies_mount}/")
@@ -335,6 +425,24 @@ elif subprocess.run(
     ["docker", "image", "inspect", "--format", "{{.Id}}", image_id], capture_output=True
 ).returncode != 0:
     reasons.append(f"Its image, {image_id}, isn'\''t on this machine.")
+elif fix_request_path:
+    # Meets FR-744-8. It goes by the image, since this script can be newer than the image.
+    label = "software-factory.continues-runs"
+    asked = subprocess.run(
+        ["docker", "image", "inspect", "--format",
+         "{{ index .Config.Labels \"" + label + "\" }}", image_id],
+        capture_output=True, text=True,
+    )
+    if asked.returncode != 0:
+        reasons.append(
+            f"Docker couldn'\''t say whether its image has the label {label}:"
+            f" {asked.stderr.strip()}"
+        )
+    elif asked.stdout.strip() != "true":
+        reasons.append(
+            f"Its image, {image_id}, can'\''t continue a run. It has no label {label} with the"
+            " value true."
+        )
 
 if reasons:
     print(f"The run in {folder} can'\''t be resumed:", file=sys.stderr)
@@ -344,11 +452,13 @@ if reasons:
 print(folder)
 print(run.get("image") or image_id)
 print(image_id)
-' "$runs_folder" "$1" "$2")"
+print(json.dumps(fix_request))
+' "$runs_folder" "$1" "$2" "$fix_request_file")"
   {
     read -r run_folder
     read -r image
     read -r image_id
+    read -r fix_request
   } <<<"$run_found"
   run_name="$(basename "$run_folder")"
 fi
@@ -463,10 +573,23 @@ print(json.dumps(run, indent=2))
   fi
 else
   # Meets FR-381-10 and TR-525-2. The line is written before run-end.json is removed, so a stop
-  # between them loses no end.
+  # between them loses no end. The fix request comes on standard input, since Linux limits how long
+  # an argument can be.
   python3 -c '
-import json, pathlib, sys
+import json, os, pathlib, sys
 folder, resumed_at = sys.argv[1:]
+fix_request = json.load(sys.stdin)
+if fix_request is not None:
+    requests = pathlib.Path(folder) / "fix-requests.jsonl"
+    earlier = requests.read_bytes() if requests.exists() else b""
+    line = json.dumps({"text": fix_request, "asked_at": resumed_at}) + "\n"
+    # Written whole, then moved into place, so a stop never leaves half a line.
+    whole = requests.with_name(requests.name + ".new")
+    with open(whole, "wb") as file:
+        file.write(earlier + line.encode())
+        file.flush()
+        os.fsync(file.fileno())
+    whole.replace(requests)
 run_end = pathlib.Path(folder) / "run-end.json"
 try:
     previous_end = json.loads(run_end.read_text())
@@ -477,7 +600,7 @@ line = {"resumed_at": resumed_at, "previous_end": previous_end}
 with open(pathlib.Path(folder) / "resumes.jsonl", "a") as resumes:
     resumes.write(json.dumps(line) + "\n")
 run_end.unlink(missing_ok=True)
-' "$run_folder" "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+' "$run_folder" "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" <<<"$fix_request"
   echo "Resuming the run in $run_folder" >&2
   set -- --resume "$@"
 fi
