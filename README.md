@@ -426,3 +426,5 @@ Code.
 
 To install the standards plugin by hand, run `/plugin install software-factory-standards
 --marketplace nimbusscale-org/software-factory` in Claude Code.
+
+The factory can run on this repo too, since it's a project like any other.
