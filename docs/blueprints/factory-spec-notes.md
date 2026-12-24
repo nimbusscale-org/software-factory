@@ -1134,7 +1134,7 @@ template.**
   pairs of files, and none was a fact with two homes. Three were the opening paragraph that the
   blueprint template gives every blueprint, which adds a pair for each new blueprint. One was a
   retired blueprint, which is frozen like a research doc. The rest were the same phrase used on
-  purpose, such as "when the implementer finishes the work the issue asks for" in FR-8 and TR-12.
+  purpose, such as "when the implementer finishes the work the issue asks for" in FR-8 and TR-794-1.
   Looking only at added lines is how the history check already works. Claude proposed this, and
   Joe agreed.
 - Decided in: an interactive session about the copy signals.

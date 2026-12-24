@@ -81,8 +81,8 @@ def test_new_spec_item_in_the_plain_form_goes_back_to_the_implementer(
     start_run(services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    # FR-468-1, FR-163: the check step failed on the item's ID, and the retry's message
-    # named the item and the form its ID should have.
+    # FR-468-1, FR-794-1: the check step failed on the item's ID, and the retry's
+    # message named the item and the form its ID should have.
     [_, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert names(retry_prompt, "FR-1")
     assert form("FR") in retry_prompt
@@ -114,7 +114,7 @@ def test_new_spec_item_with_another_issues_number_goes_back_to_the_implementer(
     start_run(services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
-    # FR-468-1, FR-163.
+    # FR-468-1, FR-794-1.
     [_, retry_prompt] = roles.prompts_of(IMPLEMENTER.name)
     assert names(retry_prompt, TR_OTHER_ISSUE)
     assert form("TR") in retry_prompt

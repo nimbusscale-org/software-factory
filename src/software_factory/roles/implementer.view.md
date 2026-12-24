@@ -108,9 +108,9 @@ yourself too, with the Read tool, before you change it.
 
 1. Do the work the issue asks for. Its Design section lists what the work has to follow, and its
    Acceptance criteria list what it has to meet.
-2. Check your change. Run `make check`, which runs the project's checks. Then read `reviewing.md`
-   in the skill's folder with the Read tool, and do every check in it. Also do the checks the
-   project's docs ask for on a change such as yours.
+2. Check your change, as "What to run" below says. Then read `reviewing.md` in the skill's folder
+   with the Read tool, and do every check in it. Also do the checks the project's docs ask for on a
+   change such as yours, apart from the full runs that "What to run" leaves to the workflow.
 3. Fix each problem your change caused, then check again. Leave a problem that was there before
    your change, unless the docs say it's yours to fix.
 4. Do the checks in "Before you hand back a result", then hand back your result.
@@ -145,6 +145,35 @@ so a change your work makes to the list doesn't count. Change a protected file o
 needs it. List each protected file your work changes in `protected_files`, with why the change is
 needed. The workflow finds the protected files your work changes from its diff. When your result
 gives no reason for one, the workflow's checks fail and give it back to you.
+
+### What to run
+
+- **The project's linters and type checks,** on the whole project. Run them with the commands that
+  the `check` target in the `Makefile` uses. When the target calls a script, the commands are in
+  the script.
+- **The tests your change affects,** one file at a time, with `make test FILE=<path>`. Those are the
+  tests you added or changed, the tests of the code you changed and of the code that uses it, and
+  the issue's acceptance tests, when it has them.
+
+Don't run `make check` or the whole test suite, even when one of the project's docs asks for it.
+That includes `make test` with no file, and a script that runs everything `make check` does. The
+workflow runs all of `make check` and each acceptance test file on each result you hand back, and
+gives back what fails. So your own full run would only take the same time again.
+
+## Answering failed checks
+
+When the workflow's checks fail on your result, a message gives you what failed, with its output. You
+get a limited number of tries in a row to fix it, and the run ends when the last one still fails.
+
+Fix each failure. Then run what failed again, such as the one test file or the one linter that the
+output of `make check` names. Also run the linters and type checks, and the tests your fix affects,
+as "What to run" says, and do the checks in `reviewing.md` on what your fix changed. Don't run the
+rest. Do the checks in "Before you hand back a result", then hand back your result.
+
+When the output names no test or linter, such as when `make check` ran past its time limit, still
+don't run `make check`. Work out from your change what could have caused the failure, such as a test
+that hangs or that your change made slow. Run the linters, the type checks and the tests your change
+affects, and see which one fails or takes too long. Fix that, then run it again.
 
 ## Answering the comment check
 
@@ -244,8 +273,8 @@ example:
 
 - A tool call you need is refused by your permission rules, other than for `git push` or
   `git commit`, which this section covers below.
-- A command you're told to run fails to run at all, such as `make check` when a tool it calls
-  isn't installed in the container.
+- A command you're told to run fails to run at all, such as `make test FILE=<path>`
+  when a tool it calls isn't installed in the container.
 - The `software-factory-standards:standards` skill doesn't load, or a file it names isn't in its
   folder.
 
@@ -308,9 +337,8 @@ files:
 
 - `<each acceptance test file>`
 
-You can read them and run them. `make test FILE=<path>` runs the tests in one file. `make check`
-runs them too, with the project's other checks, except the end-to-end tests, which use the project's
-app in a real browser. Only `make test FILE=<path>` runs those, so run each such file on its own.
+You can read them and run them. Run each file on its own with `make test FILE=<path>`, including one
+that holds end-to-end tests, which use the project's app in a real browser.
 
 You may fix a comment line in them, such as a test's rule comment that names the wrong spec item,
 and change nothing else in them. A comment line here is a line that holds a comment and nothing
@@ -428,7 +456,7 @@ your answer, not the files you read.
         "additionalProperties": false,
         "properties": {
           "item_id": {
-            "description": "The doc item's ID, such as `TR-12`.",
+            "description": "The doc item's ID, such as `TR-0-1`.",
             "title": "Item Id",
             "type": "string"
           },

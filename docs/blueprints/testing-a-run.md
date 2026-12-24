@@ -157,8 +157,8 @@ The project contract gets a third target, so a run can run one file's tests:
 - `make test` runs all the project's tests. `make test FILE=<path>` runs only the tests in that
   file.
 - `make check` runs every test `make test` runs, plus the project's other checks, such as its
-  linter. The implementer runs only `make check`, so a passing `make check` means every test passed,
-  the acceptance tests too.
+  linter. The check step runs it on each of the implementer's results, so a passing `make check`
+  means every test passed, the acceptance tests too.
 - It follows the rules the other targets follow: no GitHub token or Claude Code token, 10 minutes,
   and no change to a file git doesn't ignore.
 
@@ -214,7 +214,7 @@ each project's `Makefile` would still need a change, so `check` knows what to do
    other, so the implementer fixes it.
 7. **The check step.** After each implementer result, the workflow runs the acceptance tests in the
    check step (FR-162). The failing files and their output go back to the implementer before any
-   review, with no findings (FR-163).
+   review, with no findings (FR-794-1).
 8. **The end.** When an acceptance test still fails after the implementer's last try, the run ends
    without a PR (FR-164). The issue's comment gives the failing tests, and the issue moves to Needs
    attention.

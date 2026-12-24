@@ -1,4 +1,4 @@
-<!-- Restates FR-597-1 and FR-598-1 for the implementer, which can't read the factory's specs. -->
+<!-- Restates FR-597-1, FR-598-1 and TR-794-1 for the implementer, which can't read the factory's specs. -->
 
 ## Acceptance tests
 
@@ -8,9 +8,8 @@ files:
 
 {{acceptance_test_files}}
 
-You can read them and run them. `make test FILE=<path>` runs the tests in one file. `make check`
-runs them too, with the project's other checks, except the end-to-end tests, which use the project's
-app in a real browser. Only `make test FILE=<path>` runs those, so run each such file on its own.
+You can read them and run them. Run each file on its own with `make test FILE=<path>`, including one
+that holds end-to-end tests, which use the project's app in a real browser.
 
 You may fix a comment line in them, such as a test's rule comment that names the wrong spec item,
 and change nothing else in them. A comment line here is a line that holds a comment and nothing

@@ -8,6 +8,7 @@ from software_factory.loop.conftest import (
     board_status,
     fake_github,
 )
+from software_factory.loop.run_context import CHECK_STEP_TRIES
 from software_factory.loop.test_continued_run import (
     FIRST_FIX,
     FIRST_ID,
@@ -187,12 +188,11 @@ def test_newer_fix_request_is_answered_after_one_whose_check_step_kept_failing(
                 {"TILES.md": "7 tiles\n"},
                 lambda cwd: (cwd / ".git" / "broken").touch(),
             ),
-            answer_turn({}),
-            answer_turn({}),
+            *(answer_turn({}) for _ in range(CHECK_STEP_TRIES)),
         ]
     )
     resume(run_services(github, failing, remote, tmp_path))
-    assert len(failing.calls) == 3
+    assert len(failing.calls) == 1 + CHECK_STEP_TRIES
     ask_for_a_fix(tmp_path, SECOND_FIX)
     roles = accepted_answer(
         answer_turn({}, lambda cwd: (cwd / ".git" / "broken").unlink()), SECOND_ID
@@ -203,7 +203,7 @@ def test_newer_fix_request_is_answered_after_one_whose_check_step_kept_failing(
     # FR-744-12: the stopped continuation's jobs all had a finish, and its failed check
     # step doesn't end the newer one.
     [prompt] = roles.prompts_of(IMPLEMENTER.name)
-    assert len(handed_back(tmp_path, "implementer", FIRST_ID)) == 3
+    assert len(handed_back(tmp_path, "implementer", FIRST_ID)) == 1 + CHECK_STEP_TRIES
     [check] = handed_back(tmp_path, "check_step", SECOND_ID)
     assert check["failures"] == []
     # FR-744-22.

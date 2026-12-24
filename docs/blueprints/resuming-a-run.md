@@ -245,7 +245,7 @@ Phase 8 builds it, from TD-381-6. Phase 9 adds the environment.
     whatever the stop left in it is half made.
   - **A job of the workflow's own code,** such as the check step or the comment check. It runs again
     from its start.
-- The jobs after it run as in any run. The workflow's code counts the check step's tries (FR-163) as
+- The jobs after it run as in any run. The workflow's code counts the check step's tries (FR-794-1) as
   it goes, so the tries that finished jobs used still count. A resume then gives no more tries than
   the run had left.
 - When the run stopped during its round, each reviewer whose review has a finish keeps it. Each

@@ -554,7 +554,7 @@ no letter before the number, so it can't be taken for a finding label.
 **TR-22.** The implementer shall have access only to the number and body of the run's issue, the
 working copy, the factory standards, the findings the workflow gives it, with the fix validator's
 reason for each one FR-440-4 gives it, the code comments the comment check flagged, what failed in
-the check step with its output (FR-163), a continuation's fix request, the commits TR-744-2 names,
+the check step with its output (FR-794-1), a continuation's fix request, the commits TR-744-2 names,
 the files TR-756-1 lists, the notice TR-756-2 gives, and the web through web search and web fetch.
 
 *Why:* an agent in a run is short-lived and may work on any machine, so anything it needs has to be
@@ -575,12 +575,17 @@ FR-647-1.
 *Why:* code that checks a path against the list, such as a hook in a person's session, can then
 match it without a library.
 
-**TR-12.** When the implementer finishes the work the issue asks for, its answer to the comment
+**TR-794-1.** When the implementer finishes the work the issue asks for, its answer to the comment
 check, its changes in answer to a round's findings, to the findings that FR-440-4 or FR-590-11 gives
-it or to a fix request, or a try that FR-163 gives it, the implementer shall run the project's
-checks, and the checks the factory standards give for its change.
+it or to a fix request, or a try that FR-794-1 gives it, the implementer shall run the project's
+linters and type checks, the tests its change affects, and the checks the factory standards give for
+its change, where the tests its change affects are the tests it added or changed, the tests of the
+code it changed and of the code that uses that code, and the issue's acceptance tests.
 
-**TR-13.** When the checks TR-12 calls for find a problem the implementer's change caused, the
+*Why:* the check step runs all of the project's checks on each result (FR-162). A full run of them
+by the implementer would take as long again, on the same code.
+
+**TR-13.** When the checks TR-794-1 calls for find a problem the implementer's change caused, the
 implementer shall fix it before it hands back its result, unless the factory standards say the problem isn't the
 implementer's to fix.
 

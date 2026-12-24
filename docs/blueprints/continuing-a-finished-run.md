@@ -360,7 +360,7 @@ that phase's issue.
 These files outside the specs restate spec items this change edits, so the phase that builds an
 item changes its copies too. Grep for each item's ID to find any other.
 
-- The implementer's prompt and its acceptance test part: TR-22, TR-12, FR-597-1 and FR-744-17.
+- The implementer's prompt and its acceptance test part: TR-22, TR-794-1, FR-597-1 and FR-744-17.
 - The fix validator's prompt: TR-744-4, TR-439-5, TR-439-6, TR-467-1, TD-439-3, FR-744-13 and
   FR-744-21. Its step on looking for nothing else has to let it judge every change it's given for a
   fix request, since some can be from an earlier continuation.
