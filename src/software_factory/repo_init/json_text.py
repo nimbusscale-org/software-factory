@@ -1,10 +1,11 @@
 """Changes values in a JSON file's text, and leaves its other lines as they are.
 
-What it adds is laid out as Prettier's default format has it, in the file's own indent.
+What it adds is laid out as FR-721-2 says.
 """
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -70,7 +71,8 @@ def with_object(text: str, value: dict[str, JsonValue], path: KeyPath) -> str:
             text = with_value(text, item, (*path, key))
         else:
             text = with_added(text, path, key, item)
-    # An object can have the same key twice, so this looks again after each one.
+    # This goes by index, not by key, since an object can have the same key twice.
+    # Taking an entry out moves the ones after it, so this looks again after each one.
     while extra := [
         index
         for index, entry in enumerate(container_at(text, path).entries)
@@ -253,4 +255,6 @@ def line_break(text: str) -> str:
 
 
 def columns(line: str) -> int:
-    return len(line.expandtabs(TAB_COLUMNS))
+    # Prettier counts a wide character, such as a Japanese one, as 2 columns.
+    wide = sum(unicodedata.east_asian_width(character) in "WF" for character in line)
+    return len(line.expandtabs(TAB_COLUMNS)) + wide

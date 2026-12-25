@@ -1,7 +1,7 @@
 """Tests the init script's edits to a `.claude/settings.json` in a less usual layout.
 
-The text a test expects is what `prettier --check` passes with its default settings,
-where the test says so.
+The text a test of FR-721-2 expects is what `prettier --check` passes with its default
+settings.
 """
 
 import json
@@ -133,9 +133,28 @@ def test_init_adds_a_rule_to_a_list_on_one_line_in_prettiers_format(
 ) -> None:
     after = settings_after_init(remote, author, SET_UP.replace(ASK, start_ask))
 
-    # Bug: a file in Prettier's format failed `prettier --check` once the init script
-    # had added to it.
+    # FR-721-2.
     assert after == SET_UP.replace(ASK, expected_ask)
+
+
+def test_init_counts_a_wide_character_as_prettier_does(
+    remote: Path, author: Path
+) -> None:
+    one_line = '["Edit(/日本語日本語日本語日本/**)", "Bash(ls)"]'
+    start = SET_UP.replace('["Bash(gh pr merge:*)"]', one_line)
+
+    after = settings_after_init(remote, author, start)
+
+    # FR-721-2: with the added rule, the line has fewer than 80 characters, but takes
+    # more than 80 columns.
+    assert after == start.replace(
+        one_line,
+        """[
+      "Edit(/日本語日本語日本語日本/**)",
+      "Bash(ls)",
+      "Bash(gh pr merge:*)"
+    ]""",
+    )
 
 
 def test_init_adds_to_objects_on_one_line_in_prettiers_format(
@@ -145,8 +164,7 @@ def test_init_adds_to_objects_on_one_line_in_prettiers_format(
 
     after = settings_after_init(remote, author, start)
 
-    # Bug: a file in Prettier's format failed `prettier --check` once the init script
-    # had added to it.
+    # FR-721-2.
     assert (
         after
         == """\

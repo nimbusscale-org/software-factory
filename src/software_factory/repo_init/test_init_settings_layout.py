@@ -184,7 +184,7 @@ def test_init_adds_one_entry_and_keeps_the_text_of_the_rest(
 def test_init_adds_a_settings_file_in_prettiers_format(remote: Path) -> None:
     init(FakeInitGitHub(), remote)
 
-    # Bug: a settings file the init script added failed `prettier --check`.
+    # FR-721-2.
     assert file_on(remote, INIT_BRANCH, SETTINGS) == NEW_FILE
 
 
@@ -193,7 +193,7 @@ def test_init_adds_whole_sections_in_the_files_own_indent(
 ) -> None:
     after = settings_after_init(remote, author, OWN_ENTRIES)
 
-    # FR-721-1.
+    # FR-721-1, FR-721-2.
     assert after == OWN_ENTRIES_SET_UP
 
 
