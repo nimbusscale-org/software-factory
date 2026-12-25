@@ -154,11 +154,6 @@ run.
 
 **FR-36.** When the project setup fails in the admission phase, the factory shall refuse the run.
 
-**FR-37.** When the project checks fail in the admission phase, the factory shall refuse the run.
-
-*Why:* a run that started on a project whose checks already fail would hand the implementer
-failures it didn't cause.
-
 **FR-360-1.** When the doc check script, run against the branch the run's PR merges into, reports
 a line that FR-166 counts as failing the check step, the factory shall refuse the run in the
 admission phase.
@@ -174,14 +169,24 @@ files, with how many more broken rules there are.
 **FR-79.** When the project setup or the project checks that the factory runs go past the
 factory's time limit for them, the factory shall count them as failed.
 
-**FR-38.** When the project setup or the project checks that run in the admission phase add or
-change a file that the project's repo doesn't ignore, the factory shall refuse the run.
+**FR-801-2.** When the project setup that runs in the admission phase adds or changes a file that
+the project's repo doesn't ignore, the factory shall refuse the run.
 
 *Why:* a run commits every change in its copy of the repo, so such a file would be committed with
 the run's work.
 
+**FR-801-1.** When a project gives the factory no way to run the project checks, the factory shall
+refuse the run.
+
 **FR-65.** When a project gives the factory no way to run the project tests one file at a time, the
 factory shall refuse the run.
+
+**FR-801-3.** When the factory's look for a way to run the project checks (FR-801-1) or the project
+tests (FR-65) adds or changes a file that the project's repo doesn't ignore, the factory shall
+refuse the run.
+
+*Why:* the look runs none of the project's checks or tests, but the tool that does it can still
+rebuild a file the project generates. The run would commit that file with its work.
 
 **FR-66.** When an issue's acceptance branch adds, changes or deletes a file that's on the project's
 default branch, the factory shall refuse the run.

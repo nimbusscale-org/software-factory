@@ -1,8 +1,8 @@
-<!-- Restates FR-26, FR-35, FR-36, FR-37, FR-38, FR-58, FR-65, FR-79, FR-80, FR-99, FR-162, FR-166,
+<!-- Restates FR-26, FR-35, FR-36, FR-58, FR-65, FR-79, FR-80, FR-99, FR-162, FR-166,
 FR-360-1, FR-360-2, FR-430-1, FR-645-1, FR-647-1, FR-647-2, FR-647-3, FR-664-1, FR-664-3,
 FR-664-5, FR-690-1, FR-690-2, FR-690-3, FR-774-1, FR-774-2, FR-774-3, FR-774-4, FR-774-5, FR-774-6,
-FR-774-7, FR-791-1, FR-791-2, FR-791-4, FR-791-8, TR-526-1, TR-774-1, TR-774-2, TR-790-1, AD-13, TD-430-1, TD-647-1, TD-774-1 and
-TD-790-1 for projects, which can't read the factory's specs. -->
+FR-774-7, FR-791-1, FR-791-2, FR-791-4, FR-791-8, FR-801-1, FR-801-2, FR-801-3, TR-526-1, TR-774-1, TR-774-2,
+TR-790-1, AD-13, TD-430-1, TD-647-1, TD-774-1 and TD-790-1 for projects, which can't read the factory's specs. -->
 
 # Project contract
 
@@ -21,10 +21,10 @@ deployed project" below ask for.
 The paths are fixed, so a run and a person's own session find a project's docs the same way, with
 nothing to look up first.
 
-When a run starts, after `make check`, the factory runs the doc check script, `check_docs.py` in
-this folder, on the docs on the project's default branch. It refuses the run when the script prints
-a `RULE` line, and gives the first `RULE` lines as the reason, with how many more there are. A
-`SIGNAL` line doesn't refuse the run. The factory runs the same script against the same branch on
+When a run starts, the factory runs the doc check script, `check_docs.py` in this folder, on the
+docs on the project's default branch. It refuses the run when the script prints a `RULE` line, and
+gives the first `RULE` lines as the reason, with how many more there are. A `SIGNAL` line doesn't
+refuse the run. The factory runs the same script against the same branch on
 each of the run's results, and a `RULE` line fails the result. So a broken rule already on the
 default branch would fail each result that doesn't fix it. Fix a broken rule on the default branch
 before starting a run.
@@ -48,19 +48,23 @@ such as through `.gitignore`, and `make check` and `make test` change no file, s
 formatting the code. A run commits every change in its copy of the repo, so such a file would be
 committed with its work.
 
-When a run starts, before it changes anything, the factory runs `make setup`, then `make check`, in
-the run's copy of the repo. It refuses the run when either one fails, or adds or changes a file
-that git doesn't ignore. It also refuses the run when the `Makefile` has no `test` target. It checks
-that the target is there, and doesn't run it then, since `make check` runs every test `make test`
-runs. It also runs `make setup` in each other copy of the repo that an agent runs the project's
+When a run starts, before it changes anything, the factory runs `make setup` in the run's copy of
+the repo. It refuses the run when `make setup` fails, or adds or changes a file that git doesn't
+ignore. It then refuses the run when the `Makefile` has no `check` target or no `test` target. It
+only looks for these two, and doesn't run the project's checks then, since it takes it that the code
+on the default branch works. To look for them, it has make read the `Makefile`, and make can then
+rebuild a makefile that the project generates and includes. The factory also refuses the run when
+that adds or changes a file that git doesn't ignore, so ignore each generated makefile.
+
+The factory also runs `make setup` in each other copy of the repo that an agent runs the project's
 code in, such as a reviewer's, before the agent starts. When a stopped run is resumed, it runs
 `make setup` again in the run's copy of the repo, and in each other copy that an agent runs the
 project's code in and goes on working in, since the environment built before the stop is gone. It
 ends the run when one of these fails.
 
 Each target gets 10 minutes, and one that runs longer counts as failed. Every run waits for
-`make setup` and `make check` before any work starts, so a project whose setup or check takes
-longer needs a faster one.
+`make setup` before any work starts, and for `make check` on each of the implementer's results, so a
+project whose setup or check takes longer needs a faster one.
 
 The targets get neither the GitHub token nor the Claude Code token in their environment.
 

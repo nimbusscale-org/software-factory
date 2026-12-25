@@ -19,11 +19,10 @@ from software_factory.roles.implementer import IMPLEMENTER
 if TYPE_CHECKING:
     from pathlib import Path
 
-# `make check` leaves report.json once the work has TILES.md, until it has DONE.md too.
-# On the default branch it leaves nothing, so the run isn't refused.
+# `make check` leaves report.json until the work has DONE.md.
 MAKEFILE = (
     "setup:\n\t@true\n\n"
-    "check:\n\t@if test -f TILES.md && ! test -f DONE.md; then"
+    "check:\n\t@if ! test -f DONE.md; then"
     " echo done > report.json; fi\n\n"
     "test:\n\t@true\n"
 )

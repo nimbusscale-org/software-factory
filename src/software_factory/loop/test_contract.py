@@ -117,31 +117,18 @@ def test_missing_spec_and_broken_doc_rule_each_give_a_reason(
     assert BROKEN_RULE in reason
 
 
-def test_project_whose_checks_fail_refuses_the_run(
-    remote: Path, author: Path, tmp_path: Path
-) -> None:
-    makefile = "setup:\n\t@true\n\ncheck:\n\t@seq 1 40; exit 1\n\ntest:\n"
-    push_files(author, {"Makefile": makefile})
-
-    reason = refused_reason(remote, tmp_path)
-
-    # FR-37.
-    assert "`make check` failed in the working copy" in reason
-    assert "\n39\n40\nmake: ***" in reason
-
-
 def test_make_the_workflow_runs_under_doesnt_reach_the_project(
     remote: Path, author: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    makefile = "setup:\n\t@true\n\ncheck:\n\t@seq 1 40; exit 1\n\ntest:\n"
+    makefile = "setup:\n\t@seq 1 40; exit 1\n\ncheck:\n\t@true\n\ntest:\n"
     push_files(author, {"Makefile": makefile})
     monkeypatch.setenv("MAKEFLAGS", "n")
     monkeypatch.setenv("MAKELEVEL", "1")
 
     reason = refused_reason(remote, tmp_path)
 
-    # Bug: under a make started with -n, the project's failing check passed.
-    assert "`make check` failed in the working copy" in reason
+    # Bug: under a make started with -n, the project's failing setup passed.
+    assert "`make setup` failed in the working copy" in reason
     assert "\n40\nmake: ***" in reason
 
 
@@ -160,23 +147,23 @@ def test_make_the_workflow_runs_under_doesnt_reach_the_project(
         ),
         (
             (
-                "setup:\n\t@true\n\n"
-                "check:\n\t@echo formatted >> docs/technical-spec.md\n\ntest:\n"
+                "setup:\n\t@echo formatted >> docs/technical-spec.md\n\n"
+                "check:\n\t@true\n\ntest:\n"
             ),
             (
-                "`make check` added or changed files that git doesn't ignore:"
+                "`make setup` added or changed files that git doesn't ignore:"
                 " `docs/technical-spec.md`."
             ),
         ),
     ],
 )
-def test_target_that_leaves_files_git_doesnt_ignore_refuses_the_run(
+def test_setup_that_leaves_files_git_doesnt_ignore_refuses_the_run(
     remote: Path, author: Path, tmp_path: Path, case: tuple[str, str]
 ) -> None:
     makefile, reason = case
     push_files(author, {"Makefile": makefile})
 
-    # FR-38.
+    # FR-801-2.
     assert reason in refused_reason(remote, tmp_path)
 
 
@@ -199,6 +186,35 @@ def test_project_with_no_test_target_refuses_the_run(
 
     # FR-65.
     assert "has no `test` target" in refused_reason(remote, tmp_path)
+
+
+def test_makefile_remade_after_setup_that_git_doesnt_ignore_refuses_the_run(
+    remote: Path, author: Path, tmp_path: Path
+) -> None:
+    makefile = (
+        "-include generated.mk\n\nsetup:\n\t@touch built\n\ntest:\n\n"
+        "generated.mk: built\n\t@touch generated.mk\n"
+    )
+    push_files(author, {"Makefile": makefile, ".gitignore": "built\n"})
+
+    reason = refused_reason(remote, tmp_path)
+
+    # FR-801-3.
+    assert "git doesn't ignore: `generated.mk`" in reason
+    # FR-428-1: the left file doesn't hide the reason for the missing target.
+    assert "has no `check` target" in reason
+
+
+def test_missing_check_and_test_targets_each_give_a_reason(
+    remote: Path, author: Path, tmp_path: Path
+) -> None:
+    push_files(author, {"Makefile": "setup:\n\t@true\n"})
+
+    reason = refused_reason(remote, tmp_path)
+
+    # FR-428-1: looking for one target doesn't need the other.
+    assert "has no `check` target" in reason
+    assert "has no `test` target" in reason
 
 
 @pytest.mark.parametrize(
