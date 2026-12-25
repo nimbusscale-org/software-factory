@@ -27,11 +27,12 @@ APPROVED_TOOLS = ("Edit", "Write")
 REFUSAL = (
     "No one is there to approve this call. The only calls that get an approval are an"
     " `Edit` or a `Write` of a file in the working copy, outside its `.git`, with the"
-    " file's absolute path. A shell command never gets one. When the command changes"
-    " what such a file holds, use `Edit` or `Write` in its place. Neither one can"
-    " delete, move or rename a file, so when your work needs that, you can't do the"
-    " step. An edit gets no approval either when the workflow's user can't open a"
-    " folder on the file's path, such as one whose group has no access to it."
+    " file's absolute path. A shell command never gets one. To change what"
+    " such a file holds, use `Edit` or `Write`. To delete, move or rename one, use"
+    " `git rm` or `git mv`, which need no approval, after a `git add` of the file when"
+    " git doesn't track it. An edit gets no approval either when the workflow's user"
+    " can't open a folder on the file's path, such as one whose group has no access to"
+    " it."
 )
 
 # The Agent SDK warns that it won't ask the callback about a tool the permission rules
