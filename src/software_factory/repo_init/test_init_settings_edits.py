@@ -157,6 +157,33 @@ def test_init_counts_a_wide_character_as_prettier_does(
     )
 
 
+def test_init_leaves_room_for_the_comma_after_a_list_it_adds_a_rule_to(
+    remote: Path, author: Path
+) -> None:
+    own_rule = f'"Bash({"x" * 34})"'
+    allow = f'    "allow": [{own_rule}, "Bash(gh pr merge:*)"]'
+    assert len(allow) == 80
+    start = f"""{{
+  "permissions": {{
+    "allow": [{own_rule}]
+  }}
+}}
+"""
+
+    after = settings_after_init(remote, author, start)
+
+    # FR-721-2.
+    assert after.startswith(f"""{{
+  "permissions": {{
+    "allow": [
+      {own_rule},
+      "Bash(gh pr merge:*)"
+    ],
+    {ASK}
+  }},
+""")
+
+
 def test_init_adds_to_objects_on_one_line_in_prettiers_format(
     remote: Path, author: Path
 ) -> None:

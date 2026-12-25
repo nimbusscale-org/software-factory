@@ -66,11 +66,14 @@ def with_value(text: str, value: JsonValue, path: KeyPath = ()) -> str:
 
 def with_object(text: str, value: dict[str, JsonValue], path: KeyPath) -> str:
     there = {entry.key for entry in container_at(text, path).entries}
+    # The missing entries go in before the others are changed. Otherwise a changed line
+    # that just fits could get a comma after it, and be too wide.
+    for key, item in value.items():
+        if key not in there:
+            text = with_added(text, path, key, item)
     for key, item in value.items():
         if key in there:
             text = with_value(text, item, (*path, key))
-        else:
-            text = with_added(text, path, key, item)
     # This goes by index, not by key, since an object can have the same key twice.
     # Taking an entry out moves the ones after it, so this looks again after each one.
     while extra := [
