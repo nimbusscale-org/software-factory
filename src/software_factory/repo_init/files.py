@@ -20,6 +20,7 @@ from software_factory.repo_init.deploy_workflow import (
     DEPLOY_WORKFLOW_FILE,
     deploy_workflow,
 )
+from software_factory.repo_init.json_text import with_value
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -192,7 +193,8 @@ def settings_change(repo: Path) -> FileChange | None:
     An entry of the factory's that has another value, such as a plugin that's `false`,
     is changed. One that's already right is left as it is (FR-56).
     """
-    settings = read_settings(repo / CLAUDE_SETTINGS_FILE)
+    text = read_settings_text(repo / CLAUDE_SETTINGS_FILE)
+    settings = parse_settings(text)
     # Each call changes `settings` in place, and returns what it lacked, in words that
     # follow "doesn't" in the line below.
     missing = [
@@ -205,7 +207,8 @@ def settings_change(repo: Path) -> FileChange | None:
     *others, last = missing
     listed = f"{', '.join(others)} or {last}" if others else last
     line = f"{CLAUDE_SETTINGS_FILE} doesn't {listed}. It gets added."
-    return FileChange(CLAUDE_SETTINGS_FILE, json.dumps(settings, indent=2) + "\n", line)
+    # Meets FR-721-1.
+    return FileChange(CLAUDE_SETTINGS_FILE, with_value(text, settings), line)
 
 
 def set_up_marketplace(settings: dict[str, JsonValue]) -> list[str]:
@@ -247,14 +250,18 @@ def add_permission_rules(settings: dict[str, JsonValue]) -> list[str]:
     return missing
 
 
-def read_settings(path: Path) -> dict[str, JsonValue]:
+def read_settings_text(path: Path) -> str:
     try:
-        text = path.read_text(encoding="utf-8")
+        # newline="" keeps a line break of \r\n, which Python otherwise reads as \n.
+        return path.read_text(encoding="utf-8", newline="")
     except FileNotFoundError:
-        return {}
+        return "{}\n"
     except UnicodeDecodeError as error:
         message = f"The repo's {CLAUDE_SETTINGS_FILE} isn't UTF-8: {error}"
         raise InitError(message) from error
+
+
+def parse_settings(text: str) -> dict[str, JsonValue]:
     try:
         settings: JsonValue = json.loads(text)
     except json.JSONDecodeError as error:

@@ -1370,6 +1370,13 @@ repo lacks that the project contract needs.
 **FR-56.** Where a part of a project's repo is already set up as F-SEC-8 asks, when the init script
 runs on the repo, the init script shall leave that part as it is, without failing on it.
 
+**FR-721-1.** When the init script changes a project's `.claude/settings.json`, the init script
+shall leave each line it doesn't have to change as it is.
+
+*Why:* a project's formatting check can fail on a line whose layout the init script changed, and the
+init script's PR then can't merge until someone puts the line back. The PR also shows the owner only
+what the init script set up.
+
 **FR-57.** When the init script runs in its check mode, the init script shall list each part of the
 repo it would set up, and change nothing.
 
