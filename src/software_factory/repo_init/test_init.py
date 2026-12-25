@@ -82,8 +82,9 @@ def test_init_sets_up_a_new_repo_through_a_pr(remote: Path, tmp_path: Path) -> N
     in_checkout = TargetFolder(checkout, "the checkout", FAKE_ROLE_USERS.implementer)
     for target in ("setup", "check", "test"):
         asyncio.run(make(target, in_checkout))
-    # FR-54, FR-65.
+    # FR-54, FR-65, FR-801-1.
     assert asyncio.run(has_target("test", in_checkout))
+    assert asyncio.run(has_target("check", in_checkout))
     # FR-52.
     labels = github.repo_to_set_up.labels
     assert {(x.name, x.color, x.description) for x in labels} == factory_labels()

@@ -20,13 +20,12 @@ FLAKY_FAILURE = "A flaky test failed"
 
 
 def flaky_makefile(marker: Path) -> str:
-    """A Makefile whose `make check` fails the first time it runs on work that has
-    TILES.md, and passes each time after. It notes the failure in `marker`, outside
-    the repo, so the work stays the same. On the default branch it passes, so the run
-    isn't refused."""
+    """A Makefile whose `make check` fails the first time it runs, and passes each time
+    after. It notes the failure in `marker`, outside the repo, so the work stays the
+    same."""
     return (
         "setup:\n\t@true\n\n"
-        f"check:\n\t@if test -f TILES.md && ! test -f '{marker}'; then"
+        f"check:\n\t@if ! test -f '{marker}'; then"
         f" touch '{marker}'; echo '{FLAKY_FAILURE}'; exit 1; fi\n\n"
         "test:\n\t@true\n"
     )

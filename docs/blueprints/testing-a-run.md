@@ -163,10 +163,10 @@ The project contract gets a third target, so a run can run one file's tests:
   and no change to a file git doesn't ignore.
 
 Every project has it, and the factory refuses a run on a project without it, on any issue. At the
-start of a run, the factory checks the target exists, and doesn't run it, since `make check`
-already runs every test. The init script's new `Makefile` gets an empty `test` target. A repo
-that already has a `Makefile` keeps it as it is (FR-56), and its runs are refused until the owner
-adds the target.
+start of a run, the factory checks the target exists, and doesn't run it, since the run takes it
+that the code on the default branch works. The init script's new `Makefile` gets an empty `test`
+target. A repo that already has a `Makefile` keeps it as it is (FR-56), and its runs are refused
+until the owner adds the target.
 
 *Why a target, and not a setting in the settings file:* the project contract keeps a project's
 commands in the `Makefile`, with the rules for running them, so a new target gets those rules.

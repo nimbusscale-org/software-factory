@@ -35,7 +35,7 @@ def setting_that_isnt_valid(author: Path) -> FakeGitHub:
 
 
 def acceptance_test_that_already_passes(author: Path) -> FakeGitHub:
-    # The last check of the admission phase, after the project's targets have run.
+    # The last check of the admission phase, after the project setup has run.
     push_files(author, {"Makefile": MAKEFILE_WITH_TEST})
     push_acceptance_branch(author, {"tests/passes.sh": "exit 0\n"})
     return fake_github()

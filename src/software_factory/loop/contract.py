@@ -24,9 +24,9 @@ SPECS = {
     "technical spec": "docs/technical-spec.md",
 }
 
-# Every run waits for its targets before the implementer starts: setup, check, and
-# `make test` once for each acceptance test file. So a slow target slows every issue.
-# A project whose targets need longer needs faster targets, not a longer limit.
+# A run waits for each of its targets, and for `make check` on each of the
+# implementer's results (FR-162). So a slow target slows every issue. A project whose
+# targets need longer needs faster targets, not a longer limit.
 TIME_LIMIT_SECONDS = 10 * 60
 # How much longer than the time limit a target's own stop waits. The workflow's user
 # can't stop a process of a role's user, so `timeout` stops the target as the role's
@@ -56,6 +56,7 @@ LEFT_OUT = (
     CLAUDE_TOKEN_VARIABLES | GITHUB_TOKEN_VARIABLES | REPO_ENV_VARS | MAKE_VARIABLES
 )
 
+CHECK_TARGET = "check"
 TEST_TARGET = "test"
 # A goal that has_target gives an empty recipe, so make runs nothing for it, and none
 # of the project's pattern rules, such as a catch-all `%:`, applies to it.
@@ -84,22 +85,28 @@ async def check_specs(working_copy: WorkingCopy) -> None:
 
 
 async def check_targets(working_copy: WorkingCopy) -> None:
-    """Meets FR-36, FR-37, FR-38 and FR-65, before the run makes any change."""
+    """Meets FR-36, FR-65, FR-801-1 and FR-801-2, before the run makes any change."""
     folder = working_copy_folder(working_copy)
-    for target in ("setup", "check"):
-        await make(target, folder)
-        # Checked after each target, so the reason names the one that left them.
-        await left_no_files(target, working_copy)
-    # Only checked, not run, since `make check` runs every test `make test` runs.
-    # After setup, since make remakes the project's makefiles even to read them, and
-    # those recipes can need what setup builds.
-    if not await has_target(TEST_TARGET, folder):
-        message = (
-            f"The project's `Makefile` has no `{TEST_TARGET}` target, so the run can't"
-            f" run the project's tests one file at a time, with"
-            f" `make {TEST_TARGET} FILE=<path>`."
-        )
-        raise ContractError(message)
+    await make("setup", folder)
+    await left_no_files("setup", working_copy)
+    # Only looked for, not run, since a run takes it that the code on the default
+    # branch works. After setup, since make remakes the project's makefiles even to
+    # read them, and those recipes can need what setup builds.
+    uses = {
+        CHECK_TARGET: f"the project's checks, with `make {CHECK_TARGET}`",
+        TEST_TARGET: (
+            "the project's tests one file at a time, with"
+            f" `make {TEST_TARGET} FILE=<path>`"
+        ),
+    }
+    missing = [
+        f"The project's `Makefile` has no `{target}` target, so the run can't run"
+        f" {use}."
+        for target, use in uses.items()
+        if not await has_target(target, folder)
+    ]
+    if missing:
+        raise ContractError(" ".join(missing))
 
 
 async def left_no_files(target: str, working_copy: WorkingCopy) -> None:
