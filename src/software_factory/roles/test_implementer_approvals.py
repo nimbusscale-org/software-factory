@@ -154,20 +154,27 @@ def test_edit_outside_the_working_copy_is_refused_and_the_session_goes_on(
     assert not result.interrupt
 
 
-@pytest.mark.parametrize(
-    ("tool", "tool_input"),
-    [
-        pytest.param(
-            "Bash", {"command": "sed -i s/before/after/ lefthook.yml"}, id="shell"
-        ),
-        # It names a file the implementer can edit, but isn't an `Edit` or a `Write`.
-        pytest.param("Other", {"file_path": "lefthook.yml"}, id="other-tool"),
-    ],
-)
-def test_other_call_that_needs_an_approval_is_refused_and_the_session_goes_on(
-    working_copy: Path, tool: str, tool_input: dict[str, JsonValue]
+def test_shell_command_that_needs_an_approval_is_refused_and_the_session_goes_on(
+    working_copy: Path,
 ) -> None:
-    result = answer(working_copy, tool, tool_input)
+    result = answer(
+        working_copy, "Bash", {"command": "sed -i s/before/after/ lefthook.yml"}
+    )
+
+    # TR-36: the callback approves only an `Edit` or a `Write`.
+    assert isinstance(result, PermissionResultDeny)
+    # TR-739-2.
+    assert not result.interrupt
+
+
+def test_other_tool_on_a_file_the_implementer_can_edit_is_refused(
+    working_copy: Path,
+) -> None:
+    # An `Edit` of this same path is approved, so only the tool's name can cause the
+    # refusal.
+    file = str(working_copy / "lefthook.yml")
+
+    result = answer(working_copy, "Other", {"file_path": file})
 
     # TR-36: the callback approves only an `Edit` or a `Write`.
     assert isinstance(result, PermissionResultDeny)
