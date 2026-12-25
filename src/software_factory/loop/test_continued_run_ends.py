@@ -335,7 +335,7 @@ def test_continuation_that_ends_names_the_acceptance_test_files_put_back(
 
 def stop_before_the_result(shared_setups: SharedSetups, folder: Path) -> FakeGitHub:
     """Continues a finished run whose implementer's session ends with an error, and
-    keeps the message it was given, which the session's transcript doesn't hold."""
+    writes the message it was given to `GIVEN_MESSAGE`, not to the transcript."""
     github, _, remote = shared_setups.copy_of(finished_run, folder)
     ask_for_a_fix(folder, FIRST_FIX)
     roles = ScriptedQuery([fails(IMPLEMENTER.name)])
