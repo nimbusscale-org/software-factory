@@ -24,9 +24,11 @@ SPECS = {
     "technical spec": "docs/technical-spec.md",
 }
 
-# FR-162 has the project checks run on each of the implementer's results, so a slow
-# target slows every issue. A project whose targets need longer needs faster targets,
-# not a longer limit.
+# The limit covers the project setup and each acceptance test file, which run before
+# the implementer starts (FR-36, FR-126). It also covers the project checks and each
+# acceptance test file on each of the implementer's results (FR-162). So a slow target
+# slows every issue. A project whose targets need longer needs faster targets, not a
+# longer limit.
 TIME_LIMIT_SECONDS = 10 * 60
 # How much longer than the time limit a target's own stop waits. The workflow's user
 # can't stop a process of a role's user, so `timeout` stops the target as the role's
@@ -105,6 +107,9 @@ async def check_targets(working_copy: WorkingCopy) -> None:
         for target, use in uses.items()
         if not await has_target(target, folder)
     ]
+    # Looking for a target can remake a makefile that needs what setup builds, and git
+    # may not ignore it.
+    await left_no_files("--print-data-base", working_copy)
     if missing:
         raise ContractError(" ".join(missing))
 
