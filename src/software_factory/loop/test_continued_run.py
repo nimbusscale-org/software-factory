@@ -3,12 +3,11 @@ answers in its own session."""
 
 import asyncio
 import json
-import re
 from dataclasses import replace
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
-from software_factory.conftest import run_git
+from software_factory.conftest import make_author, run_git
 from software_factory.fake_role_users import fake_role_users
 from software_factory.github.fake_github import REPO
 from software_factory.loop.conftest import (
@@ -20,6 +19,7 @@ from software_factory.loop.conftest import (
     doc_reviewer_turn,
     fake_github,
     implementer_turn,
+    meet_the_contract,
     push_files,
     push_files_to,
     quality_reviewer_turn,
@@ -28,8 +28,10 @@ from software_factory.loop.conftest import (
 )
 from software_factory.loop.copies import working_copy_path
 from software_factory.loop.run import RunEndedError, RunRequest, run
+from software_factory.loop.shared_setups import name_from_path
 from software_factory.loop.test_run_fix_checks import fix_validator_turn
 from software_factory.loop.test_run_progress_comment import (
+    ProgressGitHub,
     lines_of,
     progress_github,
 )
@@ -46,6 +48,7 @@ if TYPE_CHECKING:
 
     from software_factory.github.fake_github import FakeGitHub
     from software_factory.loop.run import Services
+    from software_factory.loop.shared_setups import SharedSetups
     from software_factory.roles.fake_agent_sdk import RawMessage
 
 type Line = dict[str, JsonValue]
@@ -97,11 +100,29 @@ def finish_a_run(
         ]
     )
     start_run(run_services(github, roles, remote, tmp_path))
-    project_key = re.sub(r"[^A-Za-z0-9]", "-", str(working_copy(tmp_path)))
-    transcript = tmp_path / "transcripts" / project_key
+    transcript = tmp_path / "transcripts" / name_from_path(working_copy(tmp_path))
     transcript.mkdir(parents=True, exist_ok=True)
     reply = {"type": "assistant", "message": {"role": "assistant", "content": "On it."}}
     (transcript / f"{IMPLEMENTER_SESSION}.jsonl").write_text(json.dumps(reply) + "\n")
+
+
+def finished_run(_: SharedSetups, folder: Path) -> FakeGitHub:
+    """Leaves a run that opened its PR, for a project that meets the project contract,
+    on a fake GitHub that nothing changed before the run."""
+    return run_on(fake_github(), folder)
+
+
+def finished_run_with_progress(_: SharedSetups, folder: Path) -> FakeGitHub:
+    """Leaves what `finished_run` does, on a fake GitHub that lets the progress comment
+    be edited."""
+    return run_on(progress_github(), folder)
+
+
+def run_on(github: FakeGitHub, folder: Path) -> FakeGitHub:
+    author = make_author(folder)
+    meet_the_contract(author)
+    finish_a_run(github, author, folder / "remote.git", folder)
+    return github
 
 
 def ask_for_a_fix(tmp_path: Path, text: str) -> None:
@@ -167,10 +188,9 @@ def handed_back(tmp_path: Path, kind: str, fix_request: str) -> list[Line]:
 
 
 def test_finished_runs_implementer_answers_the_fix_request_in_its_own_session(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))
 
@@ -194,10 +214,9 @@ def test_finished_runs_implementer_answers_the_fix_request_in_its_own_session(
 
 
 def test_continuation_makes_the_removed_working_copy_again_from_the_run_branch(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, author, remote = shared_setups.copy_of(finished_run, tmp_path)
     run_git("fetch", "--quiet", "origin", RUN_BRANCH, cwd=author)
     run_git("switch", "--quiet", "--create", RUN_BRANCH, "FETCH_HEAD", cwd=author)
     push_files_to(author, {"OWNER.md": "The owner's commit\n"}, RUN_BRANCH)
@@ -239,10 +258,9 @@ def test_continuation_makes_the_removed_working_copy_again_from_the_run_branch(
 
 
 def test_answer_that_changes_no_file_goes_through_the_whole_check_step(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     roles = ScriptedQuery(
         [
@@ -263,10 +281,9 @@ def test_answer_that_changes_no_file_goes_through_the_whole_check_step(
 
 
 def test_each_reason_of_a_fix_request_declined_twice_reaches_the_fix_validator(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     reasons = ["A deal of 6 is right.", "The rules want blue tiles."]
     answer = implementer_turn(
@@ -283,10 +300,10 @@ def test_each_reason_of_a_fix_request_declined_twice_reaches_the_fix_validator(
 
 
 def test_progress_comment_names_the_implementers_job_of_answering_a_fix_request(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = progress_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run_with_progress, tmp_path)
+    assert isinstance(github, ProgressGitHub)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     roles = ScriptedQuery(
         [

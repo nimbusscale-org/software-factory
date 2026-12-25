@@ -32,7 +32,7 @@ from software_factory.loop.test_continued_run import (
     accepted_answer,
     answer_turn,
     ask_for_a_fix,
-    finish_a_run,
+    finished_run,
     handed_back,
     job_lines,
     run_services,
@@ -54,6 +54,7 @@ if TYPE_CHECKING:
     from software_factory.github.fake_github import FakeGitHub
     from software_factory.github.pull_request import PullRequest
     from software_factory.loop.run import Services
+    from software_factory.loop.shared_setups import SharedSetups
     from software_factory.roles.fake_agent_sdk import RawMessage
 
 RUN_END = "run-end.json"
@@ -114,10 +115,9 @@ def rejected_twice() -> ScriptedQuery:
 
 @pytest.mark.parametrize("accepted", [True, False], ids=["accepted", "not accepted"])
 def test_answer_goes_on_the_runs_pr_once_its_last_check_ends(
-    author: Path, remote: Path, tmp_path: Path, *, accepted: bool
+    shared_setups: SharedSetups, tmp_path: Path, *, accepted: bool
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     roles = (
         accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))
@@ -157,10 +157,9 @@ def test_answer_goes_on_the_runs_pr_once_its_last_check_ends(
 
 @pytest.mark.parametrize("state", ["CLOSED", "MERGED"])
 def test_continuation_ends_when_the_pr_isnt_open_just_before_the_push(
-    author: Path, remote: Path, tmp_path: Path, state: str
+    shared_setups: SharedSetups, tmp_path: Path, state: str
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     [opened] = github.pull_requests
     before = (
         run_git("rev-parse", RUN_BRANCH, cwd=remote),
@@ -249,10 +248,9 @@ def test_description_has_the_implementers_last_result(
 
 
 def test_failed_request_after_the_push_doesnt_stop_the_others(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     [opened] = github.pull_requests
     ask_for_a_fix(tmp_path, FIRST_FIX)
     answer = with_fields(
@@ -283,10 +281,9 @@ def test_failed_request_after_the_push_doesnt_stop_the_others(
 
 
 def test_resume_after_the_newest_fix_request_is_done_changes_nothing_on_the_pr(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     [opened] = github.pull_requests
     ask_for_a_fix(tmp_path, FIRST_FIX)
     answered = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))

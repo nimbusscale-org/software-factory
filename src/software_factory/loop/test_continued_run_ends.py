@@ -40,6 +40,8 @@ from software_factory.loop.test_continued_run import (
     answer_turn,
     ask_for_a_fix,
     finish_a_run,
+    finished_run,
+    finished_run_with_progress,
     job_lines,
     resume,
     run_services,
@@ -53,7 +55,7 @@ from software_factory.loop.test_continued_run_stopped import (
     stop_in_the_answer,
 )
 from software_factory.loop.test_run_fix_checks import fix_validator_turn
-from software_factory.loop.test_run_progress_comment import progress_github
+from software_factory.loop.test_run_progress_comment import ProgressGitHub
 from software_factory.loop.test_run_protected_files import (
     RUFF_REASON,
     SETTINGS,
@@ -75,15 +77,16 @@ if TYPE_CHECKING:
 
     from software_factory.github.fake_github import FakeGitHub
     from software_factory.loop.run import Services
+    from software_factory.loop.shared_setups import SharedSetups
 
 RUN_END = "run-end.json"
+GIVEN_MESSAGE = "given-message.md"
 
 
 def test_continuation_that_stops_leaves_its_change_only_in_the_kept_copy(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    stop_in_the_answer(github, author, remote, tmp_path)
+    _, _, remote = shared_setups.copy_of(stop_in_the_answer, tmp_path)
 
     [opening] = [
         line for line in job_lines(tmp_path) if line.get("kind") == "pull_request"
@@ -97,10 +100,9 @@ def test_continuation_that_stops_leaves_its_change_only_in_the_kept_copy(
 
 
 def test_answer_whose_pr_was_closed_goes_on_the_pr_once_it_is_open_again(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     [opened] = github.pull_requests
     before = run_git("rev-parse", RUN_BRANCH, cwd=remote)
     ask_for_a_fix(tmp_path, FIRST_FIX)
@@ -123,10 +125,10 @@ def test_answer_whose_pr_was_closed_goes_on_the_pr_once_it_is_open_again(
 
 
 def test_new_fix_request_isnt_given_as_a_job_that_stopped(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    given = stop_before_the_result(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(stop_before_the_result, tmp_path)
+    given = (tmp_path / GIVEN_MESSAGE).read_text()
     add_to_transcript(tmp_path, given)
     ask_for_a_fix(tmp_path, SECOND_FIX)
     roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}), SECOND_ID)
@@ -141,10 +143,10 @@ def test_new_fix_request_isnt_given_as_a_job_that_stopped(
 
 
 def test_stopped_answer_is_carried_on_without_its_message_again(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    given = stop_before_the_result(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(stop_before_the_result, tmp_path)
+    given = (tmp_path / GIVEN_MESSAGE).read_text()
     add_to_transcript(tmp_path, given)
     roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))
 
@@ -159,10 +161,9 @@ def test_stopped_answer_is_carried_on_without_its_message_again(
 
 
 def test_answer_whose_message_never_arrived_is_told_of_its_new_copy_once(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    stop_before_the_result(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(stop_before_the_result, tmp_path)
     # Stopped again, this time after the message reached the session.
     carried_on = ScriptedQuery([fails(IMPLEMENTER.name)])
     resume(run_services(github, carried_on, remote, tmp_path))
@@ -182,10 +183,9 @@ def test_answer_whose_message_never_arrived_is_told_of_its_new_copy_once(
 
 
 def test_newer_fix_request_tells_of_the_copy_when_the_earlier_message_never_arrived(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    stop_before_the_result(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(stop_before_the_result, tmp_path)
     ask_for_a_fix(tmp_path, SECOND_FIX)
     roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}), SECOND_ID)
 
@@ -198,10 +198,9 @@ def test_newer_fix_request_tells_of_the_copy_when_the_earlier_message_never_arri
 
 
 def test_resume_with_each_fix_request_done_keeps_the_issues_status(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     [opening] = [
         line for line in job_lines(tmp_path) if line.get("kind") == "pull_request"
     ]
@@ -241,10 +240,9 @@ def test_protected_file_a_continuation_changed_starts_no_job_of_the_issues_work(
 
 
 def test_fix_request_that_doesnt_fit_its_schema_ends_the_resume(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     (tmp_path / FIX_REQUESTS).write_text('{"text": "Hand out 7 tiles."}\n')
     roles = ScriptedQuery([])
 
@@ -260,10 +258,10 @@ def test_fix_request_that_doesnt_fit_its_schema_ends_the_resume(
 
 
 def test_continuation_that_ends_early_says_so_with_the_runs_pr(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = progress_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run_with_progress, tmp_path)
+    assert isinstance(github, ProgressGitHub)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     roles = ScriptedQuery([fails(IMPLEMENTER.name)])
     services = replace(
@@ -286,10 +284,9 @@ def test_continuation_that_ends_early_says_so_with_the_runs_pr(
 
 
 def test_copy_made_by_a_resume_whose_setup_failed_is_told_of_by_the_next_one(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, author, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     first = ScriptedQuery([])
     services = run_services(github, first, remote, tmp_path)
@@ -337,17 +334,16 @@ def test_continuation_that_ends_names_the_acceptance_test_files_put_back(
     assert test_file in issue_comments(github)[-1]
 
 
-def stop_before_the_result(
-    github: FakeGitHub, author: Path, remote: Path, tmp_path: Path
-) -> str:
+def stop_before_the_result(shared_setups: SharedSetups, folder: Path) -> FakeGitHub:
     """Continues a finished run whose implementer's session ends with an error, and
-    hands back the message it was given, which the session's transcript doesn't hold."""
-    finish_a_run(github, author, remote, tmp_path)
-    ask_for_a_fix(tmp_path, FIRST_FIX)
+    writes the message it was given to `GIVEN_MESSAGE`, not to the transcript."""
+    github, _, remote = shared_setups.copy_of(finished_run, folder)
+    ask_for_a_fix(folder, FIRST_FIX)
     roles = ScriptedQuery([fails(IMPLEMENTER.name)])
-    resume(run_services(github, roles, remote, tmp_path))
+    resume(run_services(github, roles, remote, folder))
     [given] = roles.prompts_of(IMPLEMENTER.name)
-    return given
+    (folder / GIVEN_MESSAGE).write_text(given)
+    return github
 
 
 def add_to_transcript(tmp_path: Path, given: str) -> None:

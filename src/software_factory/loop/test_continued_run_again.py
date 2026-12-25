@@ -16,6 +16,7 @@ from software_factory.loop.test_continued_run import (
     answer_turn,
     ask_for_a_fix,
     finish_a_run,
+    finished_run,
     resume,
     run_services,
 )
@@ -32,16 +33,17 @@ from software_factory.roles.fake_agent_sdk import ScriptedQuery
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from software_factory.loop.shared_setups import SharedSetups
+
 THIRD_ID = "fix-request-3"
 THIRD_FIX = "The scores page counts 6 tiles."
 STILL_SIX = "The rules page still says 6 tiles."
 
 
 def test_second_continuation_adds_its_change_and_a_comment_of_its_own(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     [opened] = github.pull_requests
     ask_for_a_fix(tmp_path, FIRST_FIX)
     resume(run_services(github, rejected_twice(), remote, tmp_path))
@@ -63,10 +65,9 @@ def test_second_continuation_adds_its_change_and_a_comment_of_its_own(
 
 
 def test_earlier_fix_request_to_check_is_given_with_the_one_it_took_in(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    stop_in_the_answer(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(stop_in_the_answer, tmp_path)
     ask_for_a_fix(tmp_path, SECOND_FIX)
     rejected = ScriptedQuery(
         [

@@ -30,6 +30,7 @@ from software_factory.loop.test_continued_run_acceptance_tests import (
     WRITERS_FIX,
     commit_to,
     finish_with,
+    run_with_a_test,
     texts_into,
 )
 from software_factory.loop.test_continued_run_fix_check_changes import (
@@ -45,6 +46,8 @@ from software_factory.roles.implementer import IMPLEMENTER
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from software_factory.loop.shared_setups import SharedSetups
+
 
 # What someone pushed to the PR's branch as a fix to a test.
 PR_FIX = '# Reads the tils.\nopen("TILES.md").readlines()\n'
@@ -57,11 +60,9 @@ def author(author: Path) -> Path:
 
 
 def test_taken_in_file_goes_back_to_the_acceptance_branchs_version(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    push_acceptance_branch(author, {CHANGED: WANTS_TILES})
-    github = fake_github()
-    finish_with(github, remote, tmp_path, {})
+    github, author, remote = shared_setups.copy_of(run_with_a_test, tmp_path)
     commit_to(author, ACCEPTANCE_BRANCH, {CHANGED: WRITERS_FIX, ADDED: WANTS_TILES})
     seen = seen_copies(tmp_path)
     answer = {"TILES.md": "7 tiles\n", CHANGED: WEAKER, ADDED: WEAKER}
@@ -87,11 +88,9 @@ def test_taken_in_file_goes_back_to_the_acceptance_branchs_version(
     ids=["left alone", "changed by the implementer"],
 )
 def test_fix_someone_pushed_to_the_prs_branch_is_the_version_a_file_goes_back_to(
-    author: Path, remote: Path, tmp_path: Path, answer: dict[str, str | None]
+    shared_setups: SharedSetups, tmp_path: Path, answer: dict[str, str | None]
 ) -> None:
-    push_acceptance_branch(author, {CHANGED: WANTS_TILES})
-    github = fake_github()
-    finish_with(github, remote, tmp_path, {})
+    github, author, remote = shared_setups.copy_of(run_with_a_test, tmp_path)
     commit_to(author, RUN_BRANCH, {CHANGED: PR_FIX})
     seen = seen_copies(tmp_path)
     roles = ScriptedQuery(
@@ -112,11 +111,9 @@ def test_fix_someone_pushed_to_the_prs_branch_is_the_version_a_file_goes_back_to
 
 
 def test_acceptance_branchs_version_wins_over_one_pushed_to_the_prs_branch(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    push_acceptance_branch(author, {CHANGED: WANTS_TILES})
-    github = fake_github()
-    finish_with(github, remote, tmp_path, {})
+    github, author, remote = shared_setups.copy_of(run_with_a_test, tmp_path)
     commit_to(author, RUN_BRANCH, {CHANGED: PR_FIX})
     commit_to(author, ACCEPTANCE_BRANCH, {CHANGED: WRITERS_FIX})
     texts: dict[str, str | None] = {}

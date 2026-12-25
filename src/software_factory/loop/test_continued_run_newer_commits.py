@@ -9,7 +9,6 @@ from software_factory.conftest import run_git
 from software_factory.loop.conftest import (
     RUN_BRANCH,
     SeenReviewCopies,
-    fake_github,
     push_files,
 )
 from software_factory.loop.test_continued_run import (
@@ -18,13 +17,14 @@ from software_factory.loop.test_continued_run import (
     accepted_answer,
     answer_turn,
     ask_for_a_fix,
-    finish_a_run,
+    finished_run,
     resume,
     run_services,
     working_copy,
 )
 from software_factory.loop.test_continued_run_acceptance_tests import commit_to
 from software_factory.loop.test_continued_run_ends import (
+    GIVEN_MESSAGE,
     add_to_transcript,
     stop_before_the_result,
 )
@@ -48,12 +48,11 @@ from software_factory.roles.fix_validator import FIX_VALIDATOR
 from software_factory.roles.implementer import IMPLEMENTER
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from pathlib import Path
 
     from software_factory.github.fake_github import FakeGitHub
+    from software_factory.loop.shared_setups import Setup, SharedSetups
 
-    type Stop = Callable[[FakeGitHub, Path, Path, Path], None]
 
 SUBJECT = "Say who keeps the score"
 
@@ -63,18 +62,17 @@ def short(commit: str) -> str:
     return commit[:7]
 
 
-def stop_after_the_answer(
-    github: FakeGitHub, author: Path, remote: Path, tmp_path: Path
-) -> None:
+def stop_after_the_answer(shared_setups: SharedSetups, folder: Path) -> FakeGitHub:
     """Continues a finished run whose answer is committed in the working copy, and then
     the fix validator's session ends with an error."""
-    finish_a_run(github, author, remote, tmp_path)
-    ask_for_a_fix(tmp_path, FIRST_FIX)
+    github, _, remote = shared_setups.copy_of(finished_run, folder)
+    ask_for_a_fix(folder, FIRST_FIX)
     roles = ScriptedQuery(
         [answer_turn({"TILES.md": "7 tiles\n"}), fails(FIX_VALIDATOR)]
     )
-    resume(run_services(github, roles, remote, tmp_path))
+    resume(run_services(github, roles, remote, folder))
     assert roles.turns == []
+    return github
 
 
 # Each way a continuation can stop, with a file that a commit on the run branch can
@@ -88,10 +86,9 @@ STOPS_WITH_A_FAILED_MERGE = pytest.mark.parametrize(
 
 
 def test_kept_copy_takes_in_a_commit_someone_pushed_to_the_run_branch(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    stop_in_the_answer(github, author, remote, tmp_path)
+    github, author, remote = shared_setups.copy_of(stop_in_the_answer, tmp_path)
     pushed = commit_to(author, RUN_BRANCH, {"OWNER.md": "The owner\n"}, SUBJECT)
     seen = SeenReviewCopies(tmp_path / "at-the-answer")
     seen.folder.mkdir()
@@ -116,10 +113,10 @@ def test_kept_copy_takes_in_a_commit_someone_pushed_to_the_run_branch(
 
 
 def test_resumed_answer_that_got_its_message_is_told_of_a_commit_pushed_since(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    given = stop_before_the_result(github, author, remote, tmp_path)
+    github, author, remote = shared_setups.copy_of(stop_before_the_result, tmp_path)
+    given = (tmp_path / GIVEN_MESSAGE).read_text()
     add_to_transcript(tmp_path, given)
     pushed = commit_to(author, RUN_BRANCH, {"OWNER.md": "The owner\n"}, SUBJECT)
     roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))
@@ -132,10 +129,9 @@ def test_resumed_answer_that_got_its_message_is_told_of_a_commit_pushed_since(
 
 
 def test_implementer_is_told_of_each_commit_on_the_run_branchs_own_line(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, author, remote = shared_setups.copy_of(finished_run, tmp_path)
     runs_own = run_git("rev-parse", RUN_BRANCH, cwd=remote)
     changes = {"TILES.md": "Blue tiles\n", "OWNER.md": "The owner\n"}
     pushed = commit_to(author, RUN_BRANCH, changes, SUBJECT)
@@ -167,11 +163,10 @@ def test_implementer_is_told_of_each_commit_on_the_run_branchs_own_line(
 
 @STOPS_WITH_A_FAILED_MERGE
 def test_failed_merge_ends_a_resume_with_no_new_fix_request_and_leaves_the_copy(
-    author: Path, remote: Path, tmp_path: Path, stopped: tuple[Stop, str]
+    shared_setups: SharedSetups, tmp_path: Path, stopped: tuple[Setup, str]
 ) -> None:
     stop, file = stopped
-    github = fake_github()
-    stop(github, author, remote, tmp_path)
+    github, author, remote = shared_setups.copy_of(stop, tmp_path)
     copy = working_copy(tmp_path)
 
     def state() -> tuple[str, str, str]:
@@ -200,11 +195,10 @@ def test_failed_merge_ends_a_resume_with_no_new_fix_request_and_leaves_the_copy(
 
 @STOPS_WITH_A_FAILED_MERGE
 def test_failed_merge_has_a_new_fix_request_make_the_copy_again(
-    author: Path, remote: Path, tmp_path: Path, stopped: tuple[Stop, str]
+    shared_setups: SharedSetups, tmp_path: Path, stopped: tuple[Setup, str]
 ) -> None:
     stop, file = stopped
-    github = fake_github()
-    stop(github, author, remote, tmp_path)
+    github, author, remote = shared_setups.copy_of(stop, tmp_path)
     pushed = commit_to(author, RUN_BRANCH, {file: "The owner's text\n"}, SUBJECT)
     ask_for_a_fix(tmp_path, SECOND_FIX)
     texts: list[str] = []
@@ -230,10 +224,9 @@ def test_failed_merge_has_a_new_fix_request_make_the_copy_again(
 
 
 def test_fix_validators_changes_leave_out_a_commit_merged_after_the_answer(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    stop_after_the_answer(github, author, remote, tmp_path)
+    github, author, remote = shared_setups.copy_of(stop_after_the_answer, tmp_path)
     commit_to(author, RUN_BRANCH, {"OWNER.md": "The owner\n"})
     seen = seen_copies(tmp_path)
     roles = ScriptedQuery([kept_by(seen, fix_validator_turn({FIRST_ID: None}))])

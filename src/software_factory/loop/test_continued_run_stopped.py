@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 
 from software_factory.loop.conftest import (
     board_status,
-    fake_github,
 )
 from software_factory.loop.run_context import CHECK_STEP_TRIES
 from software_factory.loop.test_continued_run import (
@@ -16,7 +15,7 @@ from software_factory.loop.test_continued_run import (
     accepted_answer,
     answer_turn,
     ask_for_a_fix,
-    finish_a_run,
+    finished_run,
     handed_back,
     job_lines,
     resume,
@@ -37,6 +36,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from software_factory.github.fake_github import FakeGitHub
+    from software_factory.loop.shared_setups import SharedSetups
     from software_factory.roles.fake_agent_sdk import RawMessage
 
 SECOND_ID = "fix-request-2"
@@ -44,23 +44,22 @@ SECOND_FIX = "The rules page still says 6 tiles.\n\nIt has to say 7."
 HALF_DONE = "RULES.md"
 
 
-def stop_in_the_answer(
-    github: FakeGitHub, author: Path, remote: Path, tmp_path: Path
-) -> None:
+def stop_in_the_answer(shared_setups: SharedSetups, folder: Path) -> FakeGitHub:
     """Continues a finished run whose implementer writes a file, and then its session
     ends with an error. Then takes the project's environment out of the working copy, as
     a new SFE would have none of what the stopped one built."""
-    finish_a_run(github, author, remote, tmp_path)
-    ask_for_a_fix(tmp_path, FIRST_FIX)
+    github, _, remote = shared_setups.copy_of(finished_run, folder)
+    ask_for_a_fix(folder, FIRST_FIX)
 
     def stops(cwd: Path) -> list[RawMessage]:
         (cwd / HALF_DONE).write_text("Half done\n")
         return [result_message(is_error=True, result="API Error: 500")]
 
     roles = ScriptedQuery([RoleTurn(IMPLEMENTER.name, stops)])
-    resume(run_services(github, roles, remote, tmp_path))
+    resume(run_services(github, roles, remote, folder))
     assert len(roles.calls) == 1
-    (working_copy(tmp_path) / ".git" / "setup-ran").unlink()
+    (working_copy(folder) / ".git" / "setup-ran").unlink()
+    return github
 
 
 def copies_made(tmp_path: Path) -> int:
@@ -71,10 +70,9 @@ def copies_made(tmp_path: Path) -> int:
 
 
 def test_resumed_continuation_carries_on_the_answer_in_the_copy_it_left(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    stop_in_the_answer(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(stop_in_the_answer, tmp_path)
     kept: list[bool] = []
     setup_ran: list[bool] = []
     statuses: list[str | None] = []
@@ -105,10 +103,9 @@ def test_resumed_continuation_carries_on_the_answer_in_the_copy_it_left(
 
 
 def test_continuation_stopped_while_it_made_its_copy_makes_the_copy_from_the_start(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    stop_in_the_answer(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(stop_in_the_answer, tmp_path)
     lines = job_lines(tmp_path)
     [start] = [
         place
@@ -136,10 +133,9 @@ def test_continuation_stopped_while_it_made_its_copy_makes_the_copy_from_the_sta
 
 
 def test_newer_fix_request_takes_in_the_one_of_a_stopped_continuation(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    stop_in_the_answer(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(stop_in_the_answer, tmp_path)
     lines_before = [
         line for line in job_lines(tmp_path) if line.get("fix_request") == FIRST_ID
     ]
@@ -177,10 +173,9 @@ def test_newer_fix_request_takes_in_the_one_of_a_stopped_continuation(
 
 
 def test_newer_fix_request_is_answered_after_one_whose_check_step_kept_failing(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     failing = ScriptedQuery(
         [
@@ -212,10 +207,9 @@ def test_newer_fix_request_is_answered_after_one_whose_check_step_kept_failing(
 
 
 def test_newer_fix_request_is_answered_after_one_whose_last_check_ended(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     checked = ScriptedQuery(
         [
@@ -244,10 +238,9 @@ def test_newer_fix_request_is_answered_after_one_whose_last_check_ended(
 
 
 def test_newer_fix_request_leaves_out_one_whose_change_is_on_the_pr(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     first = accepted_answer(answer_turn({"RULES.md": "7 tiles\n"}))
     resume(run_services(github, first, remote, tmp_path))
