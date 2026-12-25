@@ -65,14 +65,19 @@ def commit_file(repo: Path, name: str, text: str) -> CommitId:
 
 @pytest.fixture
 def author(tmp_path: Path) -> Path:
-    """A clone of the remote, where a test plays someone pushing to the project."""
-    seed = tmp_path / "seed"
+    return make_author(tmp_path)
+
+
+def make_author(folder: Path) -> Path:
+    """Makes a clone of the remote, where a test plays someone pushing to the
+    project."""
+    seed = folder / "seed"
     seed.mkdir()
     run_git("init", "--quiet", cwd=seed)
     commit_file(seed, "README.md", "Example repo\n")
-    run_git("clone", "--quiet", "--bare", str(seed), "remote.git", cwd=tmp_path)
-    run_git("clone", "--quiet", "remote.git", "author", cwd=tmp_path)
-    return tmp_path / "author"
+    run_git("clone", "--quiet", "--bare", str(seed), "remote.git", cwd=folder)
+    run_git("clone", "--quiet", "remote.git", "author", cwd=folder)
+    return folder / "author"
 
 
 @pytest.fixture

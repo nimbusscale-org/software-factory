@@ -24,7 +24,7 @@ from software_factory.loop.test_continued_run import (
     accepted_answer,
     answer_turn,
     ask_for_a_fix,
-    finish_a_run,
+    finished_run,
     resume,
     run_services,
 )
@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from software_factory.github.fake_github import FakeGitHub, FakePullRequest
+    from software_factory.loop.shared_setups import SharedSetups
 
 TEST_FILE = "tests/needs_tiles.sh"
 MAY_REFUSE = "The scores service may refuse a deal of 7."
@@ -63,10 +64,9 @@ def ready_to_continue(github: FakeGitHub, tmp_path: Path, text: str) -> FakePull
 
 
 def test_clean_pr_goes_to_the_merge_queue_with_nothing_for_the_owner(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     opened = ready_to_continue(github, tmp_path, FIRST_FIX)
     comments = issue_comments(github)[:]
     roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))
@@ -113,10 +113,9 @@ def test_finding_to_check_from_the_round_still_needs_the_owner(
 
 
 def test_fix_request_whose_answer_isnt_accepted_is_a_finding_to_check(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     opened = ready_to_continue(github, tmp_path, FIRST_FIX)
     comments = issue_comments(github)[:]
 
@@ -134,10 +133,9 @@ def test_fix_request_whose_answer_isnt_accepted_is_a_finding_to_check(
 
 
 def test_earlier_fix_request_on_the_pr_with_no_accepted_answer_still_counts(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     continue_run(recording(github, rejected_twice(), remote, tmp_path))
     opened = ready_to_continue(github, tmp_path, SECOND_FIX)
@@ -157,10 +155,9 @@ def test_earlier_fix_request_on_the_pr_with_no_accepted_answer_still_counts(
 
 
 def test_earlier_fix_request_the_newest_one_took_in_doesnt_count(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     # Stops after the fix validator gave the fix request back.
     stopped = ScriptedQuery(
@@ -220,10 +217,9 @@ def test_acceptance_test_left_for_the_owner_needs_the_owner(
 
 
 def test_what_the_last_result_leaves_goes_to_the_owner(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     opened = ready_to_continue(github, tmp_path, FIRST_FIX)
     comments = issue_comments(github)[:]
     decision, criterion = "A deal is 7 tiles.", "The game has tiles."

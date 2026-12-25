@@ -16,7 +16,7 @@ from software_factory.loop.test_continued_run import (
     accepted_answer,
     answer_turn,
     ask_for_a_fix,
-    finish_a_run,
+    finished_run,
     run_services,
 )
 from software_factory.loop.test_continued_run_acceptance_tests import (
@@ -40,6 +40,8 @@ from software_factory.roles.implementer import IMPLEMENTER
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from software_factory.loop.shared_setups import SharedSetups
 
 # In a folder whose files `PROJECT` protects.
 PROTECTED_TEST = "lint/check_tiles.py"
@@ -86,10 +88,9 @@ def test_pr_doesnt_wait_for_a_put_back_file_that_someone_has_since_fixed(
 
 
 def test_comment_on_the_pr_leaves_out_the_commits_the_implementer_is_told_of(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, author, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     pushed = commit_to(author, RUN_BRANCH, {"OWNER.md": "The owner\n"}, SUBJECT)
     roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))

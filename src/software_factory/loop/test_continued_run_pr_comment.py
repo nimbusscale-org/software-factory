@@ -21,7 +21,7 @@ from software_factory.loop.test_continued_run import (
     accepted_answer,
     answer_turn,
     ask_for_a_fix,
-    finish_a_run,
+    finished_run,
     resume,
     run_services,
 )
@@ -50,6 +50,7 @@ if TYPE_CHECKING:
 
     from software_factory.github.fake_github import FakeGitHub
     from software_factory.loop.run import Services
+    from software_factory.loop.shared_setups import SharedSetups
 
 FIRST_TEST = "tests/first.sh"
 SECOND_TEST = "tests/second.sh"
@@ -69,10 +70,9 @@ def lines_missing(text: str, comment: str) -> list[str]:
 
 
 def test_comment_gives_the_fix_request_the_fix_and_the_accepting_verdict(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     [opened] = github.pull_requests
     [first_comment] = github.comments[opened.id]
     ask_for_a_fix(tmp_path, FIRST_FIX)
@@ -90,10 +90,9 @@ def test_comment_gives_the_fix_request_the_fix_and_the_accepting_verdict(
 
 
 def test_comment_gives_the_last_verdict_when_the_answer_isnt_accepted(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
 
     continue_run(recording(github, rejected_twice(), remote, tmp_path))
@@ -107,10 +106,9 @@ def test_comment_gives_the_last_verdict_when_the_answer_isnt_accepted(
 
 
 def test_comment_gives_the_reason_of_a_declined_fix_request(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     reason = "The rules say a deal is 6 tiles when there are 5 players."
     answer = implementer_turn({}, "Decline", declined=[(FIRST_ID, reason)])
@@ -122,10 +120,9 @@ def test_comment_gives_the_reason_of_a_declined_fix_request(
 
 
 def test_comment_gives_each_fix_request_the_newest_one_takes_in(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    stop_in_the_answer(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(stop_in_the_answer, tmp_path)
     ask_for_a_fix(tmp_path, SECOND_FIX)
     roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}), SECOND_ID)
 

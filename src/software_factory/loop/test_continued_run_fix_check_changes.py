@@ -21,7 +21,7 @@ from software_factory.loop.test_continued_run import (
     FIRST_ID,
     answer_turn,
     ask_for_a_fix,
-    finish_a_run,
+    finished_run,
     handed_back,
     job_lines,
     resume,
@@ -47,6 +47,7 @@ from software_factory.roles.implementer import IMPLEMENTER
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from software_factory.loop.shared_setups import SharedSetups
     from software_factory.roles.fake_agent_sdk import RawMessage
 
 STILL_SIX = "The scores page still counts 6 tiles for each player."
@@ -81,10 +82,9 @@ def fails(role: str) -> RoleTurn:
 
 
 def test_each_check_gets_every_change_since_the_prs_last_commit(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, author, remote = shared_setups.copy_of(finished_run, tmp_path)
     run_git("fetch", "--quiet", "origin", RUN_BRANCH, cwd=author)
     run_git("switch", "--quiet", "--create", RUN_BRANCH, "FETCH_HEAD", cwd=author)
     push_files_to(author, {"OWNER.md": "The owner's commit\n"}, RUN_BRANCH)
@@ -115,10 +115,9 @@ def test_each_check_gets_every_change_since_the_prs_last_commit(
 
 
 def test_second_check_is_told_when_nothing_the_answers_changed_is_left(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     roles = ScriptedQuery(
         [
@@ -140,10 +139,9 @@ def test_second_check_is_told_when_nothing_the_answers_changed_is_left(
 
 
 def test_second_check_isnt_told_of_no_change_while_the_first_answers_is_left(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     roles = ScriptedQuery(
         [
@@ -209,10 +207,9 @@ def test_fix_validator_gets_the_reason_for_each_protected_file_the_changes_touch
 
 
 def test_continuation_that_stopped_in_its_second_check_carries_on_only_that_check(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     stopped = ScriptedQuery(
         [
@@ -242,10 +239,9 @@ def test_continuation_that_stopped_in_its_second_check_carries_on_only_that_chec
 
 
 def test_check_of_a_newer_fix_request_covers_the_stopped_one_it_takes_in(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     stopped = ScriptedQuery(
         [

@@ -6,14 +6,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from software_factory.loop.conftest import fake_github, implementer_turn, issue_comments
+from software_factory.loop.conftest import implementer_turn, issue_comments
 from software_factory.loop.test_continued_run import (
     FIRST_FIX,
     FIRST_ID,
     HOW_FIXED,
     answer_turn,
     ask_for_a_fix,
-    finish_a_run,
+    finished_run,
     handed_back,
     resume,
     run_services,
@@ -38,6 +38,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from software_factory.loop.shared_setups import SharedSetups
+
 REVIEW_LIST = "reviews.jsonl"
 DECLINED = "The rules say a deal is 6 tiles when there are 5 players."
 STILL_SIX = "The deal still hands out 6 tiles when there are 5 players."
@@ -60,10 +62,9 @@ def verdicts_on(finding_ids: Sequence[str]) -> RoleTurn:
 
 
 def test_only_the_fix_validator_checks_the_answer_to_a_fix_request(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     # A file with code comments, which the comment check reads in the issue's work.
     roles = ScriptedQuery(
@@ -103,10 +104,9 @@ def test_only_the_fix_validator_checks_the_answer_to_a_fix_request(
 
 
 def test_fix_validator_gets_the_reason_of_a_declined_fix_request(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     roles = ScriptedQuery(
         [
@@ -126,10 +126,9 @@ def test_fix_validator_gets_the_reason_of_a_declined_fix_request(
 
 
 def test_answer_that_isnt_accepted_goes_back_once_and_is_checked_again(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     roles = ScriptedQuery(
         [
@@ -189,10 +188,9 @@ def test_answer_that_isnt_accepted_goes_back_once_and_is_checked_again(
     ids=["left out", "given twice", "not given"],
 )
 def test_verdicts_that_dont_fit_the_fix_request_abort_the_job(
-    author: Path, remote: Path, tmp_path: Path, finding_ids: list[str]
+    shared_setups: SharedSetups, tmp_path: Path, finding_ids: list[str]
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     roles = ScriptedQuery(
         [answer_turn({"TILES.md": "7 tiles\n"}), verdicts_on(finding_ids)]

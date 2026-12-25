@@ -13,6 +13,7 @@ from software_factory.git.working_copy import Remote
 from software_factory.github.fake_github import REPO, FakeGitHub, FakeIssue
 from software_factory.loop.fake_comment_check import flagging_no_comment
 from software_factory.loop.run import RunRequest, Services, run
+from software_factory.loop.shared_setups import SharedSetups
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fact_checker import FACT_CHECKER
 from software_factory.roles.fake_agent_sdk import (
@@ -277,6 +278,16 @@ PASSING_MAKEFILE = "setup:\n\t@true\n\ncheck:\n\t@true\n\ntest:\n\t@true\n"
 @pytest.fixture
 def author(author: Path) -> Path:
     """The author's clone, of a project that meets the project contract."""
+    meet_the_contract(author)
+    return author
+
+
+@pytest.fixture(scope="session")
+def shared_setups(tmp_path_factory: pytest.TempPathFactory) -> SharedSetups:
+    return SharedSetups(tmp_path_factory)
+
+
+def meet_the_contract(author: Path) -> None:
     push_files(
         author,
         {
@@ -285,7 +296,6 @@ def author(author: Path) -> Path:
             "docs/technical-spec.md": "# Technical spec\n",
         },
     )
-    return author
 
 
 def push_files(author: Path, files: Mapping[str, str]) -> None:

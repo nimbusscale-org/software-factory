@@ -17,6 +17,7 @@ from software_factory.loop.test_continued_run import (
     answer_turn,
     ask_for_a_fix,
     finish_a_run,
+    finished_run,
     handed_back,
     resume,
     run_services,
@@ -62,6 +63,8 @@ from software_factory.roles.implementer import IMPLEMENTER
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from software_factory.loop.shared_setups import SharedSetups
 
 
 def rebase_run_branch(author: Path) -> list[str]:
@@ -112,10 +115,9 @@ def test_continuation_goes_on_after_someone_rebased_the_run_branch(
 
 
 def test_kept_copy_goes_on_after_someone_rebased_the_run_branch(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    stop_after_the_answer(github, author, remote, tmp_path)
+    github, author, remote = shared_setups.copy_of(stop_after_the_answer, tmp_path)
     push_files(author, {"BOARD.md": "The board\n"})
     *_, rebased = rebase_run_branch(author)
     seen = seen_copies(tmp_path)
@@ -132,10 +134,9 @@ def test_kept_copy_goes_on_after_someone_rebased_the_run_branch(
 
 
 def test_commit_someone_dropped_from_the_run_branch_isnt_put_back(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, author, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     commit_to(author, RUN_BRANCH, {"DROPPED.md": "Not wanted\n"})
     stopped = ScriptedQuery(
@@ -190,10 +191,9 @@ def test_protected_file_someone_else_changed_on_the_run_branch_needs_no_reason(
 
 
 def test_spec_item_someone_else_added_on_the_run_branch_isnt_the_runs(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, author, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     others = requirement("FR-1", "have tiles")
     commit_to(author, RUN_BRANCH, {FUNCTIONAL_SPEC: functional_spec(others)})
@@ -215,10 +215,9 @@ def test_spec_item_someone_else_added_on_the_run_branch_isnt_the_runs(
 
 
 def test_answer_given_back_after_a_stop_names_a_commit_pushed_since(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    stop_after_the_answer(github, author, remote, tmp_path)
+    github, author, remote = shared_setups.copy_of(stop_after_the_answer, tmp_path)
     # A line separator, which some code reads as the end of a line.
     subject = f"Say who\u2028{SUBJECT}"
     pushed = commit_to(author, RUN_BRANCH, {"OWNER.md": "The owner\n"}, subject)
@@ -239,10 +238,9 @@ def test_answer_given_back_after_a_stop_names_a_commit_pushed_since(
 
 
 def test_implementer_is_told_of_a_commit_once(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, author, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     pushed = commit_to(author, RUN_BRANCH, {"OWNER.md": "The owner\n"}, SUBJECT)
     roles = ScriptedQuery(
@@ -262,10 +260,9 @@ def test_implementer_is_told_of_a_commit_once(
 
 
 def test_new_fix_request_is_told_when_the_changes_for_the_earlier_one_are_gone(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = fake_github()
-    stop_after_the_answer(github, author, remote, tmp_path)
+    github, author, remote = shared_setups.copy_of(stop_after_the_answer, tmp_path)
     commit_to(author, RUN_BRANCH, {"TILES.md": "The owner's tiles\n"})
     ask_for_a_fix(tmp_path, SECOND_FIX)
     roles = accepted_answer(answer_turn({"RULES.md": "7 tiles\n"}), SECOND_ID)

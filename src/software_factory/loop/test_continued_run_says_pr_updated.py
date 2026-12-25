@@ -12,7 +12,6 @@ from software_factory.loop.conftest import (
     FACTORY_VERSION,
     ISSUE_NUMBER,
     RUN_FOLDER,
-    fake_github,
 )
 from software_factory.loop.run import RunRequest, run
 from software_factory.loop.test_continued_run import (
@@ -21,6 +20,7 @@ from software_factory.loop.test_continued_run import (
     answer_turn,
     ask_for_a_fix,
     finish_a_run,
+    finished_run,
     run_services,
 )
 from software_factory.loop.test_continued_run_updates_pr import (
@@ -36,6 +36,7 @@ if TYPE_CHECKING:
 
     from software_factory.github.pull_request import PullRequest
     from software_factory.loop.run import Services
+    from software_factory.loop.shared_setups import SharedSetups
 
 
 def test_progress_comment_ends_with_the_pr_brought_up_to_date(
@@ -75,10 +76,9 @@ def run_command(monkeypatch: pytest.MonkeyPatch) -> Callable[[Services], None]:
 
 
 @pytest.fixture
-def finished(author: Path, remote: Path, tmp_path: Path) -> Services:
+def finished(shared_setups: SharedSetups, tmp_path: Path) -> Services:
     """The services of a continuation of a finished run, whose answer is accepted."""
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))
     return recording(github, roles, remote, tmp_path)
