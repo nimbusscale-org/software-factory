@@ -1,7 +1,7 @@
 <!-- Restates FR-26, FR-35, FR-36, FR-58, FR-65, FR-79, FR-80, FR-99, FR-162, FR-166,
 FR-360-1, FR-360-2, FR-430-1, FR-645-1, FR-647-1, FR-647-2, FR-647-3, FR-664-1, FR-664-3,
 FR-664-5, FR-690-1, FR-690-2, FR-690-3, FR-774-1, FR-774-2, FR-774-3, FR-774-4, FR-774-5, FR-774-6,
-FR-774-7, FR-791-1, FR-791-2, FR-791-4, FR-791-8, FR-801-1, FR-801-2, TR-526-1, TR-774-1, TR-774-2,
+FR-774-7, FR-791-1, FR-791-2, FR-791-4, FR-791-8, FR-801-1, FR-801-2, FR-801-3, TR-526-1, TR-774-1, TR-774-2,
 TR-790-1, AD-13, TD-430-1, TD-647-1, TD-774-1 and TD-790-1 for projects, which can't read the factory's specs. -->
 
 # Project contract
@@ -52,11 +52,15 @@ When a run starts, before it changes anything, the factory runs `make setup` in 
 the repo. It refuses the run when `make setup` fails, or adds or changes a file that git doesn't
 ignore. It then refuses the run when the `Makefile` has no `check` target or no `test` target. It
 only looks for these two, and doesn't run the project's checks then, since it takes it that the code
-on the default branch works. The factory also runs `make setup` in each other copy of the repo that
-an agent runs the project's code in, such as a reviewer's, before the agent starts. When a stopped
-run is resumed, it runs `make setup` again in the run's copy of the repo, and in each other copy that
-an agent runs the project's code in and goes on working in, since the environment built before the
-stop is gone. It ends the run when one of these fails.
+on the default branch works. To look for them, it has make read the `Makefile`, and make can then
+rebuild a makefile that the project generates and includes. The factory also refuses the run when
+that adds or changes a file that git doesn't ignore, so ignore each generated makefile.
+
+The factory also runs `make setup` in each other copy of the repo that an agent runs the project's
+code in, such as a reviewer's, before the agent starts. When a stopped run is resumed, it runs
+`make setup` again in the run's copy of the repo, and in each other copy that an agent runs the
+project's code in and goes on working in, since the environment built before the stop is gone. It
+ends the run when one of these fails.
 
 Each target gets 10 minutes, and one that runs longer counts as failed. Every run waits for
 `make setup` before any work starts, and for `make check` on each of the implementer's results, so a

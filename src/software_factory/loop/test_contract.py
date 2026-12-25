@@ -192,14 +192,17 @@ def test_makefile_remade_after_setup_that_git_doesnt_ignore_refuses_the_run(
     remote: Path, author: Path, tmp_path: Path
 ) -> None:
     makefile = (
-        "-include generated.mk\n\nsetup:\n\t@touch built\n\ncheck:\n\ntest:\n\n"
+        "-include generated.mk\n\nsetup:\n\t@touch built\n\ntest:\n\n"
         "generated.mk: built\n\t@touch generated.mk\n"
     )
     push_files(author, {"Makefile": makefile, ".gitignore": "built\n"})
 
-    # Bug: a makefile that make remade only once setup had run was left in the working
-    # copy, and the run committed it with its work.
-    assert "git doesn't ignore: `generated.mk`" in refused_reason(remote, tmp_path)
+    reason = refused_reason(remote, tmp_path)
+
+    # FR-801-3.
+    assert "git doesn't ignore: `generated.mk`" in reason
+    # FR-428-1: the left file doesn't hide the reason for the missing target.
+    assert "has no `check` target" in reason
 
 
 def test_missing_check_and_test_targets_each_give_a_reason(

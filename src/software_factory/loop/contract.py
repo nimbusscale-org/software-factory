@@ -87,7 +87,7 @@ async def check_specs(working_copy: WorkingCopy) -> None:
 
 
 async def check_targets(working_copy: WorkingCopy) -> None:
-    """Meets FR-36, FR-65, FR-801-1 and FR-801-2."""
+    """Meets FR-36, FR-65, FR-801-1, FR-801-2 and FR-801-3."""
     folder = working_copy_folder(working_copy)
     await make("setup", folder)
     await left_no_files("setup", working_copy)
@@ -101,28 +101,33 @@ async def check_targets(working_copy: WorkingCopy) -> None:
             f" `make {TEST_TARGET} FILE=<path>`"
         ),
     }
-    missing = [
+    reasons = [
         f"The project's `Makefile` has no `{target}` target, so the run can't run"
         f" {use}."
         for target, use in uses.items()
         if not await has_target(target, folder)
     ]
-    # Looking for a target can remake a makefile that needs what setup builds, and git
-    # may not ignore it.
-    await left_no_files("--print-data-base", working_copy)
-    if missing:
-        raise ContractError(" ".join(missing))
+    if left := await left_files_reason("--print-data-base", working_copy):
+        reasons.append(left)
+    if reasons:
+        raise ContractError(" ".join(reasons))
 
 
-async def left_no_files(target: str, working_copy: WorkingCopy) -> None:
+async def left_no_files(argument: str, working_copy: WorkingCopy) -> None:
+    if left := await left_files_reason(argument, working_copy):
+        raise ContractError(left)
+
+
+async def left_files_reason(argument: str, working_copy: WorkingCopy) -> str | None:
+    """The reason to refuse the run when `make <argument>` left files in the working
+    copy that git doesn't ignore, or None when it left none."""
     files = await changed_files(working_copy)
     if not files:
-        return
-    message = (
-        f"`make {target}` added or changed files that git doesn't ignore:"
+        return None
+    return (
+        f"`make {argument}` added or changed files that git doesn't ignore:"
         f" {listed(files)}. The run would commit them with its work."
     )
-    raise ContractError(message)
 
 
 def listed(files: Sequence[str]) -> str:

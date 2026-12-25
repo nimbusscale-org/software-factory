@@ -181,6 +181,13 @@ refuse the run.
 **FR-65.** When a project gives the factory no way to run the project tests one file at a time, the
 factory shall refuse the run.
 
+**FR-801-3.** When the factory's look for a way to run the project checks (FR-801-1) or the project
+tests (FR-65) adds or changes a file that the project's repo doesn't ignore, the factory shall
+refuse the run.
+
+*Why:* the look runs none of the project's checks or tests, but the tool that does it can still
+rebuild a file the project generates. The run would commit that file with its work.
+
 **FR-66.** When an issue's acceptance branch adds, changes or deletes a file that's on the project's
 default branch, the factory shall refuse the run.
 
