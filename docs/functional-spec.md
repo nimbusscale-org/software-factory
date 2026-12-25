@@ -285,12 +285,18 @@ step.
 **FR-166.** When the doc check script runs in the check step, the factory shall count the check step
 as failing on each broken rule the script reports, and on nothing it reports as only worth a look.
 
-**FR-536-1.** When the doc check script finds a citation of a spec ID whose issue number is 0, the
-doc check script shall treat it as an example and report nothing for it.
+**FR-536-1.** When the doc check script finds a citation of a spec ID whose issue number is 0, such
+as `FR-0-1`, the doc check script shall treat it as an example and report nothing for it.
 
 *Why:* GitHub never gives an issue the number 0, so no real item has such an ID. Sample text in a
 test, a fake or an example can then hold a spec ID that never fails the check and is never tied to
 a real item that can change or be deleted.
+
+**FR-682-1.** When a retired blueprint cites a spec ID that the project's specs don't define, the doc
+check script shall report nothing for it.
+
+*Why:* a retired blueprint is frozen. Otherwise it would have to be edited each time a spec item it
+cites is deleted.
 
 **FR-642-1.** When a file of the project's, in any folder outside the `.claude` folder at the repo's root, that's named
 `Dockerfile`, or whose name starts with `Dockerfile.` or ends in `.yml`, `.yaml`, `.toml` or `.ini`,

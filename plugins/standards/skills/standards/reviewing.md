@@ -1,4 +1,5 @@
-<!-- Restates FR-20 and FR-536-1 for projects, which can't read the factory's specs. -->
+<!-- Restates FR-20, FR-536-1 and FR-682-1 for projects, which can't read the factory's
+specs. -->
 
 # Checking a change
 
@@ -91,9 +92,10 @@ a broken rule, so it's always a problem. A `SIGNAL` line is only something to lo
   with each one.
 - **References:** every link in a spec or a blueprint resolves. Every section ID and item ID
   cited anywhere in the repo resolves, such as in the code, CLAUDE.md or a skill. An item ID with
-  issue number 0, such as `FR-0-1`, is an example, and isn't checked. IDs are unique
-  within a doc, and each prefix is in its own doc. No ID range is cited. The functional spec has
-  no links out, and neither spec links to a blueprint. As a signal only, it lists each requirement that nothing cites
+  issue number 0, such as `FR-0-1`, is an example, and isn't checked. A citation in a retired
+  blueprint is left out of the check that each cited ID resolves, since the blueprint is frozen.
+  IDs are unique within a doc, and each prefix is in its own doc. No ID range is cited. The
+  functional spec has no links out, and neither spec links to a blueprint. As a signal only, it lists each requirement that nothing cites
   now but something cited on the base branch, since it may have lost its code or its test. A
   requirement written before the code that meets it isn't flagged. With `--uncited`, it lists
   every requirement nothing cites instead, for a look at the docs and the code as a whole. A

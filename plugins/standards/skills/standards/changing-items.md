@@ -1,3 +1,5 @@
+<!-- Restates FR-682-1 for projects, which can't read the factory's specs. -->
+
 # Adding or changing an item
 
 Use this to add, change, replace or delete an item or a section, in a doc or a code comment, and
@@ -55,11 +57,12 @@ nobody can cite.
 **If the meaning changes, replace it.** It's now a different requirement or decision, such as
 showing times in a time zone the user picks, instead of the browser's. Delete the old item and add
 the new one with a new ID. Every place that still cites the old ID is now flagged by the doc
-checks, so you visit each one and update it to fit the new meaning. If you kept the old ID, those
+checks, except in a retired blueprint, which is frozen, so leave its citations as they are. Visit
+each flagged place and update it to fit the new meaning. If you kept the old ID, those
 places would look fine but describe or test the old behavior.
 
 **If the item isn't needed at all, delete it.** The doc checks flag each place that still cites
-it. Remove or update each one.
+it, except in a retired blueprint, as above. Remove or update each one they flag.
 
 **If you replaced or deleted an item,** name its old ID in your report. The doc checks find
 citations in the docs and the code, but not in anything outside the repo, such as a planned task
@@ -72,7 +75,8 @@ that cites the ID.
 - **Split a section** when it serves two tasks, and readers of one part never need the other. Don't
   split because it's long. Agents read one section at a time, so length costs them little.
 - **Splitting retires the old section ID.** Both new sections get new IDs, and every reference to
-  the old one changes in the same change. Renaming or moving a section keeps its ID.
+  the old one changes in the same change, except in a retired blueprint, which is frozen. Renaming
+  or moving a section keeps its ID.
 
 ## Everything that depended on it still holds
 
