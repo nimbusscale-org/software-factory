@@ -17,10 +17,12 @@ Source files are the other files in the repo that git doesn't ignore whose names
 named Dockerfile or with a name that starts with Dockerfile., in any folder. They include
 other docs such as CLAUDE.md and the skills in .claude/skills, and leave out every other
 file in .claude. Spec IDs cited in source files are checked too, except an item ID
-whose issue number is 0, such as FR-0-1, which is an example. Neither takes in a path
-that `[check_docs] ignore` in the project's software-factory.toml matches, if the project sets it. The patterns are
-written like a .gitignore, and git matches them. The list is for files such as test
-fixtures, whose IDs aren't the project's.
+whose issue number is 0, such as FR-0-1, which is an example. A cited ID that no doc
+defines isn't reported in a retired blueprint, since the blueprint is frozen. Neither docs
+nor source files take in a path that `[check_docs] ignore` in the project's
+software-factory.toml matches, if the project sets it. The patterns are written like a
+.gitignore, and git matches them. The list is for files such as test fixtures, whose IDs
+aren't the project's.
 
 The history check covers the specs, and the comment lines in each file that isn't
 Markdown, such as source files. A comment line starts with //, #, * or /*, after any
@@ -459,10 +461,15 @@ def references(repo: Repo, *, all_uncited: bool) -> list[str]:
 
     all_files = {f: read_lines(f) for f in repo.docs + repo.src}
     cites = citations(all_files)
+    # Restates FR-682-1 for projects, which can't read the factory's specs: a retired
+    # blueprint is frozen, so it can still cite an item that was deleted after it retired.
+    retired = {f for f in repo.docs if is_retired(repo, f)}
     out += [
         f"RULE {f}:{n} cites {cite_id}, which isn't defined"
         for f, n, cite_id in cites
-        if cite_id not in defined and not EXAMPLE_ID.match(cite_id)
+        if cite_id not in defined
+        and not EXAMPLE_ID.match(cite_id)
+        and f not in retired
     ]
 
     terms = {(f, n) for f in repo.specs for n in terms_lines(all_files[f])}
