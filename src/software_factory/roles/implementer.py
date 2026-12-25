@@ -213,6 +213,8 @@ IMPLEMENTER = RoleDefinition(
     result_model=ImplementerResult,
     # Meets TD-410-1, since the workflow resumes it (TD-3).
     prompt_cache_ttl="1h",
+    # Meets TR-739-1.
+    edits_every_file=True,
     aborts_job=stopped_reason,
 )
 

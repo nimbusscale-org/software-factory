@@ -14,6 +14,7 @@ from software_factory.roles.definition import (
     role_options,
 )
 from software_factory.roles.doc_reviewer import doc_reviewer
+from software_factory.roles.edit_approvals import APPROVED_TOOLS
 from software_factory.roles.edit_guard import EDIT_TOOLS
 from software_factory.roles.fact_checker import fact_checker
 from software_factory.roles.fake_issue_tool import fake_issue_tool
@@ -100,6 +101,7 @@ def role_view[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> str:
         f"- Allowed: {code_list(options.allowed_tools)}.",
         f"- Denied: {code_list(options.disallowed_tools)}.",
         f"- Shell: {shell_text(definition)}.",
+        *approval_lines(definition),
         *edit_lines(definition),
         "",
         "## Settings",
@@ -191,6 +193,22 @@ def shell_text[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> str
         " git command with `--output`, or with a backslash, brace or glob character"
         " outside quotes"
     )
+
+
+def approval_lines[ResultT: ResultModel](
+    definition: RoleDefinition[ResultT],
+) -> list[str]:
+    if not definition.edits_every_file:
+        return []
+    tools = " or ".join(f"`{tool}`" for tool in APPROVED_TOOLS)
+    line = (
+        "- Approvals: Claude Code asks a callback of the workflow's about each call"
+        " that needs an approval, such as an edit of a file on Claude Code's own list"
+        f" of protected paths. The callback allows an {tools} of a file in the role's"
+        " folder, outside its `.git`, and goes by the path that links lead to. It"
+        " refuses every other call, and the session goes on."
+    )
+    return [line]
 
 
 def edit_lines[ResultT: ResultModel](definition: RoleDefinition[ResultT]) -> list[str]:

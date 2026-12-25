@@ -16,10 +16,11 @@ None.
 
 ## Permission rules
 
-- Permission mode: `dontAsk`.
+- Permission mode: `default`.
 - Allowed: `Read`, `Glob`, `Grep`, `Edit`, `Write`, `Bash`, `WebSearch`, `WebFetch`, `Agent(explore)`, `Skill(software-factory-standards:standards)`, `TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`.
 - Denied: `Bash(git push:*)`, `Bash(git commit:*)`.
 - Shell: no limit beyond the rules above.
+- Approvals: Claude Code asks a callback of the workflow's about each call that needs an approval, such as an edit of a file on Claude Code's own list of protected paths. The callback allows an `Edit` or `Write` of a file in the role's folder, outside its `.git`, and goes by the path that links lead to. It refuses every other call, and the session goes on.
 - Edits: when the run has acceptance test files, a PreToolUse hook refuses each `Edit` and `Write` call on them that changes a line that isn't a comment line: `<each acceptance test file>`.
 
 ## Settings
@@ -145,6 +146,10 @@ so a change your work makes to the list doesn't count. Change a protected file o
 needs it. List each protected file your work changes in `protected_files`, with why the change is
 needed. The workflow finds the protected files your work changes from its diff. When your result
 gives no reason for one, the workflow's checks fail and give it back to you.
+
+Claude Code doesn't let a shell command write to some files, such as `lefthook.yml` and those in
+`.claude/`. Change these files with `Edit` or `Write`. A shell command that's refused for writing to
+one isn't a reason to stop. `Edit` and `Write` can't change a file in `.git`.
 
 ### What to run
 
@@ -272,7 +277,8 @@ Stop when the factory or the container you run in keeps you from doing a step th
 example:
 
 - A tool call you need is refused by your permission rules, other than for `git push` or
-  `git commit`, which this section covers below.
+  `git commit`, which this section covers below, or a shell command that writes to a file you can
+  change with `Edit` or `Write`.
 - A command you're told to run fails to run at all, such as `make test FILE=<path>`
   when a tool it calls isn't installed in the container.
 - The `software-factory-standards:standards` skill doesn't load, or a file it names isn't in its

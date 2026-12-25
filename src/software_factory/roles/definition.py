@@ -8,6 +8,7 @@ from claude_agent_sdk import AgentDefinition, ClaudeAgentOptions, EffortLevel
 from pydantic import BaseModel, ConfigDict
 
 from software_factory.config import factory_config
+from software_factory.roles.edit_approvals import edit_approvals
 from software_factory.roles.edit_guard import edit_guard_hooks
 from software_factory.roles.shell_limit import shell_limit_hooks
 from software_factory.roles.workflow_tool import workflow_servers
@@ -110,6 +111,9 @@ class RoleDefinition[ResultT: ResultModel]:
     # The permission rules that refuse calls `allowed_rules` would allow. Every role's
     # `DENIED_COMMANDS` are added to them.
     denied_rules: tuple[str, ...] = ()
+    # Whether the role can edit the files in its `cwd` that Claude Code refuses to let
+    # the permission rules allow, such as `lefthook.yml`.
+    edits_every_file: bool = False
 
     @property
     def turn_cap(self) -> int:
@@ -159,9 +163,10 @@ def role_options[ResultT: ResultModel](
         ],
         mcp_servers=workflow_servers(definition.workflow_tools),
         disallowed_tools=[*DENIED_COMMANDS, *definition.denied_rules],
-        # Refuses each tool call the rules above don't allow, since no one is there
-        # to ask.
-        permission_mode="dontAsk",
+        # No one is there to ask about a tool call the rules above don't allow. So
+        # Claude Code refuses it in `dontAsk`, and in `default` it asks the callback.
+        permission_mode="default" if definition.edits_every_file else "dontAsk",
+        can_use_tool=edit_approvals(cwd) if definition.edits_every_file else None,
         hooks=role_hooks(definition, cwd),
         # No settings file and no CLAUDE.md, the project's or any other (AD-13).
         setting_sources=[],
