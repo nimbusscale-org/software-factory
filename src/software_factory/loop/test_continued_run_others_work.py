@@ -16,7 +16,6 @@ from software_factory.loop.test_continued_run import (
     accepted_answer,
     answer_turn,
     ask_for_a_fix,
-    finish_a_run,
     finished_run,
     handed_back,
     resume,
@@ -32,6 +31,9 @@ from software_factory.loop.test_continued_run_acceptance_tests import (
     WRITERS_FIX,
     commit_to,
     finish_with,
+)
+from software_factory.loop.test_continued_run_default_branch import (
+    finished_run_with_protected_files,
 )
 from software_factory.loop.test_continued_run_fix_check_changes import (
     changed_files,
@@ -163,11 +165,11 @@ def test_commit_someone_dropped_from_the_run_branch_isnt_put_back(
 
 
 def test_protected_file_someone_else_changed_on_the_run_branch_needs_no_reason(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    push_files(author, PROJECT)
-    github = fake_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, author, remote = shared_setups.copy_of(
+        finished_run_with_protected_files, tmp_path
+    )
     ask_for_a_fix(tmp_path, FIRST_FIX)
     commit_to(author, RUN_BRANCH, {"ruff.toml": "line-length = 100\n"})
     done = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))

@@ -41,6 +41,7 @@ from software_factory.loop.test_continued_run import (
     ask_for_a_fix,
     finish_a_run,
     finished_run,
+    finished_run_with_progress,
     job_lines,
     resume,
     run_services,
@@ -54,7 +55,7 @@ from software_factory.loop.test_continued_run_stopped import (
     stop_in_the_answer,
 )
 from software_factory.loop.test_run_fix_checks import fix_validator_turn
-from software_factory.loop.test_run_progress_comment import progress_github
+from software_factory.loop.test_run_progress_comment import ProgressGitHub
 from software_factory.loop.test_run_protected_files import (
     RUFF_REASON,
     SETTINGS,
@@ -257,10 +258,10 @@ def test_fix_request_that_doesnt_fit_its_schema_ends_the_resume(
 
 
 def test_continuation_that_ends_early_says_so_with_the_runs_pr(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = progress_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run_with_progress, tmp_path)
+    assert isinstance(github, ProgressGitHub)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     roles = ScriptedQuery([fails(IMPLEMENTER.name)])
     services = replace(

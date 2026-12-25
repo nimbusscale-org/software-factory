@@ -23,10 +23,10 @@ from software_factory.loop.test_continued_run_acceptance_tests import (
     CHANGED,
     MAKEFILE,
     WANTS_TILES,
-    WEAKER,
     WRITERS_FIX,
     commit_to,
     finish_with,
+    run_that_weakened_a_test,
 )
 from software_factory.loop.test_continued_run_newer_commits import SUBJECT, short
 from software_factory.loop.test_continued_run_put_back import PR_FIX
@@ -70,12 +70,9 @@ def test_description_lists_only_protected_files_the_runs_own_work_changed(
 
 
 def test_pr_doesnt_wait_for_a_put_back_file_that_someone_has_since_fixed(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    push_files(author, {"Makefile": MAKEFILE})
-    push_acceptance_branch(author, {CHANGED: WANTS_TILES})
-    github = fake_github()
-    finish_with(github, remote, tmp_path, {CHANGED: WEAKER})
+    github, author, remote = shared_setups.copy_of(run_that_weakened_a_test, tmp_path)
     # FR-597-2.
     assert board_status(github) == "Needs attention"
     commit_to(author, RUN_BRANCH, {CHANGED: PR_FIX})

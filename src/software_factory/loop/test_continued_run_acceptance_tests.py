@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from software_factory.conftest import run_git
+from software_factory.conftest import make_author, run_git
 from software_factory.loop.conftest import (
     ACCEPTANCE_BRANCH,
     IMPLEMENTER_SESSION,
@@ -16,6 +16,7 @@ from software_factory.loop.conftest import (
     fake_github,
     implementer_turn,
     issue_comments,
+    meet_the_contract,
     push_acceptance_branch,
     push_files,
     quality_reviewer_turn,
@@ -45,10 +46,11 @@ from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.test_implementer import refused
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Mapping, Sequence
     from pathlib import Path
 
     from software_factory.github.fake_github import FakeGitHub
+    from software_factory.loop.shared_setups import SharedSetups
 
 # Each acceptance test file is a Python script that the project's `test` target runs.
 MAKEFILE = "setup:\n\t@true\n\ncheck:\n\t@true\n\ntest:\n\t@python3 '$(FILE)'\n"
@@ -112,6 +114,28 @@ def finish_with(
     reply = {"type": "assistant", "message": {"role": "assistant", "content": "On it."}}
     (transcript / f"{IMPLEMENTER_SESSION}.jsonl").write_text(json.dumps(reply) + "\n")
     ask_for_a_fix(tmp_path, FIRST_FIX)
+
+
+def run_with_tests(
+    folder: Path, tests: Sequence[str], files: Mapping[str, str | None]
+) -> FakeGitHub:
+    """Leaves what `finish_with` does, with each of `tests` on the acceptance branch
+    before the run."""
+    author = make_author(folder)
+    meet_the_contract(author)
+    push_files(author, {"Makefile": MAKEFILE})
+    push_acceptance_branch(author, dict.fromkeys(tests, WANTS_TILES))
+    github = fake_github()
+    finish_with(github, folder / "remote.git", folder, files)
+    return github
+
+
+def run_with_a_test(_: SharedSetups, folder: Path) -> FakeGitHub:
+    return run_with_tests(folder, [CHANGED], {})
+
+
+def run_that_weakened_a_test(_: SharedSetups, folder: Path) -> FakeGitHub:
+    return run_with_tests(folder, [CHANGED], {CHANGED: WEAKER})
 
 
 def texts_into(texts: dict[str, str | None], *names: str) -> Callable[[Path], None]:
@@ -206,15 +230,12 @@ def test_run_that_started_with_no_acceptance_branch_takes_in_a_new_ones_files(
     ids=["added", "changed", "deleted"],
 )
 def test_file_that_clashes_with_the_default_branch_ends_the_continuation(
-    author: Path,
-    remote: Path,
+    shared_setups: SharedSetups,
     tmp_path: Path,
     pushed: tuple[dict[str, str], dict[str, str | None]],
 ) -> None:
     on_default, on_acceptance = pushed
-    push_acceptance_branch(author, {CHANGED: WANTS_TILES})
-    github = fake_github()
-    finish_with(github, remote, tmp_path, {})
+    github, author, remote = shared_setups.copy_of(run_with_a_test, tmp_path)
     if on_default:
         push_files(author, on_default)
     commit_to(author, ACCEPTANCE_BRANCH, on_acceptance)
@@ -230,11 +251,9 @@ def test_file_that_clashes_with_the_default_branch_ends_the_continuation(
 
 
 def test_newer_fix_request_keeps_a_comment_fix_to_a_file_already_taken_in(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    push_acceptance_branch(author, {CHANGED: WANTS_TILES})
-    github = fake_github()
-    finish_with(github, remote, tmp_path, {})
+    github, author, remote = shared_setups.copy_of(run_with_a_test, tmp_path)
     commit_to(author, ACCEPTANCE_BRANCH, {CHANGED: WRITERS_FIX})
     fixed = WRITERS_FIX.replace("tils", "tiles")
     answer = answer_turn({"TILES.md": "7 tiles\n", CHANGED: fixed})
@@ -254,11 +273,9 @@ def test_newer_fix_request_keeps_a_comment_fix_to_a_file_already_taken_in(
 
 
 def test_copy_made_again_that_lacks_a_taken_in_file_takes_it_in_again(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    push_acceptance_branch(author, {CHANGED: WANTS_TILES})
-    github = fake_github()
-    finish_with(github, remote, tmp_path, {})
+    github, author, remote = shared_setups.copy_of(run_with_a_test, tmp_path)
     commit_to(author, ACCEPTANCE_BRANCH, {CHANGED: WRITERS_FIX})
     answer = answer_turn({"TILES.md": "7 tiles\n"})
     stopped = ScriptedQuery([answer, fails(FIX_VALIDATOR)])

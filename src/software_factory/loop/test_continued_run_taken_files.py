@@ -34,6 +34,9 @@ from software_factory.loop.test_continued_run_acceptance_tests import (
     WRITERS_FIX,
     commit_to,
     finish_with,
+    run_that_weakened_a_test,
+    run_with_a_test,
+    run_with_tests,
     texts_into,
 )
 from software_factory.loop.test_continued_run_fix_check_changes import (
@@ -61,6 +64,8 @@ from software_factory.roles.test_implementer import refused
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from software_factory.github.fake_github import FakeGitHub
+    from software_factory.loop.shared_setups import SharedSetups
     from software_factory.roles.fake_agent_sdk import RawMessage
 
 # A test with room between its lines, so git merges a change at each end of it.
@@ -73,6 +78,10 @@ BOTH_FIXED = TOP_FIXED.replace("print()", "print(1)")
 def author(author: Path) -> Path:
     push_files(author, {"Makefile": MAKEFILE})
     return author
+
+
+def run_with_a_test_to_delete(_: SharedSetups, folder: Path) -> FakeGitHub:
+    return run_with_tests(folder, [DELETED, UNCHANGED], {})
 
 
 def test_file_fixed_on_both_branches_goes_back_to_the_merge_of_the_two(
@@ -132,11 +141,9 @@ def test_file_fixed_on_the_pr_after_the_answer_no_longer_counts_as_put_back(
 
 
 def test_continuation_whose_merge_fails_names_the_files_put_back_before_it(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    push_acceptance_branch(author, {CHANGED: WANTS_TILES})
-    github = fake_github()
-    finish_with(github, remote, tmp_path, {CHANGED: WEAKER})
+    github, author, remote = shared_setups.copy_of(run_that_weakened_a_test, tmp_path)
     stopped = ScriptedQuery(
         [answer_turn({"TILES.md": "7 tiles\n"}), fails(FIX_VALIDATOR)]
     )
@@ -154,11 +161,9 @@ def test_continuation_whose_merge_fails_names_the_files_put_back_before_it(
 
 
 def test_file_the_acceptance_branch_deleted_isnt_among_the_answers_changes(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    push_acceptance_branch(author, dict.fromkeys((DELETED, UNCHANGED), WANTS_TILES))
-    github = fake_github()
-    finish_with(github, remote, tmp_path, {})
+    github, author, remote = shared_setups.copy_of(run_with_a_test_to_delete, tmp_path)
     commit_to(author, ACCEPTANCE_BRANCH, {DELETED: None})
     seen = seen_copies(tmp_path)
     roles = ScriptedQuery(
@@ -181,11 +186,9 @@ def test_file_the_acceptance_branch_deleted_isnt_among_the_answers_changes(
 
 
 def test_file_someone_deleted_on_the_pr_is_no_longer_an_acceptance_test_file(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    push_acceptance_branch(author, dict.fromkeys((DELETED, UNCHANGED), WANTS_TILES))
-    github = fake_github()
-    finish_with(github, remote, tmp_path, {})
+    github, author, remote = shared_setups.copy_of(run_with_a_test_to_delete, tmp_path)
     commit_to(author, RUN_BRANCH, {DELETED: None})
     texts: dict[str, str | None] = {}
     seen = seen_copies(tmp_path)
@@ -213,12 +216,10 @@ def test_file_someone_deleted_on_the_pr_is_no_longer_an_acceptance_test_file(
 
 
 def test_file_the_acceptance_branch_replaced_with_a_folder_is_gone(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
     in_folder = f"{DELETED}/inner.py"
-    push_acceptance_branch(author, dict.fromkeys((DELETED, UNCHANGED), WANTS_TILES))
-    github = fake_github()
-    finish_with(github, remote, tmp_path, {})
+    github, author, remote = shared_setups.copy_of(run_with_a_test_to_delete, tmp_path)
     commit_to(author, ACCEPTANCE_BRANCH, {DELETED: None})
     commit_to(author, ACCEPTANCE_BRANCH, {in_folder: WANTS_TILES})
     roles = accepted_answer(answer_turn({"TILES.md": "7 tiles\n"}))
@@ -234,11 +235,9 @@ def test_file_the_acceptance_branch_replaced_with_a_folder_is_gone(
 
 
 def test_files_are_taken_in_while_the_copy_holds_an_unfinished_merge(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    push_acceptance_branch(author, {CHANGED: WANTS_TILES})
-    github = fake_github()
-    finish_with(github, remote, tmp_path, {})
+    github, author, remote = shared_setups.copy_of(run_with_a_test, tmp_path)
 
     stopped = ScriptedQuery([fails(IMPLEMENTER.name)])
     resume(run_services(github, stopped, remote, tmp_path))
@@ -269,11 +268,9 @@ def test_files_are_taken_in_while_the_copy_holds_an_unfinished_merge(
 
 
 def test_run_keeps_its_files_when_the_acceptance_branch_is_gone(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    push_acceptance_branch(author, {CHANGED: WANTS_TILES})
-    github = fake_github()
-    finish_with(github, remote, tmp_path, {})
+    github, author, remote = shared_setups.copy_of(run_with_a_test, tmp_path)
     run_git("push", "--quiet", "origin", "--delete", ACCEPTANCE_BRANCH, cwd=author)
     seen = seen_copies(tmp_path)
     roles = ScriptedQuery(
@@ -293,11 +290,9 @@ def test_run_keeps_its_files_when_the_acceptance_branch_is_gone(
 
 
 def test_taking_in_a_file_leaves_an_unfinished_change_uncommitted(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    push_acceptance_branch(author, {CHANGED: WANTS_TILES})
-    github = fake_github()
-    finish_with(github, remote, tmp_path, {})
+    github, author, remote = shared_setups.copy_of(run_with_a_test, tmp_path)
 
     def stops(cwd: Path) -> list[RawMessage]:
         (cwd / HALF_DONE).write_text("Half done\n")
@@ -328,11 +323,9 @@ def test_taking_in_a_file_leaves_an_unfinished_change_uncommitted(
 
 
 def test_fix_that_a_done_fix_request_took_in_last_is_the_version_a_file_goes_back_to(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    push_acceptance_branch(author, {CHANGED: WANTS_TILES})
-    github = fake_github()
-    finish_with(github, remote, tmp_path, {})
+    github, author, remote = shared_setups.copy_of(run_with_a_test, tmp_path)
     stopped = ScriptedQuery(
         [answer_turn({"RULES.md": "7 tiles\n"}), fails(FIX_VALIDATOR)]
     )

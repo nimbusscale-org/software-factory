@@ -31,6 +31,7 @@ from software_factory.loop.run import RunEndedError, RunRequest, run
 from software_factory.loop.shared_setups import name_from_path
 from software_factory.loop.test_run_fix_checks import fix_validator_turn
 from software_factory.loop.test_run_progress_comment import (
+    ProgressGitHub,
     lines_of,
     progress_github,
 )
@@ -108,9 +109,18 @@ def finish_a_run(
 def finished_run(_: SharedSetups, folder: Path) -> FakeGitHub:
     """Leaves a run that opened its PR, for a project that meets the project contract,
     on a fake GitHub that nothing changed before the run."""
+    return run_on(fake_github(), folder)
+
+
+def finished_run_with_progress(_: SharedSetups, folder: Path) -> FakeGitHub:
+    """Leaves what `finished_run` does, on a fake GitHub that lets the progress comment
+    be edited."""
+    return run_on(progress_github(), folder)
+
+
+def run_on(github: FakeGitHub, folder: Path) -> FakeGitHub:
     author = make_author(folder)
     meet_the_contract(author)
-    github = fake_github()
     finish_a_run(github, author, folder / "remote.git", folder)
     return github
 
@@ -290,10 +300,10 @@ def test_each_reason_of_a_fix_request_declined_twice_reaches_the_fix_validator(
 
 
 def test_progress_comment_names_the_implementers_job_of_answering_a_fix_request(
-    author: Path, remote: Path, tmp_path: Path
+    shared_setups: SharedSetups, tmp_path: Path
 ) -> None:
-    github = progress_github()
-    finish_a_run(github, author, remote, tmp_path)
+    github, _, remote = shared_setups.copy_of(finished_run_with_progress, tmp_path)
+    assert isinstance(github, ProgressGitHub)
     ask_for_a_fix(tmp_path, FIRST_FIX)
     roles = ScriptedQuery(
         [
