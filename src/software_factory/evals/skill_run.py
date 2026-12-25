@@ -171,8 +171,8 @@ def skill_run_options(
         max_turns=skill.max_turns,
         system_prompt={"type": "preset", "preset": "claude_code"},
         tools={"type": "preset", "preset": "claude_code"},
-        # Nobody is there to answer a permission prompt. dontAsk, which the roles use,
-        # refuses each tool no allow rule lists, and a skill run gives none.
+        # Nobody is there to answer a permission prompt. dontAsk refuses each
+        # tool no allow rule lists, and a skill run gives none.
         permission_mode="bypassPermissions",
         # Meets TR-46.
         setting_sources=["project"],

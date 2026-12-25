@@ -567,6 +567,19 @@ the files TR-756-1 lists, the notice TR-756-2 gives, and the web through web sea
 written where every agent can read it, not in Claude Code's memory. It gets the issue's number,
 since each spec item it adds gets an ID that carries that number.
 
+**TR-739-1.** The implementer shall be able to change each file in the working copy, apart from the
+files in its `.git` and the lines of the acceptance test files that FR-597-1 keeps.
+
+*Why:* Claude Code has its own list of protected paths, such as `lefthook.yml` and most of
+`.claude/`, and can refuse each write to one whatever the role's permission rules allow. Work that
+needs such a change would then end with no PR. The files in `.git` are left out to guard the
+factory's access to GitHub (AD-7). Git runs the hooks and other commands they name, and the workflow
+runs git in the working copy. TD-33 keeps those commands from that access too, but only while every
+such git command runs as the implementer's user.
+
+**TR-739-2.** When a call of the implementer's needs an approval that the workflow doesn't give, the
+workflow shall refuse the call without ending the implementer's session.
+
 **TD-468-1.** The check of FR-468-1 is the factory's own code, apart from the doc check script. It
 meets FR-468-1.
 
