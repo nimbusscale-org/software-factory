@@ -31,8 +31,8 @@ REFUSAL = (
     " `Edit` or `Write`."
 )
 
-# The Agent SDK warns that it won't ask about a tool the permission rules allow. That's
-# what's meant here, since the rules settle every other call.
+# The Agent SDK warns that it won't ask the callback about a tool the permission rules
+# allow. The callback is only for the calls Claude Code asks about, so that's no fault.
 warnings.filterwarnings("ignore", category=CanUseToolShadowedWarning)
 
 
