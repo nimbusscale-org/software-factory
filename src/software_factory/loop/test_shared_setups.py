@@ -33,7 +33,7 @@ def test_setup_two_tests_share_runs_once_and_gives_each_a_copy_of_its_own(
     run_git("push", "--quiet", "origin", "main", cwd=first.author)
     second = shared_setups.copy_of(setup, folders[1])
 
-    # CS-796-1: the setup runs once.
+    # CS-796-1.
     assert len(ran_in) == 1
     # CS-796-1: what one test changes reaches no other test's copy.
     assert run_git("rev-parse", "main", cwd=first.remote) == pushed

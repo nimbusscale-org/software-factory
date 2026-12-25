@@ -251,15 +251,11 @@ and acceptance tests pass such a test without running it. When pytest is given o
 marker leaves out every test in it, pytest finds no test to run and fails. So an acceptance test
 file of such tests would fail for the whole run, if a marker left them out by default.
 
-**CS-796-1.** When several tests start from the same result of a slow setup, the setup runs once in
-each test process, and each test gets a copy of the result.
+**CS-796-1.** When several tests start from the same result of a setup that plays a run to its end,
+the setup runs once in each test process, and each test gets a copy of the result.
 
 *Why:* playing the same setup again for each test can take longer than what the tests check. With a
 copy of its own, no test depends on another, or on the order they run in.
-
-*Examples:*
-
-- A run played to its end is a slow setup. Making a small git repo isn't one.
 
 **CS-13.** The factory's own `[check_tests] ignore` setting matches only the eval cases' files.
 

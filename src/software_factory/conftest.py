@@ -69,8 +69,8 @@ def author(tmp_path: Path) -> Path:
 
 
 def make_author(folder: Path) -> Path:
-    """Makes a clone of the remote, where a test plays someone pushing to the
-    project."""
+    """Makes the project's remote in `remote.git`, and a clone of it in `author`, where
+    a test plays someone pushing to the project."""
     seed = folder / "seed"
     seed.mkdir()
     run_git("init", "--quiet", cwd=seed)

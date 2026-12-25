@@ -1,5 +1,4 @@
-"""Slow setups that tests share: each runs once in a test process, and each test starts
-from a copy of its result."""
+"""Slow setups that tests share (CS-796-1)."""
 
 import re
 import shutil
@@ -19,8 +18,6 @@ if TYPE_CHECKING:
 
 
 class SetupResult(NamedTuple):
-    """The fake GitHub, the author's clone and the project's remote repo."""
-
     github: FakeGitHub
     author: Path
     remote: Path

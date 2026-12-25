@@ -106,8 +106,8 @@ def finish_a_run(
 
 
 def finished_run(_: SharedSetups, folder: Path) -> FakeGitHub:
-    """The setup of a test that changes neither the project nor the fake GitHub before
-    the run."""
+    """Leaves a run that opened its PR, for a project that meets the project contract,
+    on a fake GitHub that nothing changed before the run."""
     author = make_author(folder)
     meet_the_contract(author)
     github = fake_github()
