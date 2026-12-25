@@ -1,6 +1,7 @@
 """Tests the init script's edits to a `.claude/settings.json` in a less usual layout.
 
-No test runs Prettier, since this repo doesn't have it.
+The text a test expects is what `prettier --check` passes with its default settings,
+where the test says so.
 """
 
 import json
