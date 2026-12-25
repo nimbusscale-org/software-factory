@@ -112,7 +112,8 @@ class RoleDefinition[ResultT: ResultModel]:
     # `DENIED_COMMANDS` are added to them.
     denied_rules: tuple[str, ...] = ()
     # Whether the role can edit the files in its `cwd` that Claude Code refuses to let
-    # the permission rules allow, such as `lefthook.yml`.
+    # the permission rules allow, such as `lefthook.yml`, apart from those in its
+    # `.git`.
     edits_every_file: bool = False
 
     @property
@@ -163,8 +164,10 @@ def role_options[ResultT: ResultModel](
         ],
         mcp_servers=workflow_servers(definition.workflow_tools),
         disallowed_tools=[*DENIED_COMMANDS, *definition.denied_rules],
-        # No one is there to ask about a tool call the rules above don't allow. So
-        # Claude Code refuses it in `dontAsk`, and in `default` it asks the callback.
+        # No one is there to answer when Claude Code would ask about a call. It asks
+        # about one the rules above don't allow, and about an edit of a path on its own
+        # protected list, even when the rules allow it. `dontAsk` refuses both, and
+        # `default` asks the callback.
         permission_mode="default" if definition.edits_every_file else "dontAsk",
         can_use_tool=edit_approvals(cwd) if definition.edits_every_file else None,
         hooks=role_hooks(definition, cwd),

@@ -27,8 +27,11 @@ APPROVED_TOOLS = ("Edit", "Write")
 REFUSAL = (
     "No one is there to approve this call. The only calls that get an approval are an"
     " `Edit` or a `Write` of a file in the working copy, outside its `.git`, with the"
-    " file's absolute path. A shell command never gets one, so change such a file with"
-    " `Edit` or `Write`."
+    " file's absolute path. A shell command never gets one. When the command changes"
+    " what such a file holds, use `Edit` or `Write` in its place. Neither one can"
+    " delete, move or rename a file, so when your work needs that, you can't do the"
+    " step. An edit gets no approval either when the workflow's user can't open a"
+    " folder on the file's path, such as one whose group has no access to it."
 )
 
 # The Agent SDK warns that it won't ask the callback about a tool the permission rules
@@ -46,7 +49,7 @@ def edit_approvals(cwd: Path) -> CanUseTool:
         file = tool_input.get("file_path")
         if tool in APPROVED_TOOLS and isinstance(file, str) and can_edit(cwd, file):
             return PermissionResultAllow()
-        # Without `interrupt`, the session goes on after the refusal.
+        # Leaves `interrupt` off, to meet TR-739-2.
         return PermissionResultDeny(message=REFUSAL)
 
     return approve_edits

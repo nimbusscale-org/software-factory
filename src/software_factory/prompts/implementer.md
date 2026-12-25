@@ -111,8 +111,10 @@ needed. The workflow finds the protected files your work changes from its diff. 
 gives no reason for one, the workflow's checks fail and give it back to you.
 
 Claude Code doesn't let a shell command write to some files, such as `lefthook.yml` and those in
-`.claude/`. Change these files with `Edit` or `Write`. A shell command that's refused for writing to
-one isn't a reason to stop. `Edit` and `Write` can't change a file in `.git`.
+`.claude/`. Change what these files hold with `Edit` or `Write`. A shell command that's refused for
+doing that isn't a reason to stop. No tool can delete, move or rename one of these files once the
+shell command for it is refused, so stop when the work needs that, as "When to stop" says. Don't
+leave an empty file in place of a deleted one. `Edit` and `Write` can't change a file in `.git`.
 
 ### What to run
 
@@ -240,8 +242,8 @@ Stop when the factory or the container you run in keeps you from doing a step th
 example:
 
 - A tool call you need is refused by your permission rules, other than for `git push` or
-  `git commit`, which this section covers below, or a shell command that writes to a file you can
-  change with `Edit` or `Write`.
+  `git commit`, which this section covers below, or a shell command whose change you can make
+  with `Edit` or `Write`.
 - A command you're told to run fails to run at all, such as `make test FILE=<path>`
   when a tool it calls isn't installed in the container.
 - The `software-factory-standards:standards` skill doesn't load, or a file it names isn't in its

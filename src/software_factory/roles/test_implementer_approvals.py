@@ -130,7 +130,7 @@ def test_edit_in_git_folder_is_refused_and_the_session_goes_on(
 
     # TR-739-1: the files in the working copy's `.git` stay refused.
     assert isinstance(result, PermissionResultDeny)
-    # TR-739-1: the refusal doesn't end the implementer's session.
+    # TR-739-2.
     assert not result.interrupt
 
 
@@ -148,9 +148,9 @@ def test_edit_outside_the_working_copy_is_refused_and_the_session_goes_on(
 ) -> None:
     result = answer(working_copy, tool, edit_input(tool, f"{working_copy}/{file}"))
 
-    # TR-739-1: only files in the working copy can be changed.
+    # TR-22: a file outside the working copy can't be changed.
     assert isinstance(result, PermissionResultDeny)
-    # TR-739-1: the refusal doesn't end the implementer's session.
+    # TR-739-2.
     assert not result.interrupt
 
 
@@ -171,5 +171,5 @@ def test_other_call_that_needs_an_approval_is_refused_and_the_session_goes_on(
 
     # TR-36: the callback approves only an `Edit` or a `Write`.
     assert isinstance(result, PermissionResultDeny)
-    # TR-36: the refusal doesn't end the implementer's session.
+    # TR-739-2.
     assert not result.interrupt

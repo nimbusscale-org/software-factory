@@ -24,14 +24,17 @@ def write_answer(cwd: Path, file: str) -> PermissionResultAllow | PermissionResu
 
 @pytest.mark.parametrize("file", ["config", "~/notes.md"])
 def test_path_that_does_not_say_which_file_it_is_gets_no_approval(
-    tmp_path: Path, file: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, file: str
 ) -> None:
     (tmp_path / ".git").mkdir()
+    # Otherwise the path would lead outside the working copy from the test's own folder,
+    # and be refused for that.
+    monkeypatch.chdir(tmp_path)
 
     result = write_answer(tmp_path, file)
 
-    # TR-739-1: `config` can be a file in `.git`, when the role's shell is in it, and
-    # `~/notes.md` is outside the working copy.
+    # TR-739-1, TR-22: `config` can be a file in `.git`, when the role's shell is in
+    # it, and `~/notes.md` is outside the working copy.
     assert isinstance(result, PermissionResultDeny)
 
 
