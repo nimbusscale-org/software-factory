@@ -24,9 +24,9 @@ SPECS = {
     "technical spec": "docs/technical-spec.md",
 }
 
-# A run waits for each of its targets, and for `make check` on each of the
-# implementer's results (FR-162). So a slow target slows every issue. A project whose
-# targets need longer needs faster targets, not a longer limit.
+# FR-162 has the project checks run on each of the implementer's results, so a slow
+# target slows every issue. A project whose targets need longer needs faster targets,
+# not a longer limit.
 TIME_LIMIT_SECONDS = 10 * 60
 # How much longer than the time limit a target's own stop waits. The workflow's user
 # can't stop a process of a role's user, so `timeout` stops the target as the role's
@@ -85,7 +85,7 @@ async def check_specs(working_copy: WorkingCopy) -> None:
 
 
 async def check_targets(working_copy: WorkingCopy) -> None:
-    """Meets FR-36, FR-65, FR-801-1 and FR-801-2, before the run makes any change."""
+    """Meets FR-36, FR-65, FR-801-1 and FR-801-2."""
     folder = working_copy_folder(working_copy)
     await make("setup", folder)
     await left_no_files("setup", working_copy)
