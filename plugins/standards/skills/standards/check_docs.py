@@ -461,8 +461,8 @@ def references(repo: Repo, *, all_uncited: bool) -> list[str]:
 
     all_files = {f: read_lines(f) for f in repo.docs + repo.src}
     cites = citations(all_files)
-    # Restates FR-682-1 for projects, which can't read the factory's specs: a retired
-    # blueprint is frozen, so it can still cite an item that was deleted after it retired.
+    # A retired blueprint is frozen, so it can still cite an item that was deleted after it
+    # retired (FR-682-1).
     retired = {f for f in repo.docs if is_retired(repo, f)}
     out += [
         f"RULE {f}:{n} cites {cite_id}, which isn't defined"
