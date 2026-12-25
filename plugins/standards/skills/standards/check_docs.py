@@ -463,7 +463,7 @@ def references(repo: Repo, *, all_uncited: bool) -> list[str]:
     cites = citations(all_files)
     # A retired blueprint is frozen, so it can still cite an item that was deleted after it
     # retired (FR-682-1).
-    retired = {f for f in repo.docs if is_retired(repo, f)}
+    retired = {f for f in all_files if is_retired(repo, f)}
     out += [
         f"RULE {f}:{n} cites {cite_id}, which isn't defined"
         for f, n, cite_id in cites
