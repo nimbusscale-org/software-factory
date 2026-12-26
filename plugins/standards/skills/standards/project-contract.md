@@ -116,11 +116,12 @@ settings file isn't protected unless the project lists it. A run reads the list 
 started from, so its own work can't change it. When a run's work changes a protected file, the implementer has to give a reason
 for the change, and the run's PR lists each such file with its reason.
 
-With the factory's operations plugin, only a main session or the run supervisor merges a PR with
-`gh pr merge`. The plugin's hook refuses the command from any other subagent, and tells it to hand
-the merge back to the session that started it. This holds in a project with no protected files too.
-When the hook can't tell which subagent runs the command, it treats the merge as the run
-supervisor's.
+With the factory's operations plugin, only two kinds of agent merge a PR with `gh pr merge`: a main
+session, which is any session that isn't a subagent's, and the run supervisor, the plugin's agent
+that sees an issue's run through to merge. The plugin's hook refuses the command from any other
+subagent, and tells it to hand the merge back to the session that started it. This holds in a
+project with no protected files too. When the hook can't tell which subagent runs the command, it
+treats the merge as the run supervisor's.
 
 The hook asks the owner before any other `gh pr merge` on a PR that changes a protected file, or on
 one where it can't tell. It doesn't ask about a run's PR whose description lists each protected file

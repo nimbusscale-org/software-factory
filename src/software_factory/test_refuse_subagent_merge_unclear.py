@@ -30,6 +30,9 @@ def before_by_a_subagent(tmp_path: Path, command: str) -> str:
     "command",
     [
         "gh pr merge $PR --disable-auto",
+        "gh pr merge $(gh pr view --json number -q .number) --disable-auto",
+        "gh pr merge `cat pr.txt` --disable-auto",
+        "gh pr merge $PR 2> $(mktemp) --disable-auto",
         "echo 77 | xargs gh pr merge --disable-auto",
         "bash -c 'gh pr merge 77'",
         "gh pr merge 77 && echo 'no closing quote",
@@ -45,9 +48,35 @@ def test_asks_about_a_subagents_command_that_may_not_merge(
 
 
 @pytest.mark.parametrize(
-    "command", ["gh pr merge 77 --body --help", "gh pr merge 77 --disable-auto=false"]
+    "command",
+    [
+        "gh pr merge 77 --disable-auto=true",
+        "rg gh pr merge",
+        "command -v gh pr merge",
+        "echo $(date) gh pr merge 77",
+        "gh pr merge 77 2> $(mktemp) --disable-auto",
+    ],
 )
-def test_refuses_a_subagents_merge_with_a_flag_that_only_looks_like_it_merges_nothing(
+def test_prints_nothing_for_a_subagents_command_that_merges_nothing(
+    tmp_path: Path, command: str
+) -> None:
+    # Bug: a subagent's command that merges nothing was refused as a merge.
+    assert not before_by_a_subagent(tmp_path, command)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "gh pr merge 77 --body --help",
+        "gh pr merge 77 --disable-auto=false",
+        "gh pr merge $(gh pr view --json number -q .number) --squash",
+        "gh pr merge `cat pr.txt` --squash; gh pr merge 77 --disable-auto",
+        "echo $(gh pr merge $(echo 77) --squash) --help",
+        "NOW=$(date) gh pr merge 77",
+        "(cd . && gh pr merge 77) --help",
+    ],
+)
+def test_refuses_a_subagents_merge_next_to_words_that_are_not_its_own(
     tmp_path: Path, command: str
 ) -> None:
     output = json.loads(before_by_a_subagent(tmp_path, command))["hookSpecificOutput"]

@@ -79,6 +79,8 @@ def test_prints_nothing_when_it_can_tell_that_no_protected_file_changes(
         "gh pr merge 77 $FLAGS",
         "gh pr merge 77 --new-flag 4812",
         "git push && gh pr merge 77",
+        "NOW=$(git push) gh pr merge 77",
+        "echo $(case $X in a) gh pr merge 77;; esac)",
         "gh pr checkout 77 && gh pr merge",
         f"GH_REPO={OTHER_REPO} gh pr merge 77",
         f"export GH_REPO={OTHER_REPO}; gh pr merge 77",
