@@ -235,19 +235,18 @@ def test_progress_comment_lists_each_job_of_a_run(
     comment = github.progress()
     lines = job_lines(comment)
     # FR-745-2, FR-745-3, FR-745-8, FR-745-9.
-    assert lines[:4] == [
+    assert lines[:3] == [
         f"- **Admission phase:** 4:30 PM {DASH} 4:33 PM. Passed.",
         f"- **{THE_ISSUES_WORK}:** 4:33 PM {DASH} 5:07 PM. Done.",
         f"- **Check step:** 5:07 PM {DASH} 5:07 PM. Passed.",
-        f"- **Comment check:** 5:07 PM {DASH} 5:07 PM. Nothing flagged.",
     ]
     # FR-745-2: the two reviewers start at the same time, so either can come first.
-    assert sorted(lines[4:6]) == [
+    assert sorted(lines[3:5]) == [
         f"- **Doc reviewer:** 5:07 PM {DASH} 5:24 PM. 2 findings.",
         f"- **Quality reviewer:** 5:07 PM {DASH} 5:20 PM. 3 findings.",
     ]
     # FR-745-2: each line gives how the job ended, in words the issue leaves open.
-    assert [without_end(line) for line in lines[6:]] == [
+    assert [without_end(line) for line in lines[5:]] == [
         f"- **Fact checker:** 5:24 PM {DASH} 5:29 PM.",
         f"- **Implementer, the round's findings:** 5:29 PM {DASH} 5:39 PM.",
         f"- **Check step:** 5:39 PM {DASH} 5:39 PM.",

@@ -1,7 +1,7 @@
 # Evaluations
 
 How the factory's eval works: what an eval case holds, how to run eval cases, and how to keep an
-eval run. The last section is on the comment check's test set, which is a check of its own.
+eval run.
 
 The eval tests the factory standards in `plugins/standards/skills/standards/` and the factory's
 roles. Each eval case in `cases/` builds a small repo, and has skill runs, role runs or both
@@ -466,17 +466,3 @@ When the owner accepts an eval run that tests an open PR's change, commit its
 `results/<start time>/` folder to that PR before the PR merges.
 
 *Why:* once the PR merges, the folder is left uncommitted on `main` and needs a PR of its own.
-
-## The comment check's test set
-
-`comment-check/comments.json` holds code comments from real runs, each labeled by the owner: its
-file, its commit and its lines, the comment's text, whether it breaks a rule (`breaks` or `holds`),
-how serious a break is (`important` or `nit`), and a note. Every commit is in the factory's history
-on `main`.
-
-`comment-check/run_test_set.py` runs the comment check's calls on each comment, and prints what
-TR-443-2 gives. Its top comment says how to run it. It stops before any call when the clone lacks a
-commit, or a comment isn't at its lines (TR-443-3), so run it in a full clone, not a shallow one.
-
-Run it when the comment check's prompt changes, or what a call gets about a comment (TR-443-1)
-does, once the owner approves the run. Its calls are real, billed model calls.

@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING
 from claude_agent_sdk import ClaudeAgentOptions
 
 import software_factory
-from software_factory.conftest import commit_file, run_git
 from software_factory.evals.case import load_case
 from software_factory.evals.eval_run import EvalServices
 from software_factory.evals.graders import RoleGrader
@@ -20,8 +19,6 @@ from software_factory.evals.judge import judge_grader
 from software_factory.evals.skill_run import case_skill_run, run_skill_once
 from software_factory.evals.test_skill_run import write_limits_case
 from software_factory.fake_role_users import FAKE_ROLE_USERS
-from software_factory.loop.comment_check import check_comments
-from software_factory.loop.fake_comment_check import NO_FLAG
 from software_factory.roles.fake_agent_sdk import FakeQuery, result_message
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.run import RoleRunner
@@ -140,25 +137,12 @@ def start_judges() -> FakeQuery:
     return claude_code
 
 
-def start_comment_check(folder: Path) -> FakeQuery:
-    claude_code = answering(NO_FLAG)
-    repo = folder / "repo"
-    repo.mkdir()
-    run_git("init", "--quiet", cwd=repo)
-    base = commit_file(repo, "README", "A shop.\n")
-    code = "# The checkout calls this.\ndef total(prices):\n    return sum(prices)\n"
-    head = commit_file(repo, "prices.py", code)
-    asyncio.run(check_comments(claude_code, repo, base, head))
-    return claude_code
-
-
 def limits_of_every_session(folder: Path) -> dict[str, set[int | None]]:
     """The limits the sessions of each kind got, by the kind's name."""
     sessions = {
         "role": start_role(folder),
         "skill run": start_skill_run(folder),
         "judge": start_judges(),
-        "comment check": start_comment_check(folder),
     }
     return {
         kind: {options.max_buffer_size for options in claude_code.options}
@@ -187,7 +171,6 @@ def test_every_session_gets_the_message_limit_that_is_set(
             "role": {limit},
             "skill run": {limit},
             "judge": {limit},
-            "comment check": {limit},
         }
 
     # TR-741-1: the sessions above come from every place that makes a session's

@@ -6,7 +6,6 @@ import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from software_factory.conftest import commit_file, run_git
 from software_factory.evals.case import load_case
 from software_factory.evals.eval_run import EvalServices
 from software_factory.evals.graders import RoleGrader
@@ -15,8 +14,6 @@ from software_factory.evals.skill_run import case_skill_run, run_skill_once
 from software_factory.evals.test_eval_run import FakeJudges
 from software_factory.evals.test_skill_run import write_limits_case
 from software_factory.fake_role_users import fake_role_users
-from software_factory.loop.comment_check import CommentCheckError, check_comments
-from software_factory.loop.fake_comment_check import NO_FLAG
 from software_factory.roles.fake_agent_sdk import FakeQuery, result_message
 from software_factory.roles.role_result import RoleFailedError
 from software_factory.test_message_limit import (
@@ -91,20 +88,6 @@ def judge_error(_: Path, claude_code: StandInQuery) -> str | None:
     return " ".join(failed) or None
 
 
-def comment_check_error(folder: Path, claude_code: StandInQuery) -> str | None:
-    repo = folder / "repo"
-    repo.mkdir()
-    run_git("init", "--quiet", cwd=repo)
-    base = commit_file(repo, "README", "A shop.\n")
-    code = "# The checkout calls this.\ndef total(prices):\n    return sum(prices)\n"
-    head = commit_file(repo, "prices.py", code)
-    try:
-        asyncio.run(check_comments(claude_code, repo, base, head))
-    except CommentCheckError as error:
-        return str(error)
-    return None
-
-
 @dataclass(frozen=True)
 class SessionKind:
     # The last message of a session of this kind that ends well.
@@ -118,9 +101,6 @@ SESSION_KINDS = {
     "role": SessionKind(implementer_done(), role_error),
     "skill run": SessionKind(result_message(), skill_run_error),
     "judge": SessionKind(result_message(structured_output=VERDICT), judge_error),
-    "comment check": SessionKind(
-        result_message(structured_output=NO_FLAG), comment_check_error
-    ),
 }
 
 

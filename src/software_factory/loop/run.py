@@ -62,7 +62,7 @@ if TYPE_CHECKING:
 
     from software_factory.github.api import GraphQL, Repo
     from software_factory.github.issue import Issue
-    from software_factory.roles.run import Query, RoleRunner
+    from software_factory.roles.run import RoleRunner
 
 
 class RunEndedError(Exception):
@@ -102,17 +102,8 @@ class Services:
     remote: Callable[[Repo], Remote]
     factory_version: str
     run_folder_name: str
-    # Makes the comment check's calls. It has no default, so leaving it out can't make a
-    # real call.
-    comment_check_query: Query
     # The run folder's list of reviews (FR-63), or None to keep no list.
     review_list: Path | None = None
-    # The run folder's list of the comments the comment check flagged (FR-444-7), or
-    # None to keep no list.
-    flagged_comments: Path | None = None
-    # The run folder's list of what the model calls of each job done by code used and
-    # cost (FR-591-1), or None to keep no list.
-    model_call_list: Path | None = None
     # The file in the run folder that records how the run ended (FR-429-2), or None to
     # keep no record.
     run_end: Path | None = None
@@ -324,9 +315,6 @@ async def run_in(
             taken,
             github_issue_tool(services.graphql, request.repo),
             services.standards_plugin,
-            services.comment_check_query,
-            services.flagged_comments,
-            services.model_call_list,
             jobs,
             services.copies,
             records.progress,
