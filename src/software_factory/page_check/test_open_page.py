@@ -15,7 +15,7 @@ from software_factory.test_check_page import VISIBLE, Files, app_at, check_page,
 if TYPE_CHECKING:
     from pathlib import Path
 
-pytestmark = pytest.mark.container
+pytestmark = [pytest.mark.container, pytest.mark.browser]
 
 
 def reasons_with_limit(

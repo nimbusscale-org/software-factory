@@ -132,6 +132,7 @@ def test_check_page_says_it_couldnt_check_when_theres_no_image(
 
 
 @pytest.mark.container
+@pytest.mark.browser
 def test_a_page_that_works_passes() -> None:
     # The script draws all that shows, so the page is blank unless the script runs.
     draw = "document.getElementById('app').innerHTML = '<h1>Example app</h1>';"
@@ -152,6 +153,7 @@ def test_a_page_that_works_passes() -> None:
 
 
 @pytest.mark.container
+@pytest.mark.browser
 def test_a_page_with_a_missing_image_passes() -> None:
     ended = check_page({"/": page(f'{VISIBLE}<img src="/missing.png">')})
 
@@ -160,6 +162,7 @@ def test_a_page_with_a_missing_image_passes() -> None:
 
 
 @pytest.mark.container
+@pytest.mark.browser
 @pytest.mark.parametrize(
     ("home_page", "reason"),
     [
@@ -205,6 +208,7 @@ def test_a_broken_page_fails_with_the_reason(
 
 
 @pytest.mark.container
+@pytest.mark.browser
 def test_a_page_broken_in_two_ways_gets_both_reasons() -> None:
     html = (
         '<link rel="stylesheet" href="/missing.css"><h1>Example app</h1>'
@@ -221,6 +225,7 @@ def test_a_page_broken_in_two_ways_gets_both_reasons() -> None:
 
 
 @pytest.mark.container
+@pytest.mark.browser
 def test_a_browser_that_doesnt_start_isnt_a_broken_page(tmp_path: Path) -> None:
     no_browsers = {"PLAYWRIGHT_BROWSERS_PATH": str(tmp_path)}
 
