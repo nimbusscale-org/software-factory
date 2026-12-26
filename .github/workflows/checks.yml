@@ -59,7 +59,7 @@ jobs:
       # The job runs on every PR and in the merge queue, and passes when the change can't affect a
       # run, rather than being left out by a paths filter. A required check that never starts
       # blocks the PR's merge.
-      - name: See whether the change can affect a run, and the browser tests
+      - name: See which tests the change calls for
         id: changes
         run: |
           if git diff --quiet HEAD^1 HEAD -- src plugins/standards tools Dockerfile pyproject.toml uv.lock \
@@ -69,8 +69,9 @@ jobs:
             echo "affects_run=true" >> "$GITHUB_OUTPUT"
           fi
 
-          # The files that can affect a test marked browser (TR-816-1, TR-816-2). Each one has to
-          # be among the files above too, since the tests run only when the change can affect a run.
+          # The files TR-816-1 names, which leave out some that a test marked browser uses. Each one
+          # has to be among the files above too, since the container tests run only when affects_run
+          # is true.
           mapfile -t browser_test_files < <(git grep --files-with-matches --fixed-strings \
             pytest.mark.browser -- ':(glob)src/**/test_*.py')
           if git diff --quiet HEAD^1 HEAD -- Dockerfile tools/build-sfe.sh tools/start-sfe.sh \
@@ -83,7 +84,7 @@ jobs:
           fi
 
       # In the merge queue, on merge_group, the job passes without building the image or running
-      # its tests, since each test the change can affect has passed on the PR. The job takes
+      # its tests, since the tests the change calls for have passed on the PR. The job takes
       # several minutes, and can fail by chance when Haiku doesn't call the structured output
       # tool, so a second run in the merge queue would slow each merge and add a chance to fail.
       - name: Build the SFE's image
