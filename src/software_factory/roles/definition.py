@@ -140,6 +140,7 @@ def role_options[ResultT: ResultModel](
     session_id: str | None,
 ) -> ClaudeAgentOptions:
     """The options a role starts with, or resumes with when `session_id` is given."""
+    claude_code = factory_config().claude_code
     return ClaudeAgentOptions(
         model=definition.model,
         effort=definition.effort,
@@ -180,6 +181,10 @@ def role_options[ResultT: ResultModel](
         env={
             **ROLE_ENVIRONMENT,
             "CLAUDE_CODE_PROMPT_CACHE_TTL": definition.prompt_cache_ttl,
+            # Meets TR-806-1.
+            "CLAUDE_CODE_AUTO_COMPACT_WINDOW": str(
+                claude_code.compaction_window_tokens
+            ),
         },
         # The prompt holds text from GitHub, such as the issue's body. Without this, an
         # @path in it makes Claude Code read that file into the prompt (TR-21, TR-22).
@@ -199,7 +204,7 @@ def role_options[ResultT: ResultModel](
         cwd=cwd,
         resume=session_id,
         # Meets TR-741-1.
-        max_buffer_size=factory_config().claude_code.message_limit_bytes,
+        max_buffer_size=claude_code.message_limit_bytes,
     )
 
 

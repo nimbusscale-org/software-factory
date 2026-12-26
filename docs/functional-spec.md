@@ -35,6 +35,13 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Comment line.** A line of a file that holds a comment and nothing else. A line that changes how
   the file is built or run, such as `//go:build ignore`, isn't one, though it starts with a comment
   marker.
+- **Compaction window.** The size of context, in tokens, that Claude Code goes by to decide when to
+  replace a session's context with a short summary.
+- **Context budget.** The tokens of context that an issue's work is sized to fit in the implementer's
+  first start.
+- **Context used.** The largest input, in tokens, of any one of an agent's own replies in one start or
+  resume, with what the reply read from the prompt cache and wrote to it. A reply of a subagent isn't
+  one of the agent's own.
 - **Continuation.** A resume of a run that opened its PR, to change the run's work as a fix request
   asks.
 - **Decision reviewer.** The agent that checks the decisions listed with the work it reviews, and
@@ -71,6 +78,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   implementer's work, the comment check, the round, the decision reviewer's review with the checks
   and the answer that follow it, opening the PR, and the work of each continuation.
 - **Implementer.** The agent that makes a run's changes and handles the findings.
+- **Implementer's first start.** The start that begins the implementer's session for the issue's work,
+  not a resume or a start for a fix request.
 - **Important finding.** A finding marked as important (FR-596-1, FR-406-30).
 - **Init script.** The factory's script that sets up a project's repo for the factory.
 - **Issue.** A GitHub issue in a project's repo.
@@ -129,7 +138,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   name the rule it checks, as the factory standards ask.
 - **Transcript.** The record of what an agent was told, each step it took with what came back, and
   what it wrote.
-- **Turn budget.** The turns an agent's work is sized to fit.
+- **Turn budget.** The number of an agent's turns past which the agent has gone off course, or its
+  issue may have been too big.
 - **Turn cap.** The most turns an agent may take. A turn is one reply from the agent's model, which
   can make several tool calls.
 
@@ -242,9 +252,9 @@ writes while fixing another finding. This is accepted for the reason the Why giv
 **FR-528-1.** The factory shall give each agent it starts a turn cap of 150% of the agent's turn
 budget, rounded down, each time it starts or resumes the agent.
 
-*Why:* the turn budget is what an issue is sized to fit, and the turn cap only stops an agent that
-has gone off course. A start that goes a little past its budget still finishes, instead of ending
-the run with no PR and throwing its work away.
+*Why:* the turn budget only shows that an agent has gone off course, or that its issue may have been
+too big. The turn cap is what stops the agent. A start that goes a little past its budget still
+finishes, instead of ending the run with no PR and throwing its work away.
 
 **FR-528-2.** The turn budget of each agent the factory starts shall be the one the project sets for
 that agent, else the factory's default for it.
@@ -797,8 +807,15 @@ each acceptance test file the factory put back (FR-597-1).
 an agent that took more turns than its turn budget, with the agent, its turn budget and the turns
 it took.
 
-*Why:* issues are sized to fit the implementer's turn budget. When many runs go past it, the budget
-or the guidance for sizing an issue needs to change.
+*Why:* a start past its turn budget shows that the agent has gone off course, or that its issue may
+have been too big. When many runs go past it, the budget or the guidance for sizing an issue needs to
+change.
+
+**FR-806-1.** When the implementer's first start used more context than the context budget, the
+comment on the run's PR (FR-89) shall say so, with the context budget and the context the start used.
+
+*Why:* an issue is sized to fit the implementer's context, so when many runs go past the context
+budget, the guidance for sizing an issue needs to change.
 
 **FR-90.** The comments that the factory posts on a PR, other than the one FR-744-5 calls for, shall
 each name every reviewer that reviewed the work.
@@ -848,6 +865,12 @@ token and cost detail is kept as it runs.
 
 **FR-528-4.** The factory shall list in the run folder, with each time it started or resumed an
 agent (FR-46), that agent's turn budget.
+
+**FR-806-2.** The factory shall list in the run folder, with each time it started or resumed an
+agent (FR-46), the context the agent used.
+
+**FR-806-3.** The factory shall list in the run folder, with the implementer's first start (FR-46),
+the context budget.
 
 **FR-753-1.** The factory shall list in the run folder, with each time it started or resumed an
 agent (FR-46), the fix request the agent worked on, or that it worked on none.
@@ -1623,6 +1646,10 @@ its issue and the turns it took; each continuation and each rerun a run supervis
 under FR-656-6, with its issue and what FR-656-6 gives for it; and follow-up work the run supervisors
 found that no issue covers.
 
+**FR-806-6.** The issue orchestrator's final report (FR-691-5) shall list each issue whose run
+supervisor's summary says the implementer's first start used more context than the context budget
+(FR-806-5), with the context it used.
+
 **FR-691-4.** The issue orchestrator's final report (FR-691-5) shall list each blueprint that an issue
 on its list follows, with the PR that retired it, or with what keeps it active: each issue that's
 still open, and each thing the owner has to decide or do first.
@@ -1866,18 +1893,18 @@ owner, with every reason the factory gave, and whether they mean that the run ca
 **FR-654-5.** When its issue's run ends on a fluke, the run supervisor shall make its rerun a resume
 of the run, not a new run.
 
-**FR-655-1.** While the run supervisor hasn't made its rerun of its issue, when, other than in a
-continuation, an agent in the issue's run reaches its turn cap, or the run ends without a PR after a
-start of the implementer went past its turn budget, the run supervisor shall split the issue into
-smaller issues.
+**FR-806-4.** While the run supervisor hasn't made its rerun of its issue, when, other than in a
+continuation, an agent in the issue's run reaches its turn cap, or the run ends without a PR after the
+implementer's first start used more context than the context budget, the run supervisor shall split
+the issue into smaller issues.
 
-*Why:* an issue is sized to fit one run, and an agent that reaches its turn cap or goes past its
-turn budget is the sign that its issue is too big for one. A resume would give the agent a whole
+*Why:* an issue is sized to fit one run, and an agent that reaches its turn cap or goes past the
+context budget is the sign that its issue is too big for one. A resume would give the agent a whole
 turn cap again (FR-528-1), so it would carry on past the size an issue is meant to be. In a
 continuation, the issue's work is already in a PR, so there's nothing to split.
 
 **FR-655-2.** When its issue's run ends without a PR, other than on a usage limit (FR-654-2,
-FR-654-3), on a fluke (FR-654-5) or in a way FR-655-1 covers, such as a refused run or a failed
+FR-654-3), on a fluke (FR-654-5) or in a way FR-806-4 covers, such as a refused run or a failed
 project setup, the run supervisor shall find the cause, with the evidence for it, such as a line in
 the run's log.
 
@@ -2115,6 +2142,9 @@ issue orchestrator, whose first line is its outcome: merged, split or needs the 
 | Split | The smaller issues, in the order they run, with their blocked-by links, and why the run failed. |
 | Needs the owner | The question, or the failure report, with what the item that has it hand back the issue says to give, such as the cause, the evidence and what it suggests (FR-655-5). |
 | Any outcome | Each continuation and each rerun FR-656-6 has it name, with what FR-656-6 gives. Follow-up work it found that no issue covers. The run folder of each run it started or resumed, and the issue's acceptance branch. |
+
+**FR-806-5.** When its issue's PR merged and the implementer's first start used more context than the
+context budget, the run supervisor's summary (FR-657-8) shall say so, with the context the start used.
 
 **FR-652-8.** Where its issue has a parent issue, the run supervisor shall read the parent and each
 of the parent's other sub-issues before it starts the issue's run.

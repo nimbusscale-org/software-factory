@@ -3,6 +3,7 @@ import uuid
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Protocol
 
+from software_factory.config import factory_config
 from software_factory.roles.agent_list import (
     AgentListEntry,
     add_entry,
@@ -242,7 +243,6 @@ class RoleRunner:
         options = as_role_user(options, call.user, store)
         streamed = Streamed()
         name = call.definition.name
-        turn_budget = call.definition.turn_budget
         try:
             await streamed.read(self._query(prompt=call.prompt, options=options))
         except asyncio.CancelledError:
@@ -253,8 +253,8 @@ class RoleRunner:
                 stopped_entry(
                     name,
                     resumed=call.resumed,
-                    replies=len(streamed.reply_ids),
-                    turn_budget=turn_budget,
+                    turn_budget=call.definition.turn_budget,
+                    streamed=streamed,
                 )
                 if streamed.result_message is None
                 else agent_list_entry(call, streamed)
@@ -296,6 +296,14 @@ class RoleRunner:
         if self._new_sessions is not None:
             fix_request = self._new_sessions.fix_request
             entry = entry.model_copy(update={"fix_request": fix_request})
+        if (
+            entry.agent == IMPLEMENTER.name
+            and not entry.resumed
+            and entry.fix_request is None
+        ):
+            # Meets FR-806-3.
+            budget = factory_config().implementer.context_budget_tokens
+            entry = entry.model_copy(update={"context_budget": budget})
         self.starts.append(entry)
         if self._agent_list is not None:
             add_entry(self._agent_list, entry)
@@ -334,6 +342,7 @@ def agent_list_entry[ResultT: ResultModel](
             turns=None,
             replies=replies,
             turn_budget=call.definition.turn_budget,
+            context_used=streamed.context_used,
             cost_usd=None,
             models=None,
             duration_ms=None,
@@ -349,6 +358,7 @@ def agent_list_entry[ResultT: ResultModel](
         turns=result_message.num_turns,
         replies=replies,
         turn_budget=call.definition.turn_budget,
+        context_used=streamed.context_used,
         cost_usd=result_message.total_cost_usd,
         models=model_uses(result_message.model_usage),
         duration_ms=result_message.duration_ms,
