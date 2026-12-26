@@ -3,19 +3,20 @@ FR-406-18, FR-406-19, FR-406-22, FR-406-25, FR-406-32, FR-406-33, FR-406-34, FR-
 FR-528-2, FR-528-3, FR-651-1, FR-651-2, FR-664-3, FR-689-1, FR-691-2, FR-744-2, FR-744-7, FR-770-1,
 FR-770-2, FR-770-4, FR-770-5, FR-770-6, FR-770-7, FR-770-8, FR-770-10, FR-770-11, FR-770-12, FR-770-13,
 FR-791-1, FR-791-2, FR-791-3, FR-791-4, FR-791-5, FR-791-6, FR-791-7, FR-791-8, FR-791-9, FR-791-10,
-FR-791-11, FR-791-12, FR-791-13, FR-791-14, FR-806-1, TD-406-5 and TR-21 for projects, which can't
-read the factory's specs. -->
+FR-791-11, FR-791-12, FR-791-13, FR-791-14, FR-806-1, FR-772-1, FR-772-2, FR-772-3, FR-772-5,
+FR-772-8, TD-406-5 and TR-21 for projects, which can't read the factory's specs. -->
 
 # GitHub work
 
 The standards for working with a project's GitHub issues, its board and its PRs: what each kind of
 issue holds, where an issue holds the owner's decisions, how an issue that follows a blueprint is
-recorded, what a parent issue is, how the owner tries an issue's work and what happens to their
-feedback, how big an issue can be and how to split one, how an issue's title is written, how issues
-are linked, which issue type and labels an issue has, what the board's statuses mean, who moves an
-issue's status, how an issue is updated and closed, how a branch is named and that no agent deletes
-one on GitHub, how an issue's acceptance tests are pushed, how a PR's title and description are
-written, how a PR is merged in a person's session, and how a PR gets the factory's review or plan.
+recorded, when a UI change needs a mockup, what a parent issue is, how the owner tries an issue's
+work and what happens to their feedback, how big an issue can be and how to split one, how an
+issue's title is written, how issues are linked, which issue type and labels an issue has, what the
+board's statuses mean, who moves an issue's status, how an issue is updated and closed, how a branch
+is named and that no agent deletes one on GitHub, how an issue's acceptance tests are pushed, how a
+PR's title and description are written, how a PR is merged in a person's session, and how a PR gets
+the factory's review or plan.
 
 ## A task issue
 
@@ -161,6 +162,31 @@ front matter field, in the same session. `blueprints.md` says what the field hol
 
 *Why:* the field is how a reader of the blueprint finds where its work stands, and how retiring it
 checks that its issues are closed.
+
+## When a UI change needs a mockup
+
+A mockup is a picture of how a UI will look, drawn before the UI is built. When you write an issue in
+a session with the owner, and its work changes how a project's UI looks, decide which of these it is:
+
+- **A new look for the whole UI,** such as a new app's. It needs mockups in three clearly different
+  styles, and the owner picks one.
+- **A new screen, or a big change to a screen's layout.** It needs one mockup, in the look the
+  project already has, and the owner approves it.
+- **Anything else,** such as a new piece on an existing screen. It needs no mockup, unless the owner
+  asks for one. The issue's Design section says how the piece looks, from what the owner said and
+  the look the project has. The owner sees it once it's in the app, and what they want different is
+  changed as "The owner's feedback" below says.
+
+Tell the owner in one sentence which one you chose, so they can ask for a mockup you'd leave out.
+
+*Why:* what decides it is how much work a look the owner doesn't like is to change once it's built.
+
+When the work needs a mockup, settle it with the owner before the issue goes to the factory, with
+the factory's operations plugin's `design-ui` skill. The agreed look goes into a blueprint, with a
+picture, and the issue follows that blueprint.
+
+*Why:* the owner judges a look by seeing it, and a run can't ask the owner anything or open the page
+the owner saw.
 
 ## A parent issue
 
