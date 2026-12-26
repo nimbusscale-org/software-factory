@@ -113,6 +113,8 @@ class FakeGitHub:
         gh = self.bin / "gh"
         gh.write_text(f"#!{sys.executable}\n{FAKE_GH}")
         gh.chmod(0o755)
+        # pytest gives each worker one parent folder for all its tests' folders.
+        self.bytecode = tmp_path.parent / "bytecode"
         self.checkout = tmp_path / "checkout"
         self.checkout.mkdir()
         # Not the default branch's copy, so the hook has no reason to read it.
@@ -194,6 +196,10 @@ def run_hook(github: FakeGitHub, stdin: str) -> str:
         "PATH": f"{github.bin}{os.pathsep}{os.environ['PATH']}",
         "CLAUDE_PLUGIN_ROOT": str(PLUGIN),
         "CLAUDE_PROJECT_DIR": str(github.checkout),
+        # Otherwise a Python that has no bytecode for its standard library, and can't
+        # write any next to it, compiles each module it imports at every start.
+        "PYTHONPYCACHEPREFIX": str(github.bytecode),
+        "PYTHONDONTWRITEBYTECODE": "",
     }
     returncode, stdout, stderr = asyncio.run(run_shell(hook["command"], stdin, env))
     assert returncode == 0, stderr

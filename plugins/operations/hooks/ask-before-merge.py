@@ -1,11 +1,13 @@
-"""A Claude Code PreToolUse hook that has the owner allow a `gh pr merge` when the PR changes
-a protected file, or when the hook can't tell whether it does (FR-664-1, FR-664-3).
+"""A Claude Code PreToolUse hook that refuses a `gh pr merge` by a subagent other than the run
+supervisor (FR-812-1). It has the owner allow any other `gh pr merge` when the PR changes a
+protected file, unless it's a run's PR whose description lists each one (FR-664-1), or when the hook
+can't tell whether the PR changes one (FR-664-3).
 
-Run it with a Bash tool call's JSON on stdin: python3 ask-before-merge.py. To ask, it prints a
-`permissionDecision` of "ask", with the reason. Otherwise it prints nothing. It always exits
-with 0. It needs `gh`, logged in. It uses only Python's standard library, since the machine's
-`python3` may have no other package. With a Python older than 3.11, which can't read TOML, it asks
-about every merge in a repo that has a settings file.
+Run it with a Bash tool call's JSON on stdin: python3 ask-before-merge.py. To refuse, it prints a
+`permissionDecision` of "deny", and to ask, one of "ask", each with the reason. Otherwise it prints
+nothing. It always exits with 0. It needs `gh`, logged in. It uses only Python's standard library,
+since the machine's `python3` may have no other package. With a Python older than 3.11, which can't
+read TOML, it asks about every merge it doesn't refuse in a repo that has a settings file.
 """
 
 # A Python older than 3.10 can't evaluate `str | None`. The script would then fail before main
@@ -19,7 +21,19 @@ import re
 import subprocess
 import sys
 import time
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+# Claude Code names a plugin's agent `<plugin's name>:<agent's name>`.
+RUN_SUPERVISOR = "software-factory-operations:run-supervisor"
+
+# FR-812-3.
+REFUSAL = (
+    "Only a main session or the run supervisor may merge a PR, and you're another subagent."
+    " Don't merge it: hand the merge back to the session that started you."
+)
 
 SETTINGS_FILE = "software-factory.toml"
 
@@ -62,6 +76,8 @@ FLAGS_WITHOUT_VALUE = {
 }
 # With one of these, `gh pr merge` merges nothing.
 FLAGS_THAT_MERGE_NOTHING = ("--disable-auto", "--help")
+# The values gh reads as true, as in `--help=true`.
+TRUE_VALUES = ("1", "t", "T", "true", "TRUE", "True")
 LONG_FLAGS = {
     short: long
     for long, short in {**FLAGS_WITH_VALUE, **FLAGS_WITHOUT_VALUE}.items()
@@ -69,7 +85,12 @@ LONG_FLAGS = {
 }
 
 SHELLS = ("sh", "bash", "dash", "ksh", "zsh", "eval")
-PRINTERS = ("echo", "printf")
+# Programs that only print, search for or look up the words they get.
+PROGRAMS_THAT_RUN_NO_WORDS = (
+    *("echo", "printf"),
+    *("grep", "egrep", "fgrep", "rg"),
+    *("man", "type", "which"),
+)
 GIT_FLAGS_WITH_VALUE = ("-C", "-c", "--git-dir", "--namespace", "--work-tree")
 
 # A `$(...)`. Each unquoted pair of parentheses inside it can hold no parenthesis of its own.
@@ -113,6 +134,16 @@ class Word(NamedTuple):
     has_unquoted_expansion: bool
 
 
+class Opened(NamedTuple):
+    """A `(` or a backtick that isn't closed yet."""
+
+    text: str
+    # The command the substitution is part of, up to it, or None for a plain `(`.
+    words: list[Word] | None
+    word: Word | None
+    is_redirect_target: bool
+
+
 class Merge(NamedTuple):
     # The PR as the command gives it, or None when it names none.
     pull_request: str | None
@@ -138,14 +169,16 @@ def without_heredoc(match: re.Match[str]) -> str:
 
 def split_commands(text: str) -> list[list[Word]]:
     """The words of each simple command in `text`, in order, without its redirects
-    and comments. A heredoc is left out too, unless SHELL_BEFORE_HEREDOC or
-    PIPE_INTO_SHELL matches its line. Its lines then count as commands. Neither matches
-    every line that has a shell run its heredoc (FR-664-1)."""
+    and comments. The commands in an unquoted `$(...)` or pair of backticks come before the
+    command it's in, since the shell runs them first. A heredoc is left out too, unless
+    SHELL_BEFORE_HEREDOC or PIPE_INTO_SHELL matches its line. Its lines then count as
+    commands. Neither matches every line that has a shell run its heredoc (FR-664-1)."""
     while (shorter := HEREDOC.sub(without_heredoc, text)) != text:
         text = shorter
     commands: list[list[Word]] = [[]]
     word: Word | None = None
     is_redirect_target = False
+    opened: list[Opened] = []
     position = 0
     while position < len(text):
         token = TOKEN.match(text, position)
@@ -155,24 +188,56 @@ def split_commands(text: str) -> list[list[Word]]:
         kind = token.lastgroup
         part = token_text(token)
         if part is not None:
-            unquoted = kind == "backtick" or (kind == "plain" and "$" in part)
+            unquoted = kind == "plain" and "$" in part
             word = Word(
                 (word.text if word else "") + part,
                 unquoted or (word is not None and word.has_unquoted_expansion),
             )
-        if part is None or kind == "backtick":
-            if kind == "continuation":
+            continue
+        if kind == "continuation":
+            continue
+        closes = bool(opened) and (opened[-1].text, token[0]) in (
+            ("(", ")"),
+            ("`", "`"),
+        )
+        if not closes and starts_substitution(token):
+            if kind == "backtick":
+                # The word reads as an expansion.
+                word = Word((word.text if word else "") + "$", True)
+            opened.append(Opened(token[0], commands.pop(), word, is_redirect_target))
+            commands.append([])
+            word, is_redirect_target = None, False
+            continue
+        if word is not None and not is_redirect_target:
+            commands[-1].append(word)
+        if word is not None or kind != "space":
+            is_redirect_target = kind == "redirect"
+        word = None
+        if closes:
+            outer = opened.pop()
+            if outer.words is not None:
+                if {"case", "in"} <= {word.text for word in commands[-1]}:
+                    # This `)` can end a pattern of the `case`, not the `$(`.
+                    raise CannotTellError("the command has a `case` in a `$(...)`")
+                commands.append(outer.words)
+                word, is_redirect_target = outer.word, outer.is_redirect_target
                 continue
-            if word is not None and not is_redirect_target:
-                commands[-1].append(word)
-            if word is not None or kind != "space":
-                is_redirect_target = kind == "redirect"
-            word = None
-            if kind in ("separator", "backtick"):
-                commands.append([])
+        elif token[0] == "(":
+            opened.append(Opened("(", None, None, False))
+        if kind == "separator":
+            commands.append([])
     if word is not None and not is_redirect_target:
         commands[-1].append(word)
+    if any(outer.words is not None for outer in opened):
+        raise CannotTellError("the command has a `$(` or a backtick that isn't closed")
     return commands
+
+
+def starts_substitution(token: re.Match[str]) -> bool:
+    """Whether the token is a backtick, or the `(` of a `$(`."""
+    return token[0] == "`" or (
+        token[0] == "(" and token.string[: token.start()].endswith("$")
+    )
 
 
 def token_text(token: re.Match[str]) -> str | None:
@@ -187,8 +252,7 @@ def token_text(token: re.Match[str]) -> str | None:
         return re.sub(r'\\(["\\])', r"\1", text[1:-1])
     if kind == "escape":
         return text[1:]
-    # The word a backtick ends or starts gets a `$`, so it reads as an expansion.
-    return {"plain": text, "backtick": "$"}.get(kind or "")
+    return text if kind == "plain" else None
 
 
 def commands_in(command: str) -> list[list[Word]]:
@@ -209,7 +273,9 @@ def program(word: Word) -> str:
 def split_at_merge(words: list[Word]) -> tuple[list[Word], list[Word]] | None:
     """The words before `gh pr merge` and its arguments, or None when `words` holds no
     merge."""
-    if words and program(words[0]) in PRINTERS:
+    if words and program(words[0]) in PROGRAMS_THAT_RUN_NO_WORDS:
+        return None
+    if [word.text for word in words[:2]] in (["command", "-v"], ["command", "-V"]):
         return None
     for index, word in enumerate(words):
         if program(word) != "gh":
@@ -247,6 +313,28 @@ def flags_in(argument: str) -> list[tuple[str, str | None]]:
     return flags
 
 
+def read_arguments(arguments: list[Word]) -> Iterator[tuple[str | None, str | None]]:
+    """Each flag in the arguments of `gh pr merge` by its long name, with its value, and each
+    other argument with None in place of a name."""
+    texts = iter([word.text for word in arguments])
+    for text in texts:
+        if text == "--":
+            for rest in texts:
+                yield None, rest
+        elif not text.startswith("-") or text == "-":
+            yield None, text
+        else:
+            for name, value in flags_in(text):
+                if name in FLAGS_WITH_VALUE and value is None:
+                    yield name, next(texts, "")
+                else:
+                    yield name, value
+
+
+def turns_off_merge(name: str | None, value: str | None) -> bool:
+    return name in FLAGS_THAT_MERGE_NOTHING and (value is None or value in TRUE_VALUES)
+
+
 def read_merge(arguments: list[Word]) -> Merge | None:
     """The merge that the arguments of `gh pr merge` ask for, or None when they ask for
     none."""
@@ -254,21 +342,15 @@ def read_merge(arguments: list[Word]) -> Merge | None:
         raise CannotTellError("the shell fills in part of the command")
     named: list[str] = []
     repo = None
-    texts = iter([word.text for word in arguments])
-    for text in texts:
-        if text == "--":
-            named += texts
-        elif not text.startswith("-") or text == "-":
-            named.append(text)
-        else:
-            for name, value in flags_in(text):
-                if name in FLAGS_THAT_MERGE_NOTHING and value is None:
-                    return None
-                if name in FLAGS_WITH_VALUE:
-                    given = next(texts, "") if value is None else value
-                    repo = given if name == "--repo" else repo
-                elif name not in FLAGS_WITHOUT_VALUE:
-                    raise CannotTellError(f"the script doesn't know the flag {name}")
+    for name, value in read_arguments(arguments):
+        if turns_off_merge(name, value):
+            return None
+        if name is None:
+            named.append(value or "")
+        elif name == "--repo":
+            repo = value
+        elif name not in FLAGS_WITH_VALUE and name not in FLAGS_WITHOUT_VALUE:
+            raise CannotTellError(f"the script doesn't know the flag {name}")
     if len(named) > 1:
         raise CannotTellError("the command names more than one PR")
     pull_request = named[0] if named else None
@@ -534,18 +616,54 @@ def cannot_tell(error: Exception) -> str:
     )
 
 
+def merges(words: list[Word]) -> bool:
+    """Whether the simple command in `words` runs a `gh pr merge` that merges, even one whose
+    PR the script can't read."""
+    parts = split_at_merge(words)
+    return parts is not None and not any(
+        turns_off_merge(name, value) for name, value in read_arguments(parts[1])
+    )
+
+
+def is_refused(tool_call: dict) -> bool:
+    """Whether a subagent that FR-812-1 doesn't let merge goes to merge a PR."""
+    # A main session started with `claude --agent` has an `agent_type` too, but no `agent_id`.
+    if not tool_call.get("agent_id"):
+        return False
+    name = tool_call.get("agent_type")
+    # FR-812-2.
+    if not isinstance(name, str) or name in ("", RUN_SUPERVISOR):
+        return False
+    return any(
+        merges(words) for words in commands_in(tool_call["tool_input"]["command"])
+    )
+
+
+def decide(tool_call: dict) -> tuple[str, str] | None:
+    """The hook's `permissionDecision` and its reason, or None when it has none."""
+    try:
+        refused = is_refused(tool_call)
+    except Exception:
+        # A command the check can't read can be one that merges nothing, so it isn't refused.
+        refused = False
+    if refused:
+        return "deny", REFUSAL
+    found = reasons(tool_call)
+    return ("ask", "\n".join(found)) if found else None
+
+
 def main() -> None:
     try:
-        found = reasons(json.loads(sys.stdin.buffer.read()))
+        decision = decide(json.loads(sys.stdin.buffer.read()))
     except Exception as error:
-        found = [cannot_tell(error)]
-    if found:
-        decision = {
+        decision = "ask", cannot_tell(error)
+    if decision is not None:
+        fields = {
             "hookEventName": "PreToolUse",
-            "permissionDecision": "ask",
-            "permissionDecisionReason": "\n".join(found),
+            "permissionDecision": decision[0],
+            "permissionDecisionReason": decision[1],
         }
-        print(json.dumps({"hookSpecificOutput": decision}))
+        print(json.dumps({"hookSpecificOutput": fields}))
 
 
 if __name__ == "__main__":

@@ -393,7 +393,9 @@ ignore = ["tests/fixtures/"]
 paths = ["ruff.toml", "lint/"]
 ```
 
-A session with the operations plugin asks the owner before it merges a PR that changes a protected
+With the operations plugin, only a main session or the run supervisor merges a PR. A merge by any
+other subagent is refused (FR-812-1), and the subagent is told to hand it back to the session that
+started it (FR-812-3). The owner is asked before any other merge of a PR that changes a protected
 file, unless it's a run's PR whose description lists each one (FR-664-1).
 
 ## The factory's plugins

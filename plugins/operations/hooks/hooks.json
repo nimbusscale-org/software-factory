@@ -1,5 +1,5 @@
 {
-  "description": "Asks the owner before a session merges a PR that changes a protected file.",
+  "description": "Refuses a merge by a subagent other than the run supervisor, and asks the owner before any other merge of a PR that changes a protected file.",
   "hooks": {
     "PreToolUse": [
       {
