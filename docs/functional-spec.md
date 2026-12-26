@@ -89,6 +89,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Job.** One piece of the factory's work, with a set input and output, done by an agent or by
   code, such as the implementer's work on the issue, a reviewer's review or the project setup.
 - **Label command.** The factory's command that adds one of the factory's issue labels to a repo.
+- **Main session.** A session that isn't a subagent's, such as one the owner starts.
 - **Merge queue.** GitHub's queue that tests each PR in it with the latest commits of the branch
   the PR merges into, and merges the PR once its required checks pass.
 - **Nit.** A finding marked as a nit (FR-596-1, FR-406-30).
@@ -134,6 +135,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   command, happens in.
 - **Standards plugin.** The Claude Code plugin that holds the factory standards.
 - **Status command.** The factory's command that moves an issue to a status on the board.
+- **Subagent.** An agent that another agent starts from its own session.
 - **Test check script.** The factory's script that finds each of a project's tests that doesn't
   name the rule it checks, as the factory standards ask.
 - **Transcript.** The record of what an agent was told, each step it took with what came back, and
@@ -2278,6 +2280,25 @@ orchestrator shall see them through to merge with no checkout of the factory's r
 
 ## F-SEC-16. Merging a PR outside a run
 
+**FR-812-1.** The factory shall let an agent outside a run merge a PR only when the agent is a main
+session or the run supervisor, not any other subagent.
+
+*Why:* seeing a PR through to merge is the run supervisor's job, or is done in a session the owner
+works with. Any other subagent is started for something else, such as to look into a PR, and could
+otherwise merge the PR too.
+
+*Accepted gap:* when the factory can't tell whether a subagent's command merges a PR, the factory
+doesn't refuse it, but has the owner allow it, as FR-664-3 says. This is accepted because such a
+command can be one that merges nothing, and a merge in it still waits for the owner.
+
+**FR-812-2.** When a subagent goes to merge a PR and the factory can't tell which subagent it is, the
+factory shall treat the merge as the run supervisor's.
+
+*Why:* FR-812-1 must never keep the run supervisor from merging a PR.
+
+**FR-812-3.** When the factory refuses a subagent's merge, the factory shall tell the subagent to
+hand the merge back to the session that started it.
+
 **FR-664-1.** When an agent outside a run goes to merge a PR that changes a protected file, the
 factory shall have the owner allow the merge first, unless the PR is a run's PR whose description
 lists each protected file it changes (FR-647-3).
@@ -2289,9 +2310,9 @@ files isn't asked about, since the decision reviewer, or the fix validator in a 
 (FR-744-13), has already checked them.
 
 *Accepted gap:* an agent can merge in a way the factory doesn't see, such as with a direct call to
-GitHub's API, or with some forms of a command that has another shell run the merge. This is accepted
-because the owner doesn't need a strict control, and the factory doesn't have to stop an agent
-that's set on getting around it.
+GitHub's API, or with some forms of a command that has another shell run the merge. The factory then
+doesn't refuse a merge that FR-812-1 rules out either. This is accepted because the owner doesn't
+need a strict control, and the factory doesn't have to stop an agent that's set on getting around it.
 
 *Accepted gap:* the factory doesn't notice a later edit to a protected file that a run's PR already
 lists. This is accepted for the same reason: the owner doesn't need a strict control.
@@ -2309,8 +2330,8 @@ each protected file it changes.
 **FR-664-3.** When the factory can't tell whether a PR that an agent outside a run goes to merge
 changes a protected file, the factory shall have the owner allow the merge first.
 
-**FR-664-4.** When an agent outside a run goes to merge a PR that neither FR-664-1 nor FR-664-3 has
-the owner allow, the factory shall let the merge go ahead without asking the owner.
+**FR-812-4.** When an agent that FR-812-1 lets merge goes to merge a PR that neither FR-664-1 nor
+FR-664-3 has the owner allow, the factory shall let the merge go ahead without asking the owner.
 
 *Why:* an agent often knows the code better than the owner, so it often doesn't need the owner's
 input.

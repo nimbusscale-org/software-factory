@@ -1,11 +1,12 @@
-"""A Claude Code PreToolUse hook that has the owner allow a `gh pr merge` when the PR changes
-a protected file, or when the hook can't tell whether it does (FR-664-1, FR-664-3).
+"""A Claude Code PreToolUse hook that refuses a `gh pr merge` by a subagent other than the run
+supervisor (FR-812-1). It has the owner allow any other `gh pr merge` when the PR changes a
+protected file, or when the hook can't tell whether it does (FR-664-1, FR-664-3).
 
-Run it with a Bash tool call's JSON on stdin: python3 ask-before-merge.py. To ask, it prints a
-`permissionDecision` of "ask", with the reason. Otherwise it prints nothing. It always exits
-with 0. It needs `gh`, logged in. It uses only Python's standard library, since the machine's
-`python3` may have no other package. With a Python older than 3.11, which can't read TOML, it asks
-about every merge in a repo that has a settings file.
+Run it with a Bash tool call's JSON on stdin: python3 ask-before-merge.py. To refuse, it prints a
+`permissionDecision` of "deny", and to ask, one of "ask", each with the reason. Otherwise it prints
+nothing. It always exits with 0. It needs `gh`, logged in. It uses only Python's standard library,
+since the machine's `python3` may have no other package. With a Python older than 3.11, which can't
+read TOML, it asks about every merge it doesn't refuse in a repo that has a settings file.
 """
 
 # A Python older than 3.10 can't evaluate `str | None`. The script would then fail before main
@@ -19,7 +20,19 @@ import re
 import subprocess
 import sys
 import time
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+# Claude Code names a plugin's agent `<plugin's name>:<agent's name>`.
+RUN_SUPERVISOR = "software-factory-operations:run-supervisor"
+
+# FR-812-3.
+REFUSAL = (
+    "Only a main session or the run supervisor may merge a PR, and you're another subagent."
+    " Don't merge it: hand the merge back to the session that started you."
+)
 
 SETTINGS_FILE = "software-factory.toml"
 
@@ -247,6 +260,28 @@ def flags_in(argument: str) -> list[tuple[str, str | None]]:
     return flags
 
 
+def read_arguments(arguments: list[Word]) -> Iterator[tuple[str | None, str | None]]:
+    """Each flag in the arguments of `gh pr merge` by its long name, with its value, and each
+    other argument with None in place of a name."""
+    texts = iter([word.text for word in arguments])
+    for text in texts:
+        if text == "--":
+            for rest in texts:
+                yield None, rest
+        elif not text.startswith("-") or text == "-":
+            yield None, text
+        else:
+            for name, value in flags_in(text):
+                if name in FLAGS_WITH_VALUE and value is None:
+                    yield name, next(texts, "")
+                else:
+                    yield name, value
+
+
+def turns_off_merge(name: str | None, value: str | None) -> bool:
+    return name in FLAGS_THAT_MERGE_NOTHING and value is None
+
+
 def read_merge(arguments: list[Word]) -> Merge | None:
     """The merge that the arguments of `gh pr merge` ask for, or None when they ask for
     none."""
@@ -254,21 +289,15 @@ def read_merge(arguments: list[Word]) -> Merge | None:
         raise CannotTellError("the shell fills in part of the command")
     named: list[str] = []
     repo = None
-    texts = iter([word.text for word in arguments])
-    for text in texts:
-        if text == "--":
-            named += texts
-        elif not text.startswith("-") or text == "-":
-            named.append(text)
-        else:
-            for name, value in flags_in(text):
-                if name in FLAGS_THAT_MERGE_NOTHING and value is None:
-                    return None
-                if name in FLAGS_WITH_VALUE:
-                    given = next(texts, "") if value is None else value
-                    repo = given if name == "--repo" else repo
-                elif name not in FLAGS_WITHOUT_VALUE:
-                    raise CannotTellError(f"the script doesn't know the flag {name}")
+    for name, value in read_arguments(arguments):
+        if turns_off_merge(name, value):
+            return None
+        if name is None:
+            named.append(value or "")
+        elif name == "--repo":
+            repo = value
+        elif name not in FLAGS_WITH_VALUE and name not in FLAGS_WITHOUT_VALUE:
+            raise CannotTellError(f"the script doesn't know the flag {name}")
     if len(named) > 1:
         raise CannotTellError("the command names more than one PR")
     pull_request = named[0] if named else None
@@ -534,18 +563,54 @@ def cannot_tell(error: Exception) -> str:
     )
 
 
+def merges(words: list[Word]) -> bool:
+    """Whether the simple command in `words` runs a `gh pr merge` that merges, even one whose
+    PR the script can't read."""
+    parts = split_at_merge(words)
+    return parts is not None and not any(
+        turns_off_merge(name, value) for name, value in read_arguments(parts[1])
+    )
+
+
+def is_refused(tool_call: dict) -> bool:
+    """Whether a subagent that FR-812-1 doesn't let merge goes to merge a PR."""
+    # A main session started with `claude --agent` has an `agent_type` too, but no `agent_id`.
+    if not tool_call.get("agent_id"):
+        return False
+    name = tool_call.get("agent_type")
+    # FR-812-2.
+    if not isinstance(name, str) or name in ("", RUN_SUPERVISOR):
+        return False
+    return any(
+        merges(words) for words in commands_in(tool_call["tool_input"]["command"])
+    )
+
+
+def decide(tool_call: dict) -> tuple[str, str] | None:
+    """The hook's `permissionDecision` and its reason, or None when it has none."""
+    try:
+        refused = is_refused(tool_call)
+    except Exception:
+        # A command the check can't read can be one that merges nothing, so it isn't refused.
+        refused = False
+    if refused:
+        return "deny", REFUSAL
+    found = reasons(tool_call)
+    return ("ask", "\n".join(found)) if found else None
+
+
 def main() -> None:
     try:
-        found = reasons(json.loads(sys.stdin.buffer.read()))
+        decision = decide(json.loads(sys.stdin.buffer.read()))
     except Exception as error:
-        found = [cannot_tell(error)]
-    if found:
-        decision = {
+        decision = "ask", cannot_tell(error)
+    if decision is not None:
+        fields = {
             "hookEventName": "PreToolUse",
-            "permissionDecision": "ask",
-            "permissionDecisionReason": "\n".join(found),
+            "permissionDecision": decision[0],
+            "permissionDecisionReason": decision[1],
         }
-        print(json.dumps({"hookSpecificOutput": decision}))
+        print(json.dumps({"hookSpecificOutput": fields}))
 
 
 if __name__ == "__main__":

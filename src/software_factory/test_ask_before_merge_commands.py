@@ -66,7 +66,7 @@ def test_prints_nothing_when_it_can_tell_that_no_protected_file_changes(
     monkeypatch.setenv("HOME", str(github.checkout.parent))
     printed = before(github, command.format(checkout=github.checkout))
 
-    # FR-664-4.
+    # FR-812-4.
     assert not printed
 
 

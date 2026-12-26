@@ -24,7 +24,7 @@ description: Set up a project's GitHub repo for the software factory, and check 
 #   has what the factory needs" says which missing things init-repo can run without.
 # - "The PR has merged" watches the PR's state as well as running wait-for-merge, because the wait
 #   can end with the PR still open (TR-607-1, TR-688-1).
-# - The session merges the PR without asking the owner (FR-664-4). With no Python 3, the hook can't
+# - The session merges the PR without asking the owner (FR-812-4). With no Python 3, the hook can't
 #   tell whether the PR changes a protected file, so the owner merges it (FR-664-3).
 ---
 

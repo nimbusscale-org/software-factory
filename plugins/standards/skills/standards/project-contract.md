@@ -1,8 +1,9 @@
 <!-- Restates FR-26, FR-35, FR-36, FR-58, FR-65, FR-79, FR-80, FR-99, FR-162, FR-166,
 FR-360-1, FR-360-2, FR-430-1, FR-645-1, FR-647-1, FR-647-2, FR-647-3, FR-664-1, FR-664-3,
 FR-664-5, FR-690-1, FR-690-2, FR-690-3, FR-774-1, FR-774-2, FR-774-3, FR-774-4, FR-774-5, FR-774-6,
-FR-774-7, FR-791-1, FR-791-2, FR-791-4, FR-791-8, FR-801-1, FR-801-2, FR-801-3, TR-526-1, TR-774-1, TR-774-2,
-TR-790-1, AD-13, TD-430-1, TD-647-1, TD-774-1 and TD-790-1 for projects, which can't read the factory's specs. -->
+FR-774-7, FR-791-1, FR-791-2, FR-791-4, FR-791-8, FR-801-1, FR-801-2, FR-801-3, FR-812-1,
+FR-812-2, FR-812-3, TR-526-1, TR-774-1, TR-774-2, TR-790-1, AD-13, TD-430-1, TD-647-1, TD-774-1 and
+TD-790-1 for projects, which can't read the factory's specs. -->
 
 # Project contract
 
@@ -115,10 +116,16 @@ settings file isn't protected unless the project lists it. A run reads the list 
 started from, so its own work can't change it. When a run's work changes a protected file, the implementer has to give a reason
 for the change, and the run's PR lists each such file with its reason.
 
-A Claude Code session with the factory's operations plugin asks the owner before it runs
-`gh pr merge` on a PR that changes a protected file, or on one where it can't tell. It doesn't ask
-about a run's PR whose description lists each protected file the PR changes. It reads the list from
-the repo's default branch, so a PR can't change the list it's checked against.
+With the factory's operations plugin, only a main session or the run supervisor merges a PR with
+`gh pr merge`. The plugin's hook refuses the command from any other subagent, and tells it to hand
+the merge back to the session that started it. This holds in a project with no protected files too.
+When the hook can't tell which subagent runs the command, it treats the merge as the run
+supervisor's.
+
+The hook asks the owner before any other `gh pr merge` on a PR that changes a protected file, or on
+one where it can't tell. It doesn't ask about a run's PR whose description lists each protected file
+the PR changes. It reads the list from the repo's default branch, so a PR can't change the list it's
+checked against.
 
 The factory's init script adds a settings file to a repo that has none. It lists four protected
 files: `Makefile`, `.github/workflows/checks.yml`, `.claude/settings.json` and
