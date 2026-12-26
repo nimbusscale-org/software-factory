@@ -351,11 +351,17 @@ own limit is too low for a turn that reads a few pictures. The transcript lines 
 for FR-40 hold each picture twice, as text a third bigger than its file, and one message can hold a
 whole turn's results. There's still a limit, so a message that's out of hand is refused.
 
+**TR-806-1.** When the factory starts or resumes an agent, the factory shall apply its compaction
+window to the agent's session.
+
+*Why:* an agent whose context is compacted partway loses the detail of what it read, and Claude
+Code's own window compacts well before the model's context is full.
+
 **TD-528-1.** No role's prompt, and no message the workflow sends a role, states the role's turn
 budget. This meets FR-528-1.
 
-*Why:* an agent that knew its budget could cut its work short to fit it. The budget only shows
-whether its issue was too big.
+*Why:* an agent that knew its budget could cut its work short to fit it, though going past the
+budget doesn't stop the agent (FR-528-1).
 
 **TD-35.** The implementer can start explore agents, which search the working copy and hand back
 what they found. This meets TR-36.

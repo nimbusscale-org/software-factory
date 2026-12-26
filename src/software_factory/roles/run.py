@@ -12,6 +12,7 @@ from software_factory.roles.agent_list import (
 from software_factory.roles.as_role_user import as_role_user
 from software_factory.roles.copy_notice import made_again, new_copy
 from software_factory.roles.definition import ResultModel, RoleDefinition, role_options
+from software_factory.roles.first_start import cut_off_first_start, with_context_budget
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.role_result import (
     RoleFailedError,
@@ -211,6 +212,12 @@ class RoleRunner:
         self._sessions_here.add(session_id)
         options = role_options(definition, cwd, session_id=session_id)
         call = RoleCall(definition, message, user, resumed=True)
+        if self._fix_request() is None:
+            cut_off = cut_off_first_start(
+                definition, session_id, transcript, self.starts
+            )
+            if cut_off is not None:
+                self._add_start(cut_off)
         return await self._run(call, options)
 
     def _untold_copy(self, role: str, transcript: str) -> str | None:
@@ -242,7 +249,6 @@ class RoleRunner:
         options = as_role_user(options, call.user, store)
         streamed = Streamed()
         name = call.definition.name
-        turn_budget = call.definition.turn_budget
         try:
             await streamed.read(self._query(prompt=call.prompt, options=options))
         except asyncio.CancelledError:
@@ -253,8 +259,8 @@ class RoleRunner:
                 stopped_entry(
                     name,
                     resumed=call.resumed,
-                    replies=len(streamed.reply_ids),
-                    turn_budget=turn_budget,
+                    turn_budget=call.definition.turn_budget,
+                    streamed=streamed,
                 )
                 if streamed.result_message is None
                 else agent_list_entry(call, streamed)
@@ -292,10 +298,12 @@ class RoleRunner:
             result=result, session_id=result_message.session_id, user=call.user
         )
 
+    def _fix_request(self) -> str | None:
+        return None if self._new_sessions is None else self._new_sessions.fix_request
+
     def _add_start(self, entry: AgentListEntry) -> None:
-        if self._new_sessions is not None:
-            fix_request = self._new_sessions.fix_request
-            entry = entry.model_copy(update={"fix_request": fix_request})
+        entry = entry.model_copy(update={"fix_request": self._fix_request()})
+        entry = with_context_budget(entry, self.starts)
         self.starts.append(entry)
         if self._agent_list is not None:
             add_entry(self._agent_list, entry)
@@ -334,6 +342,7 @@ def agent_list_entry[ResultT: ResultModel](
             turns=None,
             replies=replies,
             turn_budget=call.definition.turn_budget,
+            context_used=streamed.context_used,
             cost_usd=None,
             models=None,
             duration_ms=None,
@@ -349,6 +358,7 @@ def agent_list_entry[ResultT: ResultModel](
         turns=result_message.num_turns,
         replies=replies,
         turn_budget=call.definition.turn_budget,
+        context_used=streamed.context_used,
         cost_usd=result_message.total_cost_usd,
         models=model_uses(result_message.model_usage),
         duration_ms=result_message.duration_ms,

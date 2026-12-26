@@ -11,7 +11,7 @@ from claude_agent_sdk import (
     RateLimitEvent,
     ResultMessage,
 )
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from software_factory.roles.definition import ResultModel, RoleDefinition
 from software_factory.roles.usage_limit import UsageLimit, UsageLimits
@@ -35,6 +35,36 @@ class RoleFailedError(Exception):
         self.usage_limit = usage_limit
 
 
+class ReplyInput(BaseModel):
+    """The input of one reply, from the `usage` Claude Code gives with it, which holds
+    more keys than these."""
+
+    input_tokens: int
+    cache_read_input_tokens: int | None = None
+    cache_creation_input_tokens: int | None = None
+
+    def total(self) -> int:
+        return (
+            self.input_tokens
+            + (self.cache_read_input_tokens or 0)
+            + (self.cache_creation_input_tokens or 0)
+        )
+
+
+def reply_context(usage: object) -> int | None:
+    """The tokens of context a reply used, from its `usage`, checked against
+    `ReplyInput` (TR-14).
+
+    None when it doesn't fit, in place of an error, so a token count that's missing
+    doesn't end the run. A start with no count from any reply is never past the context
+    budget (FR-806-1, FR-806-7).
+    """
+    try:
+        return ReplyInput.model_validate(usage).total()
+    except ValidationError:
+        return None
+
+
 @dataclass
 class Streamed:
     """What a role's session sent, read to its end. The Agent SDK hands the session
@@ -47,6 +77,8 @@ class Streamed:
     mirror_errors: list[str] = field(default_factory=list)
     # The ID of each reply the role's model made, outside any subagent.
     reply_ids: set[str] = field(default_factory=set)
+    # The largest context any one of those replies used, or None when none gave it.
+    context_used: int | None = None
     usage_limits: UsageLimits = field(default_factory=UsageLimits)
 
     async def read(self, messages: AsyncIterator[Message]) -> None:
@@ -63,9 +95,15 @@ class Streamed:
                     and message.parent_tool_use_id is None
                     and message.message_id is not None
                 ):
-                    self.reply_ids.add(message.message_id)
+                    self.add_reply(message.message_id, message.usage)
         except ClaudeSDKError as error:
             self.sdk_error = error
+
+    def add_reply(self, message_id: str, usage: object) -> None:
+        self.reply_ids.add(message_id)
+        context = reply_context(usage)
+        if context is not None:
+            self.context_used = max(context, self.context_used or 0)
 
 
 def usage_limit_reached(streamed: Streamed) -> UsageLimit | None:

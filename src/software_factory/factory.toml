@@ -97,11 +97,21 @@ request_time_limit_seconds = 30
 # seconds. A page that's blank, or that never stops asking for data, takes all of it.
 load_time_limit_seconds = 20
 
+# The implementer's own config. It's outside [settings], so a project can't set it: the size limits
+# that the context budget checks are the same for every project.
+
+[implementer]
+# The context budget (FR-806-1).
+context_budget_tokens = 300000
+
 [claude_code]
 # The message limit (TR-741-1), 10 MB. It leaves room for about 3.7 MB of pictures in one turn.
 # A limit that's too low ends a whole run, and a higher one costs almost nothing, since it only
 # matters when a message is that big.
 message_limit_bytes = 10485760
+# The compaction window (TR-806-1). Claude Code compacts a little before the window is full, so this
+# should compact at about 467,000 tokens.
+compaction_window_tokens = 500000
 
 [waiting_script]
 # The time limit (TR-688-1). A healthy PR merges in far less time, and a slow one that reaches the

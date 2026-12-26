@@ -15,6 +15,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
     from pathlib import Path
 
+    from software_factory.roles.role_result import Streamed
+
 
 class ModelUse(BaseModel):
     """The tokens used with one model, and what they cost (FR-46, FR-591-1).
@@ -67,11 +69,12 @@ class AgentListEntry(BaseModel):
     # The fix request's ID (FR-753-1). None for the issue's work, and outside a run.
     fix_request: str | None = None
     # The transcript is `<session_id>.jsonl`, in the run folder's transcripts. None when
-    # the role stopped before Claude Code sent its result.
+    # the role stopped before Claude Code sent its result, other than a `cut_off` one.
     session_id: str | None
     # The result's subtype, such as `success` or `error_max_turns`, or `no_result`, or
     # `stopped_by_workflow` when the workflow stopped the role before Claude Code sent
-    # its result.
+    # its result, or `cut_off` when a machine stop kept the start out of the list, and
+    # its entry was made from its transcript.
     ended: str
     error: str | None
     # Claude Code's `num_turns`, which isn't what the turn cap counts. A start can take
@@ -82,6 +85,13 @@ class AgentListEntry(BaseModel):
     replies: int | None = None
     # Meets FR-528-4. None in a line written without it.
     turn_budget: int | None = None
+    # The tokens of context this start or resume used (FR-806-2): the largest input of
+    # any one of the replies that `replies` counts, cache reads and writes included.
+    # None when no reply gave its input, or in a line written without it.
+    context_used: int | None = None
+    # Meets FR-806-3. None for every start and resume but the implementer's first start,
+    # and in a line written without it.
+    context_budget: int | None = None
     # Claude Code gives a resumed session's cost and tokens as the session's totals so
     # far, not the resume's own, so each line's `cost_usd` and `models` include the
     # lines before it for the same session.
@@ -97,6 +107,11 @@ class AgentListEntry(BaseModel):
         if self.replies is None or self.turn_budget is None:
             return False
         return self.replies > self.turn_budget
+
+    def past_context_budget(self) -> bool:
+        if self.context_used is None or self.context_budget is None:
+            return False
+        return self.context_used > self.context_budget
 
 
 def model_uses(model_usage: object) -> dict[str, ModelUse] | None:
@@ -139,7 +154,7 @@ def recorded_entries(agent_list: Path) -> list[AgentListEntry]:
 
 
 def stopped_entry(
-    agent: str, *, resumed: bool, replies: int, turn_budget: int
+    agent: str, *, resumed: bool, turn_budget: int, streamed: Streamed
 ) -> AgentListEntry:
     return AgentListEntry(
         agent=agent,
@@ -148,8 +163,9 @@ def stopped_entry(
         ended="stopped_by_workflow",
         error=None,
         turns=None,
-        replies=replies,
+        replies=len(streamed.reply_ids),
         turn_budget=turn_budget,
+        context_used=streamed.context_used,
         cost_usd=None,
         models=None,
         duration_ms=None,

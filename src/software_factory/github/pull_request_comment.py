@@ -24,6 +24,7 @@ def review_comment(record: RunRecord) -> str:
         + fix_verdicts_comment(record.findings)
         + acceptance_comment(record.put_back_acceptance_files)
         + turn_budget_comment(record.starts)
+        + context_budget_comment(record.starts)
     )
 
 
@@ -101,4 +102,16 @@ def turn_budget_comment(starts: Sequence[AgentListEntry]) -> str:
         if start.past_turn_budget()
     ]
     heading = "Agents that took more turns than their turn budget"
+    return f"\n## {heading}\n\n" + ("\n".join(lines) if lines else NONE) + "\n"
+
+
+def context_budget_comment(starts: Sequence[AgentListEntry]) -> str:
+    """Meets FR-806-1."""
+    lines = [
+        f"- The {start.agent}, started: {start.context_used:,} tokens of context, past"
+        f" the context budget of {start.context_budget:,}."
+        for start in starts
+        if start.past_context_budget()
+    ]
+    heading = "Implementer's first start that used more context than the context budget"
     return f"\n## {heading}\n\n" + ("\n".join(lines) if lines else NONE) + "\n"
