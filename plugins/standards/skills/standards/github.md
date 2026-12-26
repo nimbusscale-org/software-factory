@@ -308,43 +308,49 @@ there, so nothing is gained by waiting.
 
 ## An issue's size
 
-A task issue or a bug issue has to fit in one run. The implementer has a turn budget: the turns
-its work is sized to fit each time the factory starts or resumes it. A project can set its own
-budget, else the implementer gets the factory's default. Its turn cap is 150% of its budget,
-rounded down, and a start that reaches the cap ends the run partway, with no PR. Its first start
-does most of the work, so that's the one an issue has to fit. Size an issue to fit the budget the
-project's runs use: its own, else the default.
+A task issue or a bug issue has to fit in one run, so it has to fit in the implementer's context.
+When the context gets too full, Claude Code replaces it with a short summary, and the implementer
+loses the detail of what it read. The implementer's first start does most of the work, and the fixes
+after the reviews need room too.
 
-A run's PR comment lists each start that went past its turn budget. When it lists the
-implementer, that's a sign the run's issue was too big. When an issue looks too big for the budget,
-or its run went past it, the fix is to split the issue, not to raise the budget.
+Make each issue as big as fits. Put work that belongs together in one issue, until the issue is close
+to the limit below. Work that doesn't belong together goes in issues of its own, even small ones.
 
-Suggest splitting an issue when either of these holds:
+*Why:* a large part of what a run costs is the same however small its issue is, since every role has
+to learn the codebase again. The same work costs much less in one big issue than in several small
+ones. The owner puts cost ahead of time, so a run that takes longer is fine when the work costs much
+less.
 
-1. Its body is long: more than about 650 words, more than 5 steps in Do, or more than about 10 spec
-   items in Design and Acceptance criteria.
-2. It changes more than one layer of the system, such as an image, the scripts, CI and the app's
-   code.
+Count the words in the issue's Design and Acceptance criteria sections together. Suggest splitting
+the issue when they're over the limit for its kind of work:
 
-*Why:* an issue too big for the budget can reach the cap, which ends the run partway, with no PR. A
-run that goes past the budget is taken as a sign that its issue is too big, not that the budget is
-too low. In the factory's own runs, the longer an issue's body, the more turns its run takes. Both
-signs can be seen while the issue is written. The files and lines a change touches track the turns
-too, but the implementer chooses them, so they can't be known then. The numbers fit the factory's
-default budget. They're set to flag an issue well before it would go past the budget, so they also
-flag some issues that turn out to be small. One sign is enough, since more, smaller issues are
-better than fewer, larger ones. A long body can still be a small job when the work is new code with
-little existing code around it to read.
+- **Most work:** about 2,000 words.
+- **Work that mostly changes existing code:** about 1,000 words.
 
-When you split an issue, split it so its parts can be done at the same time, where the work
-allows it. One way is a small first issue that sets up what the others build on, such as the types,
-the interfaces or the docs they share. Each of the other parts is then blocked by it, as
-"Blocked-by links" says, and they can all start once its PR merges. The issue you split becomes
-their parent, as "A parent issue" says.
+Leave an issue over the limit whole when it's plainly a small change. Don't split an issue under the
+limit, even when its parts could be done at the same time.
 
-*Why:* parts done at the same time finish the whole piece of work sooner than one run doing it all
-in order. The factory makes it quick and easy to run several parts at once, and that's much of the
-value of working this way.
+*Why:* those two sections hold the decisions and the requirements the work has to meet. In the
+factory's own runs, the longer they were, the more context the implementer used. The other sections'
+length said less. The number of files a change touches tracks the context as well, but working it
+out takes reading the code, which would make each issue cost more to write. Work on existing code has
+a lower limit, since the implementer has to read the code around each change. Splitting an issue
+under the limit saves little time, since a small run takes nearly as long as a medium one.
+
+When you split an issue, make as few issues as fit the limit, and let them be done at the same time
+where the work allows it. Don't make a small first issue only for what the others share, such as the
+types. When the others need something built first, put as much of the work as fits in the issue that
+builds it. Each issue that needs it is blocked by it, as "Blocked-by links" says. The issue you split
+becomes their parent, as "A parent issue" says.
+
+*Why:* a small first issue costs a whole run, and the others can't start until it merges.
+
+The implementer also has a turn budget: a project's own, else the factory's default. Its turn cap is
+150% of its budget, rounded down, each time the factory starts or resumes it, and a start that
+reaches the cap ends the run partway, with no PR. They're there for an agent that has gone off
+course, so don't size an issue by them. A run's PR comment lists each start that went past its turn
+budget. When it lists the implementer, that's a sign the run's issue was too big. The fix is to make
+issues smaller, not to raise the budget.
 
 ## An issue's title
 

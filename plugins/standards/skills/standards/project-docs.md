@@ -195,8 +195,8 @@ apply. Then, for every sentence, in any doc:
   tuned differently, it's a setting. If the system now promises something different, it's a goal,
   and it stays in the requirement.
 - **A threshold needs data behind it,** and a sign the reader can check when they use the rule,
-  such as "more than about 650 words" for an issue body. Leave out a number nothing settles, such
-  as "aim for 60 turns", and one the reader can't know yet, such as how many files a change will
+  such as "over about 2,000 words" for two sections of an issue. Leave out a number nothing settles,
+  such as "aim for 60 turns", and one the reader can't know yet, such as how many files a change will
   touch.
 - **A Why doesn't quote measurements,** such as "the check flagged five of the six long issues" or
   "runs averaged 40 turns". Say what the data showed instead, such as "the check flagged most of
