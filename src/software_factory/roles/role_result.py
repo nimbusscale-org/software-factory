@@ -56,8 +56,8 @@ def reply_context(usage: object) -> int | None:
     `ReplyInput` (TR-14).
 
     None when it doesn't fit, in place of an error, so a token count that's missing
-    doesn't end the run. The PR's comment then can't say that a start went past the
-    context budget (FR-806-1).
+    doesn't end the run. A start with no count from any reply is never past the context
+    budget (FR-806-1, FR-806-7).
     """
     try:
         return ReplyInput.model_validate(usage).total()

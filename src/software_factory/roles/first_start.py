@@ -19,11 +19,12 @@ def with_context_budget(
     entry: AgentListEntry, starts: Sequence[AgentListEntry]
 ) -> AgentListEntry:
     """The entry, with the context budget when it's the implementer's first start.
-    `starts` is each entry before it."""
+    `starts` is each entry before it. Meets FR-806-7."""
     if (
         entry.agent != IMPLEMENTER.name
         or entry.resumed
         or entry.fix_request is not None
+        or entry.context_used is None
         or has_first_start(starts)
     ):
         return entry
@@ -32,12 +33,7 @@ def with_context_budget(
 
 
 def has_first_start(starts: Sequence[AgentListEntry]) -> bool:
-    # A start that used no context did none of the work, such as one whose Claude Code
-    # failed to start, so the next one can still be the first.
-    return any(
-        start.context_budget is not None and start.context_used is not None
-        for start in starts
-    )
+    return any(start.context_budget is not None for start in starts)
 
 
 def cut_off_first_start[ResultT: ResultModel](

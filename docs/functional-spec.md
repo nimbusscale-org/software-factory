@@ -79,7 +79,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
   and the answer that follow it, opening the PR, and the work of each continuation.
 - **Implementer.** The agent that makes a run's changes and handles the findings.
 - **Implementer's first start.** The start that begins the implementer's session for the issue's work,
-  not a resume or a start for a fix request.
+  not a resume or a start for a fix request (FR-806-7).
 - **Important finding.** A finding marked as important (FR-596-1, FR-406-30).
 - **Init script.** The factory's script that sets up a project's repo for the factory.
 - **Issue.** A GitHub issue in a project's repo.
@@ -871,6 +871,14 @@ agent (FR-46), the context the agent used.
 
 **FR-806-3.** The factory shall list in the run folder, with the implementer's first start (FR-46),
 the context budget.
+
+**FR-806-7.** The factory shall count as the implementer's first start the earliest start of the
+implementer for the issue's work that has a context used, not an earlier one with none.
+
+*Why:* a resumed run starts the implementer in a new session when the run folder holds no transcript
+of the one that stopped, so a run can have more than one such start. One with no context used, such
+as one that failed before its first reply, did none of the work, so it says nothing about the issue's
+size.
 
 **FR-753-1.** The factory shall list in the run folder, with each time it started or resumed an
 agent (FR-46), the fix request the agent worked on, or that it worked on none.

@@ -91,8 +91,9 @@ def test_only_one_start_is_the_implementers_first(tmp_path: Path) -> None:
             with suppress(RoleFailedError):
                 asyncio.run(started)
 
-        # FR-806-3: a start that used no context doesn't keep the next from being it.
-        assert starts_listed(agent_list)[-2:] == [
+        # FR-806-3, FR-806-7.
+        assert starts_listed(agent_list) == [
+            *((False, "success", None, False) for _ in starts_before),
             (False, "success", 3_000, True),
             (False, "success", 4_000, False),
         ]
