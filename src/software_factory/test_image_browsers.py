@@ -105,6 +105,7 @@ def test_run_in_image_gives_no_token_and_takes_no_slot(machine: Machine) -> None
 
 
 @pytest.mark.container
+@pytest.mark.browser
 @pytest.mark.parametrize("browser", BROWSERS)
 @pytest.mark.parametrize("role_user", ROLE_USERS)
 def test_a_role_can_start_each_browser(role_user: str, browser: str) -> None:
@@ -116,6 +117,7 @@ def test_a_role_can_start_each_browser(role_user: str, browser: str) -> None:
 
 
 @pytest.mark.container
+@pytest.mark.browser
 @pytest.mark.parametrize("browser", BROWSERS)
 def test_the_owners_user_can_start_each_browser(browser: str) -> None:
     bash = shutil.which("bash")

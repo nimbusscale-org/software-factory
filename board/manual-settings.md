@@ -104,8 +104,8 @@ the table gives, and leave every other setting as GitHub gives it. Then choose C
 - **The required checks.** They're the jobs of the CI workflow, `.github/workflows/checks.yml`,
   which runs each of them on the PR and on the merge queue's `merge_group` event. GitHub adds a PR
   to the merge queue only once its required checks have passed on the PR. In the merge queue,
-  `claude-tests` passes without running the tests that call Claude or the container tests, which
-  ran on the PR, and the other jobs run in full.
+  `claude-tests` passes without running the tests that call Claude or the container tests, since
+  the ones the PR's change calls for passed on the PR. The other jobs run in full.
 - **30 minutes.** GitHub removes a PR whose checks don't report within the timeout, so a timeout
   shorter than a job would remove every PR. The CI's slowest job, `claude-tests` with its tests,
   takes well under a third of it in the CI's recent runs, which leaves room to spare.

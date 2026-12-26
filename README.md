@@ -344,8 +344,10 @@ your user ID, so the files in the run folder are yours. The image's start script
 GitHub Actions runs `make check` and the doc check on every PR. When the PR changes a file the SFE's
 image or a run uses, such as in `src/`, `plugins/standards/` or `tools/`, it also builds the image
 and runs `tools/test-in-sfe.sh` on Haiku, once for the tests that call Claude and once for the
-container tests. The Claude Code token comes from the repo secret `FACTORY_CLAUDE_CODE_OAUTH_TOKEN`.
-The workflow is `.github/workflows/checks.yml`.
+container tests. It leaves out the container tests that start a browser, unless the PR changes one
+of the files TR-816-1 names, such as the `Dockerfile` or the page check's code (TR-816-2). The `changes`
+step of the workflow, `.github/workflows/checks.yml`, lists those files. The Claude Code token comes
+from the repo secret `FACTORY_CLAUDE_CODE_OAUTH_TOKEN`.
 
 In the merge queue, it runs `make check` and the doc check again, with the latest commits of `main`,
 and doesn't build the image or run the tests on Haiku. `board/manual-settings.md` says how `main`

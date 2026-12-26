@@ -104,7 +104,7 @@ def test_doc_check_diffs_against_the_first_parent_on_merge_group() -> None:
 
 def test_claude_tests_skips_the_image_and_its_tests_on_merge_group() -> None:
     job = workflow().jobs["claude-tests"]
-    builds = steps_that_run(job, "build-sfe.sh")
+    builds = steps_that_run(job, "bash tools/build-sfe.sh")
     tests = steps_that_run(job, "test-in-sfe.sh")
 
     # FR-590-1, FR-162, CS-540-1: in the merge queue, claude-tests passes without

@@ -59,7 +59,7 @@ jobs:
       # The job runs on every PR and in the merge queue, and passes when the change can't affect a
       # run, rather than being left out by a paths filter. A required check that never starts
       # blocks the PR's merge.
-      - name: See whether the change can affect a run
+      - name: See which tests the change calls for
         id: changes
         run: |
           if git diff --quiet HEAD^1 HEAD -- src plugins/standards tools Dockerfile pyproject.toml uv.lock \
@@ -69,10 +69,24 @@ jobs:
             echo "affects_run=true" >> "$GITHUB_OUTPUT"
           fi
 
+          # The files TR-816-1 names, which leave out some that a test marked browser uses. Each one
+          # has to be among the files above too, since the container tests run only when affects_run
+          # is true.
+          mapfile -t browser_test_files < <(git grep --files-with-matches --fixed-strings \
+            pytest.mark.browser -- ':(glob)src/**/test_*.py')
+          if git diff --quiet HEAD^1 HEAD -- Dockerfile tools/build-sfe.sh tools/start-sfe.sh \
+            pyproject.toml uv.lock .python-version src/software_factory/page_check \
+            src/software_factory/factory.toml .github/workflows/checks.yml \
+            "${browser_test_files[@]}"; then
+            echo "affects_browsers=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "affects_browsers=true" >> "$GITHUB_OUTPUT"
+          fi
+
       # In the merge queue, on merge_group, the job passes without building the image or running
-      # its tests, since they've passed on the PR. A run takes 3 to 4 minutes, and can fail by
-      # chance when Haiku doesn't call the structured output tool, so a second run in the merge
-      # queue would slow each merge and add a chance to fail.
+      # its tests, since the tests the change calls for have passed on the PR. The job takes
+      # several minutes, and can fail by chance when Haiku doesn't call the structured output
+      # tool, so a second run in the merge queue would slow each merge and add a chance to fail.
       - name: Build the SFE's image
         if: github.event_name == 'pull_request' && steps.changes.outputs.affects_run == 'true'
         run: bash tools/build-sfe.sh
@@ -85,6 +99,7 @@ jobs:
           CLAUDE_TOKEN: ${{ secrets.FACTORY_CLAUDE_CODE_OAUTH_TOKEN }}
           FACTORY_TEST_MODEL: claude-haiku-5-5
           FACTORY_CONTAINER_TESTS: "1"
+          AFFECTS_BROWSERS: ${{ steps.changes.outputs.affects_browsers }}
           # run-sfe.sh reads the GitHub token with gh auth token, which hands back this one. The
           # tests use a fake GitHub.
           GH_TOKEN: ${{ github.token }}
@@ -117,7 +132,12 @@ jobs:
           claude_pid=$!
           # Only the container tests, since make check runs every other test, and those pass in
           # any environment (CS-540-1).
-          start_run container --image software-factory-sfe:latest -m container /factory/src
+          container_tests="container"
+          if [[ "$AFFECTS_BROWSERS" == false ]]; then
+            # Meets TR-816-2.
+            container_tests="container and not browser"
+          fi
+          start_run container --image software-factory-sfe:latest -m "$container_tests" /factory/src
           container_pid=$!
 
           failed=0

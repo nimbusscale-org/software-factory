@@ -25,6 +25,7 @@ check-page = "software_factory.page_check.command:main"
 markers = [
     "claude: calls Claude, so it runs only when asked for with -m claude",
     "container: needs an SFE built from the change, so it skips unless FACTORY_CONTAINER_TESTS is 1",
+    "browser: a container test that starts a browser (CS-816-1)",
 ]
 # Meets CS-4.
 addopts = "-m 'not claude'"

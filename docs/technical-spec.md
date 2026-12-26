@@ -251,6 +251,12 @@ and acceptance tests pass such a test without running it. When pytest is given o
 marker leaves out every test in it, pytest finds no test to run and fails. So an acceptance test
 file of such tests would fail for the whole run, if a marker left them out by default.
 
+**CS-816-1.** A container test (CS-540-1) that starts a browser also carries the `browser` pytest
+marker.
+
+*Why:* CI leaves those tests out of its run in the SFE, by their marker, when a PR changes none
+of the files TR-816-1 names.
+
 **CS-796-1.** When several tests start from the same result of a setup that plays a run until it
 opens its PR, the setup runs once in each test process, and each test gets a copy of the result.
 
@@ -999,6 +1005,21 @@ limit, the page check shall stop waiting and check the page as it is then.
 
 *Why:* an app often draws its page some time after the browser has loaded its files, so a page that's
 blank at first can still work.
+
+**TR-816-1.** When a PR to the factory's repo changes the `Dockerfile`, the script that builds the
+SFE's image, the image's start script, a file that sets the factory's packages or Python version,
+the page check's code, the file that holds its settings, the workflow file of the factory's checks,
+or a file that holds a test marked `browser` (CS-816-1), the factory's checks on the PR shall run
+each test marked `browser`.
+
+*Accepted gap:* a change to any other file that such a test uses, such as a test helper, the script
+that runs a command as a role's user, or the code that reads the factory's settings, doesn't start
+the tests marked `browser`. The type checks and that file's own tests cover most of what could break
+there.
+
+**TR-816-2.** When a PR to the factory's repo can affect a run and changes none of the files TR-816-1
+names, the factory's checks on the PR shall run every container test (CS-540-1) but those marked
+`browser` (CS-816-1).
 
 **TD-790-1.** The SFE's image holds Playwright, with its own builds of Chromium and WebKit. This
 meets TR-790-1, TR-790-2 and TR-791-1.
