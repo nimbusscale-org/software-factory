@@ -436,8 +436,9 @@ after the 5-hour limit isn't a rerun, and any other limit goes back with when it
   says. A finding about a comment line in an acceptance test file went to the implementer like any
   other, so it isn't feedback on the test.
 - **Other than in a continuation, an agent in the run reached its turn cap, or the run ended without
-  a PR after the implementer's first start used more context than the context budget.** In
-  `agents.jsonl`, the line of the implementer's first start is the one whose `context_budget` isn't
+  a PR, other than on a usage limit or a fluke, after the implementer's first start used more context
+  than the context budget.** Handle a run that ended on one of those as "The run ended
+  on the usage limit" or "A fluke" says, however much context that start used. In `agents.jsonl`, the line of the implementer's first start is the one whose `context_budget` isn't
   `null`. The start went past the context budget when its `context_used` is more. Split the
   issue as "An issue's size" in `github.md` says. Write the smaller issues and their blocked-by
   links. Don't run them: the issue orchestrator does. Don't resume the run either, since a resumed

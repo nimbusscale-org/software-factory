@@ -1902,14 +1902,16 @@ owner, with every reason the factory gave, and whether they mean that the run ca
 of the run, not a new run.
 
 **FR-806-4.** While the run supervisor hasn't made its rerun of its issue, when, other than in a
-continuation, an agent in the issue's run reaches its turn cap, or the run ends without a PR after the
-implementer's first start used more context than the context budget, the run supervisor shall split
-the issue into smaller issues.
+continuation, an agent in the issue's run reaches its turn cap, or the run ends without a PR, other
+than on a usage limit (FR-654-2, FR-654-3) or on a fluke (FR-654-5), after the implementer's first
+start used more context than the context budget, the run supervisor shall split the issue into smaller
+issues.
 
 *Why:* an issue is sized to fit one run, and an agent that reaches its turn cap or goes past the
 context budget is the sign that its issue is too big for one. A resume would give the agent a whole
-turn cap again (FR-528-1), so it would carry on past the size an issue is meant to be. In a
-continuation, the issue's work is already in a PR, so there's nothing to split.
+turn cap again (FR-528-1), so it would carry on past the size an issue is meant to be. A run that ends
+on a usage limit or a fluke can have finished most of its work, and a split would throw that work
+away. In a continuation, the issue's work is already in a PR, so there's nothing to split.
 
 **FR-655-2.** When its issue's run ends without a PR, other than on a usage limit (FR-654-2,
 FR-654-3), on a fluke (FR-654-5) or in a way FR-806-4 covers, such as a refused run or a failed
