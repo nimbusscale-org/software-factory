@@ -7,19 +7,16 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 import pytest
-from claude_agent_sdk import query
 
 from software_factory.loop.conftest import (
     doc_reviewer_turn,
     fake_github,
     implementer_turn,
-    quality_reviewer_turn,
     services,
     start_run,
 )
 from software_factory.loop.run import RunEndedError
 from software_factory.roles.fake_agent_sdk import (
-    ReplayTransport,
     RoleTurn,
     ScriptedQuery,
     result_message,
@@ -28,10 +25,8 @@ from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
     from pathlib import Path
 
-    from claude_agent_sdk import ClaudeAgentOptions, Message
     from pydantic import JsonValue
 
     from software_factory.loop.run import Services
@@ -42,9 +37,6 @@ RESETS_AT = 1796598000
 RESETS = datetime(2026, 12, 6, 23, 0, tzinfo=UTC)
 # How the reason a job aborts with writes the reset time.
 RESETS_TEXT = "2026-12-06 23:00 UTC"
-
-# Code with a comment, which the comment check checks.
-TILES = "def deal(players):\n    # Deals 7 tiles to each player.\n    return 7\n"
 
 
 def limit_event(limit_type: str, status: str) -> RawMessage:
@@ -71,13 +63,6 @@ def ends_on_limit(limit_type: str, status: str = "rejected") -> list[RawMessage]
 
 def limit_turn(role: str, limit_type: str) -> RoleTurn:
     return RoleTurn(role, lambda _: ends_on_limit(limit_type))
-
-
-def comment_check_on_limit(
-    *, prompt: str, options: ClaudeAgentOptions
-) -> AsyncIterator[Message]:
-    transport = ReplayTransport(ends_on_limit("five_hour"))
-    return query(prompt=prompt, options=options, transport=transport)
 
 
 def run_services(roles: ScriptedQuery, remote: Path, tmp_path: Path) -> Services:
@@ -137,28 +122,6 @@ def test_run_whose_reviewer_hits_the_usage_limit_names_it(
 
     with pytest.raises(RunEndedError) as ended:
         start_run(run_services(roles, remote, tmp_path))
-
-    # FR-381-11, FR-429-2, TD-523-1.
-    assert_ended_on(ended.value, read_record(tmp_path), "five_hour")
-
-
-def test_run_whose_comment_check_hits_the_usage_limit_names_it(
-    remote: Path, tmp_path: Path
-) -> None:
-    roles = ScriptedQuery(
-        [
-            implementer_turn({"tiles.py": TILES}, "Deal the tiles"),
-            quality_reviewer_turn([]),
-            doc_reviewer_turn(),
-        ]
-    )
-    run = replace(
-        run_services(roles, remote, tmp_path),
-        comment_check_query=comment_check_on_limit,
-    )
-
-    with pytest.raises(RunEndedError) as ended:
-        start_run(run)
 
     # FR-381-11, FR-429-2, TD-523-1.
     assert_ended_on(ended.value, read_record(tmp_path), "five_hour")

@@ -262,16 +262,6 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   round's check. For a check of the answer to a fix request, it holds the fix request's ID, such as
   `fix-request-1`, which the `result` names in place of a finding's. The `round_number` is then
   `null`, and `reviewers` is empty.
-- `flagged-comments.jsonl`, with a line for each code comment the comment check flagged: the
-  comment's `path`, its first and last lines as `start` and `end`, counted from 1, its `text` as
-  its file holds it, and `breaks`, which says each rule it breaks, with the words that break it.
-  A run whose comment check flags no comment has no such file.
-- `model-calls.jsonl`, with a line for each job done by the workflow's code that called a model,
-  such as the comment check: the job's `kind` as `job`, and `models`, which holds each model its
-  calls used, in the same shape as `models` in `agents.jsonl`, summed over all the job's calls, and
-  `cost_usd`, the calls' total cost. A job that fails still gets a line, for each call that sent
-  its result. A call whose model use Claude Code gave in a shape the factory doesn't read counts
-  only in `cost_usd`. A run whose code made no model call has no such file.
 - `jobs.jsonl`, the job list: the run branch, each session a role's job started or resumed, each
   start of the job that makes the working copy again, and what each job that finished handed back.
   Each line's `line` says which kind of line it is. The first line, a `run_branch` line, names the
@@ -281,7 +271,7 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   finishes, with its `kind`, its `count`, its `fix_request`, and what it `handed_back`, such as an
   implementer's result and the commit of its changes. The `kind` is one of `admission`, `factory_label`,
   `parent_issue_move`, `issue_move`, `acceptance_commit`, `working_copy`, `implementer`,
-  `check_step`, `comment_check`, `quality_reviewer`, `doc_reviewer`, `fact_checker`, `fix_validator`,
+  `check_step`, `quality_reviewer`, `doc_reviewer`, `fact_checker`, `fix_validator`,
   `decision_reviewer` and `pull_request`. The `fix_request` is the ID of the fix request the job is
   for, such as `fix-request-1`, or `null` for the issue's work. The `count` is the job's place among
   the jobs of its kind for its fix request, from 1, so a job's start and its finish have the same

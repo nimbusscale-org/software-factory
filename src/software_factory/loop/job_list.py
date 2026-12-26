@@ -36,7 +36,6 @@ type JobKind = Literal[
     "working_copy",
     "implementer",
     "check_step",
-    "comment_check",
     "quality_reviewer",
     "doc_reviewer",
     "fact_checker",

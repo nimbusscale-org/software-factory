@@ -8,7 +8,6 @@ from software_factory.github.api import GitHubError
 from software_factory.github.pull_request_update import PullRequestNotOpenError
 from software_factory.loop.acceptance import AcceptanceBranchError
 from software_factory.loop.check_step import CheckStepError
-from software_factory.loop.comment_check import CommentCheckError
 from software_factory.loop.contract import ContractError
 from software_factory.loop.fix_requests import FixRequestsError, continued_pr
 from software_factory.loop.job_list import JobListError
@@ -28,7 +27,6 @@ if TYPE_CHECKING:
 # one clashes with the default branch (FR-744-18), or its PR isn't open (FR-744-20).
 RUN_ENDING_ERRORS = (
     RoleFailedError,
-    CommentCheckError,
     GitError,
     GitHubError,
     NothingToReviewError,
@@ -62,6 +60,6 @@ def ending_of(error: Exception, continuation: Continuation | None) -> Ending:
 
 def usage_limit_of(error: Exception) -> UsageLimit | None:
     """The usage limit `error` says its job reached, or None when it names none."""
-    if isinstance(error, (RoleFailedError, CommentCheckError)):
+    if isinstance(error, RoleFailedError):
         return error.usage_limit
     return None

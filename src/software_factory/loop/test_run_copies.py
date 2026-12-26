@@ -23,7 +23,6 @@ from software_factory.loop.conftest import (
     start_run,
     stopped_quality_reviewer_turn,
 )
-from software_factory.loop.fake_comment_check import flagging_no_comment
 from software_factory.loop.run import RunEndedError, Services
 from software_factory.roles.fake_agent_sdk import ScriptedQuery
 from software_factory.roles.fake_fix_validator import accepting_fix_validator_turn
@@ -53,7 +52,6 @@ def services_with_copies(
         remote=lambda repo: Remote(str(remote) if repo == REPO else ""),
         factory_version=FACTORY_VERSION,
         run_folder_name=RUN_FOLDER,
-        comment_check_query=flagging_no_comment,
         role_users=FAKE_ROLE_USERS,
         standards_plugin=STANDARDS_PLUGIN,
     )

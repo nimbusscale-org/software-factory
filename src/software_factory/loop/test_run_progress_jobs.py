@@ -1,6 +1,5 @@
 """Tests of how the progress comment names a run's jobs and says how each ended."""
 
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -18,13 +17,6 @@ from software_factory.loop.conftest import (
 from software_factory.loop.job_list import resumed_job_list
 from software_factory.loop.progress import KeptProgress
 from software_factory.loop.run import RunEndedError
-from software_factory.loop.test_run_comment_check import (
-    FLAG_WORDS,
-    TILES,
-    TILES_FILE,
-    FakeCommentCheck,
-)
-from software_factory.loop.test_run_comment_check import MAKEFILE as CHECKS_MAKEFILE
 from software_factory.loop.test_run_progress_comment import (
     DASH,
     ProgressGitHub,
@@ -46,6 +38,13 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from pydantic import JsonValue
+
+# `make check` fails while BROKEN.md is there.
+MAKEFILE = (
+    "setup:\n\t@true\n\n"
+    "check:\n\t@if test -f BROKEN.md; then echo 'BROKEN.md is there'; exit 1; fi\n\n"
+    "test:\n\t@true\n"
+)
 
 
 def names_and_ends(comment: str) -> list[tuple[str, str]]:
@@ -71,52 +70,43 @@ def rejecting_fix_validator_turn(finding_id: str) -> RoleTurn:
     return RoleTurn(FIX_VALIDATOR, lambda _: [result_message(structured_output=result)])
 
 
-def test_progress_comment_says_what_each_implementer_job_answers(
+def test_progress_comment_says_how_each_job_ended(
     author: Path, remote: Path, tmp_path: Path
 ) -> None:
-    push_files(author, {"Makefile": CHECKS_MAKEFILE})
+    push_files(author, {"Makefile": MAKEFILE})
     github = progress_github()
     roles = ScriptedQuery(
         [
-            implementer_turn({TILES_FILE: TILES, "BROKEN.md": "x\n"}, "Add the tiles"),
+            implementer_turn({"TILES.md": "Tiles\n", "BROKEN.md": "x\n"}, "Add tiles"),
             implementer_turn({"BROKEN.md": None}, "Remove the broken file"),
-            # The implementer keeps the comment the comment check flagged.
-            implementer_turn({}, "Change nothing"),
             quality_reviewer_turn([finding("important", "No tiles.")]),
             doc_reviewer_turn(),
-            implementer_turn({"RULES.md": "Rules\n"}, "Fix it"),
+            implementer_turn({}, "Decline it", declined=[("R1-1", "It has tiles.")]),
             rejecting_fix_validator_turn("R1-1"),
-            implementer_turn({"RULES.md": "More rules\n"}, "Fix it again"),
+            implementer_turn({"RULES.md": "Rules\n"}, "Fix it"),
             accepting_fix_validator_turn(["R1-1"]),
         ]
     )
-    services = replace(
-        progress_services(github, roles, remote, tmp_path),
-        comment_check_query=FakeCommentCheck({"FLAG-MARK": FLAG_WORDS}),
-    )
 
-    run_to_its_end(services)
+    run_to_its_end(progress_services(github, roles, remote, tmp_path))
 
     jobs = names_and_ends(github.progress())
     # FR-745-2.
-    assert jobs[:7] == [
+    assert jobs[:5] == [
         ("Admission phase", "Passed."),
         ("Implementer, the issue's work", "Done."),
         ("Check step", "1 check failed."),
         ("Implementer, a failed check step", "Done."),
         ("Check step", "Passed."),
-        ("Comment check", "1 comment flagged."),
-        ("Implementer, the comment check", "Done."),
     ]
-    # FR-745-2: each check step is listed, also one on a result that changed no file.
-    assert jobs[7] == ("Check step", "Passed.")
     # FR-745-2. Sorted, since either reviewer can be the first to start.
-    assert sorted(jobs[8:10]) == [
+    assert sorted(jobs[5:7]) == [
         ("Doc reviewer", "0 findings."),
         ("Quality reviewer", "1 finding."),
     ]
-    # FR-745-2.
-    assert jobs[10:] == [
+    # FR-745-2: each check step is listed, also the one on the answer that changed no
+    # file.
+    assert jobs[7:] == [
         ("Implementer, the round's findings", "Done."),
         ("Check step", "Passed."),
         ("Fix validator", "0 of 1 answer accepted."),
@@ -127,12 +117,10 @@ def test_progress_comment_says_what_each_implementer_job_answers(
 
 
 def stop_in_the_round(github: ProgressGitHub, remote: Path, tmp_path: Path) -> None:
-    """Runs a run whose implementer answers the comment check by changing no file, and
-    whose quality reviewer then fails."""
+    """Runs a run whose quality reviewer fails."""
     roles = ScriptedQuery(
         [
-            implementer_turn({TILES_FILE: TILES}, "Add the tiles"),
-            implementer_turn({}, "Change nothing"),
+            implementer_turn({"TILES.md": "Tiles\n"}, "Add the tiles"),
             RoleTurn(
                 QUALITY_REVIEWER,
                 lambda _: [result_message(is_error=True, result="API Error: 500")],
@@ -140,12 +128,8 @@ def stop_in_the_round(github: ProgressGitHub, remote: Path, tmp_path: Path) -> N
             doc_reviewer_turn(),
         ]
     )
-    services = replace(
-        progress_services(github, roles, remote, tmp_path),
-        comment_check_query=FakeCommentCheck({"FLAG-MARK": FLAG_WORDS}),
-    )
     with pytest.raises(RunEndedError):
-        run_to_its_end(services)
+        run_to_its_end(progress_services(github, roles, remote, tmp_path))
 
 
 def resume(github: ProgressGitHub, remote: Path, tmp_path: Path) -> None:
@@ -161,7 +145,7 @@ def resume(github: ProgressGitHub, remote: Path, tmp_path: Path) -> None:
 def test_resume_lists_no_job_again_that_the_run_finished(
     author: Path, remote: Path, tmp_path: Path
 ) -> None:
-    push_files(author, {"Makefile": CHECKS_MAKEFILE})
+    push_files(author, {"Makefile": MAKEFILE})
     github = progress_github()
     stop_in_the_round(github, remote, tmp_path)
     before = job_lines(github.progress())
@@ -178,21 +162,20 @@ def test_resume_lists_no_job_again_that_the_run_finished(
 def test_resume_lists_a_check_the_run_stopped_in(
     author: Path, remote: Path, tmp_path: Path
 ) -> None:
-    push_files(author, {"Makefile": CHECKS_MAKEFILE})
+    push_files(author, {"Makefile": MAKEFILE})
     github = progress_github()
     stop_in_the_round(github, remote, tmp_path)
     before = job_lines(github.progress())
     path = tmp_path / "jobs.jsonl"
     lines = path.read_text().splitlines(keepends=True)
-    checks = [n for n, line in enumerate(lines) if '"kind":"check_step"' in line]
-    # The check of the answer that changed no file has no finish.
-    path.write_text("".join(lines[: checks[1]]))
+    [check] = [n for n, line in enumerate(lines) if '"kind":"check_step"' in line]
+    path.write_text("".join(lines[:check]))
 
     resume(github, remote, tmp_path)
 
-    [check, *_] = job_lines(github.progress())[len(before) :]
+    [first, *_] = job_lines(github.progress())[len(before) :]
     # FR-745-5.
-    assert check.startswith("- **Check step:** ")
+    assert first.startswith("- **Check step:** ")
 
 
 def test_job_whose_end_a_machine_stop_lost_is_marked_as_stopped(
@@ -220,7 +203,7 @@ def test_job_whose_end_a_machine_stop_lost_is_marked_as_stopped(
 def test_resume_goes_on_when_the_progress_cant_be_read(
     author: Path, remote: Path, tmp_path: Path
 ) -> None:
-    push_files(author, {"Makefile": CHECKS_MAKEFILE})
+    push_files(author, {"Makefile": MAKEFILE})
     github = progress_github()
     stop_in_the_round(github, remote, tmp_path)
     (tmp_path / "progress.json").write_text('{"jobs": 7}\n')

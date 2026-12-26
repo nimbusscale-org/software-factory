@@ -6,7 +6,6 @@ from software_factory.git.review_copy import ReviewDiff, remove_job_copy
 from software_factory.git.working_copy import reading_repo
 from software_factory.github.pull_request import RunRecord
 from software_factory.loop.answer_messages import ROUND_GIVEN_BACK
-from software_factory.loop.comment_answer import answer_comment_check
 from software_factory.loop.copies import fix_check_copies, round_copies
 from software_factory.loop.decision_review import decision_reviewer_with, listed_text
 from software_factory.loop.fix_checks import AnsweredFindings, validate_fixes
@@ -75,9 +74,9 @@ class IssueWork:
 
 
 async def work_and_rounds(context: RunContext) -> IssueWork:
-    """Runs the implementer on the issue (FR-2), then the comment check (FR-444-1),
-    then the run's one round (FR-458-1), then the fix validator and the decision
-    reviewer, when FR-440-1, and FR-590-3 or FR-648-2, start them.
+    """Runs the implementer on the issue (FR-2), then the run's one round (FR-458-1),
+    then the fix validator and the decision reviewer, when FR-440-1, and FR-590-3 or
+    FR-648-2, start them.
 
     Commits each of the implementer's results (TD-8), and runs the check step on each
     commit (FR-162).
@@ -85,8 +84,7 @@ async def work_and_rounds(context: RunContext) -> IssueWork:
     taken = context.taken
     role = implementer_role(context)
     copy = context.working_copy
-    # The review diff and the comment check start where the implementer's work does
-    # (TR-3, FR-444-1).
+    # The review diff starts where the implementer's work does (TR-3).
     work_start = implementer_work_start(context)
     kept = Kept(work_end=work_start)
     outcome, made = await implementer_job(
@@ -104,10 +102,7 @@ async def work_and_rounds(context: RunContext) -> IssueWork:
         )
         raise NothingToReviewError(message)
     outcome = await checked(context, ImplementerSession(role, outcome), kept)
-    outcome = await answer_comment_check(
-        context, ImplementerSession(role, outcome), kept, work_start
-    )
-    # Meets FR-444-6. The review diff holds the answer to the comment check too (TR-3).
+    # Meets FR-811-1.
     diff = ReviewDiff(work_start, kept.work_end)
     findings = await review(context, ROUND_NUMBER, diff, kept)
     given = findings_to_give(findings)

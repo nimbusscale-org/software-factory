@@ -30,8 +30,6 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Checks workflow.** The GitHub Actions workflow in a project's repo at the path where the init
   script adds the workflow that runs the project checks.
 - **Clean PR.** A run's PR, where none of FR-29, FR-597-2 and FR-120 applies to the run.
-- **Comment check.** The check the factory makes of the code comments, docstrings included, that
-  the implementer added or changed in its work on the issue.
 - **Comment line.** A line of a file that holds a comment and nothing else. A line that changes how
   the file is built or run, such as `//go:build ignore`, isn't one, though it starts with a comment
   marker.
@@ -52,6 +50,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Deployed app.** The copy of a project's app that runs on the app server.
 - **Deployed project.** A project whose settings file says that its app runs on the app server
   (FR-774-1).
+- **Design session.** A session in which the owner settles how a project's UI will look.
 - **Doc check script.** The factory's script that checks a project's docs for the problems in the
   factory standards that code can find, and reports each one as a broken rule or as only worth a
   look.
@@ -75,8 +74,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Fluke.** A passing failure of a call to an outside service, such as an API error or a network
   drop, other than a usage limit.
 - **Implementation phase.** The phase of a run that does the work the issue asks for: the
-  implementer's work, the comment check, the round, the decision reviewer's review with the checks
-  and the answer that follow it, opening the PR, and the work of each continuation.
+  implementer's work, the round, the decision reviewer's review with the checks and the answer that
+  follow it, opening the PR, and the work of each continuation.
 - **Implementer.** The agent that makes a run's changes and handles the findings.
 - **Implementer's first start.** The start that begins the implementer's session for the issue's work,
   not a resume or a start for a fix request (FR-806-7).
@@ -92,6 +91,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Main session.** A session that isn't a subagent's, such as one the owner starts.
 - **Merge queue.** GitHub's queue that tests each PR in it with the latest commits of the branch
   the PR merges into, and merges the PR once its required checks pass.
+- **Mockup.** A picture of how a project's UI will look, drawn before the UI is built.
 - **Nit.** A finding marked as a nit (FR-596-1, FR-406-30).
 - **Operations plugin.** The Claude Code plugin that holds what a person's session uses to operate
   the factory in a repo, such as agents, hooks and MCP servers.
@@ -337,39 +337,14 @@ validator in a continuation (FR-744-13), has one to check.
 
 **FR-794-1.** When the check step fails on one of the implementer's results, the factory shall give
 the implementer what failed, with its output and none of a round's findings, as a try outside the
-run's rounds, up to 4 tries after its result for the work the issue asks for, after its answer to
-the comment check, after each answer to a round's findings, and after its answer to the findings
-that FR-440-4 or FR-590-11 gives it.
+run's rounds, up to 4 tries after its result for the work the issue asks for, after each answer to a
+round's findings, and after its answer to the findings that FR-440-4 or FR-590-11 gives it.
 
 **FR-164.** When the check step still fails after the last try that FR-794-1 gives the implementer,
 the factory shall end the run, with what failed and its output as the reason.
 
-**FR-444-1.** When the implementer's result for the work the issue asks for, or a try that FR-794-1
-gives it after that result, passes the check step, the factory shall have the comment check check
-each code comment the implementer added or changed in that work, other than a comment at the end of
-a line of code.
-
-*Why:* most of the important findings the doc reviewer raises in a round are code comments that
-break the factory standards. A check of one comment at a time is cheap, and finds most of them
-before the round.
-
-**FR-443-1.** The comment check shall flag each code comment that states a fact about the rest of
-the system, as the factory standards define it.
-
-**FR-443-2.** The comment check shall flag each code comment that cites a spec item whose text
-doesn't say what the comment says of it.
-
-**FR-444-4.** When the comment check flags a code comment, the factory shall give the implementer
-each code comment the comment check flagged, with what breaks the rule.
-
-**FR-444-5.** When the implementer gets the code comments the comment check flagged, the
-implementer shall change those it agrees need it, and give no reason for one it keeps.
-
-*Why:* nothing checks the implementer's answer to the comment check, so a reason would be read by
-no one. The commit after the answer shows which comments it changed.
-
-**FR-444-6.** When the comment check flags no code comment, or the implementer's answer to what it
-flagged passes the check step, the factory shall start the run's round.
+**FR-811-1.** When the implementer's result for the work the issue asks for, or a try that FR-794-1
+gives it after that result, passes the check step, the factory shall start the run's round.
 
 **FR-600-1.** The factory shall have the quality reviewer and the doc reviewer each review the run's
 work in the run's round.
@@ -691,14 +666,13 @@ the run's progress comment on the run's issue.
 that started it. A comment that the factory's code keeps up to date shows the owner how far the run
 has got, with no model call.
 
-**FR-745-2.** The progress comment shall list the run's admission phase, and each check step,
-comment check and agent's job of the run that has started, in the order they started, with when
-each one started, when it ended and how it ended, as a few words or a count and never a finding's
-text.
+**FR-745-2.** The progress comment shall list the run's admission phase, and each check step and
+agent's job of the run that has started, in the order they started, with when each one started, when
+it ended and how it ended, as a few words or a count and never a finding's text.
 
 **FR-745-9.** The progress comment shall name each of the implementer's jobs by what the job
-answers: the issue's work, a failed check step, the comment check, the round's findings, the
-findings of the fix validator and the decision reviewer, or a fix request.
+answers: the issue's work, a failed check step, the round's findings, the findings of the fix
+validator and the decision reviewer, or a fix request.
 
 **FR-745-10.** While a job that FR-745-2 has the progress comment list is going, when the run stops,
 the progress comment shall show the job as stopped, at the latest once the run is resumed.
@@ -888,13 +862,6 @@ agent (FR-46), the fix request the agent worked on, or that it worked on none.
 *Why:* a continuation's agents are in the same list as the agents of the issue's work, and the
 comment FR-744-14 is about covers the continuation alone.
 
-**FR-591-1.** When a job done by code, not by an agent, calls a model, the factory shall list in the
-run folder, for that job, the tokens its calls used with each model and what they cost.
-
-*Why:* the owner compares runs by what they used, as FR-46 says, and weighs whether such a job,
-such as the comment check, pays for itself. Without this list, what the job costs could only be
-estimated.
-
 **FR-709-1.** Where the owner doesn't choose the factory code that a run or the review command uses,
 the factory shall use the newest published version of the factory when the run or the review command
 starts.
@@ -940,11 +907,6 @@ back from each check.
 
 *Why:* the PR shows only each finding's last verdict (FR-448-1). The owner tunes the fix validator
 from both checks.
-
-**FR-444-7.** The factory shall keep in the run folder of each run each code comment the comment
-check flagged, with what breaks the rule.
-
-*Why:* the owner tunes the comment check from what it flags.
 
 ## F-SEC-11. Resuming a run
 
@@ -1054,7 +1016,7 @@ FR-440-3 for a reason other than that the issue doesn't ask for the work.
 missing in the PR.
 
 **FR-744-16.** The factory shall have only the fix validator check a continuation's work once it
-passes the check step, with no round, no comment check and no review by the decision reviewer.
+passes the check step, with no round and no review by the decision reviewer.
 
 *Accepted gap:* nothing reviews a code comment, a disagreement under FR-19 or a decision under FR-20
 that a continuation adds, for the reason FR-458-1 gives.
@@ -2371,3 +2333,50 @@ and the address of each script or stylesheet that doesn't load.
 **FR-791-10.** When the page check can't open the page for a reason that isn't the app's, such as a
 browser that doesn't start or an address whose name can't be looked up, the page check shall say that
 it couldn't check the page, in place of failing.
+
+## F-SEC-18. Designing a UI
+
+**FR-772-1.** When work gives a project's whole UI a new look, the design session shall have the
+owner pick from mockups in three styles before the work goes to a run. The styles differ in more than
+color, such as in layout, type or how much detail they show.
+
+*Why:* the owner judges a look by seeing it next to others, and an agent in a run can't ask the
+owner anything.
+
+**FR-772-2.** When work adds a screen to a project's UI, or adds, moves or removes one of a screen's
+main areas, such as its board, a list or its menu, without giving the whole UI a new look, the design
+session shall have the owner approve a mockup of the screen, in the look the project has, before the
+work goes to a run.
+
+*Why:* a screen the owner doesn't like is a lot of work to change once it's built.
+
+**FR-772-3.** When work changes how a project's UI looks in a way that neither FR-772-1 nor FR-772-2
+covers, such as a new piece inside one of a screen's main areas, the factory shall have the owner
+agree to a mockup before the work goes to a run only if the owner asks for one.
+
+*Why:* the owner sees the piece in the app, where a change to it is small. A mockup for each one
+would hold up every small change until the owner had looked at it.
+
+**FR-772-8.** When an agent writes an issue in a session with the owner, and the issue's work changes
+how a project's UI looks, the agent shall tell the owner whether the work needs a mockup.
+
+*Why:* the owner can then ask for one the session would have left out.
+
+**FR-772-4.** When the owner picks a style (FR-772-1), the design session shall show the owner that
+style, before the look goes into a blueprint (FR-772-5), in each of these cases the app can have: the
+longest text, the most items on a screen, an empty screen, an error, the smallest window the app
+supports, and each color an item on the screen can have.
+
+*Why:* these are where something most easily becomes hard to read or to tell apart, and a mockup of
+an ordinary moment doesn't show it.
+
+**FR-772-5.** When the owner has agreed to a mockup, the design session shall write the look it shows
+into a blueprint, with a picture of the mockup.
+
+*Why:* a run sees its issue and the project's repo, and can't open the page the owner saw.
+
+**FR-772-6.** The design session shall show the owner each mockup on a page that only the owner can
+open.
+
+**FR-772-7.** When a session that the owner asks to design a UI can't show the owner such a page
+(FR-772-6), the session shall, before it draws anything, tell the owner how to start one that can.
