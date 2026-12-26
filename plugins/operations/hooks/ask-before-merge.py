@@ -1,6 +1,7 @@
 """A Claude Code PreToolUse hook that refuses a `gh pr merge` by a subagent other than the run
 supervisor (FR-812-1). It has the owner allow any other `gh pr merge` when the PR changes a
-protected file, or when the hook can't tell whether it does (FR-664-1, FR-664-3).
+protected file, unless it's a run's PR whose description lists each one (FR-664-1), or when the hook
+can't tell whether the PR changes one (FR-664-3).
 
 Run it with a Bash tool call's JSON on stdin: python3 ask-before-merge.py. To refuse, it prints a
 `permissionDecision` of "deny", and to ask, one of "ask", each with the reason. Otherwise it prints
