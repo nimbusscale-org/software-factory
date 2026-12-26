@@ -46,7 +46,7 @@ if TYPE_CHECKING:
     from software_factory.loop.progress import EndJob, Progress
     from software_factory.role_users import RoleUsers
     from software_factory.roles.definition import RoleDefinition
-    from software_factory.roles.run import Query, RoleRunner
+    from software_factory.roles.run import RoleRunner
     from software_factory.roles.workflow_tool import WorkflowTool
 
 # How many times a result that fails the check step goes back to the implementer
@@ -69,12 +69,6 @@ class RunContext:
     issue_tool: WorkflowTool
     # The folder of the standards plugin, which holds the doc check script.
     standards_plugin: Path
-    comment_check_query: Query
-    # The run folder's list of the comments the comment check flagged (FR-444-7).
-    flagged_comments: Path | None
-    # The run folder's list of what the model calls of each job done by code used and
-    # cost (FR-591-1).
-    model_call_list: Path | None
     jobs: JobList
     # The run's copies folder (TD-381-1).
     copies: Path
@@ -128,7 +122,6 @@ class ImplementerSession:
 type JobAnswers = Literal[
     "the issue's work",
     "a failed check step",
-    "the comment check",
     "the round's findings",
     "the fix validator's and decision reviewer's findings",
     "a fix request",

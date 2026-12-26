@@ -1,10 +1,8 @@
 """Tests of how many tries a run gives the implementer when the check step fails."""
 
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
-from claude_agent_sdk import query
 
 from software_factory.loop.conftest import (
     board_status,
@@ -21,7 +19,6 @@ from software_factory.loop.conftest import (
 from software_factory.loop.run import RunEndedError
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fake_agent_sdk import (
-    ReplayTransport,
     RoleTurn,
     ScriptedQuery,
     result_message,
@@ -32,10 +29,9 @@ from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.quality_reviewer import QUALITY_REVIEWER
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Mapping
+    from collections.abc import Mapping
     from pathlib import Path
 
-    from claude_agent_sdk import ClaudeAgentOptions, Message
     from pydantic import JsonValue
 
     from software_factory.roles.fake_agent_sdk import RawMessage
@@ -49,8 +45,6 @@ MAKEFILE = (
 CHECK_FAILED = "BROKEN.md is there"
 
 TRIES = 4
-TILES = "def deal(players):\n    # The board draws them first.\n    return players\n"
-FLAG_WORDS = "BREAKS-MARK The board draws them first."
 PROBLEM = "The deal skips the last player."
 NOT_ACCEPTED = "The fix still skips a player."
 
@@ -59,17 +53,6 @@ NOT_ACCEPTED = "The fix still skips a player."
 def author(author: Path) -> Path:
     push_files(author, {"Makefile": MAKEFILE})
     return author
-
-
-def flagging_each_comment(
-    *, prompt: str, options: ClaudeAgentOptions
-) -> AsyncIterator[Message]:
-    answer: JsonValue = {
-        "rest_of_system": {"breaks": True, "words": FLAG_WORDS},
-        "spec_items": {"breaks": False, "words": ""},
-    }
-    transport = ReplayTransport([result_message(structured_output=answer)])
-    return query(prompt=prompt, options=options, transport=transport)
 
 
 def rejecting_fix_validator_turn(finding_id: str) -> RoleTurn:
@@ -104,8 +87,7 @@ def test_each_of_the_implementers_results_gets_four_tries(
 ) -> None:
     roles = ScriptedQuery(
         [
-            *failing_until_the_last_try({"tiles.py": TILES}, "work"),
-            *failing_until_the_last_try({"FLAGS.md": "Flags\n"}, "flag answer"),
+            *failing_until_the_last_try({"TILES.md": "Tiles\n"}, "work"),
             quality_reviewer_turn([finding("important", PROBLEM)]),
             doc_reviewer_turn(),
             *failing_until_the_last_try({"ROUND.md": "Round\n"}, "round answer"),
@@ -115,21 +97,16 @@ def test_each_of_the_implementers_results_gets_four_tries(
         ]
     )
     github = fake_github()
-    run_services = replace(
-        services(github, roles, remote, tmp_path / "home"),
-        comment_check_query=flagging_each_comment,
-    )
 
-    start_run(run_services)
+    start_run(services(github, roles, remote, tmp_path / "home"))
 
     assert not roles.turns
     prompts = roles.prompts_of(IMPLEMENTER.name)
     a_result_and_its_tries = [False] + [True] * TRIES
-    # FR-794-1: the work, the answer to the comment check, the answer to the round and
-    # the answer to the finding given back each get 4 tries of their own.
-    assert [CHECK_FAILED in prompt for prompt in prompts] == a_result_and_its_tries * 4
-    [_, flags_prompt, round_prompt, given_back_prompt] = prompts[:: TRIES + 1]
-    assert "BREAKS-MARK" in flags_prompt
+    # FR-794-1: the work, the answer to the round and the answer to the finding given
+    # back each get 4 tries of their own.
+    assert [CHECK_FAILED in prompt for prompt in prompts] == a_result_and_its_tries * 3
+    [_, round_prompt, given_back_prompt] = prompts[:: TRIES + 1]
     assert PROBLEM in round_prompt
     assert NOT_ACCEPTED in given_back_prompt
     # FR-794-1: a try gets none of a round's findings.

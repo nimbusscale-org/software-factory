@@ -12,18 +12,17 @@ from pydantic import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
     from pathlib import Path
 
     from software_factory.roles.role_result import Streamed
 
 
 class ModelUse(BaseModel):
-    """The tokens used with one model, and what they cost (FR-46, FR-591-1).
+    """The tokens used with one model, and what they cost (FR-46).
 
     Read from the `modelUsage` in Claude Code's result by its camelCase names, and that
-    object holds more keys than these. Written to the agent list and the model call
-    list by the names here, and read back from the agent list by them.
+    object holds more keys than these. Written to the agent list by the names here, and
+    read back from it by them.
     """
 
     model_config = ConfigDict(
@@ -37,28 +36,8 @@ class ModelUse(BaseModel):
     web_search_requests: int = Field(alias="webSearchRequests")
     cost_usd: float = Field(alias="costUSD")
 
-    def __add__(self, other: ModelUse) -> ModelUse:
-        return ModelUse(
-            input_tokens=self.input_tokens + other.input_tokens,
-            output_tokens=self.output_tokens + other.output_tokens,
-            cache_read_input_tokens=self.cache_read_input_tokens
-            + other.cache_read_input_tokens,
-            cache_creation_input_tokens=self.cache_creation_input_tokens
-            + other.cache_creation_input_tokens,
-            web_search_requests=self.web_search_requests + other.web_search_requests,
-            cost_usd=self.cost_usd + other.cost_usd,
-        )
-
 
 MODEL_USES = TypeAdapter(dict[str, ModelUse])
-
-
-def summed_uses(uses: Iterable[dict[str, ModelUse]]) -> dict[str, ModelUse]:
-    summed: dict[str, ModelUse] = {}
-    for models in uses:
-        for model, use in models.items():
-            summed[model] = summed[model] + use if model in summed else use
-    return summed
 
 
 class AgentListEntry(BaseModel):

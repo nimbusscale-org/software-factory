@@ -524,12 +524,6 @@ committed. This meets TR-439-1 and TR-744-4.
 *Why:* the implementer's commit messages stay out of the validation copy, as TD-28 keeps them out of
 a review copy.
 
-**TD-444-1.** The comment check is a job the workflow's code does, with model calls on each code
-comment, not a role. This meets FR-444-1.
-
-*Why:* a role is an agent, which makes its own calls on what to read and what to run. A call that
-gets everything it needs in its message needs no session, tools, turn cap or user of its own.
-
 **TR-439-4.** The fix validator shall start each check in a new session.
 
 *Why:* in a resumed session it would remember how it expected a finding to be fixed, and may reject
@@ -565,9 +559,9 @@ no letter before the number, so it can't be taken for a finding label.
 
 **TR-22.** The implementer shall have access only to the number and body of the run's issue, the
 working copy, the factory standards, the findings the workflow gives it, with the fix validator's
-reason for each one FR-440-4 gives it, the code comments the comment check flagged, what failed in
-the check step with its output (FR-794-1), a continuation's fix request, the commits TR-744-2 names,
-the files TR-756-1 lists, the notice TR-756-2 gives, and the web through web search and web fetch.
+reason for each one FR-440-4 gives it, what failed in the check step with its output (FR-794-1), a
+continuation's fix request, the commits TR-744-2 names, the files TR-756-1 lists, the notice TR-756-2
+gives, and the web through web search and web fetch.
 
 *Why:* an agent in a run is short-lived and may work on any machine, so anything it needs has to be
 written where every agent can read it, not in Claude Code's memory. It gets the issue's number,
@@ -600,12 +594,12 @@ FR-647-1.
 *Why:* code that checks a path against the list, such as a hook in a person's session, can then
 match it without a library.
 
-**TR-794-1.** When the implementer finishes the work the issue asks for, its answer to the comment
-check, its changes in answer to a round's findings, to the findings that FR-440-4 or FR-590-11 gives
-it or to a fix request, or a try that FR-794-1 gives it, the implementer shall run the project's
-linters and type checks, the tests its change affects, and the checks the factory standards give for
-its change, where the tests its change affects are the tests it added or changed, the tests of the
-code it changed and of the code that uses that code, and the issue's acceptance tests.
+**TR-794-1.** When the implementer finishes the work the issue asks for, its changes in answer to a
+round's findings, to the findings that FR-440-4 or FR-590-11 gives it or to a fix request, or a try
+that FR-794-1 gives it, the implementer shall run the project's linters and type checks, the tests
+its change affects, and the checks the factory standards give for its change, where the tests its
+change affects are the tests it added or changed, the tests of the code it changed and of the code
+that uses that code, and the issue's acceptance tests.
 
 *Why:* the check step runs all of the project's checks on each result (FR-162). A full run of them
 by the implementer would take as long again, on the same code.
@@ -636,25 +630,6 @@ out, the next call writes the session's whole context again. In the same runs, t
 the default would leave its cache life implied, so each role says which one it uses. A run that
 stops on the usage limit or with its machine is resumed hours later, so a role resumed only then
 would pay twice as much to write the 1-hour cache, which would run out before the resume.
-
-**TD-443-1.** The comment check's calls use Sonnet. This meets FR-443-1 and FR-443-2.
-
-*Why:* in a test on 87 code comments from real runs, with a comment counted as flagged when 2 of 3
-tries flagged it, Sonnet caught 26 of the 34 comments that break a rule in a way a reviewer marks
-important, and flagged 1 of the 47 that break none. Opus caught 32, but flagged 7 that break none.
-Haiku flagged 10 that break none. Sonnet's tries gave the same answer most often.
-
-**TR-443-1.** The comment check's call for a code comment shall have only the comment, its file's
-path, the code around it, and the text of each spec item the comment cites.
-
-*Why:* the call is cheap because it sees one comment at a time. The file's path tells a test from
-other code, which the rules treat differently.
-
-**TD-443-2.** The comment check calls the model 3 times on each code comment, and flags the comment
-when at least 2 of the calls flag it. This meets FR-443-1 and FR-443-2.
-
-*Why:* the test that chose Sonnet (TD-443-1) counted a comment as flagged this way, so its numbers
-hold for this way only.
 
 ## T-SEC-10. The working copy and run branch
 
@@ -803,8 +778,8 @@ record that the run opened its PR, the factory shall refuse the continuation.
 (TD-381-6). A run whose machine stopped just after it opened its PR has no such record.
 
 **TD-527-1.** A job's record in the run folder (TD-381-4) is the last thing the job writes, after
-its commit and after its lines in the run folder's other lists (FR-46, FR-63, FR-444-7, FR-448-2,
-FR-591-1), and after its end in the run's progress file (TD-745-1). This meets FR-381-2.
+its commit and after its lines in the run folder's other lists (FR-46, FR-63, FR-448-2), and after
+its end in the run's progress file (TD-745-1). This meets FR-381-2.
 
 *Why:* a resumed run doesn't run a job that has a record again (TD-381-6). A record written first
 would let a stop after it lose whatever the job hadn't written yet.
@@ -1380,16 +1355,6 @@ and each judge's verdict and reason. This meets TR-39 and TR-41.
 
 *Why:* with what the judges read kept, a new or reworded grader can be tried on earlier records by
 running only the judges. The grader's wording keeps the summary readable after a grader changes.
-
-**TR-443-2.** The comment check's test set script shall run the comment check's calls on each
-comment in its test set, with the comment's context cut from its file at the commit the test set
-gives, and print how many it flagged of the comments that break a rule in a way a reviewer marks
-important, how many it flagged of the comments that break no rule, how many comments the calls
-disagreed on, and what the calls cost.
-
-**TR-443-3.** When a comment's commit isn't in the repo, or the comment's text isn't at its lines
-in its file at that commit, the comment check's test set script shall stop before it makes any
-call, and name the comment.
 
 ## T-SEC-13. The standards plugin's scripts
 

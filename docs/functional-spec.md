@@ -30,8 +30,6 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Checks workflow.** The GitHub Actions workflow in a project's repo at the path where the init
   script adds the workflow that runs the project checks.
 - **Clean PR.** A run's PR, where none of FR-29, FR-597-2 and FR-120 applies to the run.
-- **Comment check.** The check the factory makes of the code comments, docstrings included, that
-  the implementer added or changed in its work on the issue.
 - **Comment line.** A line of a file that holds a comment and nothing else. A line that changes how
   the file is built or run, such as `//go:build ignore`, isn't one, though it starts with a comment
   marker.
@@ -75,8 +73,8 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Fluke.** A passing failure of a call to an outside service, such as an API error or a network
   drop, other than a usage limit.
 - **Implementation phase.** The phase of a run that does the work the issue asks for: the
-  implementer's work, the comment check, the round, the decision reviewer's review with the checks
-  and the answer that follow it, opening the PR, and the work of each continuation.
+  implementer's work, the round, the decision reviewer's review with the checks and the answer that
+  follow it, opening the PR, and the work of each continuation.
 - **Implementer.** The agent that makes a run's changes and handles the findings.
 - **Implementer's first start.** The start that begins the implementer's session for the issue's work,
   not a resume or a start for a fix request (FR-806-7).
@@ -335,39 +333,14 @@ validator in a continuation (FR-744-13), has one to check.
 
 **FR-794-1.** When the check step fails on one of the implementer's results, the factory shall give
 the implementer what failed, with its output and none of a round's findings, as a try outside the
-run's rounds, up to 4 tries after its result for the work the issue asks for, after its answer to
-the comment check, after each answer to a round's findings, and after its answer to the findings
-that FR-440-4 or FR-590-11 gives it.
+run's rounds, up to 4 tries after its result for the work the issue asks for, after each answer to a
+round's findings, and after its answer to the findings that FR-440-4 or FR-590-11 gives it.
 
 **FR-164.** When the check step still fails after the last try that FR-794-1 gives the implementer,
 the factory shall end the run, with what failed and its output as the reason.
 
-**FR-444-1.** When the implementer's result for the work the issue asks for, or a try that FR-794-1
-gives it after that result, passes the check step, the factory shall have the comment check check
-each code comment the implementer added or changed in that work, other than a comment at the end of
-a line of code.
-
-*Why:* most of the important findings the doc reviewer raises in a round are code comments that
-break the factory standards. A check of one comment at a time is cheap, and finds most of them
-before the round.
-
-**FR-443-1.** The comment check shall flag each code comment that states a fact about the rest of
-the system, as the factory standards define it.
-
-**FR-443-2.** The comment check shall flag each code comment that cites a spec item whose text
-doesn't say what the comment says of it.
-
-**FR-444-4.** When the comment check flags a code comment, the factory shall give the implementer
-each code comment the comment check flagged, with what breaks the rule.
-
-**FR-444-5.** When the implementer gets the code comments the comment check flagged, the
-implementer shall change those it agrees need it, and give no reason for one it keeps.
-
-*Why:* nothing checks the implementer's answer to the comment check, so a reason would be read by
-no one. The commit after the answer shows which comments it changed.
-
-**FR-444-6.** When the comment check flags no code comment, or the implementer's answer to what it
-flagged passes the check step, the factory shall start the run's round.
+**FR-811-1.** When the implementer's result for the work the issue asks for, or a try that FR-794-1
+gives it after that result, passes the check step, the factory shall start the run's round.
 
 **FR-600-1.** The factory shall have the quality reviewer and the doc reviewer each review the run's
 work in the run's round.
@@ -689,14 +662,13 @@ the run's progress comment on the run's issue.
 that started it. A comment that the factory's code keeps up to date shows the owner how far the run
 has got, with no model call.
 
-**FR-745-2.** The progress comment shall list the run's admission phase, and each check step,
-comment check and agent's job of the run that has started, in the order they started, with when
-each one started, when it ended and how it ended, as a few words or a count and never a finding's
-text.
+**FR-745-2.** The progress comment shall list the run's admission phase, and each check step and
+agent's job of the run that has started, in the order they started, with when each one started, when
+it ended and how it ended, as a few words or a count and never a finding's text.
 
 **FR-745-9.** The progress comment shall name each of the implementer's jobs by what the job
-answers: the issue's work, a failed check step, the comment check, the round's findings, the
-findings of the fix validator and the decision reviewer, or a fix request.
+answers: the issue's work, a failed check step, the round's findings, the findings of the fix
+validator and the decision reviewer, or a fix request.
 
 **FR-745-10.** While a job that FR-745-2 has the progress comment list is going, when the run stops,
 the progress comment shall show the job as stopped, at the latest once the run is resumed.
@@ -886,13 +858,6 @@ agent (FR-46), the fix request the agent worked on, or that it worked on none.
 *Why:* a continuation's agents are in the same list as the agents of the issue's work, and the
 comment FR-744-14 is about covers the continuation alone.
 
-**FR-591-1.** When a job done by code, not by an agent, calls a model, the factory shall list in the
-run folder, for that job, the tokens its calls used with each model and what they cost.
-
-*Why:* the owner compares runs by what they used, as FR-46 says, and weighs whether such a job,
-such as the comment check, pays for itself. Without this list, what the job costs could only be
-estimated.
-
 **FR-709-1.** Where the owner doesn't choose the factory code that a run or the review command uses,
 the factory shall use the newest published version of the factory when the run or the review command
 starts.
@@ -938,11 +903,6 @@ back from each check.
 
 *Why:* the PR shows only each finding's last verdict (FR-448-1). The owner tunes the fix validator
 from both checks.
-
-**FR-444-7.** The factory shall keep in the run folder of each run each code comment the comment
-check flagged, with what breaks the rule.
-
-*Why:* the owner tunes the comment check from what it flags.
 
 ## F-SEC-11. Resuming a run
 
@@ -1052,7 +1012,7 @@ FR-440-3 for a reason other than that the issue doesn't ask for the work.
 missing in the PR.
 
 **FR-744-16.** The factory shall have only the fix validator check a continuation's work once it
-passes the check step, with no round, no comment check and no review by the decision reviewer.
+passes the check step, with no round and no review by the decision reviewer.
 
 *Accepted gap:* nothing reviews a code comment, a disagreement under FR-19 or a decision under FR-20
 that a continuation adds, for the reason FR-458-1 gives.

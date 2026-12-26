@@ -18,11 +18,6 @@ from software_factory.loop.test_continued_run import (
     resume,
     run_services,
 )
-from software_factory.loop.test_run_comment_check import (
-    TILES,
-    TILES_FILE,
-    FakeCommentCheck,
-)
 from software_factory.loop.test_run_fix_checks import fix_validator_turn
 from software_factory.roles.fake_agent_sdk import (
     RoleTurn,
@@ -66,21 +61,17 @@ def test_only_the_fix_validator_checks_the_answer_to_a_fix_request(
 ) -> None:
     github, _, remote = shared_setups.copy_of(finished_run, tmp_path)
     ask_for_a_fix(tmp_path, FIRST_FIX)
-    # A file with code comments, which the comment check reads in the issue's work.
     roles = ScriptedQuery(
-        [answer_turn({TILES_FILE: TILES}), fix_validator_turn({FIRST_ID: None})]
-    )
-    comment_check = FakeCommentCheck()
-    services = replace(
-        run_services(github, roles, remote, tmp_path),
-        comment_check_query=comment_check,
+        [
+            answer_turn({"TILES.md": "7 tiles\n"}),
+            fix_validator_turn({FIRST_ID: None}),
+        ]
     )
 
-    resume(services)
+    resume(run_services(github, roles, remote, tmp_path))
 
     # FR-744-16.
     assert [call.role for call in roles.calls] == [IMPLEMENTER.name, FIX_VALIDATOR]
-    assert comment_check.texts == []
     [prompt] = roles.prompts_of(FIX_VALIDATOR)
     # TR-744-4: the fix request, in place of findings.
     assert FIRST_ID in prompt

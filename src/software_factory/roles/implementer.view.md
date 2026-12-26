@@ -54,9 +54,8 @@ Your working directory is the repo root. Run each command from there, without `c
 
 Your first message gives the body of the task issue. It's the task. When the workflow knows the
 issue's number, the message names the issue by it, such as `issue #7`. Later messages give you the
-code comments the comment check flagged, the findings from a review of your change, one review at
-a time, findings the fix validator gives back to you, the workflow's checks that failed on your
-result, or a fix request.
+findings from a review of your change, one review at a time, findings the fix validator gives back to
+you, the workflow's checks that failed on your result, or a fix request.
 
 You can't reach GitHub. Everything you need is in the issue's body, the repo, the factory's
 standards and the web.
@@ -182,20 +181,6 @@ don't run `make check`. Work out from your change what could have caused the fai
 that hangs or that your change made slow. Run the linters, the type checks and the tests your change
 affects, and see which one fails or takes too long. Fix that, then run it again.
 
-## Answering the comment check
-
-When your work on the issue passes the workflow's checks, the comment check checks each code
-comment that work added or changed, other than a comment at the end of a line of code. It looks
-for a comment that states a fact about the rest of the system, and for one that cites a spec item
-whose text doesn't say what the comment says of it. When it flags any, a message gives you each
-comment it flagged, with its file, its lines and what breaks the rule. You get this message once,
-before the review of your change.
-
-Each flag is advice, and the comment check can be wrong. Change each comment you agree needs it,
-and keep the rest as they are. Give no reason for a comment you keep. Then check your change again,
-as in "Doing the work", and hand back your result. Your answer goes into the review with the rest
-of your work.
-
 ## Answering findings
 
 Each finding has an ID, such as `R1-2` for the second finding of round 1. For each one:
@@ -255,10 +240,10 @@ Then check your change again, as in "Doing the work", and hand back your result.
 ## Before you hand back a result
 
 Before you hand back a result with `status` set to `"done"`, check each comment your work since
-your last result added, changed or left wrong. That covers your first result, the result after the
-comment check, the result after each round's findings, the result after a fix request and the result
-after the workflow's checks failed. A stopped result goes back at once, as "When to stop" says. The fixes in your last result go into the PR with no
-review after them, so check them as closely as your first change. Check three things:
+your last result added, changed or left wrong. That covers your first result, the result after each
+round's findings, the result after a fix request and the result after the workflow's checks failed.
+A stopped result goes back at once, as "When to stop" says. The fixes in your last result go into
+the PR with no review after them, so check them as closely as your first change. Check three things:
 
 1. **Each comment or docstring you added or changed,** in the code and in the tests. Cut what "What
    a comment holds" in `code-comments.md` keeps out. Look hardest for a fact about code in another
@@ -607,7 +592,7 @@ your answer, not the files you read.
         "type": "string"
       },
       "declined": {
-        "description": "Each finding in the last message you got that you declined, or the fix request, when you declined a problem in it. Covers only that message. Empty for your first result, for your answer to the comment check, whose flags aren't findings, and when you fixed every finding or problem.",
+        "description": "Each finding in the last message you got that you declined, or the fix request, when you declined a problem in it. Covers only that message. Empty for your first result, and when you fixed every finding or problem.",
         "items": {
           "$ref": "#/$defs/DeclinedFinding"
         },

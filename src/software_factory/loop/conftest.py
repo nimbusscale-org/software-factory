@@ -11,7 +11,6 @@ from software_factory.conftest import commit_file, run_git
 from software_factory.fake_role_users import FAKE_ROLE_USERS
 from software_factory.git.working_copy import Remote
 from software_factory.github.fake_github import REPO, FakeGitHub, FakeIssue
-from software_factory.loop.fake_comment_check import flagging_no_comment
 from software_factory.loop.run import RunRequest, Services, run
 from software_factory.loop.shared_setups import SharedSetups
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
@@ -352,7 +351,6 @@ def services(
         remote=lambda repo: Remote(str(remote) if repo == REPO else ""),
         factory_version=FACTORY_VERSION,
         run_folder_name=RUN_FOLDER,
-        comment_check_query=flagging_no_comment,
         role_users=FAKE_ROLE_USERS,
         standards_plugin=STANDARDS_PLUGIN,
     )

@@ -117,7 +117,7 @@ def test_run_prints_a_line_as_each_listed_job_starts_and_ends(
         line.removeprefix("- **").split(":**")[0]
         for line in job_lines(github.progress())
     ]
-    assert len(names) == 6
+    assert len(names) == 5
     for name in names:
         [started, ended] = [line for line in printed if name in line]
         # FR-745-7.

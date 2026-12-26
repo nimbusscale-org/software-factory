@@ -1,6 +1,5 @@
 """Tests that a run gets one round of reviews, and that no setting changes that."""
 
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -17,7 +16,6 @@ from software_factory.loop.conftest import (
     services,
     start_run,
 )
-from software_factory.loop.fake_comment_check import flagging_no_comment
 from software_factory.roles.doc_reviewer import DOC_REVIEWER
 from software_factory.roles.fake_agent_sdk import (
     RoleTurn,
@@ -82,19 +80,13 @@ def test_run_gets_one_round_when_the_fix_changes_a_file(
     roles = run_whose_fix_changes_a_file()
     github = fake_github()
 
-    run = services(github, roles, remote, tmp_path / "home")
+    start_run(services(github, roles, remote, tmp_path / "home"))
 
-    start_run(replace(run, comment_check_query=flagging_no_comment))
-
-    order = [call.role for call in roles.calls]
-    # FR-444-6: the comment check flags no comment, so the round starts right after the
-    # implementer's work.
-    assert order[0] == IMPLEMENTER.name
-    assert sorted(order[1:3]) == sorted([QUALITY_REVIEWER, DOC_REVIEWER])
     # FR-458-1, FR-600-1.
     assert len(roles.prompts_of(QUALITY_REVIEWER)) == 1
     assert len(roles.prompts_of(DOC_REVIEWER)) == 1
     # FR-458-1: the implementer's fix gets no round of its own.
+    order = [call.role for call in roles.calls]
     assert order[3:] == [IMPLEMENTER.name, FIX_VALIDATOR]
     assert len(github.pull_requests) == 1
 

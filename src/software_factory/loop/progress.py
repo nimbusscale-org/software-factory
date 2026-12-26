@@ -25,7 +25,6 @@ if TYPE_CHECKING:
 
 ADMISSION_PHASE = "Admission phase"
 CHECK_STEP = "Check step"
-COMMENT_CHECK = "Comment check"
 
 DASH = "\N{EN DASH}"
 
