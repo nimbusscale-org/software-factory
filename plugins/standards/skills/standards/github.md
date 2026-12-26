@@ -3,7 +3,8 @@ FR-406-18, FR-406-19, FR-406-22, FR-406-25, FR-406-32, FR-406-33, FR-406-34, FR-
 FR-528-2, FR-528-3, FR-651-1, FR-651-2, FR-664-3, FR-689-1, FR-691-2, FR-744-2, FR-744-7, FR-770-1,
 FR-770-2, FR-770-4, FR-770-5, FR-770-6, FR-770-7, FR-770-8, FR-770-10, FR-770-11, FR-770-12, FR-770-13,
 FR-791-1, FR-791-2, FR-791-3, FR-791-4, FR-791-5, FR-791-6, FR-791-7, FR-791-8, FR-791-9, FR-791-10,
-FR-791-11, FR-791-12, FR-791-13, FR-791-14, TD-406-5 and TR-21 for projects, which can't read the factory's specs. -->
+FR-791-11, FR-791-12, FR-791-13, FR-791-14, FR-806-1, TD-406-5 and TR-21 for projects, which can't
+read the factory's specs. -->
 
 # GitHub work
 
@@ -345,12 +346,15 @@ becomes their parent, as "A parent issue" says.
 
 *Why:* a small first issue costs a whole run, and the others can't start until it merges.
 
+The context budget is the context an issue is sized for the implementer's first start to fit in. A
+run's PR comment says when that start went past it. That's a sign the run's issue was too big, and
+the fix is to make issues smaller, not to raise the budget.
+
 The implementer also has a turn budget: a project's own, else the factory's default. Its turn cap is
-150% of its budget, rounded down, each time the factory starts or resumes it, and a start that
+150% of its turn budget, rounded down, each time the factory starts or resumes it, and a start that
 reaches the cap ends the run partway, with no PR. They're there for an agent that has gone off
-course, so don't size an issue by them. A run's PR comment lists each start that went past its turn
-budget. When it lists the implementer, that's a sign the run's issue was too big. The fix is to make
-issues smaller, not to raise the budget.
+course, so don't size an issue by them. A run's PR comment also lists each start that went past its
+turn budget.
 
 ## An issue's title
 
