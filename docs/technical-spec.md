@@ -1506,6 +1506,12 @@ call or a change. It's not for how a model behaves, since Haiku's answer shows h
 not how the model an agent runs on behaves. It's only for agents outside a run, since inside a run
 the fact checker finds out the facts a finding turns on.
 
+**TD-772-1.** The design session publishes its mockups on claude.ai, as a page private to the owner.
+This meets FR-772-6.
+
+*Why:* the page opens on any of the owner's devices, with nothing to build or host. The app server
+isn't used, because FR-773-2 rules out a private page there.
+
 ## T-SEC-17. The app server
 
 **TR-773-1.** When the deploy command is given a project's repo, the deploy command shall run the

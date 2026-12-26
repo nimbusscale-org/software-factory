@@ -50,6 +50,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Deployed app.** The copy of a project's app that runs on the app server.
 - **Deployed project.** A project whose settings file says that its app runs on the app server
   (FR-774-1).
+- **Design session.** A session in which the owner settles how a project's UI will look.
 - **Doc check script.** The factory's script that checks a project's docs for the problems in the
   factory standards that code can find, and reports each one as a broken rule or as only worth a
   look.
@@ -89,6 +90,7 @@ The functional spec: what the app should do, in the user's terms. Requirements a
 - **Label command.** The factory's command that adds one of the factory's issue labels to a repo.
 - **Merge queue.** GitHub's queue that tests each PR in it with the latest commits of the branch
   the PR merges into, and merges the PR once its required checks pass.
+- **Mockup.** A picture of how a project's UI will look, drawn before the UI is built.
 - **Nit.** A finding marked as a nit (FR-596-1, FR-406-30).
 - **Operations plugin.** The Claude Code plugin that holds what a person's session uses to operate
   the factory in a repo, such as agents, hooks and MCP servers.
@@ -2310,3 +2312,50 @@ and the address of each script or stylesheet that doesn't load.
 **FR-791-10.** When the page check can't open the page for a reason that isn't the app's, such as a
 browser that doesn't start or an address whose name can't be looked up, the page check shall say that
 it couldn't check the page, in place of failing.
+
+## F-SEC-18. Designing a UI
+
+**FR-772-1.** When work gives a project's whole UI a new look, the design session shall have the
+owner pick from mockups in three styles before the work goes to a run. The styles differ in more than
+color, such as in layout, type or how much detail they show.
+
+*Why:* the owner judges a look by seeing it next to others, and an agent in a run can't ask the
+owner anything.
+
+**FR-772-2.** When work adds a screen to a project's UI, or adds, moves or removes one of a screen's
+main areas, such as its board, a list or its menu, without giving the whole UI a new look, the design
+session shall have the owner approve a mockup of the screen, in the look the project has, before the
+work goes to a run.
+
+*Why:* a screen the owner doesn't like is a lot of work to change once it's built.
+
+**FR-772-3.** When work changes how a project's UI looks in a way that neither FR-772-1 nor FR-772-2
+covers, such as a new piece inside one of a screen's main areas, the factory shall have the owner
+agree to a mockup before the work goes to a run only if the owner asks for one.
+
+*Why:* the owner sees the piece in the app, where a change to it is small. A mockup for each one
+would hold up every small change until the owner had looked at it.
+
+**FR-772-8.** When an agent writes an issue in a session with the owner, and the issue's work changes
+how a project's UI looks, the agent shall tell the owner whether the work needs a mockup.
+
+*Why:* the owner can then ask for one the session would have left out.
+
+**FR-772-4.** When the owner picks a style (FR-772-1), the design session shall show the owner that
+style, before the look goes into a blueprint (FR-772-5), in each of these cases the app can have: the
+longest text, the most items on a screen, an empty screen, an error, the smallest window the app
+supports, and each color an item on the screen can have.
+
+*Why:* these are where something most easily becomes hard to read or to tell apart, and a mockup of
+an ordinary moment doesn't show it.
+
+**FR-772-5.** When the owner has agreed to a mockup, the design session shall write the look it shows
+into a blueprint, with a picture of the mockup.
+
+*Why:* a run sees its issue and the project's repo, and can't open the page the owner saw.
+
+**FR-772-6.** The design session shall show the owner each mockup on a page that only the owner can
+open.
+
+**FR-772-7.** When a session that the owner asks to design a UI can't show the owner such a page
+(FR-772-6), the session shall, before it draws anything, tell the owner how to start one that can.
