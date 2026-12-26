@@ -194,6 +194,26 @@ def messages_given(transcript: str) -> list[str]:
     return messages
 
 
+def replies_made(transcript: str) -> list[tuple[str, object]]:
+    """The ID and the `usage` of each reply the session's own model made, by its
+    transcript, with no subagent's. A reply can be there more than once."""
+    replies = []
+    for line in transcript.splitlines():
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(entry, dict) or entry.get("type") != "assistant":
+            continue
+        reply = entry.get("message")
+        if entry.get("isSidechain") is True or not isinstance(reply, dict):
+            continue
+        message_id = reply.get("id")
+        if isinstance(message_id, str):
+            replies.append((message_id, reply.get("usage")))
+    return replies
+
+
 def session_archive(project: Path, session_id: str) -> tuple[str, bytes]:
     """The session's transcript, and an archive of each of its files in `project`, by
     their paths in it."""

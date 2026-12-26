@@ -51,6 +51,13 @@ class RepoLabel(ConfigModel):
 
 class ClaudeCode(ConfigModel):
     message_limit_bytes: int = Field(ge=1)
+    # Meets TR-806-1.
+    compaction_window_tokens: int = Field(ge=1)
+
+
+class ImplementerConfig(ConfigModel):
+    # Meets FR-806-1 and FR-806-3.
+    context_budget_tokens: int = Field(ge=1)
 
 
 class WaitingScript(ConfigModel):
@@ -151,6 +158,7 @@ class FactoryConfig(ConfigModel):
     # Each label by its name.
     labels: dict[str, RepoLabel]
     claude_code: ClaudeCode
+    implementer: ImplementerConfig
     waiting_script: WaitingScript
     # The factory's default for each setting, such as each turn budget (FR-528-2).
     settings: Settings

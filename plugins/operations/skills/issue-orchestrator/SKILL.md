@@ -25,7 +25,7 @@ description: See a list of GitHub issues through the factory to merge, starting 
 #   broken app is fixed" in it meets FR-791-4, FR-791-5, FR-791-6, FR-791-12 and FR-791-13, and helps
 #   meet FR-770-9.
 # - "The owner has the final report" meets FR-691-5, FR-691-4, FR-694-2, FR-770-4, FR-770-12,
-#   FR-791-7 and FR-791-11.
+#   FR-791-7, FR-791-11 and FR-806-6.
 # - "The work is tried and the parent is closed" meets FR-770-5, FR-770-6, FR-770-11 and FR-770-13.
 #   "The owner's feedback is acted on" in it meets FR-770-7, FR-770-8, FR-770-9 and FR-770-10.
 #
@@ -372,6 +372,8 @@ Once the step above is done, report to the owner:
 - what's new and how the owner can try it, as below
 - each start or resume that a run supervisor's summary names as past its turn budget, with its
   issue, the agent and the turns it took
+- each issue whose run supervisor's summary says that the implementer's first start used more context
+  than the context budget, with the context it used
 - each issue that waits on the owner, and why
 - each issue that the waiting ones hold
 - each blueprint an issue on the list follows, with the PR that retired it, or with what keeps it

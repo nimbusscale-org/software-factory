@@ -48,7 +48,7 @@ experimental:
 # TR-744-1. The refusals that hold only for a resume with no fix request, in item 1 of "A continuation
 # the owner allowed is made", restate FR-381-13 and FR-744-12.
 #
-# The reason the turn cap outcome gives for not resuming the run restates FR-655-1. The reason
+# The reason the turn cap outcome gives for not resuming the run restates FR-806-4. The reason
 # "Anything else" gives for stopping at the cause restates FR-655-5.
 #
 # What "A bug the run left on its PR" says a bug is restates the term Bug in the functional spec.
@@ -90,7 +90,7 @@ experimental:
 #   the merge queue or merging it once each is settled helps meet FR-657-2 and FR-657-3.
 # - In "The run's outcome is handled", handing back `needs the owner` when the run ends without a
 #   PR after the one rerun meets FR-655-6. The outcome for an agent that reached its turn cap or an
-#   implementer start past its turn budget meets FR-655-1. In "Anything else", finding the cause and its evidence meets FR-655-2, fixing the
+#   implementer's first start past the context budget meets FR-806-4. In "Anything else", finding the cause and its evidence meets FR-655-2, fixing the
 #   Design and rerunning with a new run meets FR-655-3, starting the writer again on the tests the
 #   fix touches meets FR-655-4, and handing back `needs the owner` for a cause outside the issue's
 #   work meets FR-655-5.
@@ -124,9 +124,10 @@ experimental:
 # - "Each later issue your merged work changes has a comment that says what changes" meets
 #   FR-657-6.
 # - In "The issue orchestrator has your summary", ending with a summary whose first line is the
-#   outcome meets FR-657-7, and what the summary holds meets FR-657-8. Naming each continuation, with
-#   what it fixed and why, and each new run after a fix, with what the fix changed and why, and why it
-#   wasn't a continuation, meets FR-656-6.
+#   outcome meets FR-657-7, and what the summary holds meets FR-657-8. Saying that the implementer's
+#   first start went past the context budget meets FR-806-5. Naming each continuation, with what it
+#   fixed and why, and each new run after a fix, with what the fix changed and why, and why it wasn't
+#   a continuation, meets FR-656-6.
 # - The checklist item "Each pre-existing finding the run's PR comment lists is checked for a bug",
 #   and step 2 of "A run that opened its PR", which has the PR not wait for the check, meet
 #   FR-658-1.
@@ -435,8 +436,9 @@ after the 5-hour limit isn't a rerun, and any other limit goes back with when it
   says. A finding about a comment line in an acceptance test file went to the implementer like any
   other, so it isn't feedback on the test.
 - **Other than in a continuation, an agent in the run reached its turn cap, or the run ended without
-  a PR after a start of the implementer went past its turn budget.** `agents.jsonl` gives each start's `replies` and
-  `turn_budget`, and a start is past its turn budget when its `replies` are more. Split the
+  a PR after the implementer's first start used more context than the context budget.** In
+  `agents.jsonl`, the line of the implementer's first start is the one whose `context_budget` isn't
+  `null`. The start went past the context budget when its `context_used` is more. Split the
   issue as "An issue's size" in `github.md` says. Write the smaller issues and their blocked-by
   links. Don't run them: the issue orchestrator does. Don't resume the run either, since a resumed
   agent gets its whole turn cap again (FR-528-1).
@@ -524,8 +526,8 @@ Then start the new run, and handle its outcome in place of this PR.
 
 The run's PR is clean when the run's PR comment lists no finding to check and no acceptance test
 file the factory put back, and the PR's description lists no acceptance test the implementer thinks
-is wrong. Nits, pre-existing findings and agents past their turn budget don't keep a PR from being
-clean.
+is wrong. Nits, pre-existing findings, agents past their turn budget and a first start past the
+context budget don't keep a PR from being clean.
 
 A PR whose description opens with `Part of #<number>`, in place of `Closes #<number>`, is part of
 its issue. Its description lists a decision with no reason or an acceptance criterion the
@@ -837,7 +839,8 @@ orchestrator acts on it without reading the PR.
 2. For merged, the PR, and each bug issue you opened, or commented on, for an item on the PR. When the PR is part of its issue, say
    that the issue waits on the owner for what the run's comment on the issue lists. Name each start or resume that the
    run's PR comment, or a continuation's, lists as past its turn budget, with the agent and the turns
-   it took. For split, the new issues in the order they run, with their blocked-by links, and why the run
+   it took. When the run's PR comment says that the implementer's first start used more context than
+   the context budget, say so, with the context it used. For split, the new issues in the order they run, with their blocked-by links, and why the run
    failed. For needs the owner, the question or the failure report, with what the part of this
    prompt that has you hand it back says to give, such as the cause, the evidence and what you
    suggest.
