@@ -69,11 +69,12 @@ class AgentListEntry(BaseModel):
     # The fix request's ID (FR-753-1). None for the issue's work, and outside a run.
     fix_request: str | None = None
     # The transcript is `<session_id>.jsonl`, in the run folder's transcripts. None when
-    # the role stopped before Claude Code sent its result.
+    # the role stopped before Claude Code sent its result, other than a `cut_off` one.
     session_id: str | None
     # The result's subtype, such as `success` or `error_max_turns`, or `no_result`, or
     # `stopped_by_workflow` when the workflow stopped the role before Claude Code sent
-    # its result.
+    # its result, or `cut_off` when a machine stop kept the start out of the list, and
+    # its entry was made from its transcript.
     ended: str
     error: str | None
     # Claude Code's `num_turns`, which isn't what the turn cap counts. A start can take

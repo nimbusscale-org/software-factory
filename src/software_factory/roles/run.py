@@ -3,7 +3,6 @@ import uuid
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Protocol
 
-from software_factory.config import factory_config
 from software_factory.roles.agent_list import (
     AgentListEntry,
     add_entry,
@@ -13,6 +12,7 @@ from software_factory.roles.agent_list import (
 from software_factory.roles.as_role_user import as_role_user
 from software_factory.roles.copy_notice import made_again, new_copy
 from software_factory.roles.definition import ResultModel, RoleDefinition, role_options
+from software_factory.roles.first_start import cut_off_first_start, with_context_budget
 from software_factory.roles.implementer import IMPLEMENTER
 from software_factory.roles.role_result import (
     RoleFailedError,
@@ -212,6 +212,12 @@ class RoleRunner:
         self._sessions_here.add(session_id)
         options = role_options(definition, cwd, session_id=session_id)
         call = RoleCall(definition, message, user, resumed=True)
+        if self._fix_request() is None:
+            cut_off = cut_off_first_start(
+                definition, session_id, transcript, self.starts
+            )
+            if cut_off is not None:
+                self._add_start(cut_off)
         return await self._run(call, options)
 
     def _untold_copy(self, role: str, transcript: str) -> str | None:
@@ -292,18 +298,12 @@ class RoleRunner:
             result=result, session_id=result_message.session_id, user=call.user
         )
 
+    def _fix_request(self) -> str | None:
+        return None if self._new_sessions is None else self._new_sessions.fix_request
+
     def _add_start(self, entry: AgentListEntry) -> None:
-        if self._new_sessions is not None:
-            fix_request = self._new_sessions.fix_request
-            entry = entry.model_copy(update={"fix_request": fix_request})
-        if (
-            entry.agent == IMPLEMENTER.name
-            and not entry.resumed
-            and entry.fix_request is None
-        ):
-            # Meets FR-806-3.
-            budget = factory_config().implementer.context_budget_tokens
-            entry = entry.model_copy(update={"context_budget": budget})
+        entry = entry.model_copy(update={"fix_request": self._fix_request()})
+        entry = with_context_budget(entry, self.starts)
         self.starts.append(entry)
         if self._agent_list is not None:
             add_entry(self._agent_list, entry)

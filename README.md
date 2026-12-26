@@ -244,9 +244,11 @@ script prints its path, and the run's PR or the issue's comment names it. It hol
   largest input of any one of the replies that `replies` counts, with its cache reads and cache
   writes. It's `null` when no reply gave its input. `context_budget` is the context budget on the
   line of the implementer's first start, which the run's PR comment compares with its
-  `context_used`, and `null` on every other line. A line written by an older factory has neither. Its
-  `models` holds each model the role used, with its
-  input tokens, output tokens, cache reads, cache writes, web searches and cost. For a resumed
+  `context_used`, and `null` on every other line. A line written by an older factory has neither
+  `context_used` nor `context_budget`. When a machine stop cuts off the implementer's first start,
+  the resume writes its line from its transcript, with `cut_off` as how it ended and no cost. Each
+  line's `models` holds each model the role used, with its input tokens, output tokens, cache reads,
+  cache writes, web searches and cost. For a resumed
   role, the cost and `models` are the session's totals so far, so they include the lines before it
   for the same session. Take the last line of each session to sum up a run.
 - `reviews.jsonl`, with a line for each review, each fact check and each check the fix validator
