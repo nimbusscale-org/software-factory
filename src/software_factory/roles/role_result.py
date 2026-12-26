@@ -55,8 +55,8 @@ def reply_context(usage: object) -> int | None:
     """The tokens of context a reply used, from its `usage`, checked against
     `ReplyInput` (TR-14).
 
-    None when it doesn't fit, since a token count that's missing doesn't change the
-    run's work, so it doesn't end the run.
+    None when it doesn't fit, in place of an error, since the count only records what
+    the reply used.
     """
     try:
         return ReplyInput.model_validate(usage).total()
