@@ -2316,32 +2316,38 @@ it couldn't check the page, in place of failing.
 ## F-SEC-18. Designing a UI
 
 **FR-772-1.** When work gives a project's whole UI a new look, the design session shall have the
-owner pick from mockups in three clearly different styles before the work goes to a run.
+owner pick from mockups in three styles before the work goes to a run. The styles differ in more than
+color, such as in layout, type or how much detail they show.
 
 *Why:* the owner judges a look by seeing it next to others, and an agent in a run can't ask the
 owner anything.
 
-**FR-772-2.** When work adds a screen to a project's UI, or makes a big change to a screen's layout,
-without giving the whole UI a new look, the design session shall have the owner approve a mockup of
-the screen, in the look the project has, before the work goes to a run.
+**FR-772-2.** When work adds a screen to a project's UI, or adds, moves or removes one of a screen's
+main areas, such as its board, a list or its menu, without giving the whole UI a new look, the design
+session shall have the owner approve a mockup of the screen, in the look the project has, before the
+work goes to a run.
 
 *Why:* a screen the owner doesn't like is a lot of work to change once it's built.
 
 **FR-772-3.** When work changes how a project's UI looks in a way that neither FR-772-1 nor FR-772-2
-covers, such as a new piece on an existing screen, the factory shall have the owner agree to a mockup
-before the work goes to a run only if the owner asks for one.
+covers, such as a new piece inside one of a screen's main areas, the factory shall have the owner
+agree to a mockup before the work goes to a run only if the owner asks for one.
 
 *Why:* the owner sees the piece in the app, where a change to it is small. A mockup for each one
 would hold up every small change until the owner had looked at it.
 
-**FR-772-8.** When a session writes an issue that changes how a project's UI looks, the session shall
-tell the owner whether the work needs a mockup.
+**FR-772-8.** When an agent writes an issue in a session with the owner, and the issue's work changes
+how a project's UI looks, the agent shall tell the owner whether the work needs a mockup.
 
 *Why:* the owner can then ask for one the session would have left out.
 
 **FR-772-4.** When the owner picks a style (FR-772-1), the design session shall show the owner that
-style in the cases where it's most likely to fail, such as the most items on a screen, before the
-look goes into a blueprint (FR-772-5).
+style, before the look goes into a blueprint (FR-772-5), in each of these cases the app can have: the
+longest text, the most items on a screen, an empty screen, an error, the smallest window the app
+supports, and each color an item on the screen can have.
+
+*Why:* these are where something most easily becomes hard to read or to tell apart, and a mockup of
+an ordinary moment doesn't show it.
 
 **FR-772-5.** When the owner has agreed to a mockup, the design session shall write the look it shows
 into a blueprint, with a picture of the mockup.

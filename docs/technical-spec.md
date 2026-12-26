@@ -1509,8 +1509,8 @@ the fact checker finds out the facts a finding turns on.
 **TD-772-1.** The design session publishes its mockups on claude.ai, as a page private to the owner.
 This meets FR-772-6.
 
-*Why:* the page opens on any of the owner's devices, with nothing to build or host. A page on the app
-server would be open to the internet, unless it got a login of its own.
+*Why:* the page opens on any of the owner's devices, with nothing to build or host. The app server
+isn't used, because FR-773-2 rules out a private page there.
 
 ## T-SEC-17. The app server
 

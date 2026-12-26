@@ -168,14 +168,14 @@ checks that its issues are closed.
 A mockup is a picture of how a UI will look, drawn before the UI is built. When you write an issue in
 a session with the owner, and its work changes how a project's UI looks, decide which of these it is:
 
-- **A new look for the whole UI,** such as a new app's. It needs mockups in three clearly different
-  styles, and the owner picks one.
-- **A new screen, or a big change to a screen's layout.** It needs one mockup, in the look the
-  project already has, and the owner approves it.
-- **Anything else,** such as a new piece on an existing screen. It needs no mockup, unless the owner
-  asks for one. The issue's Design section says how the piece looks, from what the owner said and
-  the look the project has. The owner sees it once it's in the app, and what they want different is
-  changed as "The owner's feedback" below says.
+- **A new look for the whole UI,** such as a new app's. It needs mockups in three styles that differ
+  in more than color, such as in layout or type, and the owner picks one.
+- **A new screen, or a main area added to a screen, moved or removed,** such as its board, a list or
+  its menu. It needs one mockup, in the look the project already has, and the owner approves it.
+- **Anything else,** such as a new piece inside one of a screen's main areas. It needs no mockup,
+  unless the owner asks for one. The issue's Design section says how the piece looks, from what the
+  owner said and the look the project has. The owner sees it once it's in the app, and what they want
+  different is changed as "The owner's feedback" below says.
 
 Tell the owner in one sentence which one you chose, so they can ask for a mockup you'd leave out.
 

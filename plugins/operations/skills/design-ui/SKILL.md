@@ -4,9 +4,10 @@ description: Design how a project's UI looks with the owner, by showing mockups 
 #
 # Which parts of the skill meet which items:
 # - "This session can show a page" meets FR-772-7.
-# - "The kind of design is clear" and "The owner has agreed to a look" meet FR-772-1 and FR-772-2.
+# - "The kind of design is clear" and "The owner has agreed to a look" meet FR-772-1 and FR-772-2, and
+#   FR-772-3 for a mockup the owner asks for.
 # - "The mockups are on a page" meets FR-772-6 and TD-772-1.
-# - "The look holds on the hard cases" meets FR-772-4.
+# - "The look holds on the hard cases" meets FR-772-4, and restates its list of cases.
 # - "The look is in a blueprint" meets FR-772-5.
 #
 # Notes for whoever edits this skill:
@@ -24,8 +25,9 @@ description: Design how a project's UI looks with the owner, by showing mockups 
 This skill settles how a project's UI looks, in a session with the owner. The owner chooses from
 mockups, and the look they agree to goes into a blueprint that the factory builds from.
 
-`github.md`, `blueprints.md` and `tests.md` are files of the factory standards, which this session
-gets from the path the repo's CLAUDE.md gives, else from the standards plugin's skill.
+`github.md`, `blueprints.md`, `project-docs.md` and `tests.md` are files of the factory standards,
+which this session gets from the path the repo's CLAUDE.md gives, else from the standards plugin's
+skill.
 
 Copy this checklist into your task list, and tick off each one once it holds:
 
@@ -44,10 +46,16 @@ Copy this checklist into your task list, and tick off each one once it holds:
 Look for the tools that publish a page on claude.ai, such as the `claude-artifacts` server's
 `publish_files`. They can be deferred, so search for them with ToolSearch.
 
-When this session doesn't have them, stop before you draw anything. Tell the owner to start the
-design in a session that runs in the project's main checkout, not in a worktree, since only those
-sessions get the tools. Remote Control keeps one such session for each repo it serves, next to the
-ones it starts in worktrees.
+When this session doesn't have them, stop before you draw anything, and tell the owner how to get a
+session that does:
+
+- **This session is in a worktree,** so `git rev-parse --git-dir` and `git rev-parse
+  --git-common-dir` give different folders. Tell the owner to start the design in a session that runs
+  in the project's main checkout, since a session in a worktree doesn't get the tools. Remote Control
+  keeps one such session for each repo it serves, next to the ones it starts in worktrees.
+- **It isn't in a worktree.** The cause is something else, such as the login or the version of Claude
+  Code. Tell the owner that the tools are missing though the session is in the right place, with what
+  `claude mcp list` and `claude --version` show.
 
 A session in the main checkout still never switches its branch or commits there. Make each commit
 in a worktree of your own.
@@ -56,10 +64,10 @@ in a worktree of your own.
 
 "When a UI change needs a mockup" in `github.md` says which kind the work is:
 
-- **A new look for the whole UI:** three mockups of the app's busiest screen, each in a clearly
-  different style.
-- **A new screen, or a big change to a screen's layout:** one mockup of that screen, in the look the
-  project already has.
+- **A new look for the whole UI:** three mockups of the app's busiest screen, each in a style of its
+  own.
+- **A new screen, or a main area of a screen added, moved or removed:** one mockup of that screen, in
+  the look the project already has.
 - **Anything else the owner asks to see:** one mockup of it, in place on its screen.
 
 Find out what the app is for, who uses it and on which devices, from the project's docs and the
@@ -78,15 +86,17 @@ doesn't have it, go on without it, and tell the owner that
 Draw each mockup as a web page, in the session's scratchpad:
 
 - Fill it with realistic content, at the amount a busy day would have, never placeholder text.
-- Draw it at the size of the screen the owner will use the app on.
+- Draw it for the size of each screen the app is used on, such as an iPad or a phone.
 - Keep to the project's UI requirements, such as a button's smallest size.
-- Make three styles differ in more than color, such as in layout, type and how much detail they show.
+- Make the three styles differ in more than color, such as in layout, type and how much detail they
+  show.
 
-Then look at each one yourself before the owner does. This command takes a screenshot in the
-factory's image. Run it in the folder that holds the page:
+Then look at each one yourself before the owner does. This command takes a screenshot of the whole
+page, past the first screenful too, in the factory's image. Run it in the folder that holds the page,
+once for each screen size, with that size in pixels, such as `1180,820` for an iPad on its side:
 
 ```bash
-run-in-image playwright screenshot --viewport-size=1180,820 "file://$PWD/<page>.html" <page>.png
+run-in-image playwright screenshot --full-page --viewport-size=<width>,<height> "file://$PWD/<page>.html" <page>.png
 ```
 
 Fix what's cut off, overlapping or hard to read.
@@ -106,12 +116,13 @@ the mockups, update the same page, and ask again. They can also mix parts of sev
 
 ## The look holds on the hard cases
 
-After the owner picks a style for the whole UI, draw it in the cases where it's most likely to fail,
-and add them to the page. For example, a board game's pieces have to stand out on its tiles in every
-player's color. Other hard cases are the longest text, the most items on a screen, an empty screen,
-an error and the smallest window the app supports.
+After the owner picks a style for the whole UI, draw it in each of these cases the app can have, and
+add them to the page: the longest text, the most items on a screen, an empty screen, an error, the
+smallest window the app supports, and each color an item on the screen can have. For example, a board
+game's pieces have to stand out on its tiles in every player's color.
 
-Fix what fails, and show the owner what you changed. Go on once they've agreed to the result.
+Fix what's hard to read or to tell apart, and show the owner what you changed. Go on once they've
+agreed to the result.
 
 For a single screen, check its hard cases yourself, and bring the owner only a change to what they
 approved.
